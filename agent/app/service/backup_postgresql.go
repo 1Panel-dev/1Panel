@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -115,7 +116,7 @@ func handlePostgresqlRecover(req dto.CommonRecover, parentTask *task.Task, isRol
 		}
 	}
 
-	recoverDatabase := func(t *task.Task) error {
+	recoverDatabase := func(t *task.Task) (recoverErr error) {
 		isOk := false
 		fileOp := files.NewFileOp()
 		if !fileOp.Stat(req.File) {
@@ -149,17 +150,18 @@ func handlePostgresqlRecover(req dto.CommonRecover, parentTask *task.Task, isRol
 						Name:       req.DetailName,
 						SourceFile: rollbackFile,
 
+						RestorePermissions: true,
+
 						Task:    t,
 						Timeout: 300,
 					}); err != nil {
 						global.LOG.Errorf("rollback postgresql db %s from %s failed, err: %v", req.DetailName, rollbackFile, err)
-					} else {
-						global.LOG.Infof("rollback postgresql db %s from %s successful", req.DetailName, rollbackFile)
+						recoverErr = errors.Join(recoverErr, fmt.Errorf("rollback failed: %w; rollback backup retained at %s", err, rollbackFile))
+						return
 					}
-					_ = os.RemoveAll(rollbackFile)
-				} else {
-					_ = os.RemoveAll(rollbackFile)
+					global.LOG.Infof("rollback postgresql db %s from %s successful", req.DetailName, rollbackFile)
 				}
+				_ = os.RemoveAll(rollbackFile)
 			}()
 		}
 		if len(req.Secret) != 0 {

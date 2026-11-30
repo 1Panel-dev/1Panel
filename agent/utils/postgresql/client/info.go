@@ -66,6 +66,8 @@ type RecoverInfo struct {
 	SourceFile string `json:"sourceFile"`
 	Username   string `json:"username"`
 
+	RestorePermissions bool `json:"-"`
+
 	Task    *task.Task `json:"-"`
 	Timeout uint       `json:"timeout"` // second
 }
