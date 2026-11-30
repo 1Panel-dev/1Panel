@@ -96,7 +96,9 @@ const acceptParams = async (website: Website.WebsiteDTO) => {
     deleteInfo.value = '';
     deleteReq.value.id = website.id;
     websiteName.value = website.primaryDomain;
-    deleteHelper.value = i18n.global.t('website.deleteConfirmHelper', [website.primaryDomain]);
+    deleteHelper.value = i18n.global.t('website.deleteConfirmHelper', [website.primaryDomain], {
+        escapeParameter: true,
+    });
     type.value = website.type;
     open.value = true;
 };
