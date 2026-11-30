@@ -4556,6 +4556,8 @@ const message = {
         installAllowPort: '앱 설치 시 기본으로 외부 포트 접근 허용',
         noAppHelper: '애플리케이션이 감지되지 않았습니다. 작업 센터에서 앱 스토어 동기화 로그를 확인해 주세요',
         isEdirWarn: 'docker-compose.yml 파일 변경이 감지되었습니다. 차이점을 확인해 주세요.',
+        currentTemplateUnavailable:
+            '설치된 버전의 템플릿이 더 이상 제공되지 않아 현재 설정의 변경 여부를 확인할 수 없습니다. 업그레이드하기 전에 현재 설정과 대상 버전의 차이를 확인하세요.',
     },
     website: {
         batchPHP: 'PHP 버전 전환',

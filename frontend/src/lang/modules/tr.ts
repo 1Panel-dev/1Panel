@@ -4731,6 +4731,8 @@ const message = {
         noAppHelper:
             'Uygulama tespit edilmedi, lütfen uygulama mağazası senkronizasyon günlüğünü görüntülemek için görev merkezine gidin',
         isEdirWarn: 'docker-compose.yml dosyasında değişiklikler algılandı. Lütfen farkları inceleyin.',
+        currentTemplateUnavailable:
+            'Yüklü sürümün şablonu artık mevcut olmadığı için geçerli yapılandırmanın değiştirilip değiştirilmediği belirlenemiyor. Yükseltmeden önce geçerli yapılandırmayı hedef sürümle karşılaştırın.',
     },
     website: {
         batchPHP: 'PHP sürümünü değiştir',

@@ -201,7 +201,7 @@ func (r *RuntimeService) Create(create request.RuntimeCreate) (*model.Runtime, e
 		return nil, err
 	}
 
-	appDetail, err := appDetailRepo.GetFirst(repo.WithByID(create.AppDetailID))
+	appDetail, err := GetAvailableAppDetail(repo.WithByID(create.AppDetailID))
 	if err != nil {
 		return nil, err
 	}
@@ -210,6 +210,9 @@ func (r *RuntimeService) Create(create request.RuntimeCreate) (*model.Runtime, e
 		return nil, err
 	}
 
+	if create.Version == "" {
+		create.Version = appDetail.Version
+	}
 	appVersionDir := filepath.Join(app.GetAppResourcePath(), appDetail.Version)
 
 	runtime := &model.Runtime{
@@ -224,7 +227,7 @@ func (r *RuntimeService) Create(create request.RuntimeCreate) (*model.Runtime, e
 		Remark:        create.Remark,
 		Status:        runtimeCreateInitialStatus(create),
 	}
-	if err := runtimeRepo.Create(context.Background(), runtime); err != nil {
+	if err := saveRuntimeTarget(runtime, app.ID, 0); err != nil {
 		return nil, err
 	}
 	if err := startRuntimeCreateTask(create, runtime, app, appDetail, appVersionDir); err != nil {
@@ -703,24 +706,36 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 	}
 	fileOp := files.NewFileOp()
 	appVersionDir := filepath.Join(app.GetAppResourcePath(), appDetail.Version)
-	refreshTemplate := !fileOp.Stat(appVersionDir) || appDetail.Update
-	if err = downloadApp(app, appDetail, nil, nil); err != nil {
-		return err
+	historical := !versionChanged && appDetail.Status == constant.AppTakeDown
+	refreshTemplate := !historical && (!fileOp.Stat(appVersionDir) || appDetail.Update)
+	if !historical {
+		if err = downloadApp(app, appDetail, nil, nil); err != nil {
+			return err
+		}
 	}
 	var snapshot *runtimeUpdateSnapshot
+	var restoreFiles func() error
 	if runtime.Type != constant.RuntimePHP {
 		snapshot, err = snapshotRuntimeUpdate(&oldRuntime)
 		if err != nil {
 			return err
 		}
-		defer func() {
-			if err != nil {
-				if restoreErr := snapshot.restoreFiles(); restoreErr != nil {
-					err = fmt.Errorf("%w; restore runtime configuration: %v", err, restoreErr)
-				}
-			}
-		}()
+		restoreFiles = snapshot.restoreFiles
+	} else if versionChanged {
+		files, err := createUpgradeFileSnapshot(runtime.GetPath(), []string{"docker-compose.yml", ".env", "data.yml", "build"})
+		if err != nil {
+			return err
+		}
+		defer files.Cleanup()
+		restoreFiles = files.Restore
 	}
+	defer func() {
+		if err != nil && restoreFiles != nil {
+			if restoreErr := restoreFiles(); restoreErr != nil {
+				err = fmt.Errorf("%w; restore runtime configuration: %v", err, restoreErr)
+			}
+		}
+	}()
 	if versionChanged {
 		if err = updateRuntimeVersionFiles(runtime, appVersionDir); err != nil {
 			return err
@@ -782,7 +797,7 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 		if err != nil {
 			return err
 		}
-		if err = runtimeRepo.Save(runtime); err != nil {
+		if err = saveRuntimeTarget(runtime, app.ID, oldRuntime.AppDetailID); err != nil {
 			return err
 		}
 		go buildRuntime(runtime, imageID, oldEnv, req.Rebuild || versionChanged)
@@ -791,11 +806,12 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 		runtime.Port = strings.Join(hostPorts, ",")
 		runtime.Status = constant.StatusReCreating
 		runtime.ContainerName = req.Params["CONTAINER_NAME"].(string)
-		if err = runtimeRepo.Save(runtime); err != nil {
+		// Keep the current version referenced while images for the candidate are prepared.
+		if err = saveRuntimeTarget(runtime, app.ID, oldRuntime.AppDetailID, "status"); err != nil {
 			return err
 		}
 		go func() {
-			if err := prepareRuntimeUpdate(runtime, snapshot); err != nil {
+			if err := prepareRuntimeUpdate(runtime, snapshot, app.ID); err != nil {
 				global.LOG.Errorf("prepare runtime [%s] update failed: %v", runtime.Name, err)
 				return
 			}

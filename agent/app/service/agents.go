@@ -171,9 +171,9 @@ func (a AgentService) Create(req dto.AgentCreateReq) (*dto.AgentItem, error) {
 	if err != nil || app.ID == 0 {
 		return nil, buserr.New("ErrRecordNotFound")
 	}
-	detail, err := appDetailRepo.GetFirst(appDetailRepo.WithAppId(app.ID), appDetailRepo.WithVersion(req.AppVersion))
-	if err != nil || detail.ID == 0 {
-		return nil, buserr.New("ErrRecordNotFound")
+	detail, err := GetAvailableAppDetail(appDetailRepo.WithAppId(app.ID), appDetailRepo.WithVersion(req.AppVersion))
+	if err != nil {
+		return nil, err
 	}
 
 	provider := ""
@@ -559,14 +559,9 @@ func buildBatchUpgradePlans(req dto.AgentBatchUpgradeReq) ([]batchUpgradePlan, [
 			results = append(results, result)
 			continue
 		}
-		detail, err := appDetailRepo.GetFirst(appDetailRepo.WithAppId(install.AppId), appDetailRepo.WithVersion(req.TargetVersion))
+		detail, err := GetAvailableAppDetail(appDetailRepo.WithAppId(install.AppId), appDetailRepo.WithVersion(req.TargetVersion))
 		if err != nil {
 			result.Message = err.Error()
-			results = append(results, result)
-			continue
-		}
-		if detail.ID == 0 {
-			result.Message = fmt.Sprintf("target version %s not found", req.TargetVersion)
 			results = append(results, result)
 			continue
 		}

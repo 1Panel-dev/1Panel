@@ -4313,6 +4313,8 @@ const message = {
         installAllowPort: '安裝應用預設開啟埠外部存取',
         noAppHelper: '未偵測到應用程式，請前往任務中心檢視應用商店同步日誌',
         isEdirWarn: '偵測到 docker-compose.yml 檔案被修改，請檢視對比',
+        currentTemplateUnavailable:
+            '舊版本範本已下架，無法判斷目前的設定是否曾被修改。升級前請檢視目前設定與目標版本的差異。',
     },
     website: {
         batchPHP: '切換 PHP 版本',

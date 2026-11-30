@@ -138,7 +138,8 @@ ErrGetCompose: "docker-compose.yml 文件获取失败！{{ .detail }}"
 ErrComposeProjectNameParse: "解析 Docker Compose 配置输出中的项目名称失败：{{ .detail }}"
 ErrComposeProjectNameEmpty: "无法从 Docker Compose 配置或文件父目录中推导出项目名称，请填写名称后重试"
 ErrComposeNameInvalid: "Compose 项目名称格式错误：必须以小写字母或数字开头，仅支持小写字母、数字、- 和 _，长度为 1-256 个字符"
-ErrAppVersionUnavailable: "当前应用版本已从远程服务下架，请选择其他版本后重试"
+ErrAppVersionUnavailable: "当前应用版本不可用，请选择其他版本后重试"
+ErrInstalledVersionDetailMissing: "已安装版本 {{ .name }} 的详情缺失，无法加载应用参数表单。"
 ErrAIGatewayDatabaseTypeMismatch: 'AI 网关只能在相同数据库类型（SQLite 或 PostgreSQL）之间升级。'
 ErrAIGatewayRecoverDatabaseTypeMismatch: 'AI 网关备份与目标应用的数据库类型（SQLite 或 PostgreSQL）必须一致，无法跨数据库类型恢复。'
 ErrHermesUpgradeVersion: 'Hermes Agent 只能升级到可识别且符合跨版本升级设置的更新版本。如需恢复旧版本，请使用备份恢复。'

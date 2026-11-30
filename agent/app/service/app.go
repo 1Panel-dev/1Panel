@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -69,7 +70,7 @@ func NewIAppService() IAppService {
 }
 
 func (a AppService) PageApp(ctx *gin.Context, req request.AppSearch) (*response.AppRes, error) {
-	opts := []repo.DBOption{appRepo.OrderByRecommend(), appRepo.WithKeyNotIn(constant.ClusterAppKeys())}
+	opts := []repo.DBOption{repo.WithAvailableAppStatus(), appRepo.OrderByRecommend(), appRepo.WithKeyNotIn(constant.ClusterAppKeys())}
 	if req.Name != "" {
 		opts = append(opts, appRepo.WithByLikeName(strings.TrimSpace(req.Name)))
 	}
@@ -207,7 +208,7 @@ func (a AppService) GetApp(ctx *gin.Context, key string) (*response.AppDTO, erro
 	appDTO.App = app
 	appDTO.ClusterOnly = constant.IsClusterApp(app.Key)
 	appDTO.App.Description = app.GetDescription(ctx)
-	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(app.ID))
+	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(app.ID), repo.WithAvailableAppStatus())
 	if err != nil {
 		return nil, err
 	}
@@ -220,6 +221,22 @@ func (a AppService) GetApp(ctx *gin.Context, key string) (*response.AppDTO, erro
 	return &appDTO, nil
 }
 
+// GetAvailableAppDetail selects a target for a new install or upgrade.
+func GetAvailableAppDetail(opts ...repo.DBOption) (model.AppDetail, error) {
+	detail, err := appDetailRepo.GetFirst(append(opts, repo.WithAvailableAppStatus())...)
+	if err == nil && detail.ID == 0 {
+		return detail, buserr.New("ErrAppVersionUnavailable")
+	}
+	return detail, err
+}
+
+func AppVersionUnavailableError(err error) error {
+	if errors.Is(err, repo.ErrAppVersionUnavailable) {
+		return buserr.New("ErrAppVersionUnavailable")
+	}
+	return err
+}
+
 func (a AppService) GetAppDetailByKey(appKey, version string) (response.AppDetailSimpleDTO, error) {
 	var appDetailDTO response.AppDetailSimpleDTO
 	app, err := appRepo.GetFirst(appRepo.WithKey(appKey))
@@ -229,7 +246,7 @@ func (a AppService) GetAppDetailByKey(appKey, version string) (response.AppDetai
 	if err = checkVllmVersionAccess(app.Key, version); err != nil {
 		return appDetailDTO, err
 	}
-	appDetail, err := appDetailRepo.GetFirst(appDetailRepo.WithAppId(app.ID), appDetailRepo.WithVersion(version))
+	appDetail, err := GetAvailableAppDetail(appDetailRepo.WithAppId(app.ID), appDetailRepo.WithVersion(version))
 	if err != nil {
 		return appDetailDTO, err
 	}
@@ -255,7 +272,7 @@ func (a AppService) GetAppDetail(appID uint, version, appType string) (response.
 		return appDetailDTO, err
 	}
 	appDetailDTO.AppDetail = detail
-	appDetailDTO.Enable = true
+	appDetailDTO.Enable = detail.Status != constant.AppTakeDown
 
 	if appType == "runtime" {
 		fileOp := files.NewFileOp()
@@ -386,7 +403,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 		appDetail model.AppDetail
 		app       model.App
 	)
-	appDetail, err = appDetailRepo.GetFirst(repo.WithByID(req.AppDetailId))
+	appDetail, err = GetAvailableAppDetail(repo.WithByID(req.AppDetailId))
 	if err != nil {
 		return
 	}
@@ -598,6 +615,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 	appInstall.SortOrder = maxSort + 1
 
 	if err = appInstallRepo.Create(context.Background(), appInstall); err != nil {
+		err = AppVersionUnavailableError(err)
 		return
 	}
 

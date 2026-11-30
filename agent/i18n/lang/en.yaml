@@ -138,7 +138,8 @@ ErrGetCompose: 'Failed to read docker-compose.yml: {{ .detail }}'
 ErrComposeProjectNameParse: 'Failed to parse the project name from Docker Compose config output: {{ .detail }}'
 ErrComposeProjectNameEmpty: 'Unable to derive a project name from Docker Compose config or the file parent directory. Enter a name and try again.'
 ErrComposeNameInvalid: 'Invalid Compose project name: it must start with a lowercase letter or number, contain only lowercase letters, numbers, hyphens, and underscores, and be 1-256 characters long.'
-ErrAppVersionUnavailable: 'This application version has been removed from the remote service. Please select another version and try again.'
+ErrAppVersionUnavailable: "This application version is unavailable. Select another version and try again."
+ErrInstalledVersionDetailMissing: "The details for the installed application version {{ .name }} are missing. Its parameter form cannot be loaded."
 ErrAIGatewayDatabaseTypeMismatch: 'AI Gateway can only upgrade within the same database type (SQLite or PostgreSQL).'
 ErrAIGatewayRecoverDatabaseTypeMismatch: 'The AI Gateway backup and target application must use the same database type (SQLite or PostgreSQL).'
 ErrHermesUpgradeVersion: 'Hermes Agent can only upgrade to a newer recognized release allowed by its cross-version upgrade policy. Restore an older version from a backup instead.'

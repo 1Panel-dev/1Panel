@@ -242,7 +242,7 @@ func SyncRuntimesStatus(runtimes []model.Runtime) error {
 	}
 	for _, contain := range containers {
 		if index, ok := runtimeContainer[contain.Names[0]]; ok {
-			if runtimes[index].Status == constant.StatusBuilding || runtimes[index].Status == constant.StatusCreating {
+			if runtimes[index].Status == constant.StatusBuilding || runtimes[index].Status == constant.StatusCreating || runtimes[index].Status == constant.StatusReCreating {
 				delete(runtimeContainer, contain.Names[0])
 				continue
 			}
@@ -257,12 +257,12 @@ func SyncRuntimesStatus(runtimes []model.Runtime) error {
 			case "restarting":
 				runtimes[index].Status = constant.StatusRestarting
 			}
-			_ = runtimeRepo.Save(&runtimes[index])
+			_ = runtimeRepo.SaveStatus(&runtimes[index])
 			delete(runtimeContainer, contain.Names[0])
 		}
 	}
 	for _, index := range runtimeContainer {
-		if runtimes[index].Status != constant.StatusBuilding && runtimes[index].Status != constant.StatusCreating {
+		if runtimes[index].Status != constant.StatusBuilding && runtimes[index].Status != constant.StatusCreating && runtimes[index].Status != constant.StatusReCreating {
 			runtimes[index].Status = constant.StatusStopped
 		}
 	}
@@ -308,7 +308,7 @@ func SyncRuntimeContainerStatus(runtime *model.Runtime) error {
 		}
 	}
 
-	return runtimeRepo.Save(runtime)
+	return runtimeRepo.SaveStatus(runtime)
 }
 
 func getRuntimeEnv(envStr, key string) string {

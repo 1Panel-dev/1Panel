@@ -671,7 +671,7 @@ func checkAgentUpgradable(install model.AppInstall) bool {
 	if ignoreUpdate(install) {
 		return false
 	}
-	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(install.App.ID))
+	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(install.App.ID), repo.WithAvailableAppStatus())
 	if err != nil || len(details) == 0 {
 		return false
 	}

@@ -4746,6 +4746,8 @@ const message = {
         noAppHelper:
             'No se detectó ninguna aplicación, por favor vaya al centro de tareas para ver el registro de sincronización de la tienda de aplicaciones',
         isEdirWarn: 'Se detectaron cambios en el archivo docker-compose.yml. Revise la comparación.',
+        currentTemplateUnavailable:
+            'La plantilla de la versión instalada ya no está disponible, por lo que no se puede determinar si se modificó la configuración actual. Compare la configuración actual con la versión de destino antes de actualizar.',
     },
     website: {
         batchPHP: 'Cambiar versión de PHP',

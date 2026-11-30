@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"errors"
 
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"gorm.io/gorm"
@@ -10,6 +11,8 @@ import (
 
 type AppDetailRepo struct {
 }
+
+var ErrAppVersionUnavailable = errors.New("application version is no longer available")
 
 type IAppDetailRepo interface {
 	WithVersion(version string) DBOption
@@ -53,6 +56,22 @@ func (a AppDetailRepo) GetFirst(opts ...DBOption) (model.AppDetail, error) {
 	var detail model.AppDetail
 	err := getDb(opts...).Model(&model.AppDetail{}).Find(&detail).Error
 	return detail, err
+}
+
+// CheckAvailableAppDetail must share the transaction that writes the new reference.
+func CheckAvailableAppDetail(tx *gorm.DB, appID, detailID uint, version string) error {
+	parent := tx.Model(&model.App{}).Select("id").Scopes(WithAvailableAppStatus())
+	var available int64
+	err := tx.Model(&model.AppDetail{}).Scopes(WithAvailableAppStatus()).
+		Where("id = ? AND app_id = ? AND version = ?", detailID, appID, version).
+		Where("app_id IN (?)", parent).Count(&available).Error
+	if err != nil {
+		return err
+	}
+	if available == 0 {
+		return ErrAppVersionUnavailable
+	}
+	return nil
 }
 
 func (a AppDetailRepo) Update(ctx context.Context, detail model.AppDetail) error {

@@ -4347,6 +4347,8 @@ const message = {
         installAllowPort: '安装应用默认打开端口外部访问',
         noAppHelper: '未检测到应用，请前往任务中心查看应用商店同步日志',
         isEdirWarn: '检测到 docker-compose.yml 文件被修改，请查看对比',
+        currentTemplateUnavailable:
+            '旧版本模板已下架，无法判断当前配置是否修改过。升级前请查看对比，核对当前配置和目标版本的差异。',
     },
     website: {
         batchPHP: '切换 PHP 版本',

@@ -23,6 +23,7 @@ type IRuntimeRepo interface {
 	Page(page, size int, opts ...DBOption) (int64, []model.Runtime, error)
 	Create(ctx context.Context, runtime *model.Runtime) error
 	Save(runtime *model.Runtime) error
+	SaveStatus(runtime *model.Runtime) error
 	DeleteBy(opts ...DBOption) error
 	GetFirst(ctx context.Context, opts ...DBOption) (*model.Runtime, error)
 	List(opts ...DBOption) ([]model.Runtime, error)
@@ -107,6 +108,12 @@ func (r *RuntimeRepo) Create(ctx context.Context, runtime *model.Runtime) error 
 
 func (r *RuntimeRepo) Save(runtime *model.Runtime) error {
 	return getDb().Save(&runtime).Error
+}
+
+// A status observation may finish after the runtime has switched versions.
+func (r *RuntimeRepo) SaveStatus(runtime *model.Runtime) error {
+	return getDb().Model(runtime).Where("COALESCE(app_detail_id, 0) = ?", runtime.AppDetailID).
+		Select("status", "message").Updates(runtime).Error
 }
 
 func (r *RuntimeRepo) DeleteBy(opts ...DBOption) error {
