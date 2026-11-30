@@ -10,12 +10,10 @@ export interface MonitorExportFile {
     content: Blob;
     fileName: string;
     type: string;
-    // names of tables whose rows were cut to fit format limits
     truncated: string[];
 }
 
 export interface MonitorExportWriter {
-    // rows of one table must be appended in time order
     append(name: string, rows: any[][]): Promise<void>;
     rowCount(name: string): number;
     finish(): Promise<MonitorExportFile>;
@@ -36,7 +34,6 @@ const formatCell = (cell: any): string => {
 const isNumberCell = (cell: any): boolean => typeof cell === 'number' && Number.isFinite(cell);
 
 const csvEscape = (value: string) => {
-    // neutralize formula execution when a non-numeric cell starts with = + - @ or a control char
     let sanitized = value;
     if (/^[\t\r\n＝＋－＠]/.test(sanitized) || (/^[=+\-@]/.test(sanitized) && Number.isNaN(Number(sanitized)))) {
         sanitized = `'${sanitized}`;
@@ -51,13 +48,11 @@ const jsonItem = (columns: MonitorExportColumns, row: any[]) => {
     columns.fields.forEach((field, i) => {
         item[field] = row[i] instanceof Date ? formatCell(row[i]) : (row[i] ?? null);
     });
-    // indented to sit inside the top-level object exactly like JSON.stringify(data, null, 2)
     return '    ' + JSON.stringify(item, null, 2).replace(/\n/g, '\n    ');
 };
 
 const FLUSH_BYTES = 4 * 1024 * 1024;
 
-// collects output parts and periodically folds them into a Blob so the source strings and arrays can be freed
 class BlobBuffer {
     private blobs: Blob[] = [];
     private pending: Array<string | Uint8Array<ArrayBuffer>> = [];
@@ -122,7 +117,6 @@ const dosDateTime = (date: Date) => {
     return { time, day };
 };
 
-// deflate-raw through the browser's native CompressionStream; null means unsupported, the entry is stored instead
 const createDeflateStream = (): CompressionStream | null => {
     if (typeof CompressionStream === 'undefined') {
         return null;
@@ -145,7 +139,6 @@ interface ZipEntryData {
 
 const encoder = new TextEncoder();
 
-// streams one zip entry: tracks the CRC and size of the raw bytes while compressing them on the fly
 class ZipEntryWriter {
     private crc = 0xffffffff;
     private size = 0;
@@ -179,7 +172,6 @@ class ZipEntryWriter {
                     this.reader = null;
                 }
             })();
-            // surfaced through close(); keeps an early stream failure from becoming an unhandled rejection
             this.drained.catch(() => undefined);
         }
     }
@@ -456,7 +448,6 @@ const createCSVWriter = (tables: MonitorExportColumns[], baseName: string): Moni
             },
         };
     }
-    // several metrics: one csv per metric packed into a zip, each entry compressed while it is written
     const entries = new Map<string, ZipEntryWriter>();
     const ready = Promise.all(
         tables.map((columns) => {
@@ -465,7 +456,6 @@ const createCSVWriter = (tables: MonitorExportColumns[], baseName: string): Moni
             return entry.write(String.fromCharCode(0xfeff) + csvLine(columns.headers));
         }),
     );
-    // awaited by append/finish; this only keeps an early failure from being reported as unhandled
     ready.catch(() => undefined);
     return {
         async append(name, rows) {
@@ -559,7 +549,6 @@ const createXLSXWriter = (tables: MonitorExportColumns[], baseName: string): Mon
             if (accepted.length === 0) {
                 return;
             }
-            // header occupies row 1, so data row n lands on sheet row n + 1
             const xml = accepted.map((row, i) => xlsxRow(state.rows + i + 2, row)).join('');
             await sheets.get(name)!.write(xml);
             state.rows += accepted.length;

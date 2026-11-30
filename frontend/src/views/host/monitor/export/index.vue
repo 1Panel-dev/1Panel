@@ -157,11 +157,8 @@ let unmounted = false;
 // el-select treats '' as empty and renders the placeholder, so "all devices" uses '*' as a sentinel
 const ALL_DEVICES = '*';
 
-// rows one request should carry; long ranges are split into windows sized towards these targets.
-// base rows embed the top-process JSON, so they are far heavier than io / network rows
 const BASE_ROWS_PER_REQUEST = 1000;
 const DEVICE_ROWS_PER_REQUEST = 5000;
-// the GPU history API averages into buckets above 1200 samples, so stay below it to export raw samples
 const GPU_SAMPLES_PER_REQUEST = 1000;
 
 const form = reactive({
@@ -185,7 +182,6 @@ const formatHelper = computed(() => {
 
 const t = (key: string, args?: any) => i18n.global.t(key, args);
 
-// settings captured when the export starts, so a long export is not affected by later form edits
 interface ExportPlan {
     params: string[];
     io: string;
@@ -196,7 +192,6 @@ interface ExportPlan {
 }
 
 interface ExportRow {
-    // identifies the row across overlapping window boundaries
     key: string;
     time: number;
     cells: any[];
@@ -254,7 +249,6 @@ const searchMonitor = async (
         config,
     );
     if (!res) {
-        // the interceptor resolves without a body while the panel is busy; never mistake that for "no data"
         throw new Error('empty monitor response');
     }
     return res.data || [];
@@ -316,7 +310,6 @@ const ioSource = (plan: ExportPlan): ExportSource => ({
         ],
     },
     fetch: async (window, config) => {
-        // empty io queries every device in one request; 'all' selects the stored aggregate rows only
         const datasets = await searchMonitor(plan, window, config, 'io', plan.io === ALL_DEVICES ? '' : plan.io);
         const values = datasets.flatMap((item) => (item.param === 'io' ? item.value || [] : []));
         return {
@@ -424,7 +417,6 @@ const gpuSource = (plan: ExportPlan): ExportSource => ({
             }
             batch.load = Math.max(batch.load, (data.sampleCount || 0) / GPU_SAMPLES_PER_REQUEST);
             if (data.bucketSeconds > 0) {
-                // averaged buckets instead of raw samples: ask for a smaller window
                 batch.overflow = true;
             }
             (data.date || []).forEach((date, i) => {
@@ -437,7 +429,6 @@ const gpuSource = (plan: ExportPlan): ExportSource => ({
                     data.memoryTotal?.[i],
                     data.speedValue?.[i],
                 ];
-                // the API marks collection gaps with empty points; they carry no sample, so leave them out
                 if (values.every((value) => value === null || value === undefined)) {
                     return;
                 }
@@ -473,7 +464,6 @@ const buildSources = (plan: ExportPlan): ExportSource[] => {
     return sources;
 };
 
-// fetches the range window by window and streams every committed window straight into the file writer
 const exportSources = async (
     sources: ExportSource[],
     start: Date,
@@ -489,7 +479,6 @@ const exportSources = async (
         signal: controller.signal,
         isRetryable: isTransientRequestError,
         fetch: async (window) => {
-            // one attempt per window: when any request fails, cancel its siblings before retrying smaller
             const attempt = new AbortController();
             const onAbort = () => attempt.abort();
             controller.signal.addEventListener('abort', onAbort);
@@ -619,7 +608,6 @@ const onExport = async () => {
         if (error instanceof ExportWindowError) {
             const cause = error.cause as any;
             const message = cause?.response?.data?.message || (typeof cause?.code === 'number' ? cause.message : '');
-            // a rejected request carries the backend's own explanation; transient failures get a retry hint
             if (!isTransientRequestError(cause) && message) {
                 MsgError(message);
             } else {
@@ -720,7 +708,6 @@ onDeactivated(() => {
 });
 
 onBeforeUnmount(() => {
-    // leaving the page stops the export instead of letting it keep fetching in the background
     unmounted = true;
     optionsController?.abort();
     exportController?.abort();
