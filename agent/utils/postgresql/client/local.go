@@ -1,6 +1,7 @@
 package client
 
 import (
+	"bytes"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -240,11 +241,16 @@ func (r *Local) ExecSQLForRows(command string, timeout uint) ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "docker", itemCommand...)
-	stdout, err := cmd.CombinedOutput()
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	stdout, err := cmd.Output()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nil, buserr.New("ErrExecTimeOut")
 	}
-	if err != nil || strings.HasPrefix(string(stdout), "ERROR ") {
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if strings.HasPrefix(string(stdout), "ERROR ") {
 		return nil, errors.New(string(stdout))
 	}
 	return strings.Split(string(stdout), "\n"), nil

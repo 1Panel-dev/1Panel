@@ -132,7 +132,7 @@ const onOpenDialog = async (
     rowData: Partial<Database.DatabaseInfo> = {
         name: '',
         type: 'postgresql',
-        version: '18.x',
+        version: '19.x',
         address: '',
         port: 5432,
         username: '',
