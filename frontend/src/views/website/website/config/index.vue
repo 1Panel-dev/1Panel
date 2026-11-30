@@ -32,7 +32,13 @@
             </template>
             <template #main>
                 <MainDiv v-if="website" :heightDiff="260">
-                    <Basic :website="website" v-if="props.tab === 'basic'" :heightDiff="320"></Basic>
+                    <Basic
+                        :website="website"
+                        v-if="props.tab === 'basic'"
+                        :heightDiff="320"
+                        :initial-section="section"
+                        @section-change="section = $event"
+                    ></Basic>
                     <Log :id="id" v-if="props.tab === 'log'"></Log>
                     <Resource :id="id" v-if="props.tab === 'resource'"></Resource>
                 </MainDiv>
@@ -49,7 +55,8 @@ import Log from './log/index.vue';
 import WebsiteStatus from '@/views/website/website/status/index.vue';
 import { getWebsite } from '@/api/modules/website';
 import type { Website } from '@/api/interface/website';
-import { routerToNameWithParams } from '@/utils/router';
+import { useRoute } from 'vue-router';
+import { openPage, routerToNameWithParams } from '@/utils/router';
 import MainDiv from '@/components/main-div/index.vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { useOperateNodeContext } from '@/composables/useOperateNodeContext';
@@ -68,12 +75,19 @@ const props = defineProps({
     },
 });
 
+const route = useRoute();
+const section = ref(typeof route.query.section === 'string' ? route.query.section : '');
 const id = Number(props.id);
 const website = ref<Website.WebsiteDTO>();
 const loading = ref(true);
 
 const changeTab = (tab: string) => routerToNameWithParams('WebsiteConfig', { id, tab });
-const selectWebsite = (id: number) => routerToNameWithParams('WebsiteConfig', { id, tab: props.tab });
+const selectWebsite = (id: number) =>
+    openPage({
+        name: 'WebsiteConfig',
+        params: { id, tab: props.tab },
+        query: props.tab === 'basic' ? { section: section.value } : {},
+    });
 
 onMounted(async () => {
     try {

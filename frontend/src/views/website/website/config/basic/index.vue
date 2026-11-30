@@ -75,8 +75,8 @@
             <el-tab-pane :label="$t('website.other')" name="12">
                 <Other :id="id" v-if="tabIndex == '12'"></Other>
             </el-tab-pane>
-            <el-tab-pane :label="$t('website.stream')" name="13">
-                <Stream :id="id" v-if="tabIndex == '13'"></Stream>
+            <el-tab-pane :label="$t('website.stream')" name="stream">
+                <Stream :id="id" v-if="tabIndex == 'stream'"></Stream>
             </el-tab-pane>
         </el-tabs>
     </div>
@@ -108,6 +108,10 @@ const props = defineProps({
     website: {
         type: Object,
     },
+    initialSection: {
+        type: String,
+        default: '',
+    },
     heightDiff: {
         type: Number,
         default: 0,
@@ -119,12 +123,33 @@ const mainHeight = computed(() => windowHeight.value - props.heightDiff);
 const id = computed(() => {
     return props.website.id;
 });
-const tabIndex = ref('0');
-const menuKey = ref('site-tabIndex-');
+const emit = defineEmits<{ sectionChange: [section: string] }>();
+const menuKey = 'site-tabIndex-' + props.website.id;
+const storedSection = localStorage.getItem(menuKey) ?? '';
+const isStream = props.website.type === 'stream';
+const availableSections = isStream
+    ? ['12', 'stream']
+    : ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '16'];
+if (!isStream) {
+    if ((props.website.type === 'runtime' && props.website.runtimeType === 'php') || props.website.type === 'static') {
+        availableSections.push('13');
+    }
+    if (props.website.type === 'runtime' || props.website.type === 'static') {
+        availableSections.push('14');
+    }
+}
+// Older stream-site preferences used the same numeric key as PHP.
+const preferredSection = props.initialSection || (isStream && storedSection === '13' ? 'stream' : storedSection);
+const tabIndex = ref(availableSections.includes(preferredSection) ? preferredSection : isStream ? '12' : '0');
 
-watch(tabIndex, (newVal) => {
-    localStorage.setItem(menuKey.value, newVal);
-});
+watch(
+    tabIndex,
+    (section) => {
+        localStorage.setItem(menuKey, section);
+        emit('sectionChange', section);
+    },
+    { immediate: true },
+);
 
 const handleResize = () => {
     windowHeight.value = window.innerHeight;
@@ -151,16 +176,6 @@ const handleScroll = (event: WheelEvent) => {
 };
 
 onMounted(() => {
-    menuKey.value = 'site-tabIndex-' + props.website.id;
-    const storedTabIndex = localStorage.getItem(menuKey.value);
-    if (storedTabIndex !== null) {
-        tabIndex.value = storedTabIndex;
-    } else {
-        tabIndex.value = '0';
-        if (props.website.type == 'stream') {
-            tabIndex.value = '12';
-        }
-    }
     window.addEventListener('resize', handleResize);
     document.addEventListener('wheel', handleScroll, { passive: false });
 });
