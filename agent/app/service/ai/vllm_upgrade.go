@@ -61,9 +61,6 @@ func isVllmUpgradeVersionAllowed(currentVersion, targetVersion, currentImage str
 	return currentFamily == targetFamily && currentSuffix == targetSuffix
 }
 
-// splitVllmVersion separates the version number from the variant suffix
-// (310p, a3, optimized-for-...). Image build tags such as the Intel b2 or
-// b8.3.1 belong to the version number, so they do not mark a variant.
 func splitVllmVersion(version string) (string, string) {
 	trimmed := trimVllmVersionFamily(version)
 	number, suffix, _ := strings.Cut(trimmed, "-")
