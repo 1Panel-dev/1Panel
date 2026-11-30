@@ -2,8 +2,6 @@ package v2
 
 import (
 	"encoding/base64"
-	"errors"
-	"net"
 	"net/http"
 	"os"
 	"path"
@@ -416,11 +414,6 @@ func (b *BaseApi) UpdatePort(c *gin.Context) {
 // @Router /core/settings/ssl/reload [post]
 // @x-panel-log {"bodyKeys":[],"paramKeys":[],"BeforeFunctions":[],"formatZH":"重载系统 SSL","formatEN":"reload system SSL"}
 func (b *BaseApi) ReloadSSL(c *gin.Context) {
-	clientIP := common.GetRealClientIP(c)
-	if ip := net.ParseIP(clientIP); ip == nil || !ip.IsLoopback() {
-		helper.InternalServer(c, errors.New("only localhost can reload ssl"))
-		return
-	}
 	if err := settingService.UpdateSystemSSL(); err != nil {
 		helper.InternalServer(c, err)
 		return

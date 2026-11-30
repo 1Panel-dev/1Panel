@@ -107,7 +107,7 @@ const acceptParams = async (app: App.AppInstallDto) => {
     deleteInfo.value = '';
     deleteReq.value.installId = app.id;
     appType.value = app.appType;
-    deleteHelper.value = i18n.global.t('website.deleteConfirmHelper', [app.name]);
+    deleteHelper.value = i18n.global.t('website.deleteConfirmHelper', [app.name], { escapeParameter: true });
     appInstallName.value = app.name;
     linkDB.value = app.linkDB;
     open.value = true;

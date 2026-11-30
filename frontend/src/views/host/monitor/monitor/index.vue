@@ -219,6 +219,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue';
+import { format } from 'echarts/core';
 import { loadMonitor, getNetworkOptions, getIOOptions } from '@/api/modules/host';
 import { computeSize, computeSizeFromKBs } from '@/utils/size';
 import { dateFormatWithoutYear } from '@/utils/date';
@@ -735,10 +736,10 @@ function withCPUProcess(datas: any) {
                     ${row.pid}
                 </td>
                 <td style="padding: 6px 8px; text-align: center;">
-                    ${row.user}
+                    ${format.encodeHTML(row.user)}
                 </td>
                 <td style="padding: 6px 8px; text-align: center;">
-                    ${row.name}
+                    ${format.encodeHTML(row.name)}
                 </td>
                 <td style="padding: 6px 8px; text-align: center;">
                     ${row.percent.toFixed(2)}%
@@ -780,10 +781,10 @@ function withMemProcess(datas: any) {
                       ${row.pid}
                     </td>
                     <td style="padding: 6px 8px; text-align: center;">
-                      ${row.user}
+                      ${format.encodeHTML(row.user)}
                     </td>
                     <td style="padding: 6px 8px; text-align: center;">
-                      ${row.name}
+                      ${format.encodeHTML(row.name)}
                     </td>
                     <td style="padding: 6px 8px; text-align: center;">
                       ${computeSize(row.memory)}
@@ -800,13 +801,13 @@ function withMemProcess(datas: any) {
 
 function loadDate(name: any) {
     return ` <div style="display: inline-block; width: 100%; padding-bottom: 10px;">
-                ${i18n.global.t('commons.search.date')}: ${name.replaceAll('\n', ' ')}
+                ${i18n.global.t('commons.search.date')}: ${format.encodeHTML(name.replaceAll('\n', ' '))}
             </div>`;
 }
 
 function loadSeries(item: any, data: any, unit: any) {
     return `<div style="width: 100%;">
-                ${item.marker} ${item.seriesName}: ${data} ${unit}
+                ${item.marker} ${format.encodeHTML(item.seriesName)}: ${format.encodeHTML(data)} ${format.encodeHTML(unit)}
             </div>`;
 }
 

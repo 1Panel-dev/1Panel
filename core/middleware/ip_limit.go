@@ -1,11 +1,18 @@
 package middleware
 
 import (
+	"crypto/md5"
+	"crypto/subtle"
+	"encoding/hex"
 	"net"
+	"os"
+	"path"
 	"strings"
+	"time"
 
 	"github.com/1Panel-dev/1Panel/core/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/core/app/repo"
+	"github.com/1Panel-dev/1Panel/core/global"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
 	"github.com/1Panel-dev/1Panel/core/utils/security"
 	"github.com/gin-gonic/gin"
@@ -91,6 +98,16 @@ func WhiteAllow(policies ...SourcePolicy) gin.HandlerFunc {
 	}
 }
 
+func LocalReqCheck() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !c.GetBool("LOCAL_REQUEST") {
+			helper.BadAuth(c, "ErrNotLogin", nil)
+			return
+		}
+		c.Next()
+	}
+}
+
 func isLocalSyncRequest(reqPath, clientIP, token string) bool {
 	ip := net.ParseIP(clientIP)
 	if ip == nil || !ip.IsLoopback() {
@@ -98,10 +115,21 @@ func isLocalSyncRequest(reqPath, clientIP, token string) bool {
 	}
 
 	switch reqPath {
-	case "/api/v2/core/xpack/sync/ssl", "/api/v2/core/xpack/sync/php/extensions":
-		return token != ""
-	case "/api/v2/core/settings/ssl/reload":
-		return token != ""
+	case "/api/v2/core/xpack/sync/ssl", "/api/v2/core/xpack/sync/php/extensions", "/api/v2/core/settings/ssl/reload":
+		if token == "" {
+			return false
+		}
+		data, err := os.ReadFile(path.Join(global.CONF.Base.InstallDir, "1panel/tmp/.secret"))
+		if err != nil {
+			return false
+		}
+		secret := strings.TrimSpace(string(data))
+		if secret == "" {
+			return false
+		}
+		digest := md5.Sum([]byte(secret + "-" + time.Now().Format("2006-01-02")))
+		expected := hex.EncodeToString(digest[:])[:16]
+		return subtle.ConstantTimeCompare([]byte(token), []byte(expected)) == 1
 	default:
 		return false
 	}
