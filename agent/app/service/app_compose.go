@@ -70,6 +70,22 @@ func validateAppDetailCompose(content []byte) error {
 		if strings.TrimSpace(name) == "" || len(service) == 0 {
 			return buserr.WithDetail("ErrGetCompose", "docker-compose.yml has an empty service", nil)
 		}
+		if image, exists := service["image"]; exists {
+			if _, ok := image.(string); !ok {
+				return buserr.WithDetail("ErrGetCompose", fmt.Sprintf("services.%s.image must be a string", name), nil)
+			}
+		}
+		if value, exists := service["deploy"]; exists {
+			deploy, ok := value.(map[string]interface{})
+			if !ok {
+				return buserr.WithDetail("ErrGetCompose", fmt.Sprintf("services.%s.deploy must be a mapping", name), nil)
+			}
+			if value, exists := deploy["resources"]; exists {
+				if _, ok := value.(map[string]interface{}); !ok {
+					return buserr.WithDetail("ErrGetCompose", fmt.Sprintf("services.%s.deploy.resources must be a mapping", name), nil)
+				}
+			}
+		}
 	}
 	return nil
 }

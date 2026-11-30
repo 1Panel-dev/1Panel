@@ -123,7 +123,7 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 		}()
 	}
 
-	detail, err := appDetailRepo.GetFirst(repo.WithByID(req.DetailID))
+	detail, err := GetAvailableAppDetail(repo.WithByID(req.DetailID), appDetailRepo.WithAppId(install.AppId))
 	if err != nil {
 		return err
 	}
@@ -213,12 +213,18 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 	if !fileOp.Stat(u.detailDir) {
 		return buserr.WithName("ErrFileNotFound", u.detailDir)
 	}
-	if u.detail.DockerCompose == "" {
+	if u.original.App.IsCustomApp() || u.detail.DockerCompose == "" {
 		composeContent, err := fileOp.GetContent(path.Join(u.detailDir, "docker-compose.yml"))
 		if err != nil {
 			return err
 		}
-		if err := cacheAppDetailCompose(&u.detail, composeContent); err != nil {
+		if u.detail.DockerCompose == "" {
+			err = cacheAppDetailCompose(&u.detail, composeContent)
+		} else {
+			// An offline package must still be usable after its template was cached.
+			err = validateAppDetailCompose(composeContent)
+		}
+		if err != nil {
 			return err
 		}
 	}
@@ -277,8 +283,8 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 	stagedInstall.Version = u.detail.Version
 	stagedInstall.AppDetailId = u.req.DetailID
 	if stagedInstall.App.Key == vllmAppKeyForUpgrade {
-		envs := make(map[string]interface{})
-		if err = json.Unmarshal([]byte(stagedInstall.Env), &envs); err != nil {
+		envs, err := parseAppInstallEnv(stagedInstall.Env)
+		if err != nil {
 			return err
 		}
 		image := buildVllmUpgradeImage(loadVllmImageFromEnv(stagedInstall.Env), u.original.Version, u.detail.Version)
@@ -531,7 +537,7 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 		}
 		activeCatalogPath := path.Join(u.candidate.GetPath(), nginxModuleBuildDir, nginxModuleCatalogFile)
 		if err = activateNginxModuleCatalogAndCommit(liveCatalogPath, activeCatalogPath, func() error {
-			return appInstallRepo.Save(context.Background(), &u.candidate)
+			return AppVersionUnavailableError(appInstallRepo.SaveUpgrade(context.Background(), &u.candidate))
 		}); err != nil {
 			return err
 		}
@@ -542,8 +548,8 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 		if gzipErr := upgradeStockNginxGzipConfig(u.candidate); gzipErr != nil {
 			t.Logf("WARNING: update stock gzip configuration failed, keeping the current one: %v", gzipErr)
 		}
-	} else if err = appInstallRepo.Save(context.Background(), &u.candidate); err != nil {
-		return err
+	} else if err = appInstallRepo.SaveUpgrade(context.Background(), &u.candidate); err != nil {
+		return AppVersionUnavailableError(err)
 	}
 	if discoverErr == nil && len(containerNames) > 0 {
 		if syncErr := syncAppInstallStatus(&u.candidate, true); syncErr != nil {
@@ -861,8 +867,8 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, formJSON strin
 	}
 	params := make(map[string]string, len(originalEnv))
 	maps.Copy(params, originalEnv)
-	envs := make(map[string]interface{})
-	if err := json.Unmarshal([]byte(install.Env), &envs); err != nil {
+	envs, err := parseAppInstallEnv(install.Env)
+	if err != nil {
 		return nil, err
 	}
 	MergeAppEnvironment(envs, params)

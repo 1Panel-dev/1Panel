@@ -268,6 +268,7 @@ func (b *BaseApi) GetDefaultConfig(c *gin.Context) {
 // @Summary Search params by appInstallId
 // @Accept json
 // @Param appInstallId path integer true "request"
+// @Param view query string false "Use upgrade to preview the current Compose without an editable parameter form" Enums(upgrade)
 // @Success 200 {object} response.AppConfig
 // @Security ApiKeyAuth
 // @Security Timestamp
@@ -278,7 +279,11 @@ func (b *BaseApi) GetParams(c *gin.Context) {
 		helper.BadRequest(c, err)
 		return
 	}
-	content, err := appInstallService.GetParams(appInstallId)
+	getConfig := appInstallService.GetParams
+	if c.Query("view") == "upgrade" {
+		getConfig = appInstallService.GetUpgradePreview
+	}
+	content, err := getConfig(appInstallId)
 	if err != nil {
 		helper.InternalServer(c, err)
 		return

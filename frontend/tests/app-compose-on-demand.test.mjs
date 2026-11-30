@@ -3,8 +3,10 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { baseParse } from '@vue/compiler-dom';
 import { parse } from '@vue/compiler-sfc';
+import axios from 'axios';
 import ts from 'typescript';
-import { computed, proxyRefs, reactive, ref } from 'vue';
+import { computed, createSSRApp, proxyRefs, reactive, ref } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 
 const view = (name) =>
     parse(readFileSync(new URL(`../src/views/app-store/installed/${name}/index.vue`, import.meta.url), 'utf8'))
@@ -61,7 +63,7 @@ function drawer(overrides = {}) {
     const compiled = ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
     const state = new Function(
         ...Object.keys(bindings),
-        `${compiled}\nreturn { acceptParams, getVersions, handleClose, openDiff, onOperate, operate, versions, loading, loadingVersions, composeReady, currentComposeReady, operateReq, oldContent, newContent, newCompose, useNewCompose, isEdit, node, appInstallID, feishuLegacy, feishuConfigured, open };`,
+        `${compiled}\nreturn { acceptParams, getVersions, handleClose, openDiff, onOperate, operate, versions, loading, loadingVersions, composeReady, currentComposeReady, currentTemplateUnavailable, composeDiffRef, operateReq, oldContent, newContent, newCompose, useNewCompose, isEdit, node, appInstallID, feishuLegacy, feishuConfigured, open };`,
     )(...Object.values(bindings));
     state.node.value = 'child & node';
     state.appInstallID.value = 17;
@@ -84,11 +86,28 @@ const button = findNode(template, (node) =>
 const disabled = button.props.find((prop) => prop.name === 'bind' && prop.arg.content === 'disabled').exp.content;
 const isDisabled = (state) => new Function('state', `with (state) { return (${disabled}); }`)(proxyRefs(state));
 
+function renderComposeNotice(state) {
+    const preview = findNode(
+        template,
+        (node) => node.tag === 'div' && node.children.some((el) => el.tag === 'el-text'),
+    );
+    const app = createSSRApp({
+        template: preview.children
+            .filter((el) => el.tag === 'el-text')
+            .map((el) => el.loc.source)
+            .join('\n'),
+        setup: () => ({ isEdit: state.isEdit, currentTemplateUnavailable: state.currentTemplateUnavailable }),
+    });
+    app.component('ElText', { template: '<span><slot /></span>' });
+    app.config.globalProperties.$t = (key) => key;
+    return renderToString(app);
+}
+
 test('upgrade lists versions independently and loads only the default target on the selected node', async () => {
     const state = drawer();
     assert.equal(isDisabled(state), true);
     await state.getVersions('');
-    assert.deepEqual(state.calls.params, [[17, 'child & node']]);
+    assert.deepEqual(state.calls.params, [[17, 'child & node', 'upgrade']]);
     assert.deepEqual(state.calls.versions, [
         [{ appInstallID: 17, loadCompose: false }, 'child & node'],
         [{ appInstallID: 17, loadCompose: true, updateVersion: '2.0' }, 'child & node'],
@@ -106,8 +125,27 @@ test('older agents without isEdit retain the existing custom Compose warning', a
     state.isEdit.value = true;
     await state.getVersions('');
     assert.equal(state.isEdit.value, true);
+    assert.match(await renderComposeNotice(state), /app\.isEdirWarn/);
     assert.equal(state.oldContent.value, 'old agent compose');
     assert.equal(state.composeReady.value, true);
+});
+
+test('removed current templates let users compare the saved instance with the selected target', async () => {
+    const instance = 'services:\n  openresty:\n    image: openresty:old';
+    const state = drawer({
+        getAppInstallParams: async () => ({
+            data: { dockerCompose: instance, isEdit: true, currentTemplateUnavailable: true },
+        }),
+    });
+    let diff;
+    state.composeDiffRef.value = { acceptParams: (...sides) => (diff = sides) };
+    await state.getVersions('');
+    const notice = await renderComposeNotice(state);
+    assert.match(notice, /app\.currentTemplateUnavailable/);
+    assert.doesNotMatch(notice, /app\.isEdirWarn/);
+    assert.equal(isDisabled(state), false);
+    await state.openDiff();
+    assert.deepEqual(diff, [instance, target().dockerCompose]);
 });
 
 test('current-template failure preserves selectable versions while blocking preview and submission', async () => {
@@ -333,7 +371,7 @@ test('Feishu legacy transition still enforces the required backup', async () => 
     assert.equal(state.operateReq.backup, true);
 });
 
-test('explicit current-configuration loading preserves child-node routing', () => {
+test('only upgrade requests include the preview view, preserving child-node routing', () => {
     const source = readFileSync(new URL('../src/api/modules/app.ts', import.meta.url), 'utf8');
     const ast = ts.createSourceFile('app-api.ts', source, ts.ScriptTarget.Latest, true);
     const declaration = ast.statements
@@ -343,7 +381,12 @@ test('explicit current-configuration loading preserves child-node routing', () =
     const compiled = ts.transpileModule(`const getAppInstallParams = ${declaration.initializer.getText(ast)};`, {
         compilerOptions: { target: ts.ScriptTarget.ESNext },
     }).outputText;
-    const request = new Function('http', `${compiled}\nreturn getAppInstallParams;`)({ get: (url) => url });
+    const request = new Function('http', `${compiled}\nreturn getAppInstallParams;`)({
+        get: (url, params) => axios.getUri({ url, params }),
+    });
     assert.equal(request(17), 'apps/installed/params/17');
-    assert.equal(request(17, 'child & node'), 'apps/installed/params/17?operateNode=child%20%26%20node');
+    const query = (url) => Object.fromEntries(new URL(url, 'https://panel.test').searchParams);
+    assert.deepEqual(query(request(17, 'child & node')), { operateNode: 'child & node' });
+    assert.deepEqual(query(request(17, undefined, 'upgrade')), { view: 'upgrade' });
+    assert.deepEqual(query(request(17, 'child & node', 'upgrade')), { operateNode: 'child & node', view: 'upgrade' });
 });

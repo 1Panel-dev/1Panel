@@ -11,8 +11,10 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
+	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"gopkg.in/yaml.v3"
+	"gorm.io/gorm"
 )
 
 // Keep the on-disk configuration as well as the model: files may contain edits
@@ -75,9 +77,15 @@ func (s *runtimeUpdateSnapshot) restoreFiles() error {
 
 // This must finish before reCreateRuntime stops the existing container. A
 // failed preparation restores the previous version without touching Docker.
-func prepareRuntimeUpdate(runtime *model.Runtime, snapshot *runtimeUpdateSnapshot) error {
-	if err := pullRuntimeComposeImages(runtime.GetComposePath(), false, nil); err != nil {
-		result := fmt.Errorf("prepare runtime images: %w", err)
+func prepareRuntimeUpdate(runtime *model.Runtime, snapshot *runtimeUpdateSnapshot, appID uint) error {
+	err := pullRuntimeComposeImages(runtime.GetComposePath(), false, nil)
+	if err == nil {
+		err = saveRuntimeTarget(runtime, appID, snapshot.runtime.AppDetailID)
+	} else {
+		err = fmt.Errorf("prepare runtime images: %w", err)
+	}
+	if err != nil {
+		result := err
 		restoreErr := snapshot.restoreFiles()
 		*runtime = snapshot.runtime
 		if restoreErr != nil {
@@ -85,7 +93,7 @@ func prepareRuntimeUpdate(runtime *model.Runtime, snapshot *runtimeUpdateSnapsho
 			runtime.Status = constant.StatusError
 		}
 		runtime.Message = result.Error()
-		if saveErr := runtimeRepo.Save(runtime); saveErr != nil {
+		if saveErr := saveRuntimeTarget(runtime, appID, snapshot.runtime.AppDetailID, "status", "message"); saveErr != nil {
 			result = errors.Join(result, fmt.Errorf("restore runtime record: %w", saveErr))
 		}
 		logFile, logErr := os.OpenFile(runtime.GetLogPath(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, constant.FilePerm)
@@ -98,6 +106,29 @@ func prepareRuntimeUpdate(runtime *model.Runtime, snapshot *runtimeUpdateSnapsho
 	return nil
 }
 
+// A changed detail must still be published when the runtime acquires its reference.
+func saveRuntimeTarget(runtime *model.Runtime, appID, previousDetailID uint, fields ...string) error {
+	err := global.DB.Transaction(func(tx *gorm.DB) error {
+		if runtime.ID == 0 || runtime.AppDetailID != previousDetailID {
+			if err := repo.CheckAvailableAppDetail(tx, appID, runtime.AppDetailID, runtime.Version); err != nil {
+				return err
+			}
+		}
+		if runtime.ID == 0 {
+			return tx.Create(runtime).Error
+		}
+		if len(fields) == 0 {
+			fields = []string{"*"}
+		}
+		result := tx.Model(runtime).Where("app_detail_id = ?", previousDetailID).Select(fields).Updates(runtime)
+		if result.Error == nil && result.RowsAffected == 0 {
+			return repo.ErrAppVersionUnavailable
+		}
+		return result.Error
+	})
+	return AppVersionUnavailableError(err)
+}
+
 func getRuntimeUpdateAppDetail(runtime *model.Runtime, req request.RuntimeUpdate) (model.AppDetail, error) {
 	current, err := appDetailRepo.GetFirst(repo.WithByID(runtime.AppDetailID))
 	if err != nil {
@@ -106,15 +137,16 @@ func getRuntimeUpdateAppDetail(runtime *model.Runtime, req request.RuntimeUpdate
 	if current.ID == 0 {
 		return model.AppDetail{}, buserr.New("ErrRecordNotFound")
 	}
+	if (req.AppDetailID == 0 || req.AppDetailID == current.ID) && (req.Version == "" || req.Version == current.Version) {
+		return current, nil
+	}
 	opts := []repo.DBOption{appDetailRepo.WithAppId(current.AppId)}
 	if req.AppDetailID != 0 {
 		opts = append(opts, repo.WithByID(req.AppDetailID))
 	} else if req.Version != "" {
 		opts = append(opts, appDetailRepo.WithVersion(req.Version))
-	} else {
-		return current, nil
 	}
-	detail, err := appDetailRepo.GetFirst(opts...)
+	detail, err := GetAvailableAppDetail(opts...)
 	if err != nil {
 		return model.AppDetail{}, err
 	}

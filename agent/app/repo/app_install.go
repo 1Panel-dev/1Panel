@@ -30,6 +30,7 @@ type IAppInstallRepo interface {
 	ListBy(ctx context.Context, opts ...DBOption) ([]model.AppInstall, error)
 	GetFirst(opts ...DBOption) (model.AppInstall, error)
 	Create(ctx context.Context, install *model.AppInstall) error
+	SaveUpgrade(ctx context.Context, install *model.AppInstall) error
 	Save(ctx context.Context, install *model.AppInstall) error
 	UpdateWebUI(id uint, address string) error
 	UpdateStatus(install *model.AppInstall, matchUpdatedAt bool) error
@@ -158,8 +159,24 @@ func (a *AppInstallRepo) GetSnapshot(ctx context.Context, id uint) (model.AppIns
 }
 
 func (a *AppInstallRepo) Create(ctx context.Context, install *model.AppInstall) error {
-	db := getTx(ctx).Model(&model.AppInstall{})
-	return db.Omit(clause.Associations).Create(&install).Error
+	return a.writeVersion(ctx, install, true)
+}
+
+func (a *AppInstallRepo) SaveUpgrade(ctx context.Context, install *model.AppInstall) error {
+	return a.writeVersion(ctx, install, false)
+}
+
+func (a *AppInstallRepo) writeVersion(ctx context.Context, install *model.AppInstall, create bool) error {
+	return getTx(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := CheckAvailableAppDetail(tx, install.AppId, install.AppDetailId, install.Version); err != nil {
+			return err
+		}
+		tx = tx.Omit(clause.Associations)
+		if create {
+			return tx.Create(install).Error
+		}
+		return tx.Save(install).Error
+	})
 }
 
 func (a *AppInstallRepo) Save(ctx context.Context, install *model.AppInstall) error {

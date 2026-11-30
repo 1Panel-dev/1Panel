@@ -91,7 +91,10 @@
                 </el-form-item>
             </el-form>
             <div v-if="operateReq.operate === 'upgrade' && composeReady">
-                <el-text type="danger" v-if="isEdit">{{ $t('app.isEdirWarn') }}</el-text>
+                <el-text type="warning" v-if="currentTemplateUnavailable">
+                    {{ $t('app.currentTemplateUnavailable') }}
+                </el-text>
+                <el-text type="danger" v-else-if="isEdit">{{ $t('app.isEdirWarn') }}</el-text>
                 <el-text type="warning" v-else>{{ $t('app.upgradeWarn') }}</el-text>
                 <div>
                     <el-button @click="openDiff()" :type="isEdit ? 'warning' : 'primary'">
@@ -200,6 +203,7 @@ const ignoreAppReq = reactive({
     scope: 'app',
 });
 const isEdit = ref(false);
+const currentTemplateUnavailable = ref(false);
 const node = ref('');
 const currentVersion = ref('');
 const currentAppKey = ref('');
@@ -252,6 +256,7 @@ const acceptParams = async (appInstall: App.AppInstallDto, op: string, opNode?: 
     versionRequest++;
     composeReady.value = false;
     currentComposeReady.value = false;
+    currentTemplateUnavailable.value = false;
     loadingVersions.value = false;
     versions.value = undefined;
     operateReq.detailId = 0;
@@ -315,9 +320,10 @@ const getVersions = async (version: string) => {
             return;
         }
         if (!currentComposeReady.value) {
-            const config = await getAppInstallParams(appInstallID.value, node.value);
+            const config = await getAppInstallParams(appInstallID.value, node.value, 'upgrade');
             if (request !== versionRequest) return;
             if (typeof config.data.isEdit === 'boolean') isEdit.value = config.data.isEdit;
+            currentTemplateUnavailable.value = config.data.currentTemplateUnavailable === true;
             oldContent.value = config.data.dockerCompose;
             currentComposeReady.value = true;
         }

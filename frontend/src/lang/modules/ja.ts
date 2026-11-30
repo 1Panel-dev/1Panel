@@ -4644,6 +4644,8 @@ const message = {
         installAllowPort: 'アプリインストール時に外部アクセスを既定で有効化',
         noAppHelper: 'アプリケーションが検出されませんでした。タスクセンターでアプリストアの同期ログを確認してください',
         isEdirWarn: 'docker-compose.yml ファイルの変更が検出されました。差分を確認してください。',
+        currentTemplateUnavailable:
+            'インストール済みバージョンのテンプレートは公開を終了したため、現在の設定が変更されているか確認できません。アップグレードする前に、現在の設定と更新先バージョンの差分を確認してください。',
     },
     website: {
         batchPHP: 'PHP バージョンを切り替え',

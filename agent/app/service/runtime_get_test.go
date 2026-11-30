@@ -2,13 +2,20 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
+	"os"
 	"reflect"
 	"slices"
 	"testing"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
+	"github.com/1Panel-dev/1Panel/agent/app/task"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
+	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/i18n"
 )
 
 func TestGetPHPRuntimeRefreshesVersionOptionsWithoutChangingConfig(t *testing.T) {
@@ -111,5 +118,77 @@ func TestGetPHPRuntimeRefreshesVersionOptionsWithoutChangingConfig(t *testing.T)
 				})
 			}
 		})
+	}
+}
+
+func TestRuntimeRetainsCurrentDetailUntilTargetIsReady(t *testing.T) {
+	db := appCacheTestDB(t)
+	global.Dir.RuntimeDir = t.TempDir()
+	oldLocalizer := global.I18n
+	i18n.Init()
+	oldPull := pullRuntimeComposeImages
+	t.Cleanup(func() { pullRuntimeComposeImages, global.I18n = oldPull, oldLocalizer })
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	check(db.AutoMigrate(&model.Runtime{}))
+	app := model.App{Key: "node", Type: constant.RuntimeNode, Status: constant.AppNormal}
+	check(db.Create(&app).Error)
+	old := model.AppDetail{AppId: app.ID, Version: "1", Status: constant.AppNormal}
+	target := model.AppDetail{AppId: app.ID, Version: "2", Status: constant.AppNormal}
+	check(db.Create(&old).Error)
+	check(db.Create(&target).Error)
+	runtime := model.Runtime{Name: "demo", Type: constant.RuntimeNode, AppDetailID: old.ID, Version: old.Version, Status: constant.StatusRunning}
+	check(saveRuntimeTarget(&runtime, app.ID, 0))
+	check(db.Model(&old).Update("status", constant.AppTakeDown).Error)
+	current, err := getRuntimeUpdateAppDetail(&runtime, request.RuntimeUpdate{AppDetailID: old.ID, Version: old.Version})
+	check(err)
+	if current.ID != old.ID {
+		t.Fatal("cannot read current retained version")
+	}
+	fresh := model.Runtime{Name: "another", Type: constant.RuntimeNode, AppDetailID: old.ID, Version: old.Version}
+	var unavailable buserr.BusinessError
+	if err := saveRuntimeTarget(&fresh, app.ID, 0); !errors.As(err, &unavailable) || unavailable.Msg != "ErrAppVersionUnavailable" {
+		t.Fatalf("new runtime accepted a retired target: %v", err)
+	}
+
+	appCacheTestWrite(t, runtime.GetComposePath(), "old compose")
+	snapshot, err := snapshotRuntimeUpdate(&runtime)
+	check(err)
+	appCacheTestWrite(t, runtime.GetComposePath(), "new compose")
+	candidate := runtime
+	candidate.AppDetailID, candidate.Version, candidate.Status = target.ID, target.Version, constant.StatusReCreating
+	check(saveRuntimeTarget(&candidate, app.ID, old.ID, "status"))
+	pullRuntimeComposeImages = func(string, bool, *task.Task, ...string) error {
+		var pending model.Runtime
+		check(db.First(&pending, runtime.ID).Error)
+		if pending.AppDetailID != old.ID || pending.Version != old.Version {
+			t.Fatal("released the old detail during preparation")
+		}
+		return db.Model(&target).Update("status", constant.AppTakeDown).Error
+	}
+	err = prepareRuntimeUpdate(&candidate, snapshot, app.ID)
+	if !errors.As(err, &unavailable) || unavailable.Msg != "ErrAppVersionUnavailable" {
+		t.Fatalf("target removed during preparation should fail: %v", err)
+	}
+	var restored model.Runtime
+	check(db.First(&restored, runtime.ID).Error)
+	data, err := os.ReadFile(runtime.GetComposePath())
+	check(err)
+	if restored.AppDetailID != old.ID || restored.Version != old.Version || restored.Status != runtime.Status || string(data) != "old compose" {
+		t.Fatalf("failed update changed current runtime: %+v, %q", restored, data)
+	}
+
+	check(db.Model(&target).Update("status", constant.AppNormal).Error)
+	candidate.AppDetailID, candidate.Version, candidate.Status = target.ID, target.Version, constant.StatusReCreating
+	pullRuntimeComposeImages = func(string, bool, *task.Task, ...string) error { return nil }
+	check(prepareRuntimeUpdate(&candidate, snapshot, app.ID))
+	check(runtimeRepo.SaveStatus(&runtime))
+	check(db.First(&restored, runtime.ID).Error)
+	if restored.AppDetailID != target.ID || restored.Version != target.Version {
+		t.Fatal("ready target not committed")
 	}
 }

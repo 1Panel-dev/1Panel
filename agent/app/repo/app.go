@@ -94,6 +94,13 @@ func (a AppRepo) GetRecommend() DBOption {
 	}
 }
 
+// WithAvailableAppStatus excludes withdrawn apps and versions from new operations.
+func WithAvailableAppStatus() DBOption {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("status <> ?", constant.AppTakeDown)
+	}
+}
+
 func (a AppRepo) WithResource(resource string) DBOption {
 	return func(g *gorm.DB) *gorm.DB {
 		return g.Where("resource = ?", resource)

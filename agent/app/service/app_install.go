@@ -50,6 +50,7 @@ type IAppInstallService interface {
 	GetServices(key string) ([]response.AppService, error)
 	GetUpdateVersions(req request.AppUpdateVersion) ([]dto.AppVersion, error)
 	GetParams(id uint) (*response.AppConfig, error)
+	GetUpgradePreview(id uint) (*response.AppConfig, error)
 	ChangeAppPort(req request.PortUpdate) error
 	GetDefaultConfigByKey(key, name string) (string, error)
 	DeleteCheck(installId uint) ([]dto.AppResource, error)
@@ -868,7 +869,7 @@ func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]d
 		return []dto.AppVersion{}, nil
 	}
 	var feishuLegacy, feishuConfigured, feishuChecked bool
-	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(app.ID))
+	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(app.ID), repo.WithAvailableAppStatus())
 	if err != nil {
 		return versions, err
 	}
@@ -921,7 +922,7 @@ func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]d
 	sort.Slice(versions, func(i, j int) bool {
 		return appVersionSortBefore(app.Key, versions[i].Version, versions[j].Version)
 	})
-	if len(versions) == 0 || (req.LoadCompose != nil && !*req.LoadCompose) {
+	if (req.LoadCompose != nil && !*req.LoadCompose) || (len(versions) == 0 && req.UpdateVersion == "") {
 		return versions, nil
 	}
 	target := 0
@@ -1046,25 +1047,48 @@ func (a *AppInstallService) GetDefaultConfigByKey(key, name string) (string, err
 }
 
 func (a *AppInstallService) GetParams(id uint) (*response.AppConfig, error) {
+	return a.getParams(id, false)
+}
+
+func (a *AppInstallService) GetUpgradePreview(id uint) (*response.AppConfig, error) {
+	return a.getParams(id, true)
+}
+
+func (a *AppInstallService) getParams(id uint, upgradePreview bool) (*response.AppConfig, error) {
 	var (
 		params  []response.AppParam
 		appForm dto.AppForm
-		envs    = make(map[string]interface{})
 		res     response.AppConfig
 	)
 	install, err := appInstallRepo.GetFirst(repo.WithByID(id))
 	if err != nil {
 		return nil, err
 	}
+	if install.App.Key == "" {
+		return nil, buserr.New("ErrRecordNotFound")
+	}
+	res.AppKey = install.App.Key
 	detail, err := appDetailRepo.GetFirst(repo.WithByID(install.AppDetailId))
 	if err != nil {
 		return nil, err
 	}
-	if err = json.Unmarshal([]byte(detail.Params), &appForm); err != nil {
+	if detail.ID == 0 {
+		if !upgradePreview {
+			return nil, buserr.WithName("ErrInstalledVersionDetailMissing", install.Version)
+		}
+	} else if err = json.Unmarshal([]byte(detail.Params), &appForm); err != nil {
+		return nil, buserr.WithNameAndErr("ErrFileParseApp", "app_details.params", err)
+	}
+	envs, err := parseAppInstallEnv(install.Env)
+	if err != nil {
 		return nil, err
 	}
-	if err = json.Unmarshal([]byte(install.Env), &envs); err != nil {
-		return nil, err
+	if upgradePreview {
+		if err := validateAppDetailCompose([]byte(install.DockerCompose)); err != nil {
+			return nil, err
+		}
+		res.DockerCompose = install.DockerCompose
+		return currentAppComposeConfig(install, detail, &res, true)
 	}
 	for _, form := range appForm.FormFields {
 		if v, ok := envs[form.EnvKey]; ok {
@@ -1145,7 +1169,6 @@ func (a *AppInstallService) GetParams(id uint) (*response.AppConfig, error) {
 	config := getAppCommonConfig(envs)
 	config.DockerCompose = install.DockerCompose
 	res.Params = params
-	res.AppKey = install.App.Key
 	res.Name = install.Name
 	res.HttpPort = install.HttpPort
 	res.SyncModelAccount = install.SyncModelAccount
@@ -1175,33 +1198,52 @@ func (a *AppInstallService) GetParams(id uint) (*response.AppConfig, error) {
 	res.RestartPolicy = getRestartPolicy(install.DockerCompose, install.ServiceName, install.App.Key)
 	res.WebUI = install.WebUI
 	res.Type = install.App.Type
-	rawCompose := install.DockerCompose
-	if install.App.Key != vllmAppKeyForUpgrade {
-		if err := ensureAppDetailCompose(install.App, &detail); err != nil {
-			var businessErr buserr.BusinessError
-			if !errors.As(err, &businessErr) || businessErr.Msg != "ErrAppVersionUnavailable" {
+	return currentAppComposeConfig(install, detail, &res, false)
+}
+
+func currentAppComposeConfig(install model.AppInstall, detail model.AppDetail, res *response.AppConfig, upgradePreview bool) (*response.AppConfig, error) {
+	res.RawCompose = install.DockerCompose
+	if install.App.Key == vllmAppKeyForUpgrade {
+		if !upgradePreview {
+			if _, err := composeEqualExceptImage(res.RawCompose, install.DockerCompose); err != nil {
 				return nil, err
 			}
-			if err := validateAppDetailCompose([]byte(install.DockerCompose)); err != nil {
-				return nil, err
-			}
-			// A removed template cannot prove the instance is unmodified.
-			res.RawCompose = install.DockerCompose
-			res.IsEdit = true
-			return &res, nil
 		}
-		rawCompose, err = getUpgradeCompose(&install, detail)
-		if err != nil {
+		return res, nil
+	}
+	if detail.ID != 0 {
+		err := ensureAppDetailCompose(install.App, &detail)
+		if err == nil {
+			res.RawCompose, err = getUpgradeCompose(&install, detail)
+			if err != nil {
+				return nil, err
+			}
+			equal, err := composeEqualExceptImage(res.RawCompose, install.DockerCompose)
+			if err != nil {
+				return nil, err
+			}
+			res.IsEdit = !equal
+			return res, nil
+		}
+		var businessErr buserr.BusinessError
+		if !errors.As(err, &businessErr) {
+			return nil, err
+		}
+		localTemplateRemoved := upgradePreview && detail.Status == constant.AppTakeDown &&
+			(install.App.IsLocalApp() || install.App.IsCustomApp()) && errors.Is(businessErr.Err, os.ErrNotExist)
+		if businessErr.Msg != "ErrAppVersionUnavailable" && !localTemplateRemoved {
 			return nil, err
 		}
 	}
-	equal, err := composeEqualExceptImage(rawCompose, install.DockerCompose)
-	if err != nil {
-		return nil, err
+	// A removed template cannot prove the instance is unmodified.
+	if !upgradePreview {
+		if err := validateAppDetailCompose([]byte(install.DockerCompose)); err != nil {
+			return nil, err
+		}
 	}
-	res.RawCompose = rawCompose
-	res.IsEdit = !equal
-	return &res, nil
+	res.IsEdit = true
+	res.CurrentTemplateUnavailable = upgradePreview
+	return res, nil
 }
 
 func syncAppInstallStatus(appInstall *model.AppInstall, force bool) error {

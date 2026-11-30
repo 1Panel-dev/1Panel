@@ -810,6 +810,9 @@ func getUpgradeCompose(install *model.AppInstall, detail model.AppDetail) (strin
 	if detail.DockerCompose == "" {
 		return "", nil
 	}
+	if err := validateAppDetailCompose([]byte(install.DockerCompose)); err != nil {
+		return "", err
+	}
 	if err := repairLegacyComposePrimary(install); err != nil {
 		return "", err
 	}
@@ -817,8 +820,8 @@ func getUpgradeCompose(install *model.AppInstall, detail model.AppDetail) (strin
 	if err != nil {
 		return "", err
 	}
-	envs := make(map[string]interface{})
-	if err := json.Unmarshal([]byte(install.Env), &envs); err != nil {
+	envs, err := parseAppInstallEnv(install.Env)
+	if err != nil {
 		return "", err
 	}
 	config := getAppCommonConfig(envs)
@@ -1736,7 +1739,7 @@ func handleInstalledWithContext(ctx context.Context, appInstallList []model.AppI
 		installDTO.DockerCompose = installed.DockerCompose
 		installDTO.IsEdit = isEditCompose(installed)
 
-		details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID))
+		details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID), repo.WithAvailableAppStatus())
 		if err != nil {
 			return nil, err
 		}
@@ -2002,6 +2005,24 @@ func AddDockerComposeCommonParam(composeMap map[string]interface{}, serviceName 
 	}
 	services[serviceName] = serviceValue
 	return nil
+}
+
+func parseAppInstallEnv(content string) (map[string]interface{}, error) {
+	var envs map[string]interface{}
+	if err := json.Unmarshal([]byte(content), &envs); err != nil {
+		return nil, buserr.WithNameAndErr("ErrFileParseApp", "app_installs.env", err)
+	}
+	if envs == nil {
+		return nil, buserr.WithDetail("ErrInvalidParams", "app_installs.env", nil)
+	}
+	for _, key := range []string{constant.HostIP, constant.MemoryLimit, constant.ContainerName} {
+		if value, exists := envs[key]; exists {
+			if _, ok := value.(string); !ok {
+				return nil, buserr.WithDetail("ErrInvalidParams", "app_installs.env."+key, nil)
+			}
+		}
+	}
+	return envs, nil
 }
 
 func getAppCommonConfig(envs map[string]interface{}) request.AppContainerConfig {
@@ -2356,7 +2377,7 @@ func ignoreUpdate(installed model.AppInstall) bool {
 	}
 	if installed.App.Key == constant.AppMysql {
 		majorVersion := getMajorVersion(installed.Version)
-		appDetails, _ := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID))
+		appDetails, _ := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID), repo.WithAvailableAppStatus())
 		for _, appDetail := range appDetails {
 			if strings.HasPrefix(appDetail.Version, majorVersion) && common.CompareVersion(appDetail.Version, installed.Version) {
 				return false

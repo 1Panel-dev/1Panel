@@ -335,6 +335,7 @@ export namespace App {
         params: InstallParams[];
         rawCompose?: string;
         isEdit?: boolean;
+        currentTemplateUnavailable?: boolean;
         cpuQuota: number;
         memoryLimit: number;
         memoryUnit: string;

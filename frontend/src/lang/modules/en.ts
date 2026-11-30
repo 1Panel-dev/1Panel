@@ -4664,6 +4664,8 @@ const message = {
         installAllowPort: 'Open external port access by default when installing apps',
         noAppHelper: 'No application detected, go to the task center to view the app store sync log',
         isEdirWarn: 'Changes to docker-compose.yml were detected. Please review the diff.',
+        currentTemplateUnavailable:
+            'The template for the installed version is no longer available, so changes to the current configuration cannot be identified. Compare the current configuration with the target version before upgrading.',
     },
     website: {
         batchPHP: 'Switch PHP version',

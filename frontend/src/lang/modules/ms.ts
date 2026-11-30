@@ -4735,6 +4735,8 @@ const message = {
         installAllowPort: 'Buka akses port luaran secara lalai semasa memasang aplikasi',
         noAppHelper: 'Tiada aplikasi dikesan, sila pergi ke pusat tugas untuk melihat log penyegerakan kedai aplikasi',
         isEdirWarn: 'Perubahan pada fail docker-compose.yml telah dikesan. Sila semak perbezaannya.',
+        currentTemplateUnavailable:
+            'Templat untuk versi yang dipasang tidak lagi tersedia, jadi perubahan pada konfigurasi semasa tidak dapat dikenal pasti. Bandingkan konfigurasi semasa dengan versi sasaran sebelum menaik taraf.',
     },
     website: {
         batchPHP: 'Tukar versi PHP',

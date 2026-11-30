@@ -5781,6 +5781,15 @@ const docTemplate = `{
 						"name": "appInstallId",
 						"required": true,
 						"type": "integer"
+					},
+					{
+						"description": "Use upgrade to preview the current Compose without an editable parameter form",
+						"enum": [
+							"upgrade"
+						],
+						"in": "query",
+						"name": "view",
+						"type": "string"
 					}
 				],
 				"responses": {
@@ -53686,6 +53695,9 @@ const docTemplate = `{
 				},
 				"cpuQuota": {
 					"type": "number"
+				},
+				"currentTemplateUnavailable": {
+					"type": "boolean"
 				},
 				"dockerCompose": {
 					"type": "string"
