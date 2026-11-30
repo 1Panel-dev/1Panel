@@ -397,8 +397,9 @@ type ExecComposerReq struct {
 	TaskID     string `json:"taskID" validate:"required"`
 }
 
-// WebsiteBatchPHPVersionReq changes only existing PHP websites.
+// WebsiteBatchPHPVersionReq changes static and existing PHP websites.
 type WebsiteBatchPHPVersionReq struct {
-	IDs       []uint `json:"ids" validate:"required,min=1"`
-	RuntimeID uint   `json:"runtimeID" validate:"required"`
+	CreateIndexFile bool   `json:"createIndexFile"`
+	IDs             []uint `json:"ids" validate:"required,min=1"`
+	RuntimeID       uint   `json:"runtimeID" validate:"required"`
 }

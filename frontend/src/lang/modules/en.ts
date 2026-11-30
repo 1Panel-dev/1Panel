@@ -4670,9 +4670,9 @@ const message = {
     website: {
         batchPHP: 'Switch PHP version',
         batchPHPHelper:
-            'Only PHP websites will be changed. Other websites are skipped. Local PHP environments are not supported.',
-        batchPHPCount: 'Selected: {0}; PHP websites: {1}; others: {2}.',
-        notPHP: 'Not a PHP website',
+            'Only static and PHP websites will be changed. Other websites are skipped. Local PHP environments are not supported.',
+        batchPHPCount: 'Selected: {0}; static or PHP websites: {1}; others: {2}.',
+        notPHP: 'Not a static or PHP website',
         localPHP: 'Local PHP is not supported',
         samePHP: 'Already using the target PHP environment',
         batchPHPResult: 'Results',

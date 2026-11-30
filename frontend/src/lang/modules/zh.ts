@@ -4357,9 +4357,9 @@ const message = {
     },
     website: {
         batchPHP: '切换 PHP 版本',
-        batchPHPHelper: '仅对 PHP 网站生效，其他网站自动跳过。不支持本地 PHP 环境。',
-        batchPHPCount: '已选择 {0} 个网站，其中 PHP 网站 {1} 个，其他 {2} 个。',
-        notPHP: '非 PHP 网站',
+        batchPHPHelper: '仅对静态网站和 PHP 网站生效，其他网站自动跳过。不支持本地 PHP 环境。',
+        batchPHPCount: '已选择 {0} 个网站，其中静态或 PHP 网站 {1} 个，其他 {2} 个。',
+        notPHP: '非静态或 PHP 网站',
         localPHP: '不支持本地 PHP 环境',
         samePHP: '已使用目标 PHP 环境',
         batchPHPResult: '处理结果',

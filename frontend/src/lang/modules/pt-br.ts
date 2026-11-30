@@ -4764,9 +4764,9 @@ const message = {
     website: {
         batchPHP: 'Alterar versão do PHP',
         batchPHPHelper:
-            'Somente sites PHP serão alterados. Os demais serão ignorados. Ambientes PHP locais não são compatíveis.',
-        batchPHPCount: 'Sites selecionados: {0}; sites PHP: {1}; outros: {2}.',
-        notPHP: 'Não é um site PHP',
+            'Somente sites estáticos e PHP serão alterados. Os demais serão ignorados. Ambientes PHP locais não são compatíveis.',
+        batchPHPCount: 'Sites selecionados: {0}; sites estáticos ou PHP: {1}; outros: {2}.',
+        notPHP: 'Não é um site estático nem PHP',
         localPHP: 'Ambientes PHP locais não são compatíveis',
         samePHP: 'Já utiliza o ambiente PHP de destino',
         batchPHPResult: 'Resultados',

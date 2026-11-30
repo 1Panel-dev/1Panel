@@ -4741,9 +4741,9 @@ const message = {
     website: {
         batchPHP: 'Tukar versi PHP',
         batchPHPHelper:
-            'Hanya laman PHP akan diubah. Laman lain akan dilangkau. Persekitaran PHP setempat tidak disokong.',
-        batchPHPCount: 'Laman dipilih: {0}; laman PHP: {1}; lain-lain: {2}.',
-        notPHP: 'Bukan laman PHP',
+            'Hanya laman statik dan PHP akan diubah. Laman lain akan dilangkau. Persekitaran PHP setempat tidak disokong.',
+        batchPHPCount: 'Laman dipilih: {0}; laman statik atau PHP: {1}; lain-lain: {2}.',
+        notPHP: 'Bukan laman statik atau PHP',
         localPHP: 'Persekitaran PHP setempat tidak disokong',
         samePHP: 'Sudah menggunakan persekitaran PHP sasaran',
         batchPHPResult: 'Keputusan',
