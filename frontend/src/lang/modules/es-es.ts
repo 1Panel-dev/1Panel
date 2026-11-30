@@ -4759,9 +4759,9 @@ const message = {
     website: {
         batchPHP: 'Cambiar versión de PHP',
         batchPHPHelper:
-            'Solo se modificarán los sitios PHP. Los demás se omitirán. No se admiten entornos PHP locales.',
-        batchPHPCount: 'Sitios seleccionados: {0}; sitios PHP: {1}; otros: {2}.',
-        notPHP: 'No es un sitio PHP',
+            'Solo se modificarán los sitios estáticos y PHP. Los demás se omitirán. No se admiten entornos PHP locales.',
+        batchPHPCount: 'Sitios seleccionados: {0}; sitios estáticos o PHP: {1}; otros: {2}.',
+        notPHP: 'No es un sitio estático ni PHP',
         localPHP: 'No se admiten entornos PHP locales',
         samePHP: 'Ya utiliza el entorno PHP de destino',
         batchPHPResult: 'Resultados',

@@ -2771,7 +2771,13 @@ func (w WebsiteService) BatchChangePHPVersion(req request.WebsiteBatchPHPVersion
 			continue
 		}
 		result.Domain = website.PrimaryDomain
-		if website.Type != constant.Runtime {
+		if website.Type == constant.Static {
+			if err := w.ChangePHPVersion(request.WebsitePHPVersionReq{WebsiteID: id, RuntimeID: req.RuntimeID, CreateIndexFile: req.CreateIndexFile}); err != nil {
+				result.Message = err.Error()
+			} else {
+				result.Status = "success"
+			}
+		} else if website.Type != constant.Runtime {
 			result.Status = "skipped"
 			result.Message = "notPHP"
 		} else {

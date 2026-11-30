@@ -4323,9 +4323,9 @@ const message = {
     },
     website: {
         batchPHP: '切換 PHP 版本',
-        batchPHPHelper: '僅對 PHP 網站生效，其他網站自動略過。不支援本機 PHP 環境。',
-        batchPHPCount: '已選擇 {0} 個網站，其中 PHP 網站 {1} 個，其他 {2} 個。',
-        notPHP: '非 PHP 網站',
+        batchPHPHelper: '僅對靜態網站和 PHP 網站生效，其他網站自動略過。不支援本機 PHP 環境。',
+        batchPHPCount: '已選擇 {0} 個網站，其中靜態或 PHP 網站 {1} 個，其他 {2} 個。',
+        notPHP: '非靜態或 PHP 網站',
         localPHP: '不支援本機 PHP 環境',
         samePHP: '已使用目標 PHP 環境',
         batchPHPResult: '處理結果',

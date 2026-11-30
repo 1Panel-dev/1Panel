@@ -18,6 +18,12 @@
                 :disabled="item.resource === 'local'"
             />
         </el-select>
+        <div v-if="hasStaticWebsite" class="mt-4">
+            <el-checkbox v-model="createIndexFile" :disabled="loading || !!results">
+                {{ $t('website.createDefaultIndex', ['index.php']) }}
+            </el-checkbox>
+            <span class="input-help">{{ $t('website.createDefaultIndexHelper') }}</span>
+        </div>
         <el-table v-if="results" :data="results" max-height="350">
             <el-table-column prop="domain" :label="$t('website.primaryDomain')" />
             <el-table-column :label="$t('website.batchPHPResult')">
@@ -60,15 +66,20 @@ const open = ref(false);
 const loading = ref(false);
 const fetching = ref(false);
 const runtimeID = ref<number>();
+const createIndexFile = ref(false);
 const sites = ref<Site[]>([]);
 const versions = ref<{ id: number; name: string; version: string; resource: string }[]>([]);
 const results = ref<Website.BatchPHPVersionResult[]>();
-const eligible = computed(() => sites.value.filter((site) => site.type === 'runtime' && site.runtimeType === 'php'));
+const eligible = computed(() =>
+    sites.value.filter((site) => site.type === 'static' || (site.type === 'runtime' && site.runtimeType === 'php')),
+);
+const hasStaticWebsite = computed(() => sites.value.some((site) => site.type === 'static'));
 let runtimeRequestID = 0;
 const acceptParams = async (selected: Site[]) => {
     const requestID = ++runtimeRequestID;
     sites.value = [...selected];
     runtimeID.value = undefined;
+    createIndexFile.value = false;
     results.value = undefined;
     versions.value = [];
     open.value = true;
@@ -105,6 +116,7 @@ const submit = async () => {
         const { data } = await batchChangePHPVersion({
             ids: sites.value.map((site) => site.id),
             runtimeID: runtimeID.value,
+            createIndexFile: hasStaticWebsite.value && createIndexFile.value,
         });
         results.value = data;
     } finally {

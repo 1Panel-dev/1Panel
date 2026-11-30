@@ -586,6 +586,7 @@ export namespace Website {
     }
 
     export interface BatchPHPVersionChange {
+        createIndexFile?: boolean;
         ids: number[];
         runtimeID: number;
     }

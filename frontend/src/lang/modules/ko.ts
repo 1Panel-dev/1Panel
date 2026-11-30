@@ -4568,9 +4568,10 @@ const message = {
     },
     website: {
         batchPHP: 'PHP 버전 전환',
-        batchPHPHelper: 'PHP 웹사이트에만 적용됩니다. 다른 웹사이트는 건너뜁니다. 로컬 PHP 환경은 지원되지 않습니다.',
-        batchPHPCount: '선택한 웹사이트: {0}, PHP 웹사이트: {1}, 기타: {2}.',
-        notPHP: 'PHP 웹사이트가 아닙니다',
+        batchPHPHelper:
+            '정적 웹사이트와 PHP 웹사이트에만 적용됩니다. 다른 웹사이트는 건너뜁니다. 로컬 PHP 환경은 지원되지 않습니다.',
+        batchPHPCount: '선택한 웹사이트: {0}, 정적 또는 PHP 웹사이트: {1}, 기타: {2}.',
+        notPHP: '정적 또는 PHP 웹사이트가 아닙니다',
         localPHP: '로컬 PHP 환경은 지원되지 않습니다',
         samePHP: '이미 대상 PHP 환경을 사용 중입니다',
         batchPHPResult: '처리 결과',
