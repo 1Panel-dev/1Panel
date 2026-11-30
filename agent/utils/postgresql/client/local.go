@@ -146,8 +146,11 @@ func (r *Local) Recover(info RecoverInfo) error {
 	defer fi.Close()
 
 	cmd := exec.Command("docker", "exec", "-i", "-e", "PGPASSWORD="+r.Password, r.ContainerName,
-		"pg_restore", "-F", "c", "-c", "--if-exists", "--no-owner", "-U", r.Username, "-d", databaseConnectionString(info.Name),
+		"pg_restore", "-F", "c", "-c", "--if-exists", "-U", r.Username, "-d", databaseConnectionString(info.Name),
 	)
+	if !info.RestorePermissions {
+		cmd.Args = append(cmd.Args, "--no-owner")
+	}
 	if strings.HasSuffix(info.SourceFile, ".gz") {
 		gzipFile, err := os.Open(info.SourceFile)
 		if err != nil {

@@ -2,6 +2,7 @@ package client
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"database/sql"
 	"fmt"
@@ -252,24 +253,20 @@ func (r *Remote) Recover(info RecoverInfo) error {
 		return err
 	}
 	info.Task.Log(i18n.GetWithName("RemoteRecover", imageTag))
-	fileName := info.SourceFile
-	if strings.HasSuffix(info.SourceFile, ".sql.gz") {
-		fileName = strings.TrimSuffix(info.SourceFile, ".gz")
-		gzipCmd := exec.Command("gunzip", info.SourceFile)
-		stdout, err := gzipCmd.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("gunzip file %s failed, stdout: %v, err: %v", info.SourceFile, string(stdout), err)
-		}
-		defer func() {
-			gzipCmd := exec.Command("gzip", fileName)
-			_, _ = gzipCmd.CombinedOutput()
-		}()
-	}
-	restoreFile, err := os.Open(fileName)
+	restoreFile, err := os.Open(info.SourceFile)
 	if err != nil {
 		return err
 	}
 	defer restoreFile.Close()
+	var restoreReader io.Reader = restoreFile
+	if strings.HasSuffix(info.SourceFile, ".sql.gz") {
+		gzipReader, err := gzip.NewReader(restoreFile)
+		if err != nil {
+			return err
+		}
+		defer gzipReader.Close()
+		restoreReader = gzipReader
+	}
 	recoverCommand := exec.Command(
 		"docker",
 		"run", "--rm", "--net=host", "-i",
@@ -280,17 +277,19 @@ func (r *Remote) Recover(info RecoverInfo) error {
 		"-p", fmt.Sprintf("%d", r.Port),
 		"--verbose",
 		"--clean",
-		"--no-privileges",
-		"--no-owner",
 		"-Fc",
 		"-c",
 		"--if-exists",
-		"--no-owner",
 		"-U", r.User,
 		"-d", databaseConnectionString(info.Name),
-		"--role="+info.Username,
 	)
-	recoverCommand.Stdin = restoreFile
+	if !info.RestorePermissions {
+		recoverCommand.Args = append(recoverCommand.Args, "--no-owner", "--no-privileges")
+		if info.Username != "" {
+			recoverCommand.Args = append(recoverCommand.Args, "--role="+info.Username)
+		}
+	}
+	recoverCommand.Stdin = restoreReader
 	logWriter := info.Task.Logger.Writer()
 	defer logWriter.Close()
 	stderr := &limitedBuffer{limit: maxPgDumpStderrCapture}

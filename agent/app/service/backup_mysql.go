@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -128,7 +129,7 @@ func handleMysqlRecover(req dto.CommonRecover, parentTask *task.Task, isRollback
 		}
 	}
 
-	recoverDatabase := func(t *task.Task) error {
+	recoverDatabase := func(t *task.Task) (recoverErr error) {
 		isOk := false
 		fileOp := files.NewFileOp()
 		if !fileOp.Stat(req.File) {
@@ -175,13 +176,12 @@ func handleMysqlRecover(req dto.CommonRecover, parentTask *task.Task, isRollback
 						SourceFile: rollbackFile,
 					}); err != nil {
 						global.LOG.Errorf("rollback mysql db %s from %s failed, err: %v", req.DetailName, rollbackFile, err)
-					} else {
-						global.LOG.Infof("rollback mysql db %s from %s successful", req.DetailName, rollbackFile)
+						recoverErr = errors.Join(recoverErr, fmt.Errorf("rollback failed: %w; rollback backup retained at %s", err, rollbackFile))
+						return
 					}
-					_ = os.RemoveAll(rollbackFile)
-				} else {
-					_ = os.RemoveAll(rollbackFile)
+					global.LOG.Infof("rollback mysql db %s from %s successful", req.DetailName, rollbackFile)
 				}
+				_ = os.RemoveAll(rollbackFile)
 			}()
 		}
 		if len(req.Secret) != 0 {
