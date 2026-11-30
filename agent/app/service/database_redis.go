@@ -23,6 +23,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/1Panel-dev/1Panel/agent/utils/encrypt"
+	"github.com/docker/docker/api/types/container"
 	dockerclient "github.com/docker/docker/client"
 	_ "github.com/go-sql-driver/mysql"
 )
@@ -112,8 +113,20 @@ func (u *RedisService) InstallCli(req dto.RedisCliInstall) (string, error) {
 	if running.ID != "" {
 		return running.ID, nil
 	}
-	installed, err := u.checkCliInstalled()
-	if err != nil || installed {
+	client, err := docker.NewDockerClient()
+	if err != nil {
+		return "", err
+	}
+	defer client.Close()
+	ctx := context.Background()
+	info, err := client.ContainerInspect(ctx, item.Name)
+	if err == nil {
+		if info.State != nil && info.State.Running {
+			return "", nil
+		}
+		return "", client.ContainerStart(ctx, info.ID, container.StartOptions{})
+	}
+	if !dockerclient.IsErrNotFound(err) {
 		return "", err
 	}
 	if item.TaskID == "" {

@@ -123,7 +123,7 @@
         </LayoutContent>
 
         <Setting ref="settingRef" style="margin-top: 30px" />
-        <Conn ref="connRef" @check-exist="reOpenTerminal" @close-terminal="closeTerminal(true)" />
+        <Conn ref="connRef" @check-exist="initTerminal" @close-terminal="closeTerminal(true)" />
 
         <DialogPro v-model="open" :title="$t('app.checkTitle')" size="small">
             <div class="flex justify-center items-center gap-2 flex-wrap">
@@ -140,7 +140,7 @@
         </DialogPro>
 
         <QuickCmd ref="dialogQuickCmdRef" @reload="loadQuickCmd" />
-        <TaskLog ref="cliTaskLogRef" @close="checkCliValid" />
+        <TaskLog ref="cliTaskLogRef" @close="initTerminal" />
     </div>
 </template>
 
@@ -184,6 +184,7 @@ const cliSubmitting = ref(false);
 const cliTaskLogRef = ref<InstanceType<typeof TaskLog>>();
 const operateNode = currentNode.value;
 let disposed = false;
+let terminalRequestId = 0;
 
 const appKey = ref('redis');
 const appName = ref();
@@ -202,8 +203,7 @@ const isRefresh = ref();
 
 const onSetting = async () => {
     isOnSetting.value = true;
-    terminalRef.value?.onClose(false);
-    terminalShow.value = false;
+    closeTerminal(false);
     settingRef.value!.acceptParams({ status: redisStatus.value, database: currentDBName.value, type: appKey.value });
 };
 
@@ -246,7 +246,7 @@ const changeDatabase = async () => {
             appKey.value = item.type;
             appName.value = item.database;
             appStatusRef.value?.onCheck(appKey.value, appName.value);
-            reOpenTerminal();
+            initTerminal();
             return;
         }
     }
@@ -257,7 +257,7 @@ const changeDatabase = async () => {
             break;
         }
     }
-    reOpenTerminal();
+    await initTerminal();
 };
 
 const loadDBOptions = async () => {
@@ -283,7 +283,7 @@ const loadDBOptions = async () => {
             }
         }
         if (currentDB.value) {
-            reOpenTerminal();
+            initTerminal();
             return;
         }
         if (dbOptionsLocal.value.length !== 0) {
@@ -297,7 +297,7 @@ const loadDBOptions = async () => {
             currentDBName.value = dbOptionsRemote.value[0].database;
         }
         if (currentDB.value) {
-            reOpenTerminal();
+            initTerminal();
         }
     } finally {
         if (!disposed && operateNode === currentNode.value) isLoaded.value = true;
@@ -309,79 +309,54 @@ const loadErrMsg = () => {
         ? i18n.global.t('commons.service.serviceNotStarted', ['Redis'])
         : i18n.global.t('database.redisCliHelper');
 };
-const reOpenTerminal = async () => {
-    closeTerminal(false);
-    initTerminal();
-};
-
 const initTerminal = async () => {
-    if (disposed || !currentDB.value) return;
-    const database = currentDBName.value;
-    const isCurrent = () => !disposed && operateNode === currentNode.value && database === currentDBName.value;
+    closeTerminal(false);
+    loading.value = false;
+    if (disposed || operateNode !== currentNode.value || !currentDB.value || isOnSetting.value) return;
+    const requestId = terminalRequestId;
+    const { database, from, type } = currentDB.value;
+    const isCurrent = () => !disposed && operateNode === currentNode.value && requestId === terminalRequestId;
     loading.value = true;
-    if (currentDB.value.from === 'remote') {
-        if (!redisCliExist.value) {
-            loading.value = false;
-            return;
-        }
-        isRefresh.value = !isRefresh.value;
-        loading.value = false;
-        redisIsExist.value = true;
-        nextTick(() => {
+    redisStatus.value = '';
+    try {
+        if (from === 'remote') {
+            redisCliExist.value = false;
+            const res = await checkRedisCli();
             if (!isCurrent()) return;
-            terminalShow.value = true;
+            redisCliExist.value = res.data;
+            if (!res.data) return;
+            redisIsExist.value = true;
             redisStatus.value = 'Running';
-            terminalRef.value?.acceptParams({
-                endpoint: '/api/v2/hosts/terminal/container',
-                args: `source=redis&name=${currentDBName.value}&from=${currentDB.value.from}`,
-                error: '',
-                initCmd: '',
-            });
-        });
-        isRefresh.value = !isRefresh.value;
-        return;
-    }
-    await checkAppInstalled(currentDB.value.type, currentDBName.value)
-        .then((res) => {
+        } else {
+            const res = await checkAppInstalled(type, database);
             if (!isCurrent()) return;
             redisIsExist.value = res.data.isExist;
             redisStatus.value = res.data.status;
-            loading.value = false;
-            nextTick(() => {
-                if (!isCurrent()) return;
-                if (res.data.status === 'Running') {
-                    terminalShow.value = true;
-                    terminalRef.value?.acceptParams({
-                        endpoint: '/api/v2/hosts/terminal/container',
-                        args: `source=${currentDB.value.type}&name=${currentDBName.value}&from=${currentDB.value.from}`,
-                        error: '',
-                        initCmd: '',
-                    });
-                }
-            });
-            isRefresh.value = !isRefresh.value;
-        })
-        .catch(() => {
-            if (!isCurrent()) return;
+            if (res.data.status !== 'Running') return;
+        }
+        await nextTick();
+        if (!isCurrent()) return;
+        terminalShow.value = true;
+        terminalRef.value?.acceptParams({
+            endpoint: '/api/v2/hosts/terminal/container',
+            args: `source=${from === 'remote' ? 'redis' : type}&name=${database}&from=${from}`,
+            error: '',
+            initCmd: '',
+        });
+    } catch {
+        if (isCurrent()) {
             closeTerminal(false);
             loading.value = false;
-        });
+        }
+    } finally {
+        if (isCurrent()) loading.value = false;
+    }
 };
-const closeTerminal = async (isKeepShow: boolean) => {
+const closeTerminal = (isKeepShow: boolean) => {
+    terminalRequestId++;
     isRefresh.value = !isRefresh.value;
     terminalRef.value?.onClose(isKeepShow);
     terminalShow.value = isKeepShow;
-};
-
-const checkCliValid = async () => {
-    if (disposed || operateNode !== currentNode.value) return;
-    try {
-        const res = await checkRedisCli();
-        if (disposed || operateNode !== currentNode.value) return;
-        redisCliExist.value = res.data;
-    } finally {
-        if (!disposed && operateNode === currentNode.value) await loadDBOptions();
-    }
 };
 
 const installCli = async () => {
@@ -393,7 +368,7 @@ const installCli = async () => {
         if (res.data) {
             cliTaskLogRef.value?.openWithTaskID(res.data, true, operateNode);
         } else {
-            await checkCliValid();
+            await initTerminal();
         }
     } finally {
         cliSubmitting.value = false;
@@ -418,7 +393,7 @@ const onSetQuickCmd = () => {
 
 onMounted(() => {
     loadQuickCmd();
-    checkCliValid();
+    loadDBOptions();
 });
 const onBefore = () => {
     closeTerminal(false);
