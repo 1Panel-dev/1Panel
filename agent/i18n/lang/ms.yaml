@@ -957,3 +957,5 @@ ProxyCacheClear: "Kosongkan cache proksi terbalik"
 ProxyCacheEmpty: "Tiada cache untuk dikosongkan"
 ProxyCacheSummary: "Dikosongkan: {{ .cleared }}, tiada cache untuk dikosongkan: {{ .skipped }}, gagal: {{ .failed }}"
 ProxyCacheReloadFailed: "Cache telah dikosongkan, tetapi OpenResty gagal dimuat semula"
+
+PartedNotFound: 'parted atau partprobe tidak ditemui; pasang pakej parted terlebih dahulu'

@@ -957,3 +957,5 @@ ProxyCacheClear: "Ters vekil önbelleğini temizle"
 ProxyCacheEmpty: "Temizlenecek önbellek yok"
 ProxyCacheSummary: "Temizlenen: {{ .cleared }}, temizlenecek önbelleği olmayan: {{ .skipped }}, başarısız: {{ .failed }}"
 ProxyCacheReloadFailed: "Önbellek temizlendi ancak OpenResty yeniden yüklenemedi"
+
+PartedNotFound: 'parted veya partprobe bulunamadı; önce parted paketini yükleyin'

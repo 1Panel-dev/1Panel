@@ -93,6 +93,7 @@ func (s *HostRouter) InitRouter(Router *gin.RouterGroup) {
 		hostRouter.POST("/terminal/sessions/closeAll", baseApi.CloseAllTerminalSessions)
 
 		hostRouter.GET("/disks", baseApi.GetCompleteDiskInfo)
+		hostRouter.GET("/disks/dependencies", baseApi.GetPartitionDependencies)
 		hostRouter.POST("/disks/partition", baseApi.PartitionDisk)
 		hostRouter.POST("/disks/mount", baseApi.MountDisk)
 		hostRouter.POST("/disks/unmount", baseApi.UnmountDisk)

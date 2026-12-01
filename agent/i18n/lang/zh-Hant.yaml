@@ -957,3 +957,5 @@ ProxyCacheClear: "清空反代快取"
 ProxyCacheEmpty: "無需清理"
 ProxyCacheSummary: "已清空 {{ .cleared }} 個，無需清理 {{ .skipped }} 個，失敗 {{ .failed }} 個"
 ProxyCacheReloadFailed: "快取已清空，OpenResty 重新載入失敗"
+
+PartedNotFound: '未偵測到 parted 分割工具，請先安裝'
