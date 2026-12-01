@@ -4747,7 +4747,8 @@ const message = {
         dnsRecordProxied: 'Proxied',
         dnsRecordRemark: 'Remark',
         dnsRecordCreate: 'Add record',
-        dnsRecordNoAccount: 'No supported DNS provider found. Add a Cloudflare, AliYun, AWS Route53 or TencentCloud provider first.',
+        dnsRecordNoAccount:
+            'No supported DNS provider found. Add a Cloudflare, AliYun, AWS Route53 or TencentCloud provider first.',
         dnsRecordHostHelper: 'Use @ for the root domain',
         dnsRecordUseIP: 'Use IP',
         dnsRecordUseIPMismatch: 'System address "{0}" is not a valid IP for this record type.',
