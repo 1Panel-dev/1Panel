@@ -7,7 +7,24 @@ import (
 	"time"
 )
 
-func newExternalHTTPClient(transport *http.Transport, timeout time.Duration) *http.Client {
+// RequestOption configures one outgoing request, including each redirect hop.
+type RequestOption func(*http.Request)
+
+type requestOptionTransport struct {
+	*http.Transport
+	options []RequestOption
+}
+
+func (t requestOptionTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// Apply headers to this hop only. net/http copies the original headers on redirects.
+	req = req.Clone(req.Context())
+	for _, option := range t.options {
+		option(req)
+	}
+	return t.Transport.RoundTrip(req)
+}
+
+func newExternalHTTPClient(transport *http.Transport, timeout time.Duration, options ...RequestOption) *http.Client {
 	if transport == nil {
 		transport = http.DefaultTransport.(*http.Transport)
 	}
@@ -21,11 +38,15 @@ func newExternalHTTPClient(transport *http.Transport, timeout time.Duration) *ht
 	verified.TLSClientConfig.ServerName = ""
 	verified.DialTLS = nil
 	verified.DialTLSContext = nil
-	return &http.Client{
+	client := &http.Client{
 		Timeout:       timeout,
 		Transport:     verified,
 		CheckRedirect: checkExternalRedirect,
 	}
+	if len(options) > 0 {
+		client.Transport = requestOptionTransport{Transport: verified, options: options}
+	}
+	return client
 }
 
 func checkExternalRedirect(req *http.Request, via []*http.Request) error {
