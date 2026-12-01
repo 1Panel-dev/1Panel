@@ -123,56 +123,15 @@
                             </div>
                         </template>
                     </el-table-column>
-                    <el-table-column :label="$t('database.connectionUser')" prop="username">
+                    <el-table-column :label="$t('database.authorizedUsers')" min-width="130">
                         <template #default="{ row }">
-                            <div class="flex items-center" v-if="row.username">
-                                <span>
-                                    {{ row.username }}
-                                </span>
-                            </div>
-                            <div v-else>
-                                <el-button
-                                    :disabled="row.isDelete"
-                                    style="margin-left: -3px"
-                                    type="primary"
-                                    link
-                                    @click="onBind(row)"
-                                >
-                                    {{ $t('database.userBind') }}
-                                </el-button>
-                            </div>
-                        </template>
-                    </el-table-column>
-                    <el-table-column :label="$t('commons.login.password')" prop="password">
-                        <template #default="{ row }">
-                            <span v-if="row.username === '' || row.password === ''">-</span>
-                            <div class="flex items-center flex-wrap" v-else>
-                                <div class="star-center" v-if="!row.showPassword">
-                                    <span>**********</span>
-                                </div>
-                                <div>
-                                    <span v-if="row.showPassword">
-                                        {{ row.password }}
-                                    </span>
-                                </div>
-                                <el-button
-                                    v-if="!row.showPassword"
-                                    link
-                                    @click="row.showPassword = true"
-                                    icon="View"
-                                    class="ml-1.5"
-                                ></el-button>
-                                <el-button
-                                    v-if="row.showPassword"
-                                    link
-                                    @click="row.showPassword = false"
-                                    icon="Hide"
-                                    class="ml-1.5"
-                                ></el-button>
-                                <div>
-                                    <CopyButton :content="row.password" />
-                                </div>
-                            </div>
+                            <el-button link type="primary" :disabled="row.isDelete" @click="onBind(row)">
+                                {{
+                                    row.authorizedUserCount === undefined
+                                        ? '-'
+                                        : $t('database.authorizedUserCount', [row.authorizedUserCount])
+                                }}
+                            </el-button>
                         </template>
                     </el-table-column>
                     <el-table-column :label="$t('commons.table.description')" prop="description" show-overflow-tooltip>
@@ -237,7 +196,6 @@
         </DialogPro>
 
         <UserDialog ref="usersRef" @search="search" />
-        <PasswordDialog ref="passwordRef" @search="search" />
         <RootPasswordDialog ref="connRef" />
         <UploadDialog ref="uploadRef" />
         <OperateDialog @search="search" ref="dialogRef" />
@@ -256,7 +214,6 @@ import { useSearchState } from '@/utils/search-reset';
 import UserDialog from '@/views/database/postgresql/user/index.vue';
 import OperateDialog from '@/views/database/postgresql/create/index.vue';
 import DeleteDialog from '@/views/database/postgresql/delete/index.vue';
-import PasswordDialog from '@/views/database/postgresql/password/index.vue';
 import TerminalDialog from '@/components/terminal/database.vue';
 import RootPasswordDialog from '@/views/database/postgresql/conn/index.vue';
 import AppResources from '@/views/database/postgresql/check/index.vue';
@@ -272,6 +229,7 @@ import {
     listDatabases,
     loadPgFromRemote,
     searchPostgresqlDBs,
+    searchPostgresqlUsers,
     updatePostgresqlDescription,
 } from '@/api/modules/database';
 import i18n from '@/lang';
@@ -308,7 +266,8 @@ const open = ref(false);
 
 const appStatusRef = ref();
 
-const data = ref();
+const data = ref<Array<Database.PostgresqlDBInfo & { authorizedUserCount?: number }>>([]);
+let grantSummaryRequestID = 0;
 const paginationConfig = reactive({
     currentPage: 1,
     pageSize: 20,
@@ -361,8 +320,6 @@ const goTerminal = () => {
     dialogTerminalRef.value.acceptParams({ databaseType: currentDB.value.type, database: currentDB.value.database });
 };
 
-const passwordRef = ref();
-
 const onSetting = async () => {
     if (currentDB.value) {
         currentPgDB.value = currentDB.value.database;
@@ -394,6 +351,8 @@ const changeDatabase = async () => {
 };
 
 const search = async (column?: any) => {
+    if (!currentDB.value?.database) return;
+    const requestID = ++grantSummaryRequestID;
     paginationConfig.orderBy = column?.order ? column.prop : paginationConfig.orderBy;
     paginationConfig.order = column?.order ? column.order : paginationConfig.order;
     let params = {
@@ -405,8 +364,22 @@ const search = async (column?: any) => {
         order: paginationConfig.order,
     };
     const res = await searchPostgresqlDBs(params);
+    if (requestID !== grantSummaryRequestID) return;
     data.value = res.data.items || [];
     paginationConfig.total = res.data.total;
+    if (!data.value.length) return;
+    try {
+        const userRes = await searchPostgresqlUsers(params.database);
+        if (requestID !== grantSummaryRequestID) return;
+        const users = userRes.data || [];
+        for (const item of data.value) {
+            item.authorizedUserCount = users.filter(
+                (user) => user.superUser || user.databases.includes(item.name),
+            ).length;
+        }
+    } catch {
+        return;
+    }
 };
 
 const onBind = async (row: Database.PostgresqlDBInfo) => {
@@ -531,37 +504,7 @@ const onDelete = async (row: Database.PostgresqlDBInfo) => {
     }
 };
 
-const onChangePassword = async (row: Database.PostgresqlDBInfo) => {
-    let param = {
-        id: row.id,
-        from: row.from,
-        type: currentDB.value.type,
-        database: currentDBName.value,
-        postgresqlName: row.name,
-        operation: 'password',
-        username: row.username,
-        password: row.password,
-    };
-    passwordRef.value.acceptParams(param);
-};
-
 const buttons = [
-    {
-        label: i18n.global.t('database.changePassword'),
-        permission: true,
-        disabled: (row: Database.PostgresqlDBInfo) => {
-            return !row.username || row.isDelete;
-        },
-        click: (row: Database.PostgresqlDBInfo) => {
-            onChangePassword(row);
-        },
-    },
-    {
-        label: i18n.global.t('database.authorizationManagement'),
-        permission: true,
-        disabled: (row: Database.PostgresqlDBInfo) => row.isDelete,
-        click: (row: Database.PostgresqlDBInfo) => onBind(row),
-    },
     {
         label: i18n.global.t('database.backupList'),
         permission: true,

@@ -131,6 +131,19 @@ func (b *BaseApi) UpdateMysqlUser(c *gin.Context) {
 	helper.Success(c)
 }
 
+func (b *BaseApi) CheckMysqlUserPassword(c *gin.Context) {
+	var req dto.MysqlUserPasswordCheck
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	result, err := mysqlService.CheckUserPassword(req)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, result)
+}
+
 // @Tags Database Mysql
 // @Summary Change mysql user password
 // @Accept json

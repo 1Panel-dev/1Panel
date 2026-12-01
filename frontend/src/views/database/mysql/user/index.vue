@@ -1,5 +1,5 @@
 <template>
-    <DrawerPro v-model="drawerVisible" :header="$t('commons.table.user')" size="60%">
+    <DrawerPro v-model="drawerVisible" :header="$t('commons.table.user')" size="50%">
         <div class="drawer-toolbar">
             <el-button type="primary" @click="openUserDialog()">
                 {{ $t('commons.button.create') }}
@@ -205,6 +205,7 @@
 <script lang="ts" setup>
 import { TABLE_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { computed, reactive, ref } from 'vue';
+import { ElMessageBox } from 'element-plus';
 import Tooltip from '@/components/tooltip/index.vue';
 import i18n from '@/lang';
 import { Rules } from '@/global/form-rules';
@@ -212,6 +213,7 @@ import { MsgSuccess } from '@/utils/message';
 import { Database } from '@/api/interface/database';
 import {
     createMysqlUser,
+    checkMysqlUserPassword,
     deleteMysqlUser,
     grantMysqlUser,
     revokeMysqlGrant,
@@ -444,6 +446,28 @@ const submitUser = async () => {
         loading.value = true;
         if (userDialogMode.value === 'edit') {
             try {
+                if (userForm.password) {
+                    const result = await checkMysqlUserPassword({
+                        database: database.value,
+                        username: userForm.username,
+                        host: originalHost.value,
+                        newHost: userForm.host,
+                    });
+                    if (result.data?.length) {
+                        const confirmed = await ElMessageBox.confirm(
+                            i18n.global.t('database.changePasswordHelper') + '\n' + result.data.join(', '),
+                            i18n.global.t('database.changePassword'),
+                            {
+                                confirmButtonText: i18n.global.t('database.restartNow'),
+                                cancelButtonText: i18n.global.t('commons.button.cancel'),
+                                type: 'warning',
+                            },
+                        )
+                            .then(() => true)
+                            .catch(() => false);
+                        if (!confirmed) return;
+                    }
+                }
                 const selectedDbs = userForm.dbs || [];
                 const addDbs = selectedDbs.filter((item) => !originalDbs.value.includes(item));
                 const removeDbs = originalDbs.value.filter((item) => !selectedDbs.includes(item));

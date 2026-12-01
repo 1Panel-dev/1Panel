@@ -108,6 +108,11 @@ type MysqlUserDelete struct {
 	Host     string `json:"host" validate:"required"`
 }
 
+type MysqlUserPasswordCheck struct {
+	MysqlUserDelete
+	NewHost string `json:"newHost" validate:"required"`
+}
+
 type MysqlUserUpdate struct {
 	Database    string `json:"database" validate:"required"`
 	Username    string `json:"username" validate:"required"`
