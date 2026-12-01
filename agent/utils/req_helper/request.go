@@ -47,9 +47,9 @@ func HandleGet(url string) (*http.Response, error) {
 	return resp, nil
 }
 
-func HandleRequest(url, method string, timeout int) (int, []byte, error) {
+func HandleRequest(url, method string, timeout int, options ...RequestOption) (int, []byte, error) {
 	transport := xpack.MultiNodeProvider.LoadRequestTransport()
-	client := newExternalHTTPClient(transport, time.Duration(timeout)*time.Second)
+	client := newExternalHTTPClient(transport, time.Duration(timeout)*time.Second, options...)
 	defer client.CloseIdleConnections()
 	return HandleRequestWithClient(client, url, method, timeout)
 }
@@ -125,7 +125,7 @@ func HandleRequestWithHeaders(client *http.Client, url, method string, timeout i
 	}, nil
 }
 
-func RequestFile(url, method string, timeout int) (io.ReadCloser, context.CancelFunc, error) {
+func RequestFile(url, method string, timeout int, options ...RequestOption) (io.ReadCloser, context.CancelFunc, error) {
 	defer func() {
 		if r := recover(); r != nil {
 			global.LOG.Errorf("handle request failed, error message: %v", r)
@@ -133,7 +133,7 @@ func RequestFile(url, method string, timeout int) (io.ReadCloser, context.Cancel
 		}
 	}()
 	transport := xpack.MultiNodeProvider.LoadRequestTransport()
-	client := newExternalHTTPClient(transport, time.Duration(timeout)*time.Second)
+	client := newExternalHTTPClient(transport, time.Duration(timeout)*time.Second, options...)
 	defer client.CloseIdleConnections()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	request, err := http.NewRequestWithContext(ctx, method, url, nil)

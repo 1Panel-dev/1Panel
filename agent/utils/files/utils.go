@@ -334,8 +334,8 @@ func IsEmptyDir(dir string) bool {
 	return err == io.EOF
 }
 
-func DownloadFileWithProxy(url, dst string) error {
-	resp, cancel, err := req_helper.RequestFile(url, http.MethodGet, constant.TimeOut5m)
+func DownloadFileWithProxy(url, dst string, options ...req_helper.RequestOption) error {
+	resp, cancel, err := req_helper.RequestFile(url, http.MethodGet, constant.TimeOut5m, options...)
 	if err != nil {
 		return err
 	}

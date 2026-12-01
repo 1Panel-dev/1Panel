@@ -1022,7 +1022,7 @@ func downloadApp(app model.App, appDetail model.AppDetail, appInstall *model.App
 
 	filePath := path.Join(appVersionDir, app.Key+"-"+appDetail.Version+".tar.gz")
 
-	if err = files.DownloadFileWithProxy(downloadURL, filePath); err != nil {
+	if err = files.DownloadFileWithProxy(downloadURL, filePath, req_helper.WithAppStoreUserAgent); err != nil {
 		if logger == nil {
 			global.LOG.Errorf("download app [%s] error %v", app.Name, err)
 		} else {

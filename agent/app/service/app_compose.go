@@ -44,7 +44,7 @@ func ensureAppDetailCompose(app model.App, detail *model.AppDetail) error {
 		}
 		if err == nil {
 			var status int
-			status, content, err = req_helper.HandleRequest(composeURL, http.MethodGet, constant.TimeOut20s)
+			status, content, err = req_helper.HandleRequest(composeURL, http.MethodGet, constant.TimeOut20s, req_helper.WithAppStoreUserAgent)
 			if status == http.StatusNotFound {
 				return buserr.New("ErrAppVersionUnavailable")
 			}
