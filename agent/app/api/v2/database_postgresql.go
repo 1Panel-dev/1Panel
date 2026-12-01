@@ -280,6 +280,19 @@ func (b *BaseApi) UpdatePostgresqlUser(c *gin.Context) {
 	helper.Success(c)
 }
 
+func (b *BaseApi) CheckPostgresqlUserPassword(c *gin.Context) {
+	var req dto.PostgresqlUserDelete
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	result, err := postgresqlService.CheckUserPassword(req)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, result)
+}
+
 // @Router /databases/pg/users/password [post]
 // @x-panel-log {"bodyKeys":["database","username"],"paramKeys":[],"formatZH":"修改 PostgreSQL 实例 [database] 用户 [username] 密码","formatEN":"change PostgreSQL instance [database] user [username] password","BeforeFunctions":[]}
 func (b *BaseApi) ChangePostgresqlUserPassword(c *gin.Context) {

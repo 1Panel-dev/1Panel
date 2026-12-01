@@ -289,3 +289,11 @@ export const grantPostgresqlUser = (params: Database.PostgresqlUserGrant) => {
 export const revokePostgresqlUser = (params: Database.PostgresqlUserGrant) => {
     return http.post('/databases/pg/grants/del', params);
 };
+
+export const checkMysqlUserPassword = (params: Database.MysqlUserDelete & { newHost: string }) => {
+    return http.post<string[]>('/databases/users/password/check', params);
+};
+
+export const checkPostgresqlUserPassword = (params: { database: string; username: string }) => {
+    return http.post<string[]>('/databases/pg/users/password/check', params);
+};

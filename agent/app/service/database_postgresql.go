@@ -31,6 +31,7 @@ type IPostgresqlService interface {
 	ListUsers(req dto.PostgresqlUserSearch) ([]dto.PostgresqlUser, error)
 	CreateUser(req dto.PostgresqlUserCreate) error
 	UpdateUser(req dto.PostgresqlUserUpdate) error
+	CheckUserPassword(req dto.PostgresqlUserDelete) ([]string, error)
 	ChangeUserPassword(req dto.PostgresqlUserPassword) error
 	SaveUserPassword(req dto.PostgresqlUserPassword) error
 	DeleteUser(req dto.PostgresqlUserDelete) error

@@ -1,20 +1,17 @@
 <template>
-    <DialogPro
+    <DrawerPro
         v-model="dialogVisible"
-        :title="$t(props.viewOnly ? 'database.authorizedUsers' : 'database.authorizationManagement')"
-        size="large"
+        :header="$t(props.viewOnly ? 'database.authorizedUsers' : 'database.authorizationManagement')"
+        :resource="form.db"
+        size="50%"
     >
         <div v-loading="loading">
             <div v-if="!props.viewOnly" class="authorization-toolbar">
-                <el-button type="primary" @click="openAddDialog">
+                <el-button v-permission type="primary" @click="openAddDialog">
                     {{ $t('database.addUserAuthorization') }}
                 </el-button>
             </div>
-            <el-table
-                :tooltip-options="TABLE_OVERFLOW_TOOLTIP_OPTIONS"
-                :data="authorizedUsers"
-                :empty-text="$t('commons.msg.noneData')"
-            >
+            <ComplexTable :data="authorizedUsers" :heightDiff="260">
                 <el-table-column :label="$t('commons.table.user')" show-overflow-tooltip min-width="180">
                     <template #default="{ row }">{{ row.username }}@{{ row.host }}</template>
                 </el-table-column>
@@ -50,19 +47,19 @@
                 />
                 <el-table-column v-if="!props.viewOnly" :label="$t('commons.table.operate')" width="100" fixed="right">
                     <template #default="{ row }">
-                        <el-button link type="primary" @click="revokeAuthorization(row)">
+                        <el-button v-permission link type="primary" @click="revokeAuthorization(row)">
                             {{ $t('database.revokeAuthorization') }}
                         </el-button>
                     </template>
                 </el-table-column>
-            </el-table>
+            </ComplexTable>
         </div>
         <template #footer>
             <el-button @click="dialogVisible = false" :disabled="loading">
                 {{ $t('commons.button.close') }}
             </el-button>
         </template>
-    </DialogPro>
+    </DrawerPro>
 
     <DialogPro
         v-if="!props.viewOnly"
@@ -164,7 +161,6 @@
 </template>
 
 <script lang="ts" setup>
-import { TABLE_OVERFLOW_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { computed, reactive, ref } from 'vue';
 import { ElMessageBox } from 'element-plus';
 import Tooltip from '@/components/tooltip/index.vue';

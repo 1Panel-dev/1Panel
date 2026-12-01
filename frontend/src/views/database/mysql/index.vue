@@ -182,7 +182,11 @@
                                 :disabled="row.isDelete"
                                 @click="openAuthorizationManagement(row)"
                             >
-                                {{ $t('database.authorizedUserCount', [row.authorizedUsers?.length || 0]) }}
+                                {{
+                                    row.authorizedUsers === undefined
+                                        ? '-'
+                                        : $t('database.authorizedUserCount', [row.authorizedUsers.length])
+                                }}
                             </el-button>
                         </template>
                     </el-table-column>

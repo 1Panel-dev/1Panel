@@ -91,8 +91,10 @@ func (u *PostgresqlService) UpdateUser(req dto.PostgresqlUserUpdate) error {
 		return err
 	}
 	defer cli.Close()
-	if err := cli.ChangePrivileges(client.Privileges{Username: req.Username, SuperUser: req.SuperUser, Timeout: 300}); err != nil {
-		return err
+	if user.SuperUser != req.SuperUser {
+		if err := cli.ChangePrivileges(client.Privileges{Username: req.Username, SuperUser: req.SuperUser, Timeout: 300}); err != nil {
+			return err
+		}
 	}
 	dbs, err := postgresqlRepo.List(postgresqlRepo.WithByPostgresqlName(req.Database))
 	if err != nil {
@@ -106,6 +108,25 @@ func (u *PostgresqlService) UpdateUser(req dto.PostgresqlUserUpdate) error {
 		}
 	}
 	return saveDatabaseUserCredential("postgresql", req.Database, req.Username, "", user.Password, req.Description)
+}
+
+func (u *PostgresqlService) CheckUserPassword(req dto.PostgresqlUserDelete) ([]string, error) {
+	user, err := u.loadPostgresqlUser(req.Database, req.Username)
+	if err != nil {
+		return nil, err
+	}
+	if user.Protected {
+		return nil, buserr.New("ErrPgUserProtected")
+	}
+	apps, err := loadPostgresqlUserApps(req.Database, req.Username, "")
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, 0, len(apps))
+	for _, app := range apps {
+		names = append(names, app.Name)
+	}
+	return names, nil
 }
 
 func (u *PostgresqlService) ChangeUserPassword(req dto.PostgresqlUserPassword) error {

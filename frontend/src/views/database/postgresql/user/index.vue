@@ -3,7 +3,7 @@
         v-model="visible"
         :header="name ? $t('database.authorizationManagement') : $t('commons.table.user')"
         :resource="name || database"
-        size="60%"
+        size="50%"
     >
         <div v-loading="loading">
             <el-alert
@@ -46,7 +46,7 @@
                             />
                             <CopyButton class="password-copy" :content="row.password" />
                         </div>
-                        <div v-else-if="!row.protected" class="password-cell">
+                        <div v-else-if="!name && !row.protected" class="password-cell">
                             <el-button v-permission link type="primary" @click="openSupplementPassword(row)">
                                 {{ $t('database.supplementPassword') }}
                             </el-button>
@@ -54,7 +54,7 @@
                         <span v-else>-</span>
                     </template>
                 </el-table-column>
-                <el-table-column :label="$t('menu.database')" min-width="160">
+                <el-table-column v-if="!name" :label="$t('menu.database')" min-width="160">
                     <template #default="{ row }">
                         <el-tag v-if="row.superUser" size="small">{{ $t('commons.table.all') }}</el-tag>
                         <span v-else-if="!row.databases.length">-</span>
@@ -102,9 +102,23 @@
                 />
             </ComplexTable>
         </div>
+        <template #footer>
+            <el-button :disabled="loading" @click="visible = false">{{ $t('commons.button.close') }}</el-button>
+        </template>
     </DrawerPro>
     <DialogPro v-model="editing" :title="dialogTitle" size="small">
         <el-form ref="formRef" v-loading="saving" :model="form" :rules="rules" label-position="top">
+            <template v-if="mode === 'grant'">
+                <el-alert :title="$t('commons.msg.createSuccess')" type="success" :closable="false" class="mb-4" />
+                <el-form-item :label="$t('commons.login.username')">
+                    <el-tag>{{ form.username }}</el-tag>
+                </el-form-item>
+                <el-form-item :label="$t('database.addUserAuthorization')">
+                    <div class="bind-db-list">
+                        <el-tag v-for="db in form.dbs" :key="db">{{ db }}</el-tag>
+                    </div>
+                </el-form-item>
+            </template>
             <el-form-item v-if="name && (mode === 'select' || mode === 'create')" :label="$t('commons.table.type')">
                 <el-radio-group v-model="mode" @change="changeAuthorizationMode">
                     <el-radio-button value="select">{{ $t('commons.button.select') }}</el-radio-button>
@@ -153,12 +167,14 @@
                     </el-option>
                 </el-select>
             </el-form-item>
-            <template v-else>
+            <template v-else-if="mode !== 'grant'">
                 <el-form-item :label="$t('commons.login.username')" prop="username">
                     <el-input v-model.trim="form.username" :disabled="mode !== 'create'" />
                 </el-form-item>
                 <el-form-item v-if="mode !== 'supplement'" :label="$t('database.permission')">
-                    <el-checkbox v-model="form.superUser">{{ $t('database.pgSuperUser') }}</el-checkbox>
+                    <el-checkbox v-model="form.superUser" @change="form.dbs = []">
+                        {{ $t('database.pgSuperUser') }}
+                    </el-checkbox>
                     <span class="input-help">{{ $t('database.pgAuthorizationHelper') }}</span>
                 </el-form-item>
                 <el-form-item :label="$t('commons.login.password')" prop="password" :required="mode !== 'edit'">
@@ -175,10 +191,17 @@
                     <el-input v-model="form.description" type="textarea" clearable />
                 </el-form-item>
             </template>
+            <el-form-item v-if="mode === 'create' && !name && !form.superUser" :label="$t('menu.database')" prop="dbs">
+                <el-select v-model="form.dbs" filterable multiple collapse-tags-tooltip>
+                    <el-option v-for="item in databases" :key="item.name" :label="item.name" :value="item.name" />
+                </el-select>
+            </el-form-item>
         </el-form>
         <template #footer>
             <el-button :disabled="saving" @click="editing = false">{{ $t('commons.button.cancel') }}</el-button>
-            <el-button type="primary" :disabled="saving" @click="save">{{ $t('commons.button.confirm') }}</el-button>
+            <el-button type="primary" :disabled="saving" @click="save">
+                {{ $t(mode === 'grant' ? 'commons.button.retry' : 'commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 
@@ -231,7 +254,9 @@ import { ElMessageBox, type FormInstance } from 'element-plus';
 import { Database } from '@/api/interface/database';
 import {
     searchPostgresqlUsers,
+    searchPostgresqlDBs,
     createPostgresqlUser,
+    checkPostgresqlUserPassword,
     updatePostgresqlUser,
     changePostgresqlUserPassword,
     savePostgresqlUserPassword,
@@ -256,9 +281,10 @@ const available = computed(() =>
     users.value.filter((user) => !user.superUser && !user.protected && !user.databases.includes(name.value)),
 );
 const editing = ref(false);
-const mode = ref<'create' | 'edit' | 'select' | 'supplement'>('create');
+const mode = ref<'create' | 'edit' | 'select' | 'supplement' | 'grant'>('create');
+const databases = ref<Database.PostgresqlDBInfo[]>([]);
 const dialogTitle = computed(() => {
-    if (name.value && (mode.value === 'create' || mode.value === 'select')) {
+    if (mode.value === 'grant' || (name.value && (mode.value === 'create' || mode.value === 'select'))) {
         return i18n.global.t('database.addUserAuthorization');
     }
     if (mode.value === 'supplement') return i18n.global.t('database.supplementPassword');
@@ -269,7 +295,8 @@ const deleting = ref(false);
 const deleteConfirmInput = ref('');
 const deleteUser = reactive({ username: '', databases: [] as string[], superUser: false });
 const formRef = ref<FormInstance>();
-const form = reactive({ username: '', password: '', superUser: false, description: '' });
+const form = reactive({ username: '', password: '', superUser: false, description: '', dbs: [] as string[] });
+const originalUser = reactive({ superUser: false, description: '' });
 const rules = computed(() => ({
     username:
         mode.value === 'create'
@@ -277,7 +304,10 @@ const rules = computed(() => ({
             : mode.value === 'select'
               ? [Rules.requiredSelect]
               : [Rules.requiredInput],
-    password: mode.value === 'edit' ? [Rules.databasePassword] : [Rules.requiredInput, Rules.databasePassword],
+    password:
+        mode.value === 'edit' || mode.value === 'grant'
+            ? [Rules.databasePassword]
+            : [Rules.requiredInput, Rules.databasePassword],
 }));
 const emit = defineEmits<{ (e: 'search'): void }>();
 
@@ -299,23 +329,43 @@ const acceptParams = async (params: { database: string; name?: string }) => {
     visible.value = true;
     await load();
 };
-const openEdit = (user?: Database.PostgresqlUser) => {
+const openEdit = async (user?: Database.PostgresqlUser) => {
+    if (!user && !name.value) {
+        loading.value = true;
+        try {
+            const res = await searchPostgresqlDBs({
+                page: 1,
+                pageSize: 10000,
+                info: '',
+                database: database.value,
+                orderBy: 'createdAt',
+                order: 'null',
+            });
+            databases.value = (res.data.items || []).filter((item) => !item.isDelete);
+        } catch {
+            return;
+        } finally {
+            loading.value = false;
+        }
+    }
     mode.value = user ? 'edit' : 'create';
     Object.assign(form, {
         username: user?.username || '',
         password: '',
         superUser: user?.superUser || false,
         description: user?.description || '',
+        dbs: [],
     });
+    Object.assign(originalUser, { superUser: form.superUser, description: form.description });
     editing.value = true;
     formRef.value?.clearValidate();
 };
 const openAddAuthorization = () => {
     openEdit();
-    mode.value = 'select';
+    mode.value = available.value.length ? 'select' : 'create';
 };
 const changeAuthorizationMode = () => {
-    Object.assign(form, { username: '', password: '', superUser: false, description: '' });
+    Object.assign(form, { username: '', password: '', superUser: false, description: '', dbs: [] });
     formRef.value?.clearValidate();
 };
 const openDeleteUserDialog = (user: Database.PostgresqlUser) => {
@@ -331,13 +381,22 @@ const save = async () => {
     if (!(await formRef.value?.validate().catch(() => false))) return;
     saving.value = true;
     try {
-        const params = { database: database.value, ...form };
         if (mode.value === 'create') {
-            await createPostgresqlUser(params);
-            mode.value = name.value && !form.superUser ? 'select' : 'edit';
+            await createPostgresqlUser({
+                database: database.value,
+                username: form.username,
+                password: form.password,
+                superUser: form.superUser,
+                description: form.description,
+            });
+            form.dbs = form.superUser ? [] : name.value ? [name.value] : form.dbs;
+            mode.value = 'grant';
             form.password = '';
-            if (name.value && !form.superUser) {
-                await grantPostgresqlUser({ database: database.value, name: name.value, username: form.username });
+        }
+        if (mode.value === 'grant') {
+            while (form.dbs.length) {
+                await grantPostgresqlUser({ database: database.value, name: form.dbs[0], username: form.username });
+                form.dbs.shift();
             }
         } else if (mode.value === 'supplement') {
             await savePostgresqlUserPassword({
@@ -348,12 +407,35 @@ const save = async () => {
         } else if (mode.value === 'select') {
             await grantPostgresqlUser({ database: database.value, name: name.value, username: form.username });
         } else {
-            await updatePostgresqlUser({
-                database: database.value,
-                username: form.username,
-                superUser: form.superUser,
-                description: form.description,
-            });
+            if (form.password) {
+                const result = await checkPostgresqlUserPassword({
+                    database: database.value,
+                    username: form.username,
+                });
+                if (result.data?.length) {
+                    const confirmed = await ElMessageBox.confirm(
+                        i18n.global.t('database.changePasswordHelper') + '\n' + result.data.join(', '),
+                        i18n.global.t('database.changePassword'),
+                        {
+                            confirmButtonText: i18n.global.t('database.restartNow'),
+                            cancelButtonText: i18n.global.t('commons.button.cancel'),
+                            type: 'warning',
+                        },
+                    )
+                        .then(() => true)
+                        .catch(() => false);
+                    if (!confirmed) return;
+                }
+            }
+            if (form.superUser !== originalUser.superUser || form.description !== originalUser.description) {
+                await updatePostgresqlUser({
+                    database: database.value,
+                    username: form.username,
+                    superUser: form.superUser,
+                    description: form.description,
+                });
+                Object.assign(originalUser, { superUser: form.superUser, description: form.description });
+            }
             if (form.password) {
                 await changePostgresqlUserPassword({
                     database: database.value,
@@ -366,6 +448,7 @@ const save = async () => {
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
         emit('search');
     } catch {
+        if (mode.value === 'grant') emit('search');
         return;
     } finally {
         saving.value = false;
@@ -413,7 +496,7 @@ const userButtons = [
     {
         label: i18n.global.t('commons.button.edit'),
         permission: true,
-        show: (row: Database.PostgresqlUser) => !row.protected,
+        show: (row: Database.PostgresqlUser) => !name.value && !row.protected,
         click: (row: Database.PostgresqlUser) => openEdit(row),
     },
     {
