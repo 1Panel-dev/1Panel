@@ -36,7 +36,7 @@
         "axios": "^1.20.0",
         "codemirror": "^6.0.2",
         "crypto-js": "^4.2.0",
-        "dompurify": "^3.4.16",
+        "dompurify": "^3.4.17",
         "echarts": "^6.1.0",
         "element-plus": "2.14.7",
         "js-base64": "^3.9.1",
@@ -48,7 +48,7 @@
         "pinia": "^3.0.4",
         "pinia-plugin-persistedstate": "^4.7.1",
         "punycode": "^2.3.1",
-        "qs": "^6.16.0",
+        "qs": "^6.16.1",
         "screenfull": "^6.0.2",
         "sortablejs": "^1.15.7",
         "uuid": "^14.0.1",
@@ -56,7 +56,7 @@
         "vue-clipboard3": "^2.0.0",
         "vue-codemirror": "^6.1.1",
         "vue-demi": "^0.14.6",
-        "vue-i18n": "^11.4.4",
+        "vue-i18n": "^11.4.14",
         "vue-router": "^5.3.1"
     },
     "devDependencies": {
@@ -85,7 +85,7 @@
         "typescript": "^6.0.3",
         "unplugin-auto-import": "^21.1.0",
         "unplugin-vue-components": "^32.1.0",
-        "vite": "^8.2.0",
+        "vite": "^8.2.4",
         "vite-plugin-compression": "^0.5.1",
         "vite-plugin-eslint2": "^5.3.0",
         "vite-svg-loader": "^5.1.3",
@@ -100,7 +100,7 @@
     ],
     "overrides": {
         "monaco-editor": {
-            "dompurify": "3.4.16"
+            "dompurify": "3.4.17"
         }
     },
     "allowScripts": {
