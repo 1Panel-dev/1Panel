@@ -49,33 +49,42 @@
         </template>
 
         <template #content>
-            <div class="terminal-dock-toolbar">
-                <el-tabs
-                    v-model="active"
-                    type="card"
-                    class="terminal-dock-tabs"
-                    addable
-                    @tab-add="showConnections = !showConnections"
-                    @tab-remove="store.remove"
-                >
-                    <el-tab-pane v-for="item in store.entries" :key="item.key" :name="item.key" closable>
-                        <template #label>
+            <el-tabs
+                v-model="active"
+                type="card"
+                class="terminal-tabs"
+                addable
+                @tab-add="showConnections = !showConnections"
+                @tab-remove="store.remove"
+            >
+                <el-tab-pane v-for="item in store.entries" :key="item.key" :name="item.key" closable>
+                    <template #label>
+                        <span class="terminal-tab-label" :title="item.title">
                             <span
                                 class="terminal-status-dot"
-                                :class="item.status === 'online' ? 'is-online' : 'is-offline'"
-                            ></span>
-                            <span class="terminal-tab-title" :title="item.title">{{ item.title }}</span>
-                        </template>
-                    </el-tab-pane>
-                    <template #add-icon>
-                        <ConnectionMenu v-model="showConnections" :open-session="openConnection" />
+                                :class="{ 'is-offline': item.status !== 'online' }"
+                                aria-hidden="true"
+                            />
+                            <span class="terminal-tab-title sle">{{ item.title }}</span>
+                            <span
+                                v-if="item.key === active && item.status === 'online' && item.latency > 0"
+                                class="terminal-tab-latency"
+                            >
+                                {{ item.latency }} ms
+                            </span>
+                        </span>
                     </template>
-                </el-tabs>
-            </div>
+                </el-tab-pane>
+                <template #add-icon>
+                    <ConnectionMenu v-model="showConnections" :open-session="openConnection" />
+                </template>
+            </el-tabs>
 
-            <div v-if="store.entries.length === 0" class="terminal-dock-empty">
-                {{ $t('terminal.emptyTerminal') }}
-            </div>
+            <el-empty
+                v-if="store.entries.length === 0"
+                class="terminal-dock-empty"
+                :description="$t('terminal.emptyTerminal')"
+            />
             <div
                 v-for="item in store.entries"
                 v-show="item.key === active"
@@ -265,28 +274,13 @@ const closeAll = async () => {
     }
 }
 
-.terminal-dock-toolbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-}
-
-.terminal-dock-tabs {
-    min-width: 0;
-    flex: 1;
+.terminal-tabs {
+    background-color: var(--panel-terminal-tag-bg-color);
 
     :deep(.el-tabs__header) {
         justify-content: flex-start;
-        margin-bottom: 0;
+        margin-bottom: 3px;
     }
-
-    :deep(.el-tabs__item) {
-        max-width: 220px;
-        height: 34px;
-        padding: 0 12px;
-    }
-
     :deep(.el-tabs__nav-wrap) {
         flex: 0 1 auto;
         min-width: 0;
@@ -298,18 +292,61 @@ const closeAll = async () => {
         margin: 0;
         border: 0;
     }
+    :deep(.el-tabs__item.is-active) {
+        color: var(--panel-terminal-tag-active-text-color);
+        background-color: var(--panel-terminal-tag-active-bg-color);
+    }
+    :deep(.el-tabs__item:hover) {
+        color: var(--panel-terminal-tag-hover-text-color);
+    }
+    :deep(.el-tabs__item.is-active:hover) {
+        color: var(--panel-terminal-tag-active-text-color);
+    }
+    :deep(.el-tabs__header .el-tabs__item.is-closable) {
+        padding: 0 12px;
+
+        .is-icon-close {
+            width: 14px;
+            margin-left: 6px;
+            right: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity var(--el-transition-duration);
+        }
+
+        &.is-active,
+        &:hover,
+        &:focus-within {
+            .is-icon-close {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+
+        @media (hover: none), (pointer: coarse) {
+            .is-icon-close {
+                opacity: 1;
+                pointer-events: auto;
+            }
+        }
+    }
+}
+
+.terminal-tab-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 220px;
 }
 
 .terminal-status-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 auto;
-    margin-right: 7px;
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    margin: 0 4px;
     border-radius: 50%;
-
-    &.is-online {
-        background-color: var(--el-color-success);
-    }
+    background-color: var(--el-color-success);
 
     &.is-offline {
         background-color: var(--el-color-danger);
@@ -317,9 +354,16 @@ const closeAll = async () => {
 }
 
 .terminal-tab-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: 140px;
+}
+
+.terminal-tab-latency {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    opacity: 0.7;
 }
 
 .terminal-dock-slot,
@@ -334,11 +378,7 @@ const closeAll = async () => {
 }
 
 .terminal-dock-empty {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--el-fill-color-extra-light);
-    color: var(--el-text-color-secondary);
+    background-color: #000;
 }
 
 @media (max-width: 768px) {
