@@ -4704,7 +4704,8 @@ const message = {
         dnsRecordProxied: 'پراکسی‌شده',
         dnsRecordRemark: 'توضیحات',
         dnsRecordCreate: 'افزودن رکورد',
-        dnsRecordNoAccount: 'هیچ ارائه‌دهنده DNS پشتیبانی‌شده‌ای یافت نشد. ابتدا یک ارائه‌دهنده Cloudflare، AliYun، AWS Route53 یا TencentCloud اضافه کنید.',
+        dnsRecordNoAccount:
+            'هیچ ارائه‌دهنده DNS پشتیبانی‌شده‌ای یافت نشد. ابتدا یک ارائه‌دهنده Cloudflare، AliYun، AWS Route53 یا TencentCloud اضافه کنید.',
         dnsRecordHostHelper: 'برای دامنه اصلی از @ استفاده کنید',
         dnsRecordUseIP: 'استفاده از IP',
         dnsRecordUseIPMismatch: 'آدرس سیستم "{0}" برای این نوع رکورد IP معتبری نیست.',

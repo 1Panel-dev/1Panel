@@ -4813,7 +4813,8 @@ const message = {
         dnsRecordProxied: 'Проксирование',
         dnsRecordRemark: 'Примечание',
         dnsRecordCreate: 'Добавить запись',
-        dnsRecordNoAccount: 'Поддерживаемый DNS-провайдер не найден. Сначала добавьте провайдера Cloudflare, AliYun, AWS Route53 или TencentCloud.',
+        dnsRecordNoAccount:
+            'Поддерживаемый DNS-провайдер не найден. Сначала добавьте провайдера Cloudflare, AliYun, AWS Route53 или TencentCloud.',
         dnsRecordHostHelper: 'Используйте @ для корневого домена',
         dnsRecordUseIP: 'Использовать IP',
         dnsRecordUseIPMismatch: 'Системный адрес "{0}" не является допустимым IP для этого типа записи.',

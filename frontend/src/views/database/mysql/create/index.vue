@@ -36,10 +36,14 @@
             <el-form-item v-if="form.userMode === 'select'" :label="$t('commons.login.username')" prop="userKey">
                 <el-select
                     v-model="form.userKey"
+                    class="mysql-user-select"
                     filterable
                     popper-class="mysql-create-user-select-popper"
                     @change="syncUser"
                 >
+                    <template #label>
+                        <MysqlUserInfo :username="form.username" :host="form.host" />
+                    </template>
                     <el-option
                         v-for="item in activeUsers"
                         :key="item.username + '@' + item.host"
@@ -49,9 +53,7 @@
                     >
                         <div class="user-option-row">
                             <div class="user-option">
-                                <span class="user-option-title">
-                                    {{ item.username }} - {{ permissionLabel(item.host) }}
-                                </span>
+                                <MysqlUserInfo :username="item.username" :host="item.host" />
                                 <span v-if="item.description" class="user-option-description">
                                     {{ item.description }}
                                 </span>
@@ -132,6 +134,7 @@
 
 <script lang="ts" setup>
 import { computed, reactive, ref } from 'vue';
+import MysqlUserInfo from '../components/user-info.vue';
 import { Rules } from '@/global/form-rules';
 import i18n from '@/lang';
 import { ElForm } from 'element-plus';
@@ -363,6 +366,9 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+.mysql-user-select :deep(.el-select__wrapper) {
+    min-height: 52px;
+}
 :deep(.user-select-option) {
     height: auto;
     min-height: 48px;
@@ -382,11 +388,6 @@ defineExpose({
     min-height: 40px;
     padding: 4px 0;
     line-height: 18px;
-}
-.user-option-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .user-option-description {
     margin-top: 3px;
