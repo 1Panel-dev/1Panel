@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "Bu adres veya rota zaten var ya da kayıtlı aya
 ErrNetworkLoopbackReadOnly: "Geri döngü arayüzü yapılandırması salt okunurdur."
 ErrNetworkPersistentSourceMissing: "{{ .name }} arayüzü için desteklenen kalıcı sistem yapılandırması bulunamadı. Salt okunurdur."
 ErrNetworkVirtualBridgeReadOnly: "Bu sanal arayüz salt okunurdur ve erişilebilirlik denetimlerine dahil edilmez."
+ErrNetworkDefaultRouteUnsupported: "Bu sistem şu anda bu varsayılan rota yapılandırmasını desteklemiyor."
 
 # terminal
 TerminalAIBlockedRiskyCommand: 'Riskli komut engellendi: {{ .command }}'

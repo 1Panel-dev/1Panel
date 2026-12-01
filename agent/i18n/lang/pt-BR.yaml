@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "Este endereço ou rota já existe ou conflita co
 ErrNetworkLoopbackReadOnly: "A configuração da interface de loopback é somente leitura."
 ErrNetworkPersistentSourceMissing: "Nenhuma configuração persistente do sistema compatível foi encontrada para a interface {{ .name }}. Ela é somente leitura."
 ErrNetworkVirtualBridgeReadOnly: "Esta interface virtual é somente leitura e não participa das verificações de conectividade."
+ErrNetworkDefaultRouteUnsupported: "Este sistema ainda não suporta esta configuração de rota padrão."
 
 # terminal
 TerminalAIBlockedRiskyCommand: 'Comando de risco bloqueado: {{ .command }}'

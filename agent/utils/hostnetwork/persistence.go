@@ -185,10 +185,10 @@ func (p *PersistentNetwork) Apply() error {
 				return errors.New("NetworkManager connection changed externally")
 			}
 		}
-		_, err := cmd.NewCommandMgr(cmd.WithTimeout(15*time.Second)).RunWithStdout("nmcli", append([]string{"connection", "modify", "uuid", p.connection}, p.properties...)...)
+		_, err := cmd.NewCommandMgr(cmd.WithTimeout(15*time.Second), cmd.WithEnv("LC_ALL=C")).RunWithStdout("nmcli", append([]string{"connection", "modify", "uuid", p.connection}, p.properties...)...)
 		if err != nil {
 			if strings.Contains(err.Error(), ".routes") && strings.Contains(err.Error(), "invalid prefix '0'") {
-				err = fmt.Errorf("this NetworkManager version cannot persist this default route independently; gateway compatibility requires a static address, an available gateway slot and a metric matching the connection; otherwise upgrade NetworkManager: %w", err)
+				err = buserr.New("ErrNetworkDefaultRouteUnsupported")
 			}
 			return errors.Join(err, p.Rollback())
 		}

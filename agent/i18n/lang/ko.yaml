@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "이 주소나 경로가 이미 존재하거나 �
 ErrNetworkLoopbackReadOnly: "루프백 인터페이스 설정은 읽기 전용입니다."
 ErrNetworkPersistentSourceMissing: "인터페이스 {{ .name }}에 지원되는 시스템 영구 설정이 없습니다. 읽기 전용입니다."
 ErrNetworkVirtualBridgeReadOnly: "이 가상 인터페이스는 읽기 전용이며 도달 가능성 검사에서 제외됩니다."
+ErrNetworkDefaultRouteUnsupported: "현재 시스템에서는 이 기본 경로 설정을 지원하지 않습니다."
 
 # 터미널
 TerminalAIBlockedRiskyCommand: '위험한 명령이 차단되었습니다: {{ .command }}'

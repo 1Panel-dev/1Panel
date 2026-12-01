@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "Этот адрес или маршрут уже
 ErrNetworkLoopbackReadOnly: "Настройка петлевого интерфейса доступна только для чтения."
 ErrNetworkPersistentSourceMissing: "Для интерфейса {{ .name }} не найдена поддерживаемая постоянная конфигурация системы. Доступно только чтение."
 ErrNetworkVirtualBridgeReadOnly: "Этот виртуальный интерфейс доступен только для чтения и исключён из проверок доступности."
+ErrNetworkDefaultRouteUnsupported: "Эта настройка маршрута по умолчанию пока не поддерживается в данной системе."
 
 # терминал
 TerminalAIBlockedRiskyCommand: 'Опасная команда заблокирована: {{ .command }}'

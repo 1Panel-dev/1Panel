@@ -701,6 +701,7 @@ ErrNetworkPersistenceConflict: "این نشانی یا مسیر از قبل وج
 ErrNetworkLoopbackReadOnly: "پیکربندی رابط حلقه بازگشت فقط خواندنی است."
 ErrNetworkPersistentSourceMissing: "هیچ پیکربندی پایدار سیستم با پشتیبانی برای رابط {{ .name }} یافت نشد. این رابط فقط خواندنی است."
 ErrNetworkVirtualBridgeReadOnly: "این رابط مجازی فقط خواندنی است و در بررسی دسترسی‌پذیری شرکت نمی‌کند."
+ErrNetworkDefaultRouteUnsupported: "این پیکربندی مسیر پیش‌فرض در حال حاضر در این سیستم پشتیبانی نمی‌شود."
 
 # ترمینال
 TerminalAIBlockedRiskyCommand: 'دستور پرخطر مسدود شد: {{ .command }}'
