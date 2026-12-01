@@ -690,6 +690,7 @@ ErrNetworkPersistenceConflict: "ທີ່ຢູ່ ຫຼື ເສັ້ນທ�
 ErrNetworkLoopbackReadOnly: "ການຕັ້ງຄ່າອິນເຕີເຟດ loopback ອ່ານໄດ້ຢ່າງດຽວ."
 ErrNetworkPersistentSourceMissing: "ບໍ່ພົບການຕັ້ງຄ່າຖາວອນຂອງລະບົບທີ່ຮອງຮັບສຳລັບອິນເຕີເຟດ {{ .name }}. ອ່ານໄດ້ຢ່າງດຽວ."
 ErrNetworkVirtualBridgeReadOnly: "ອິນເຕີເຟດສະເໝືອນນີ້ອ່ານໄດ້ຢ່າງດຽວ ແລະ ບໍ່ຮ່ວມໃນການກວດສອບການເຂົ້າເຖິງ."
+ErrNetworkDefaultRouteUnsupported: "ຂະນະນີ້ລະບົບບໍ່ຮອງຮັບການຕັ້ງຄ່າເສັ້ນທາງເລີ່ມຕົ້ນນີ້."
 
 # terminal
 TerminalAIBlockedRiskyCommand: 'ບລັອກຄຳສັ່ງທີ່ມີຄວາມສ່ຽງ: {{ .command }}'

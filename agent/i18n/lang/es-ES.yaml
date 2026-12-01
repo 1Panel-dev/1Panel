@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "Esta dirección o ruta ya existe o entra en conf
 ErrNetworkLoopbackReadOnly: "La configuración de la interfaz de bucle invertido es de solo lectura."
 ErrNetworkPersistentSourceMissing: "No se encontró una configuración persistente del sistema compatible para la interfaz {{ .name }}. Es de solo lectura."
 ErrNetworkVirtualBridgeReadOnly: "Esta interfaz virtual es de solo lectura y no participa en las comprobaciones de conectividad."
+ErrNetworkDefaultRouteUnsupported: "Este sistema no admite actualmente esta configuración de ruta predeterminada."
 
 # terminal
 TerminalAIBlockedRiskyCommand: 'Comando de riesgo bloqueado: {{ .command }}'

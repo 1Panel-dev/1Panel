@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "该地址或路由已存在，或与已保存的
 ErrNetworkLoopbackReadOnly: "回环网卡配置仅支持查看。"
 ErrNetworkPersistentSourceMissing: "未找到网卡 {{ .name }} 支持的系统持久化配置，仅支持查看。"
 ErrNetworkVirtualBridgeReadOnly: "此虚拟网卡仅供查看，不参与可达性检测。"
+ErrNetworkDefaultRouteUnsupported: "当前系统暂不支持此默认路由配置。"
 
 # 终端
 TerminalAIBlockedRiskyCommand: "已拦截风险命令：{{ .command }}"

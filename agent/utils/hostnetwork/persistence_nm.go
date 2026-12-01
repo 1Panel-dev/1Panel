@@ -180,7 +180,7 @@ func (p *PersistentNetwork) networkManager(change PersistentChange) error {
 			}
 			if isDefault && route.Gateway != "" && gateway == "" && len(addresses) > 0 && connectionMetric == metric {
 				gateway = route.Gateway
-				p.requiredProperties = append(p.requiredProperties, family+".addresses", values["addresses"], family+".route-metric", values["route-metric"], family+".never-default", values["never-default"])
+				p.requiredProperties = append(p.requiredProperties, family+".addresses", values["addresses"], family+".route-metric", values["route-metric"], family+".never-default", values["never-default"], family+".gateway", values["gateway"])
 				continue
 			}
 			gateway := route.Gateway

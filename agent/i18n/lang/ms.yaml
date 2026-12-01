@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "Alamat atau laluan ini sudah wujud atau bercangg
 ErrNetworkLoopbackReadOnly: "Konfigurasi antara muka gelung balik adalah baca sahaja."
 ErrNetworkPersistentSourceMissing: "Tiada konfigurasi sistem kekal yang disokong ditemui untuk antara muka {{ .name }}. Ia adalah baca sahaja."
 ErrNetworkVirtualBridgeReadOnly: "Antara muka maya ini adalah baca sahaja dan tidak disertakan dalam semakan kebolehcapaian."
+ErrNetworkDefaultRouteUnsupported: "Sistem ini belum menyokong konfigurasi laluan lalai ini."
 
 # terminal
 TerminalAIBlockedRiskyCommand: 'Perintah berisiko telah disekat: {{ .command }}'

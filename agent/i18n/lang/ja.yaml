@@ -700,6 +700,7 @@ ErrNetworkPersistenceConflict: "このアドレスまたは経路は既に存在
 ErrNetworkLoopbackReadOnly: "ループバックインターフェースの設定は読み取り専用です。"
 ErrNetworkPersistentSourceMissing: "インターフェース {{ .name }} に対応するシステムの永続設定が見つかりません。読み取り専用です。"
 ErrNetworkVirtualBridgeReadOnly: "この仮想インターフェースは読み取り専用で、到達性チェックの対象外です。"
+ErrNetworkDefaultRouteUnsupported: "現在のシステムでは、このデフォルトルート設定はサポートされていません。"
 
 # ターミナル
 TerminalAIBlockedRiskyCommand: '危険なコマンドをブロックしました: {{ .command }}'
