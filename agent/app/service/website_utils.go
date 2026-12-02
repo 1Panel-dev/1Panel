@@ -1352,6 +1352,8 @@ func opWebsite(website *model.Website, operate string) error {
 }
 
 func opWebsiteContext(ctx context.Context, website *model.Website, operate string) error {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -1366,6 +1368,7 @@ func opWebsiteContext(ctx context.Context, website *model.Website, operate strin
 	}
 	server := servers[0]
 	before := nginx.DumpConfig(config, nginx.IndentedStyle)
+	var authChanges []pathAuthFileChange
 	if operate == constant.StopWeb {
 		changed := false
 		for _, siteServer := range servers {
@@ -1385,8 +1388,19 @@ func opWebsiteContext(ctx context.Context, website *model.Website, operate strin
 		// Older agents stopped sites by replacing the root and deleting routes.
 		for _, directive := range server.Directives {
 			if directive.GetName() == "root" && slices.Equal(directive.GetParameters(), []string{components.StopPageRoot}) {
+				if hasPathAuthInclude(server, website.Alias) {
+					if _, err := singlePathAuthServer(config); err != nil {
+						return pathAuthConfigError(fmt.Errorf("%s: %w", config.FilePath, err))
+					}
+				}
 				if err := restoreLegacyWebsiteRoutes(server, website); err != nil {
 					return err
+				}
+				// The legacy stop page removed the PHP handler. Its directory rules
+				// can only be synchronized once the original handler is available.
+				authChanges, _, err = prepareWebsitePathAuth(*website, server)
+				if err != nil {
+					return pathAuthConfigError(err)
 				}
 				break
 			}
@@ -1402,7 +1416,17 @@ func opWebsiteContext(ctx context.Context, website *model.Website, operate strin
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if before == nginx.DumpConfig(config, nginx.IndentedStyle) {
+	after := nginx.DumpConfig(config, nginx.IndentedStyle)
+	if len(authChanges) > 0 {
+		authChanges = append(authChanges, pathAuthFileChange{
+			path: config.FilePath, before: []byte(nginxInstall.SiteConfig.OldContent), after: []byte(after),
+		})
+		// Finish the reload or rollback once a multi-file update has begun.
+		return applyPathAuthFiles(authChanges, func(action string) error {
+			return opNginx(nginxInstall.Install.ContainerName, action)
+		})
+	}
+	if before == after {
 		return nil
 	}
 	if err := nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {

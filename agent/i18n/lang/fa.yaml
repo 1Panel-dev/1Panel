@@ -116,6 +116,7 @@ ErrPortInOtherApp: 'پورت {{ .port }} قبلاً توسط برنامه {{ .ap
 ErrDbUserNotValid: 'نام کاربری/رمز عبور پایگاه داده مطابقت ندارد'
 ErrMysqlUserUsedByApps: 'این کاربر پایگاه داده توسط [{{ .detail }}] استفاده می‌شود و میزبان آن قابل تغییر نیست؛ همچنین نمی‌توان آن را حذف یا مجوزش را لغو کرد'
 ErrUpdateBuWebsite: 'برنامه به‌روزرسانی شد، اما به‌روزرسانی پیکربندی وب‌سایت ناموفق بود'
+ErrWebsitePathAuthConfig: "تنظیمات احراز هویت مسیرهای وب‌سایت را بررسی کنید: {{ .detail }}"
 Err1PanelNetworkFailed: 'ایجاد شبکه پیش‌فرض کانتینر ناموفق بود! {{ .detail }}'
 ErrFileParse: 'تجزیه فایل docker-compose برنامه ناموفق بود'
 ErrInstallDirNotFound: 'دایرکتوری نصب یافت نشد؛ از حذف اجباری استفاده کنید'

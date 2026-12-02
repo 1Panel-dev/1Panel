@@ -965,6 +965,8 @@ func (w WebsiteService) GetNginxConfigByScope(req request.NginxScopeReq) (*respo
 }
 
 func (w WebsiteService) UpdateNginxConfigByScope(req request.NginxConfigUpdate) error {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	keys, ok := dto.ScopeKeyMap[req.Scope]
 	if !ok || len(keys) == 0 {
 		return nil
@@ -1263,6 +1265,8 @@ func (w WebsiteService) PreInstallCheck(req request.WebsiteInstallCheckReq) ([]r
 }
 
 func (w WebsiteService) UpdateNginxConfigFile(req request.WebsiteNginxUpdate) error {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.ID))
 	if err != nil {
 		return err
@@ -1430,6 +1434,8 @@ func (w WebsiteService) ChangeDefaultServer(id uint) error {
 }
 
 func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err error) {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return err
@@ -1479,8 +1485,7 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		return err
 	}
 	websites := append([]model.Website{website}, subsites...)
-	configs := make([]*components.Config, 0, len(websites))
-	oldContents := make(map[string][]byte, len(websites))
+	var changes []pathAuthFileChange
 	fileOp := files.NewFileOp()
 	for i := range websites {
 		site := &websites[i]
@@ -1493,15 +1498,15 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		if err != nil {
 			return err
 		}
-		config, err := parser.NewStringParser(string(content)).Parse()
+		config, err := parsePathAuthConfig(content)
 		if err != nil {
 			return err
 		}
-		servers := config.FindServers()
-		if len(servers) == 0 {
-			return errors.New("nginx config is not valid")
+		server, err := singlePathAuthServer(config)
+		if err != nil {
+			return fmt.Errorf("%s: %w", configPath, err)
 		}
-		server := servers[0]
+		before := nginx.DumpConfig(config, nginx.IndentedStyle)
 		if i == 0 || wasPHP != (req.RuntimeID > 0) {
 			if req.RuntimeID > 0 {
 				server.UpdateDirective("index", []string{"index.php index.html index.htm default.php default.htm default.html"})
@@ -1510,38 +1515,35 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 			}
 		}
 		phpEnabled := req.RuntimeID > 0 && (site.Status != constant.WebStopped || server.HasStopPage())
-		if phpEnabled {
-			updated := false
-			for _, location := range server.FindDirectives("location") {
-				if strings.Join(location.GetParameters(), " ") == phpLocationMatch && location.GetBlock() != nil {
-					location.GetBlock().UpdateDirective("fastcgi_pass", []string{site.Proxy})
-					updated = true
-				}
+		hasAuthRules := false
+		if hasPathAuthInclude(server, site.Alias) {
+			authConfigs, originals, err := collectSyncedPathAuthConfigs(fileOp, GetSitePath(*site, SitePathAuthBasicDir), phpEnabled, site.Proxy, server)
+			if err != nil {
+				return pathAuthConfigError(err)
 			}
-			if !updated {
+			hasAuthRules = len(originals) > 0
+			for _, c := range authConfigs {
+				changes = append(changes, pathAuthFileChange{path: c.FilePath, before: originals[c.FilePath], after: []byte(nginx.DumpConfig(c, nginx.IndentedStyle))})
+			}
+		}
+		if phpEnabled {
+			if handler := findServerPHPLocation(server); handler != nil {
+				handler.GetBlock().UpdateDirective("fastcgi_pass", []string{site.Proxy})
+			} else {
 				server.UpdatePHPProxy([]string{site.Proxy}, "")
 			}
 		} else {
 			server.RemoveDirective("location", []string{"~", "[^/]\\.php(/|$)"})
 		}
-		config.FilePath = configPath
-		configs = append(configs, config)
-		oldContents[configPath] = content
+		if hasAuthRules {
+			if _, err := ensurePathAuthInclude(server, site.Alias); err != nil {
+				return pathAuthConfigError(err)
+			}
+		}
+		if after := nginx.DumpConfig(config, nginx.IndentedStyle); before != after {
+			changes = append(changes, pathAuthFileChange{path: configPath, before: content, after: []byte(after)})
+		}
 
-		authConfigs, authOldContents, err := collectSyncedPathAuthConfigs(
-			fileOp,
-			GetSitePath(*site, SitePathAuthBasicDir),
-			phpEnabled,
-			site.Proxy,
-			server,
-		)
-		if err != nil {
-			return err
-		}
-		configs = append(configs, authConfigs...)
-		for authPath, authContent := range authOldContents {
-			oldContents[authPath] = authContent
-		}
 	}
 
 	nginxInstall, err := getAppInstallByKey(constant.AppOpenresty)
@@ -1552,25 +1554,10 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 	if err = tx.Error; err != nil {
 		return err
 	}
-	written := 0
-	reloadAttempted := false
 	defer func() {
-		if err == nil {
-			return
-		}
-		if rollbackErr := tx.Rollback().Error; rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
-			err = errors.Join(err, rollbackErr)
-		}
-		for _, config := range configs[:written] {
-			if restoreErr := fileOp.WriteFile(config.FilePath, strings.NewReader(string(oldContents[config.FilePath])), constant.FilePerm); restoreErr != nil {
-				err = errors.Join(err, fmt.Errorf("restore %s: %w", config.FilePath, restoreErr))
-			}
-		}
-		if reloadAttempted {
-			if checkErr := opNginx(nginxInstall.ContainerName, constant.NginxCheck); checkErr != nil {
-				err = errors.Join(err, fmt.Errorf("check restored nginx configuration: %w", checkErr))
-			} else if reloadErr := opNginx(nginxInstall.ContainerName, constant.NginxReload); reloadErr != nil {
-				err = errors.Join(err, fmt.Errorf("reload restored nginx configuration: %w", reloadErr))
+		if err != nil {
+			if rollbackErr := tx.Rollback().Error; rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
+				err = errors.Join(err, rollbackErr)
 			}
 		}
 	}()
@@ -1579,20 +1566,9 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 			return err
 		}
 	}
-	for _, config := range configs {
-		written++
-		if err = nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {
-			return err
-		}
-	}
-	if err = opNginx(nginxInstall.ContainerName, constant.NginxCheck); err != nil {
-		return err
-	}
-	reloadAttempted = true
-	if err = opNginx(nginxInstall.ContainerName, constant.NginxReload); err != nil {
-		return err
-	}
-	if err = tx.Commit().Error; err != nil {
+	if err = applyPathAuthFilesAndCommit(changes, func(op string) error {
+		return opNginx(nginxInstall.ContainerName, op)
+	}, func() error { return tx.Commit().Error }); err != nil {
 		return err
 	}
 	if req.CreateIndexFile {
