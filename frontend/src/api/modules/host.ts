@@ -177,3 +177,7 @@ export const getComponentInfo = (name: string, operateNode?: string) => {
     const params = operateNode ? `?operateNode=${operateNode}` : '';
     return http.get<Host.ComponentInfo>(`/hosts/components/${name}${params}`);
 };
+
+export const getPartitionDependencies = () => {
+    return http.get<{ installed: boolean }>(`/hosts/disks/dependencies`);
+};

@@ -957,3 +957,5 @@ ProxyCacheClear: "Очистить кэш обратного прокси"
 ProxyCacheEmpty: "Кэш пуст"
 ProxyCacheSummary: "Кэш очищен: {{ .cleared }}, кэш пуст: {{ .skipped }}, ошибок: {{ .failed }}"
 ProxyCacheReloadFailed: "Кэш очищен, но не удалось перезагрузить конфигурацию OpenResty"
+
+PartedNotFound: 'Не найден parted или partprobe. Сначала установите пакет parted'

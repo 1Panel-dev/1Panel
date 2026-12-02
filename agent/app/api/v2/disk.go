@@ -97,3 +97,7 @@ func (b *BaseApi) UnmountDisk(c *gin.Context) {
 
 	helper.Success(c)
 }
+
+func (b *BaseApi) GetPartitionDependencies(c *gin.Context) {
+	helper.SuccessWithData(c, diskService.GetPartitionDependencies())
+}

@@ -958,3 +958,5 @@ ProxyCacheClear: "پاک‌سازی کش پراکسی معکوس"
 ProxyCacheEmpty: "چیزی برای پاک‌سازی وجود ندارد"
 ProxyCacheSummary: "پاک‌شده: {{ .cleared }}، بدون نیاز به پاک‌سازی: {{ .skipped }}، ناموفق: {{ .failed }}"
 ProxyCacheReloadFailed: "کش پاک شد، اما بارگذاری مجدد OpenResty ناموفق بود"
+
+PartedNotFound: 'parted یا partprobe یافت نشد؛ ابتدا بسته parted را نصب کنید'

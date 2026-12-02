@@ -957,3 +957,5 @@ ProxyCacheClear: "リバースプロキシキャッシュを消去"
 ProxyCacheEmpty: "消去するキャッシュはありません"
 ProxyCacheSummary: "消去済み {{ .cleared }} 件、消去不要 {{ .skipped }} 件、失敗 {{ .failed }} 件"
 ProxyCacheReloadFailed: "キャッシュは消去されましたが、OpenResty の再読み込みに失敗しました"
+
+PartedNotFound: 'parted または partprobe が見つかりません。先に parted パッケージをインストールしてください'

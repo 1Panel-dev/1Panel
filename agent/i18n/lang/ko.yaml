@@ -957,3 +957,5 @@ ProxyCacheClear: "리버스 프록시 캐시 비우기"
 ProxyCacheEmpty: "비울 캐시 없음"
 ProxyCacheSummary: "완료 {{ .cleared }}개, 비울 캐시 없음 {{ .skipped }}개, 실패 {{ .failed }}개"
 ProxyCacheReloadFailed: "캐시는 비웠지만 OpenResty를 다시 로드하지 못했습니다"
+
+PartedNotFound: 'parted 또는 partprobe를 찾을 수 없습니다. 먼저 parted 패키지를 설치하세요'

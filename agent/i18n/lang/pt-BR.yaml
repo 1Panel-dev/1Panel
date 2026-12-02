@@ -957,3 +957,5 @@ ProxyCacheClear: "Limpar cache do proxy reverso"
 ProxyCacheEmpty: "Nenhum cache para limpar"
 ProxyCacheSummary: "Sites com cache limpo: {{ .cleared }}. Sem cache para limpar: {{ .skipped }}. Com falha: {{ .failed }}."
 ProxyCacheReloadFailed: "O cache foi limpo, mas houve uma falha ao recarregar o OpenResty"
+
+PartedNotFound: 'parted ou partprobe não encontrado; instale primeiro o pacote parted'
