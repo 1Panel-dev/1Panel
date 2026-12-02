@@ -1353,10 +1353,10 @@ const message = {
             customImage: 'ایمیج سفارشی',
             vllmVersionHelper: {
                 qwen38: 'نسخه سفارشی برای دو دستگاه NVIDIA GB10، بهینه‌شده برای Qwen3.8-Flash-Next-NVFP4.',
-                ascend: 'نسخه استاندارد رسمی Ascend برای دستگاه‌های سری Ascend A2.',
-                ascendA3: 'نسخه رسمی Ascend A3 برای دستگاه‌های سری Ascend A3.',
-                ascendA5: 'نسخه رسمی Ascend A5 برای دستگاه‌های 950DT.',
-                ascend310P: 'نسخه رسمی Ascend 310P برای دستگاه‌های Atlas 300I DUO و Atlas 200I Pro.',
+                ascend: 'ایمیج رسمی Ascend برای 910B (A2).',
+                ascendA3: 'ایمیج رسمی Ascend برای 910C (A3).',
+                ascendA5: 'ایمیج رسمی Ascend برای 950DT (A5).',
+                ascend310P: 'ایمیج رسمی Ascend برای 310P (Atlas 300I Duo / Atlas 200I Pro).',
                 default: 'نسخه استاندارد رسمی جامعه vLLM با CUDA 13.0، برای درایورها و معماری‌های جدیدتر کارت گرافیک.',
                 rtxPro5000:
                     'نسخه سفارشی برای NVIDIA RTX Pro 5000، بهینه‌شده برای DeepSeek-V4.1-Flash-1017. ایمیج توسط 1Panel نگهداری می‌شود.',

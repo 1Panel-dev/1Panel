@@ -1327,10 +1327,10 @@ const message = {
             customImage: 'ອິມເມຈປັບແຕ່ງ',
             vllmVersionHelper: {
                 qwen38: 'ເວີຊັນກຳນົດເອງສຳລັບ NVIDIA GB10 ສອງເຄື່ອງ, ປັບແຕ່ງສຳລັບ Qwen3.8-Flash-Next-NVFP4.',
-                ascend: 'ເວີຊັນມາດຕະຖານທາງການຂອງ Ascend ສຳລັບອຸປະກອນຊຸດ Ascend A2.',
-                ascendA3: 'ເວີຊັນ Ascend A3 ທາງການ ສຳລັບອຸປະກອນຊຸດ Ascend A3.',
-                ascendA5: 'ເວີຊັນ Ascend A5 ທາງການ ສຳລັບອຸປະກອນ 950DT.',
-                ascend310P: 'ເວີຊັນ Ascend 310P ທາງການ ສຳລັບອຸປະກອນ Atlas 300I DUO ແລະ Atlas 200I Pro.',
+                ascend: 'ອິມເມຈທາງການຂອງ Ascend ສຳລັບ 910B (A2).',
+                ascendA3: 'ອິມເມຈທາງການຂອງ Ascend ສຳລັບ 910C (A3).',
+                ascendA5: 'ອິມເມຈທາງການຂອງ Ascend ສຳລັບ 950DT (A5).',
+                ascend310P: 'ອິມເມຈທາງການຂອງ Ascend ສຳລັບ 310P (Atlas 300I Duo / Atlas 200I Pro).',
                 default:
                     'ເວີຊັນມາດຕະຖານທາງການຂອງຊຸມຊົນ vLLM ພ້ອມ CUDA 13.0, ເໝາະສຳລັບໄດຣເວີ ແລະ ສະຖາປັດຕະຍະກຳ GPU ລຸ້ນໃໝ່.',
                 rtxPro5000:

@@ -1381,10 +1381,10 @@ const message = {
             customImage: 'Özelleştirilmiş imaj',
             vllmVersionHelper: {
                 qwen38: 'İki NVIDIA GB10 cihazı için Qwen3.8-Flash-Next-NVFP4 modeline göre optimize edilmiş özel sürüm.',
-                ascend: 'Ascend A2 serisi cihazlar için resmi Ascend standart sürümü.',
-                ascendA3: 'Ascend A3 serisi cihazlar için resmi Ascend A3 sürümü.',
-                ascendA5: '950DT cihazları için resmi Ascend A5 sürümü.',
-                ascend310P: 'Atlas 300I DUO ve Atlas 200I Pro cihazları için resmi Ascend 310P sürümü.',
+                ascend: '910B (A2) için resmî Ascend imajı.',
+                ascendA3: '910C (A3) için resmî Ascend imajı.',
+                ascendA5: '950DT (A5) için resmî Ascend imajı.',
+                ascend310P: '310P (Atlas 300I Duo / Atlas 200I Pro) için resmî Ascend imajı.',
                 default:
                     'Yeni sürücüler ve yeni GPU mimarileri için CUDA 13.0 içeren resmî vLLM topluluk standart sürümü.',
                 rtxPro5000:

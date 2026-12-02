@@ -1382,10 +1382,10 @@ const message = {
             customImage: 'Imagem personalizada',
             vllmVersionHelper: {
                 qwen38: 'Versão personalizada para dois dispositivos NVIDIA GB10, otimizada para Qwen3.8-Flash-Next-NVFP4.',
-                ascend: 'Versão padrão oficial do Ascend para dispositivos da série Ascend A2.',
-                ascendA3: 'Versão oficial Ascend A3 para dispositivos da série Ascend A3.',
-                ascendA5: 'Versão oficial Ascend A5 para dispositivos 950DT.',
-                ascend310P: 'Versão oficial Ascend 310P para dispositivos Atlas 300I DUO e Atlas 200I Pro.',
+                ascend: 'Imagem oficial do Ascend para 910B (A2).',
+                ascendA3: 'Imagem oficial do Ascend para 910C (A3).',
+                ascendA5: 'Imagem oficial do Ascend para 950DT (A5).',
+                ascend310P: 'Imagem oficial do Ascend para 310P (Atlas 300I Duo / Atlas 200I Pro).',
                 default:
                     'Versão padrão oficial da comunidade vLLM com CUDA 13.0, para drivers e arquiteturas de GPU mais recentes.',
                 rtxPro5000:
