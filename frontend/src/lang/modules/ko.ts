@@ -3122,7 +3122,7 @@ const message = {
     terminal: {
         passwordless: '비밀번호 없이 연결',
         bootstrapAuth: '최초 인증 (선택 사항)',
-        passwordlessSetupHelper: '연결 테스트 시 비밀번호 없는 로그인을 설정하고 확인합니다.',
+        passwordlessSetupHelper: '연결 테스트는 SSH 인증을 확인합니다. 저장할 때 기존 SSH 키를 사용하거나 새 키를 생성하여 비밀번호 없는 로그인을 설정합니다.',
 
         showTerminalButton: '터미널 바로가기',
         showTerminalButtonHelper: '활성화하면 페이지 오른쪽 하단에 터미널 바로가기 버튼이 표시됩니다.',

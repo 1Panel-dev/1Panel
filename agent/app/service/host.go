@@ -27,6 +27,7 @@ type IHostService interface {
 	Update(id uint, upMap map[string]interface{}) (*dto.HostInfo, error)
 	Delete(id []uint) error
 
+	PreparePasswordless(req *dto.HostOperate) error
 	EncryptHost(itemVal string) (string, error)
 }
 
@@ -39,11 +40,9 @@ func (u *HostService) TestByInfo(req dto.HostConnTest) (bool, error) {
 		if req.AuthMode != "passwordless" || (req.BootstrapAuth != "password" && req.BootstrapAuth != "key") {
 			return false, fmt.Errorf("invalid passwordless setup authentication")
 		}
-		req.AuthMode = req.BootstrapAuth
-		if err := u.configurePasswordless(req); err != nil {
-			return false, err
+		if (req.BootstrapAuth == "password" && req.Password != "") || (req.BootstrapAuth == "key" && req.PrivateKey != "") {
+			req.AuthMode = req.BootstrapAuth
 		}
-		return true, nil
 	}
 	if req.AuthMode == "password" && len(req.Password) != 0 {
 		password, err := base64.StdEncoding.DecodeString(req.Password)
@@ -78,6 +77,10 @@ func (u *HostService) TestByInfo(req dto.HostConnTest) (bool, error) {
 	}
 	client, err := ssh.NewClient(connInfo)
 	if err != nil {
+		var authErr buserr.BusinessError
+		if errors.As(err, &authErr) {
+			return false, authErr
+		}
 		return false, nil
 	}
 	defer client.Close()
@@ -267,12 +270,9 @@ func (u *HostService) Create(req dto.HostOperate) (*dto.HostInfo, error) {
 		req.Password = ""
 	}
 	if req.AuthMode == "passwordless" {
-		client, err := ssh.NewClient(ssh.ConnInfo{Addr: req.Addr, Port: int(req.Port), User: req.User, AuthMode: req.AuthMode})
-		if err != nil {
+		if err := u.PreparePasswordless(&req); err != nil {
 			return nil, err
 		}
-		client.Close()
-		req.Password, req.PrivateKey, req.PassPhrase = "", "", ""
 	}
 	var host model.Host
 	if err := copier.Copy(&host, &req); err != nil {
@@ -311,14 +311,6 @@ func (u *HostService) Delete(ids []uint) error {
 }
 
 func (u *HostService) Update(id uint, upMap map[string]interface{}) (*dto.HostInfo, error) {
-	if upMap["auth_mode"] == "passwordless" {
-		client, err := ssh.NewClient(ssh.ConnInfo{Addr: upMap["addr"].(string), Port: int(upMap["port"].(uint)), User: upMap["user"].(string), AuthMode: "passwordless"})
-		if err != nil {
-			return nil, err
-		}
-		client.Close()
-		upMap["password"], upMap["private_key"], upMap["pass_phrase"] = "", "", ""
-	}
 	if err := hostRepo.Update(id, upMap); err != nil {
 		return nil, err
 	}
@@ -339,7 +331,17 @@ func (u *HostService) EncryptHost(itemVal string) (string, error) {
 	return keyItem, err
 }
 
-func (u *HostService) configurePasswordless(req dto.HostConnTest) error {
+func (u *HostService) PreparePasswordless(req *dto.HostOperate) error {
+	info := ssh.ConnInfo{Addr: req.Addr, Port: int(req.Port), User: req.User, AuthMode: req.AuthMode}
+	if !req.ConfigurePasswordless {
+		client, err := ssh.NewClient(info)
+		if err != nil {
+			return err
+		}
+		client.Close()
+		req.Password, req.PrivateKey, req.PassPhrase = "", "", ""
+		return nil
+	}
 	if !global.IsMaster {
 		return fmt.Errorf("remote passwordless SSH must be configured on the master node")
 	}
@@ -351,9 +353,15 @@ func (u *HostService) configurePasswordless(req dto.HostConnTest) error {
 	if err != nil {
 		return err
 	}
-	info := ssh.ConnInfo{Addr: req.Addr, Port: int(req.Port), User: req.User, AuthMode: req.AuthMode, Password: string(password), PrivateKey: privateKey, PassPhrase: []byte(req.PassPhrase)}
-
-	return ssh.ConfigurePasswordless(info)
+	info.AuthMode = req.BootstrapAuth
+	info.Password = string(password)
+	info.PrivateKey = privateKey
+	info.PassPhrase = []byte(req.PassPhrase)
+	if err := ssh.ConfigurePasswordless(info); err != nil {
+		return err
+	}
+	req.Password, req.PrivateKey, req.PassPhrase = "", "", ""
+	return nil
 }
 
 func GetHostInfo(id uint) (*model.Host, error) {

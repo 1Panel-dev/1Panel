@@ -36,6 +36,8 @@ export namespace Host {
         description: string;
     }
     export interface HostOperate {
+        configurePasswordless?: boolean;
+        bootstrapAuth?: string;
         isLocal: boolean;
         id: number;
         name: string;

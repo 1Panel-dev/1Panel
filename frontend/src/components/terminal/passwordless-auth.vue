@@ -35,16 +35,12 @@ const props = defineProps<{
     connection: Host.PasswordlessConfig;
 }>();
 const emit = defineEmits(['change']);
-let pendingTarget: string | null = null;
 const target = computed(() =>
     JSON.stringify([props.connection.addr, props.connection.port, props.connection.user, !!props.connection.useProxy]),
 );
 watch(
     target,
-    () => {
-        pendingTarget = null;
-        emit('change');
-    },
+    () => emit('change'),
     { flush: 'sync' },
 );
 const bootstrapMode = ref(props.connection.privateKey ? 'key' : 'password');
@@ -52,26 +48,19 @@ const password = ref(props.connection.password || '');
 const privateKey = ref(props.connection.privateKey || '');
 const passPhrase = ref(props.connection.passPhrase || '');
 
-const getTestParams = () => {
-    pendingTarget = target.value;
+const getAuthParams = () => {
+    const usePassword = bootstrapMode.value === 'password';
+    const configurePasswordless = !!(usePassword ? password.value : privateKey.value);
     return {
-        configurePasswordless: true,
-        bootstrapAuth: bootstrapMode.value,
-        password: bootstrapMode.value === 'password' ? password.value : '',
-        privateKey: bootstrapMode.value === 'key' ? privateKey.value : '',
-        passPhrase: bootstrapMode.value === 'key' ? passPhrase.value : '',
+        configurePasswordless,
+        bootstrapAuth: configurePasswordless ? bootstrapMode.value : undefined,
+        password: usePassword ? password.value : '',
+        privateKey: usePassword ? '' : privateKey.value,
+        passPhrase: usePassword ? '' : passPhrase.value,
     };
 };
 
-const onTestSuccess = () => {
-    if (pendingTarget !== target.value || props.connection.authMode !== 'passwordless') return;
-    pendingTarget = null;
-    password.value = '';
-    privateKey.value = '';
-    passPhrase.value = '';
-};
-
-defineExpose({ getTestParams, onTestSuccess });
+defineExpose({ getAuthParams });
 </script>
 
 <style scoped lang="scss">

@@ -156,9 +156,10 @@ const submitAddHost = (formEl: FormInstance | undefined, ops: string) => {
     if (!formEl) return;
     formEl.validate(async (valid) => {
         if (!valid) return;
+        const params = { ...dialogData.value.rowData, ...passwordlessRef.value?.getAuthParams() };
         if (ops === 'create') {
             loading.value = true;
-            await addHost(dialogData.value.rowData)
+            await addHost(params)
                 .then(() => {
                     loading.value = false;
                     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
@@ -171,7 +172,7 @@ const submitAddHost = (formEl: FormInstance | undefined, ops: string) => {
         }
         if (ops === 'edit') {
             loading.value = true;
-            await editHost(dialogData.value.rowData)
+            await editHost(params)
                 .then(() => {
                     loading.value = false;
                     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
@@ -185,11 +186,10 @@ const submitAddHost = (formEl: FormInstance | undefined, ops: string) => {
         if (ops === 'testconn') {
             isOK.value = false;
             loading.value = true;
-            await testByInfo({ ...dialogData.value.rowData, ...passwordlessRef.value?.getTestParams() })
+            await testByInfo(params)
                 .then((res) => {
                     loading.value = false;
                     if (res.data) {
-                        passwordlessRef.value?.onTestSuccess();
                         isOK.value = true;
                         MsgSuccess(i18n.global.t('terminal.connTestOk'));
                     } else {

@@ -3154,7 +3154,8 @@ const message = {
     terminal: {
         passwordless: 'بدون گذرواژه',
         bootstrapAuth: 'احراز هویت اولیه (اختیاری)',
-        passwordlessSetupHelper: 'آزمایش اتصال، دسترسی بدون گذرواژه را تنظیم و بررسی می‌کند.',
+        passwordlessSetupHelper:
+            'آزمایش اتصال، احراز هویت SSH را بررسی می‌کند. هنگام ذخیره، برای تنظیم دسترسی بدون گذرواژه از کلید SSH موجود استفاده می‌شود یا کلید جدیدی ساخته می‌شود.',
 
         showTerminalButton: 'میانبر ترمینال',
         showTerminalButtonHelper:

@@ -3181,7 +3181,7 @@ const message = {
         passwordless: 'Passwordless',
         bootstrapAuth: 'Initial authentication (optional)',
         passwordlessSetupHelper:
-            'Reuse an existing SSH key or generate one automatically. Testing the connection sets up passwordless access.',
+            'Testing verifies SSH authentication. Saving reuses or generates an SSH key to set up passwordless access.',
 
         showTerminalButton: 'Terminal Shortcut',
         showTerminalButtonHelper:

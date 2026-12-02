@@ -3,17 +3,19 @@ package dto
 import "time"
 
 type HostOperate struct {
-	ID               uint   `json:"id"`
-	GroupID          uint   `json:"groupID"`
-	Name             string `json:"name"`
-	Addr             string `json:"addr" validate:"required"`
-	Port             uint   `json:"port" validate:"required,number,max=65535,min=1"`
-	User             string `json:"user" validate:"required"`
-	AuthMode         string `json:"authMode" validate:"oneof=password key passwordless"`
-	Password         string `json:"password"`
-	PrivateKey       string `json:"privateKey"`
-	PassPhrase       string `json:"passPhrase"`
-	RememberPassword bool   `json:"rememberPassword"`
+	ConfigurePasswordless bool   `json:"configurePasswordless"`
+	BootstrapAuth         string `json:"bootstrapAuth" validate:"required_if=ConfigurePasswordless true,omitempty,oneof=password key"`
+	ID                    uint   `json:"id"`
+	GroupID               uint   `json:"groupID"`
+	Name                  string `json:"name"`
+	Addr                  string `json:"addr" validate:"required"`
+	Port                  uint   `json:"port" validate:"required,number,max=65535,min=1"`
+	User                  string `json:"user" validate:"required"`
+	AuthMode              string `json:"authMode" validate:"oneof=password key passwordless"`
+	Password              string `json:"password"`
+	PrivateKey            string `json:"privateKey"`
+	PassPhrase            string `json:"passPhrase"`
+	RememberPassword      bool   `json:"rememberPassword"`
 
 	Description string `json:"description"`
 }

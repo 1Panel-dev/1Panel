@@ -131,6 +131,7 @@ ErrMasterDelete: "無法刪除主節點，請先刪除從節點"
 ClusterNameIsExist: "叢集名稱已存在"
 AppStatusUnHealthy: "應用取得狀態異常，請在節點列表檢查安裝節點狀態"
 MasterNodePortNotAvailable: "節點 {{ .name }} 埠 {{ .port }} 連通性驗證失敗，請檢查防火牆/安全組設定和主節點狀態"
+ErrSSHPasswordAuth: "SSH 密碼驗證失敗，請檢查使用者名稱和密碼，並確認目標主機允許使用密碼登入。"
 ClusterMasterNotExist: "叢集主節點失聯，請刪除子節點"
 
 # 應用

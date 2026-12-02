@@ -768,6 +768,7 @@ ErrIPv6RACheckFailed: "Pemajuan IPv6 disekat kerana konfigurasi rangkaian tidak 
 ErrSSHPublicKey: "Masukkan kunci awam SSH yang sah"
 ErrSSHPrivateKey: "Kunci peribadi SSH tidak sah atau frasa laluan salah; kunci yang disulitkan memerlukan frasa laluan asal"
 ErrSSHKeyMismatch: "Kunci awam dan peribadi SSH tidak sepadan"
+ErrSSHPasswordAuth: "Pengesahan kata laluan SSH gagal. Semak nama pengguna dan kata laluan serta pastikan hos membenarkan log masuk menggunakan kata laluan."
 
 # mesin maya
 ErrVMNotFound: "Mesin maya tidak wujud"

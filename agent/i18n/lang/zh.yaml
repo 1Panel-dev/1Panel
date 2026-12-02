@@ -768,6 +768,7 @@ ErrIPv6RACheckFailed: "无法检查 IPv6 网络配置，已阻止启用转发。
 ErrSSHPublicKey: "请输入有效的 SSH 公钥"
 ErrSSHPrivateKey: "SSH 私钥格式无效或密码错误；加密私钥需要填写原密码"
 ErrSSHKeyMismatch: "SSH 公钥与私钥不匹配"
+ErrSSHPasswordAuth: "SSH 密码认证失败，请检查用户名和密码，并确认目标主机允许密码登录。"
 
 # 虚拟机
 ErrVMNotFound: "虚拟机不存在"

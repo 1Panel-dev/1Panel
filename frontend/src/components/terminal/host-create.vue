@@ -1,7 +1,7 @@
 <template>
     <DrawerPro v-model="dialogVisible" :header="$t('terminal.addHost')" @close="handleClose" size="large">
         <el-form
-            v-loading="loading"
+            v-loading="!!loading"
             ref="hostRef"
             label-width="100px"
             label-position="top"
@@ -68,10 +68,19 @@
         <template #footer>
             <span class="dialog-footer">
                 <el-button @click="dialogVisible = false">{{ $t('commons.button.cancel') }}</el-button>
-                <el-button :loading="loading" @click="submitAddHost(hostRef, 'testConn')">
+                <el-button
+                    :loading="loading === 'testConn'"
+                    :disabled="!!loading"
+                    @click="submitAddHost(hostRef, 'testConn')"
+                >
                     {{ $t('terminal.testConn') }}
                 </el-button>
-                <el-button type="primary" :disabled="!isOK || loading" @click="submitAddHost(hostRef, 'saveAndConn')">
+                <el-button
+                    type="primary"
+                    :loading="loading === 'saveAndConn'"
+                    :disabled="!isOK || !!loading"
+                    @click="submitAddHost(hostRef, 'saveAndConn')"
+                >
                     {{ $t('terminal.saveAndConn') }}
                 </el-button>
             </span>
@@ -96,7 +105,8 @@ const targetNode = ref('local');
 
 const dialogVisible = ref();
 const isOK = ref(false);
-const loading = ref(false);
+type HostAction = 'testConn' | 'saveAndConn';
+const loading = ref<HostAction>();
 type FormInstance = InstanceType<typeof ElForm>;
 const hostRef = ref<FormInstance>();
 const passwordlessRef = ref<InstanceType<typeof PasswordlessAuth>>();
@@ -189,18 +199,17 @@ const setDefault = () => {
     form.description = '';
 };
 
-const submitAddHost = (formEl: FormInstance | undefined, ops: string) => {
+const submitAddHost = (formEl: FormInstance | undefined, ops: HostAction) => {
     if (!formEl) return;
     formEl.validate(async (valid) => {
-        if (!valid) return;
+        if (!valid || loading.value) return;
+        loading.value = ops;
         switch (ops) {
             case 'testConn':
                 isOK.value = false;
-                loading.value = true;
-                await testByInfo({ ...form, ...passwordlessRef.value?.getTestParams() }, targetNode.value)
+                await testByInfo({ ...form, ...passwordlessRef.value?.getAuthParams() }, targetNode.value)
                     .then((res) => {
                         if (res.data) {
-                            passwordlessRef.value?.onTestSuccess();
                             isOK.value = true;
                             MsgSuccess(i18n.global.t('terminal.connTestOk'));
                         } else {
@@ -209,15 +218,20 @@ const submitAddHost = (formEl: FormInstance | undefined, ops: string) => {
                         }
                     })
                     .finally(() => {
-                        loading.value = false;
+                        loading.value = undefined;
                     });
                 break;
             case 'saveAndConn':
+                const params = { ...form, ...passwordlessRef.value?.getAuthParams() };
                 let res;
-                if (form.id == 0) {
-                    res = await addHost(form, targetNode.value);
-                } else {
-                    res = await editHost(form);
+                try {
+                    if (form.id == 0) {
+                        res = await addHost(params, targetNode.value);
+                    } else {
+                        res = await editHost(params);
+                    }
+                } finally {
+                    loading.value = undefined;
                 }
                 dialogVisible.value = false;
                 if (form.isLocal) {

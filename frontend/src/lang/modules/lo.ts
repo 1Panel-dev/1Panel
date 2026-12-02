@@ -3086,7 +3086,8 @@ const message = {
     terminal: {
         passwordless: 'ບໍ່ໃຊ້ລະຫັດຜ່ານ',
         bootstrapAuth: 'ການຢືນຢັນຄັ້ງທຳອິດ (ບໍ່ບັງຄັບ)',
-        passwordlessSetupHelper: 'ການທົດສອບການເຊື່ອມຕໍ່ຈະຕັ້ງຄ່າ ແລະຢືນຢັນການເຂົ້າລະບົບແບບບໍ່ໃຊ້ລະຫັດຜ່ານ.',
+        passwordlessSetupHelper:
+            'ການທົດສອບຈະກວດສອບການຢືນຢັນຕົວຕົນ SSH. ເມື່ອບັນທຶກ ລະບົບຈະໃຊ້ກະແຈ SSH ທີ່ມີຢູ່ ຫຼື ສ້າງກະແຈໃໝ່ເພື່ອຕັ້ງຄ່າການເຂົ້າໃຊ້ໂດຍບໍ່ມີລະຫັດຜ່ານ.',
 
         showTerminalButton: 'ທາງລັດ Terminal',
         showTerminalButtonHelper: 'ເມື່ອເປີດໃຊ້ງານ ປຸ່ມທາງລັດ Terminal ຈະປາກົດຢູ່ມຸມຂວາລຸ່ມຂອງໜ້າ.',
