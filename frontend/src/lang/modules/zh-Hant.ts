@@ -1217,6 +1217,11 @@ const message = {
             saveDeploy: '儲存並部署',
             composeRegenerateHelper: '表單已修改，重新產生 Compose 將覆蓋手動編輯的內容。是否繼續？',
             deploymentNameHelper: '應用程式執行個體名稱，用於安裝目錄，建立後無法修改。如需調整顯示名稱，請設定別名。',
+            shmSize: '共享記憶體大小',
+            shmSizeHelper: '設定容器 /dev/shm 的容量上限，供 vLLM 工作程序共享資料。留空則使用 Docker 預設值。',
+            shmSizeUnavailable: '目前的 IPC 模式無法單獨設定共享記憶體大小',
+            shmSizeInvalid: '請輸入有效的正數容量',
+            hostSharedMemory: '使用主機共享記憶體',
             deploymentAlias: '執行個體別名',
             deploymentAliasHelper: '選填，用於列表顯示；留空時顯示執行個體名稱。修改別名不會重新啟動服務。',
             deploymentContainerNameHelper:

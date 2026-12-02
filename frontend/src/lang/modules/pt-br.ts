@@ -1317,6 +1317,12 @@ const message = {
                 'O formulário foi alterado. Gerar o Compose novamente substituirá as edições manuais. Continuar?',
             deploymentNameHelper:
                 'Nome da instância, usado no diretório de instalação e fixo após a criação. Defina um alias para alterar o nome exibido.',
+            shmSize: 'Tamanho da memória compartilhada',
+            shmSizeHelper:
+                'Define o limite de tamanho de /dev/shm, onde os processos do vLLM compartilham dados. Deixe em branco para usar o padrão do Docker.',
+            shmSizeUnavailable: 'O modo IPC atual não permite definir separadamente o tamanho da memória compartilhada.',
+            shmSizeInvalid: 'Informe um tamanho positivo válido.',
+            hostSharedMemory: 'Usa a memória compartilhada do host',
             deploymentAlias: 'Alias da instância',
             deploymentAliasHelper:
                 'Apelido opcional para a lista. Deixe vazio para exibir o nome da instância. Alterar o apelido não reinicia o serviço.',

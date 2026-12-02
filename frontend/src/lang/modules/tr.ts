@@ -1317,6 +1317,12 @@ const message = {
                 'Form değiştirildi. Compose yeniden oluşturulursa elle yapılan düzenlemeler silinir. Devam edilsin mi?',
             deploymentNameHelper:
                 'Uygulama örneğinin adı, kurulum dizininde kullanılır ve oluşturulduktan sonra değiştirilemez. Görünen adı değiştirmek için takma ad belirleyin.',
+            shmSize: 'Paylaşılan bellek boyutu',
+            shmSizeHelper:
+                'vLLM işçi süreçlerinin veri paylaştığı /dev/shm alanının boyut sınırını belirler. Docker varsayılanını kullanmak için boş bırakın.',
+            shmSizeUnavailable: 'Geçerli IPC modunda paylaşılan bellek boyutu ayrı olarak ayarlanamaz.',
+            shmSizeInvalid: 'Geçerli bir pozitif boyut girin.',
+            hostSharedMemory: 'Ana makinenin paylaşılan belleği kullanılır',
             deploymentAlias: 'Örnek takma adı',
             deploymentAliasHelper:
                 'Listede gösterilecek isteğe bağlı takma ad. Boş bırakılırsa örnek adı kullanılır. Takma adı değiştirmek hizmeti yeniden başlatmaz.',
