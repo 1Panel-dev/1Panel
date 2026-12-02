@@ -1387,10 +1387,10 @@ const message = {
             customImage: 'Imej tersuai',
             vllmVersionHelper: {
                 qwen38: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk Qwen3.8-Flash-Next-NVFP4.',
-                ascend: 'Versi standard rasmi Ascend untuk peranti siri Ascend A2.',
-                ascendA3: 'Versi rasmi Ascend A3 untuk peranti siri Ascend A3.',
-                ascendA5: 'Versi rasmi Ascend A5 untuk peranti 950DT.',
-                ascend310P: 'Versi rasmi Ascend 310P untuk peranti Atlas 300I DUO dan Atlas 200I Pro.',
+                ascend: 'Imej rasmi Ascend untuk 910B (A2).',
+                ascendA3: 'Imej rasmi Ascend untuk 910C (A3).',
+                ascendA5: 'Imej rasmi Ascend untuk 950DT (A5).',
+                ascend310P: 'Imej rasmi Ascend untuk 310P (Atlas 300I Duo / Atlas 200I Pro).',
                 default:
                     'Versi standard komuniti rasmi vLLM dengan CUDA 13.0, sesuai untuk pemacu dan seni bina GPU yang lebih baharu.',
                 rtxPro5000:

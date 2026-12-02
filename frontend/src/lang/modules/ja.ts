@@ -1354,10 +1354,10 @@ const message = {
             customImage: 'カスタムイメージ',
             vllmVersionHelper: {
                 qwen38: 'NVIDIA GB10 2台向けのカスタム版で、Qwen3.8-Flash-Next-NVFP4 向けに最適化されています。',
-                ascend: 'Ascend A2 シリーズ向けの Ascend 公式標準版です。',
-                ascendA3: 'Ascend A3 シリーズ向けの Ascend 公式 A3 版です。',
-                ascendA5: '950DT 向けの Ascend 公式 A5 版です。',
-                ascend310P: 'Atlas 300I DUO および Atlas 200I Pro 向けの Ascend 公式 310P 版です。',
+                ascend: '910B (A2) 向けの Ascend 公式イメージです。',
+                ascendA3: '910C (A3) 向けの Ascend 公式イメージです。',
+                ascendA5: '950DT (A5) 向けの Ascend 公式イメージです。',
+                ascend310P: '310P (Atlas 300I Duo / Atlas 200I Pro) 向けの Ascend 公式イメージです。',
                 default:
                     'vLLM 公式コミュニティの標準版。CUDA 13.0 を使用し、新しいドライバーと新しい GPU アーキテクチャに対応します。',
                 rtxPro5000:
