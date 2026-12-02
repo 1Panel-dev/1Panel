@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	gossh "golang.org/x/crypto/ssh"
 )
 
@@ -61,7 +62,10 @@ func NewClient(c ConnInfo) (*SSHClient, error) {
 		proto = "tcp6"
 	}
 	client, err := gossh.Dial(proto, addr, config)
-	if nil != err {
+	if err != nil {
+		if c.AuthMode == "password" && strings.Contains(err.Error(), "ssh: unable to authenticate,") {
+			return nil, buserr.New("ErrSSHPasswordAuth")
+		}
 		return nil, err
 	}
 	return &SSHClient{Client: client}, nil

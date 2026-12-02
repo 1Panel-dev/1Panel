@@ -768,6 +768,7 @@ ErrIPv6RACheckFailed: "無法檢查 IPv6 網路設定，已阻止啟用轉送。
 ErrSSHPublicKey: "請輸入有效的 SSH 公鑰"
 ErrSSHPrivateKey: "SSH 私鑰格式無效或密碼錯誤；加密私鑰需要填寫原密碼"
 ErrSSHKeyMismatch: "SSH 公鑰與私鑰不相符"
+ErrSSHPasswordAuth: "SSH 密碼驗證失敗，請檢查使用者名稱和密碼，並確認目標主機允許使用密碼登入。"
 
 # 虛擬機
 ErrVMNotFound: "虛擬機不存在"

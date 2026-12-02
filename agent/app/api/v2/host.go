@@ -177,6 +177,13 @@ func (b *BaseApi) UpdateHost(c *gin.Context) {
 		req.Password = ""
 	}
 
+	if req.AuthMode == "passwordless" {
+		if err := hostService.PreparePasswordless(&req); err != nil {
+			helper.InternalServer(c, err)
+			return
+		}
+	}
+
 	upMap := map[string]interface{}{
 		"name":              req.Name,
 		"group_id":          req.GroupID,

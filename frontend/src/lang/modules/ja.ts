@@ -3163,7 +3163,7 @@ const message = {
     terminal: {
         passwordless: 'パスワードレス',
         bootstrapAuth: '初回認証（任意）',
-        passwordlessSetupHelper: '接続テスト時にパスワードレス接続を設定し、確認します。',
+        passwordlessSetupHelper: '接続テストでは SSH 認証を確認します。保存時に既存の SSH 鍵を使用するか、新しい鍵を生成してパスワードレス接続を設定します。',
 
         showTerminalButton: 'ターミナルへのショートカット',
         showTerminalButtonHelper: '有効にすると、ページの右下にターミナルへのショートカットボタンが表示されます。',

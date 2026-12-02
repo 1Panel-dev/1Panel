@@ -768,6 +768,7 @@ ErrIPv6RACheckFailed: "El reenvío IPv6 está bloqueado porque no se pudo compro
 ErrSSHPublicKey: "Introduce una clave pública SSH válida"
 ErrSSHPrivateKey: "Clave privada SSH no válida o contraseña incorrecta; las claves cifradas requieren la contraseña original"
 ErrSSHKeyMismatch: "Las claves pública y privada SSH no coinciden"
+ErrSSHPasswordAuth: "Error de autenticación SSH con contraseña. Compruebe el nombre de usuario y la contraseña y verifique que el servidor permita el acceso con contraseña."
 
 # máquina virtual
 ErrVMNotFound: "La máquina virtual no existe"

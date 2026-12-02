@@ -768,6 +768,7 @@ ErrIPv6RACheckFailed: "O encaminhamento IPv6 foi bloqueado porque não foi poss�
 ErrSSHPublicKey: "Informe uma chave pública SSH válida"
 ErrSSHPrivateKey: "Chave privada SSH inválida ou senha incorreta; chaves criptografadas exigem a senha original"
 ErrSSHKeyMismatch: "As chaves pública e privada SSH não correspondem"
+ErrSSHPasswordAuth: "Falha na autenticação SSH por senha. Verifique o usuário e a senha e confirme se o host permite o acesso por senha."
 
 # máquina virtual
 ErrVMNotFound: "Máquina virtual não existe"

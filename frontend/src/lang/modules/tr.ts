@@ -3214,7 +3214,8 @@ const message = {
     terminal: {
         passwordless: 'Parolasız',
         bootstrapAuth: 'İlk kimlik doğrulama (isteğe bağlı)',
-        passwordlessSetupHelper: 'Bağlantı testi parolasız erişimi yapılandırır ve doğrular.',
+        passwordlessSetupHelper:
+            'Bağlantı testi SSH kimlik doğrulamasını denetler. Kaydetme sırasında parolasız erişim için mevcut SSH anahtarı kullanılır veya yeni bir anahtar oluşturulur.',
 
         showTerminalButton: 'Terminal kısayolu',
         showTerminalButtonHelper:

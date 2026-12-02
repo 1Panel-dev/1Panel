@@ -3221,7 +3221,8 @@ const message = {
     terminal: {
         passwordless: 'Tanpa kata laluan',
         bootstrapAuth: 'Pengesahan awal (pilihan)',
-        passwordlessSetupHelper: 'Ujian sambungan mengkonfigurasi dan mengesahkan akses tanpa kata laluan.',
+        passwordlessSetupHelper:
+            'Ujian sambungan mengesahkan pengesahan SSH. Semasa menyimpan, kunci SSH sedia ada digunakan atau kunci baharu dijana untuk menyediakan akses tanpa kata laluan.',
 
         showTerminalButton: 'Pintasan Terminal',
         showTerminalButtonHelper:

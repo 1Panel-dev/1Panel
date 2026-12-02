@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/1Panel-dev/1Panel/core/app/repo"
+	"github.com/1Panel-dev/1Panel/core/buserr"
 	"github.com/1Panel-dev/1Panel/core/global"
 	"github.com/1Panel-dev/1Panel/core/utils/encrypt"
 	gossh "golang.org/x/crypto/ssh"
@@ -71,7 +72,10 @@ func NewClient(c ConnInfo) (*SSHClient, error) {
 		proto = "tcp6"
 	}
 	client, err := DialWithTimeout(proto, addr, c.UseProxy, config)
-	if nil != err {
+	if err != nil {
+		if c.AuthMode == "password" && strings.Contains(err.Error(), "ssh: unable to authenticate,") {
+			return nil, buserr.New("ErrSSHPasswordAuth")
+		}
 		return nil, err
 	}
 	sshClient := &SSHClient{Client: client}

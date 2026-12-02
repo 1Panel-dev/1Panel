@@ -3236,7 +3236,8 @@ const message = {
     terminal: {
         passwordless: 'Sem senha',
         bootstrapAuth: 'Autenticação inicial (opcional)',
-        passwordlessSetupHelper: 'O teste de conexão configura e verifica o acesso sem senha.',
+        passwordlessSetupHelper:
+            'O teste verifica a autenticação SSH. Ao salvar, uma chave SSH é reutilizada ou criada para configurar o acesso sem senha.',
 
         showTerminalButton: 'Atalho para o terminal',
         showTerminalButtonHelper:

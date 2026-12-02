@@ -3218,7 +3218,8 @@ const message = {
     terminal: {
         passwordless: 'Без пароля',
         bootstrapAuth: 'Первичная аутентификация (необязательно)',
-        passwordlessSetupHelper: 'При проверке подключения настраивается и проверяется доступ без пароля.',
+        passwordlessSetupHelper:
+            'Тест проверяет аутентификацию SSH. При сохранении для входа без пароля используется существующий ключ SSH или создаётся новый.',
 
         showTerminalButton: 'Быстрый доступ к терминалу',
         showTerminalButtonHelper:
