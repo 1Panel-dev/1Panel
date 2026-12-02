@@ -38,11 +38,7 @@ const emit = defineEmits(['change']);
 const target = computed(() =>
     JSON.stringify([props.connection.addr, props.connection.port, props.connection.user, !!props.connection.useProxy]),
 );
-watch(
-    target,
-    () => emit('change'),
-    { flush: 'sync' },
-);
+watch(target, () => emit('change'), { flush: 'sync' });
 const bootstrapMode = ref(props.connection.privateKey ? 'key' : 'password');
 const password = ref(props.connection.password || '');
 const privateKey = ref(props.connection.privateKey || '');

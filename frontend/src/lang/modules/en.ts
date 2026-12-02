@@ -1307,6 +1307,12 @@ const message = {
                 'The form has changed. Regenerating Compose will overwrite manual edits. Continue?',
             deploymentNameHelper:
                 'Application instance name, used for the installation directory and fixed after creation. Set an alias to change the display name.',
+            shmSize: 'Shared memory size',
+            shmSizeHelper:
+                'Sets the size limit for /dev/shm, where vLLM workers share data. Leave blank to use the Docker default.',
+            shmSizeUnavailable: 'The current IPC mode does not support a separate shared memory size.',
+            shmSizeInvalid: 'Enter a valid positive size.',
+            hostSharedMemory: 'Uses host shared memory',
             deploymentAlias: 'Instance alias',
             deploymentAliasHelper:
                 'Optional display alias. Leave empty to use the instance name. Changing the alias does not restart the service.',

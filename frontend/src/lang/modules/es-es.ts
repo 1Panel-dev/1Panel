@@ -1313,6 +1313,12 @@ const message = {
                 'El formulario ha cambiado. Regenerar Compose sobrescribirá los cambios manuales. ¿Continuar?',
             deploymentNameHelper:
                 'Nombre de la instancia, usado en el directorio de instalación y fijo tras crearla. Configure un alias para cambiar el nombre mostrado.',
+            shmSize: 'Tamaño de la memoria compartida',
+            shmSizeHelper:
+                'Limita el tamaño de /dev/shm, donde los procesos de vLLM comparten datos. Deje el campo vacío para usar el valor predeterminado de Docker.',
+            shmSizeUnavailable: 'El modo IPC actual no permite configurar por separado el tamaño de la memoria compartida.',
+            shmSizeInvalid: 'Introduzca un tamaño positivo válido.',
+            hostSharedMemory: 'Se usa la memoria compartida del host',
             deploymentAlias: 'Alias de la instancia',
             deploymentAliasHelper:
                 'Alias opcional para la lista. Si se deja vacío, se muestra el nombre de la instancia. Cambiar el alias no reinicia el servicio.',

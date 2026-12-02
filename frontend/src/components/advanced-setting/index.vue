@@ -47,6 +47,7 @@
                 <span class="input-help">{{ $t('container.limitHelper', [limits.memory]) }}{{ form.memoryUnit }}B</span>
             </el-form-item>
         </template>
+        <slot name="after-resource-limit" />
         <el-form-item v-if="showPullImage" prop="pullImage">
             <el-checkbox v-model="form.pullImage" :label="$t('app.pullImage')" />
             <span class="input-help">{{ $t('app.pullImageHelper') }}</span>

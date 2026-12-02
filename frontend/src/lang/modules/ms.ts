@@ -1322,6 +1322,12 @@ const message = {
                 'Borang telah berubah. Penjanaan semula Compose akan menimpa suntingan manual. Teruskan?',
             deploymentNameHelper:
                 'Nama instans aplikasi, digunakan untuk direktori pemasangan dan tidak boleh diubah selepas penciptaan. Tetapkan alias untuk mengubah nama paparan.',
+            shmSize: 'Saiz memori kongsi',
+            shmSizeHelper:
+                'Menetapkan had saiz /dev/shm yang digunakan oleh proses pekerja vLLM untuk berkongsi data. Biarkan kosong untuk menggunakan nilai lalai Docker.',
+            shmSizeUnavailable: 'Mod IPC semasa tidak membenarkan saiz memori kongsi ditetapkan secara berasingan.',
+            shmSizeInvalid: 'Masukkan saiz positif yang sah.',
+            hostSharedMemory: 'Menggunakan memori kongsi hos',
             deploymentAlias: 'Alias instans',
             deploymentAliasHelper:
                 'Alias pilihan untuk paparan senarai. Biarkan kosong untuk menggunakan nama instans. Menukar alias tidak memulakan semula perkhidmatan.',
