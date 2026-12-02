@@ -1,6 +1,8 @@
 package business
 
 import (
+	"time"
+
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/service"
@@ -36,6 +38,20 @@ func syncApp() {
 func syncInstalledApp() {
 	if err := service.NewIAppInstalledService().SyncAll(true); err != nil {
 		global.LOG.Errorf("sync installed app error: %s", err.Error())
+	}
+	// Retry only while an upgrade is pending. This also picks up OpenResty
+	// containers started outside the panel after the agent was upgraded.
+	var previous string
+	for {
+		err := service.MigrateWebsitePathAuth()
+		if err == nil {
+			return
+		}
+		if message := err.Error(); message != previous {
+			global.LOG.Warnf("Website path authentication migration pending: %v", err)
+			previous = message
+		}
+		time.Sleep(time.Minute)
 	}
 }
 

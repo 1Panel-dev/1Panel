@@ -116,6 +116,7 @@ ErrPortInOtherApp: '{{ .port }} ポートは既にアプリケーション {{ .a
 ErrDbUserNotValid: '既存のデータベース、ユーザー名、およびパスワードが一致しません'
 ErrMysqlUserUsedByApps: 'このデータベースユーザーは【{{ .detail }}】で使用されているため、ホストの変更、削除、または権限の取り消しはできません'
 ErrUpdateBuWebsite: 'アプリケーションは正常に更新されましたが、Web サイト構成ファイルの変更に失敗しました。設定を確認してください'
+ErrWebsitePathAuthConfig: "Web サイトのパス認証設定を確認してください：{{ .detail }}"
 Err1PanelNetworkFailed: 'デフォルトのコンテナ ネットワークの作成に失敗しました。 {{ .detail }}'
 ErrFileParse: 'アプリケーションの docker-compose ファイルの解析に失敗しました'
 ErrInstallDirNotFound: 'インストール ディレクトリが存在しません。アンインストールする必要がある場合は、強制アンインストールを選択してください。'

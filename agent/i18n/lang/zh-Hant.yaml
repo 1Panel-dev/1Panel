@@ -116,6 +116,7 @@ ErrPortInOtherApp: '{{ .port }} 連接埠已被應用程式{{ .apps }} 佔用！
 ErrDbUserNotValid: '存量資料庫，使用者名稱密碼不符！'
 ErrMysqlUserUsedByApps: '該資料庫使用者已被【{{ .detail }}】應用使用，無法修改 Host、刪除或撤銷授權'
 ErrUpdateBuWebsite: '應用程式更新成功，但網站設定檔修改失敗，請檢查設定！'
+ErrWebsitePathAuthConfig: "請檢查網站的路徑密碼驗證設定：{{ .detail }}"
 Err1PanelNetworkFailed: '預設容器網路建立失敗！ {{ .detail }}'
 ErrFileParse: '應用docker-compose 檔解析失敗!'
 ErrInstallDirNotFound: '安裝目錄不存在，如需移除，請選擇強制移除'

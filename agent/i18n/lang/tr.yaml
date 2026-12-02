@@ -116,6 +116,7 @@ ErrPortInOtherApp: '{{ .port }} portu zaten {{ .apps }} uygulaması tarafından 
 ErrDbUserNotValid: 'Mevcut veritabanı, kullanıcı adı ve şifre eşleşmiyor'
 ErrMysqlUserUsedByApps: 'Bu veritabanı kullanıcısı [{{ .detail }}] tarafından kullanılıyor; ana bilgisayarı değiştirilemez, kullanıcı silinemez veya yetkisi kaldırılamaz'
 ErrUpdateBuWebsite: 'Uygulama başarıyla güncellendi, ancak web sitesi yapılandırma dosyası değiştirme başarısız. Lütfen yapılandırmayı kontrol edin'
+ErrWebsitePathAuthConfig: "Web sitesinin yol kimlik doğrulama yapılandırmasını kontrol edin: {{ .detail }}"
 Err1PanelNetworkFailed: 'Varsayılan konteyner ağ oluşturma başarısız {{ .detail }}'
 ErrFileParse: 'Uygulama docker-compose dosya ayrıştırma başarısız'
 ErrInstallDirNotFound: 'Kurulum dizini mevcut değil. Kaldırmanız gerekiyorsa, lütfen Zorla Kaldır seçeneğini seçin'

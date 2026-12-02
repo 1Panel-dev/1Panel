@@ -116,6 +116,7 @@ ErrPortInOtherApp: "{{ .port }} 端口已被应用 {{ .apps }} 占用！"
 ErrDbUserNotValid: "存量数据库用户名或密码不匹配"
 ErrMysqlUserUsedByApps: "该数据库用户已被【{{ .detail }}】应用使用，无法修改 Host、删除或者撤销授权"
 ErrUpdateBuWebsite: '应用更新成功，但网站配置文件修改失败，请检查配置'
+ErrWebsitePathAuthConfig: "请检查网站的路径密码认证配置：{{ .detail }}"
 Err1PanelNetworkFailed: '默认容器网络创建失败！{{ .detail }}'
 ErrFileParse: '应用 docker-compose 解析失败'
 ErrInstallDirNotFound: '安装目录不存在，如需卸载请选强制卸载'

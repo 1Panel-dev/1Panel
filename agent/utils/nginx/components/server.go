@@ -356,6 +356,11 @@ func (s *Server) DisableStopPage() {
 }
 
 func (s *Server) HasStopPage() bool {
+	return s.ManagedStopPageLocation() != nil
+}
+
+// ManagedStopPageLocation identifies the exact location paired with the panel stop-page rewrite.
+func (s *Server) ManagedStopPageLocation() IDirective {
 	for _, dir := range s.Directives {
 		rewrite := stopPageRewrite(dir)
 		if rewrite == nil {
@@ -363,19 +368,22 @@ func (s *Server) HasStopPage() bool {
 		}
 		params := rewrite.GetParameters()
 		if params[0] != stopPagePattern || params[2] != "last" {
-			return false
+			return nil
 		}
 		for _, location := range s.Directives {
 			if location.GetName() != "location" || !slices.Equal(location.GetParameters(), []string{"=", params[1]}) || location.GetBlock() == nil {
 				continue
 			}
 			children := location.GetBlock().GetDirectives()
-			return len(children) == 2 && children[0].GetName() == "root" &&
+			if len(children) == 2 && children[0].GetName() == "root" &&
 				slices.Equal(children[0].GetParameters(), []string{StopPageRoot}) &&
-				children[1].GetName() == "try_files" && slices.Equal(children[1].GetParameters(), []string{"/index.html", "=404"})
+				children[1].GetName() == "try_files" && slices.Equal(children[1].GetParameters(), []string{"/index.html", "=404"}) {
+				return location
+			}
+			return nil
 		}
 	}
-	return false
+	return nil
 }
 
 func (s *Server) UpdateRootProxyForAi(proxy []string) {
