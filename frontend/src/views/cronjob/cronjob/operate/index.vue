@@ -370,17 +370,12 @@
                                 <LayoutCol :span="20" v-if="form.type === 'curl'">
                                     <el-form-item :label="$t('cronjob.url')" prop="urlItems">
                                         <div v-for="(item, index) of form.urlItems" :key="index" class="curl-url-group">
-                                            <el-input
-                                                v-model="item.url"
-                                                :aria-label="$t('cronjob.url')"
-                                                :placeholder="$t('cronjob.url')"
-                                            />
+                                            <el-input v-model="item.url" :aria-label="$t('cronjob.url')" />
                                             <el-input
                                                 v-model="item.header"
                                                 type="textarea"
                                                 :autosize="{ minRows: 1, maxRows: 4 }"
                                                 aria-label="User-Agent"
-                                                placeholder="User-Agent"
                                             />
                                             <el-button
                                                 link
@@ -389,6 +384,8 @@
                                                 :disabled="form.urlItems.length <= 1"
                                                 @click="form.urlItems.length > 1 && form.urlItems.splice(index, 1)"
                                             />
+                                            <span class="input-help curl-url-help">{{ $t('cronjob.url') }}</span>
+                                            <span class="input-help curl-header-help">User-Agent</span>
                                         </div>
                                         <el-button class="mt-2" @click="form.urlItems.push({ url: '', header: '' })">
                                             {{ $t('commons.button.add') }}
@@ -1774,16 +1771,30 @@ onMounted(() => {
 .curl-url-group {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 12px;
+    align-items: center;
+    gap: 0 12px;
     width: 100%;
     margin-top: 8px;
+}
+.curl-url-help {
+    grid-column: 1;
+}
+.curl-header-help {
+    grid-column: 2;
 }
 @media only screen and (max-width: 600px) {
     .curl-url-group {
         grid-template-columns: minmax(0, 1fr) auto;
         > :first-child {
             grid-column: 1 / -1;
+            grid-row: 1;
+        }
+        .curl-url-help {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+        .curl-header-help {
+            grid-column: 1;
         }
     }
 }
