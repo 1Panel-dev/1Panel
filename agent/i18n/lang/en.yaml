@@ -858,6 +858,13 @@ ErrPHPExtensionsConflict: "A PHP extension template with this name exists with d
 
 ErrModelTokenizerDirOverlap: "The model and tokenizer directories must be different, and neither can contain the other"
 ErrClusterAppOnly: "Install and upgrade this application in Application High Availability."
+ErrClusterUpgradeRequest: "Invalid cluster upgrade request."
+ErrClusterUpgradeMember: "The cluster member must be running before it can be upgraded."
+ErrClusterUpgradeRuntime: "Could not confirm the running database version, role, or replication identity."
+ErrClusterUpgradeLayout: "The upgrade configuration does not match the running container. Check the Compose file, ports, mounts, and network."
+ErrClusterUpgradePersistence: "Redis primary data persistence is not ready. Check its persistence settings and disk status before retrying."
+ErrClusterUpgradeRecoveryRequired: "The cluster member may have changed during the failed upgrade. Restore the verified backup as a new cluster before bringing it back into use."
+ErrClusterUpgradeTarget: "The requested cluster member version changed or is no longer an eligible upgrade target. Refresh the upgrade plan."
 ErrClusterArchivePassphraseRequired: "Enter the backup password."
 ErrClusterArchiveTooLarge: "The cluster backup file is too large."
 ErrClusterArchiveFormat: "This cluster backup file format is not supported."

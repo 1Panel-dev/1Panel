@@ -8789,7 +8789,18 @@ const message = {
             noAvailableMasterVersion: 'Não há um modelo de instância primária disponível neste nó.',
             backups: 'Backups do cluster',
             importBackup: 'Importar backup',
+            allClusters: 'Todos os clusters',
             archivePassphrase: 'Senha do backup',
+            clusterUpgradeTarget: 'Versão de destino',
+            clusterUpgradeOrder: 'Ordem de atualização',
+            clusterUpgradeAtTarget: 'Na versão de destino',
+            noClusterUpgrade: 'Nenhuma versão de atualização compatível está disponível.',
+            clusterUpgradeLoadFailed: 'Não foi possível carregar os planos de atualização do cluster.',
+            clusterUpgradeConfirmName: 'Digite o nome do cluster “{0}” para confirmar.',
+            clusterUpgradeStart: 'Iniciar atualização',
+            clusterUpgradeWindow:
+                'Um backup de {0} é criado antes da atualização. Os membros são atualizados na ordem da tabela. As conexões podem ser interrompidas por alguns instantes.',
+            clusterUpgradeBackupPassphraseHelp: 'Guarde esta senha para restaurar o backup feito antes da atualização.',
             restoreToNew: 'Restaurar em um novo cluster',
             restoreTarget: 'Destino da restauração',
             restoreToOriginal: 'Restaurar no cluster original',
@@ -8868,6 +8879,8 @@ const message = {
             removeRecord: 'Remover Registro',
             removeClusterRecordNotice: 'Esta ação removerá o registro do cluster.',
             removeMemberRecordNotice: 'Esta ação removerá o registro do membro.',
+            primaryRemovalBlocked:
+                'Primeiro, desinstale todas as instâncias do tipo “{0}” neste cluster. Se alguma instância não existir mais, remova seu registro.',
             taskAwaitingConfirmation: 'Aguardando confirmação do servidor',
             taskConfirmationNotice:
                 'Aguardando a confirmação da tarefa em {0}. Após o registro, consulte a Central de tarefas desse servidor ou os logs do cartão.',
@@ -8879,7 +8892,10 @@ const message = {
             primaryMissing: 'Não foi possível localizar o registro da instância principal.',
             replicaSourceAddress: 'Endereço de {0}',
             replicaSourcePort: 'Porta de {0}',
-            replicaSourceAddressHelp: 'Informe um endereço IP ou domínio acessível pelo servidor selecionado.',
+            replicaSourceAddressHelp:
+                'Informe um endereço IP ou nome de host acessível pelo servidor de implantação selecionado e a porta mapeada correspondente.',
+            replicaSourceContainerHelp:
+                'Use a porta interna com o nome do contêiner primário ou a porta mapeada com um endereço IP ou nome de host.',
             replicationState: {
                 pending: 'Pendente',
                 waitingForInstance: 'Aguardando a instância ficar pronta',

@@ -29,6 +29,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/1Panel-dev/1Panel/agent/utils/nginx"
 	"github.com/docker/docker/api/types/container"
+	"github.com/google/uuid"
 	"github.com/joho/godotenv"
 	"github.com/pkg/errors"
 	"gopkg.in/yaml.v3"
@@ -287,6 +288,7 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 	if req.Operate == constant.Upgrade && constant.IsClusterApp(install.App.Key) {
 		return buserr.New("ErrClusterAppOnly")
 	}
+	var unlockClusterOperation func()
 	if constant.IsClusterApp(install.App.Key) {
 		switch req.Operate {
 		case constant.Start, constant.Stop, constant.Restart, constant.Rebuild, constant.Delete:
@@ -294,9 +296,19 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 			if err != nil {
 				return err
 			}
-			defer unlock()
+			unlockClusterOperation = unlock
+			defer func() {
+				if unlockClusterOperation != nil {
+					unlockClusterOperation()
+				}
+			}()
 			if err := guardClusterRestore(install); err != nil {
 				return err
+			}
+			if req.Operate == constant.Start || req.Operate == constant.Restart || req.Operate == constant.Rebuild {
+				if err := guardClusterUpgradeRecovery(install); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -327,31 +339,24 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 	if !req.ForceDelete && !files.NewFileOp().Stat(install.GetPath()) {
 		return buserr.New("ErrInstallDirNotFound")
 	}
-	dockerComposePath := install.GetComposePath()
+	if req.TrackClusterLifecycle {
+		if unlockClusterOperation == nil {
+			return buserr.New("ErrInvalidParams")
+		}
+		if err := operateTrackedClusterLifecycle(install, req, unlockClusterOperation); err != nil {
+			return err
+		}
+		unlockClusterOperation = nil
+		return nil
+	}
 	if (req.UseLifecycleScripts || install.App.Key == "ollama" || install.App.Key == "vllm") && (req.Operate == constant.Start || req.Operate == constant.Stop || req.Operate == constant.Restart) {
 		return operateAppTask(install, req, nil)
 	}
 	switch req.Operate {
 	case constant.Rebuild:
-		return rebuildApp(install, req.TaskID, nil)
-	case constant.Start:
-		out, err := compose.Up(dockerComposePath)
-		if err != nil {
-			return handleErr(install, err, out)
-		}
-		return syncAppInstallStatus(&install, false)
-	case constant.Stop:
-		out, err := compose.Stop(dockerComposePath)
-		if err != nil {
-			return handleErr(install, err, out)
-		}
-		return syncAppInstallStatus(&install, false)
-	case constant.Restart:
-		out, err := compose.Restart(dockerComposePath)
-		if err != nil {
-			return handleErr(install, err, out)
-		}
-		return syncAppInstallStatus(&install, false)
+		return rebuildApp(install, req.TaskID, nil, nil)
+	case constant.Start, constant.Stop, constant.Restart:
+		return applyAppLifecycle(install, req.Operate)
 	case constant.Delete:
 		deleteReq := request.AppInstallDelete{
 			Install:             install,
@@ -388,6 +393,54 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 	default:
 		return errors.New("operate not support")
 	}
+}
+
+func applyAppLifecycle(install model.AppInstall, operation constant.AppOperate) error {
+	composePath := install.GetComposePath()
+	var output string
+	var err error
+	switch operation {
+	case constant.Start:
+		output, err = compose.Up(composePath)
+	case constant.Stop:
+		output, err = compose.Stop(composePath)
+	case constant.Restart:
+		output, err = compose.Restart(composePath)
+	default:
+		return buserr.New("ErrInvalidParams")
+	}
+	if err != nil {
+		return handleErr(install, err, output)
+	}
+	return syncAppInstallStatus(&install, false)
+}
+
+func operateTrackedClusterLifecycle(install model.AppInstall, req request.AppInstalledOperate, unlock func()) error {
+	id, err := uuid.Parse(req.TaskID)
+	if err != nil || id == uuid.Nil || id.String() != req.TaskID {
+		return buserr.New("ErrInvalidParams")
+	}
+	var operation string
+	switch req.Operate {
+	case constant.Rebuild:
+		return rebuildApp(install, req.TaskID, nil, unlock)
+	case constant.Start:
+		operation = "Run"
+	case constant.Stop:
+		operation = "Stop"
+	case constant.Restart:
+		operation = task.TaskRestart
+	default:
+		return buserr.New("ErrInvalidParams")
+	}
+	operationTask, err := task.NewTaskWithOps(install.Name, operation, task.TaskScopeApp, req.TaskID, install.ID)
+	if err != nil {
+		return err
+	}
+	operationTask.AddSubTaskWithOps(operationTask.Name, func(t *task.Task) error {
+		return applyAppLifecycle(install, req.Operate)
+	}, nil, 0, 0)
+	return operationTask.ExecuteAsync(func(_ error) { unlock() })
 }
 
 func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, onFailure func(error)) error {
@@ -520,6 +573,9 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 			return err
 		}
 		if err := guardClusterRestore(installed); err != nil {
+			return err
+		}
+		if err := guardClusterUpgradeRecovery(installed); err != nil {
 			return err
 		}
 	}
@@ -697,7 +753,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 			UseLifecycleScripts: true,
 		}, restoreConfig)
 	} else {
-		err = rebuildApp(installed, req.TaskID, restoreConfig)
+		err = rebuildApp(installed, req.TaskID, restoreConfig, nil)
 	}
 	if err != nil {
 		restoreConfig(err)

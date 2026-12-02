@@ -8763,7 +8763,19 @@ const message = {
             noAvailableMasterVersion: 'No hay una plantilla de instancia primaria disponible en este nodo.',
             backups: 'Copias del clúster',
             importBackup: 'Importar copia',
+            allClusters: 'Todos los clústeres',
             archivePassphrase: 'Contraseña de la copia',
+            clusterUpgradeTarget: 'Versión de destino',
+            clusterUpgradeOrder: 'Orden de actualización',
+            clusterUpgradeAtTarget: 'Versión de destino alcanzada',
+            noClusterUpgrade: 'No hay versiones de actualización compatibles disponibles.',
+            clusterUpgradeLoadFailed: 'No se pudieron cargar los planes de actualización del clúster.',
+            clusterUpgradeConfirmName: 'Introduce el nombre del clúster «{0}» para confirmar.',
+            clusterUpgradeStart: 'Iniciar actualización',
+            clusterUpgradeWindow:
+                'Se crea una copia de seguridad de {0} antes de actualizar. Los miembros se actualizan en el orden de la tabla. Las conexiones pueden interrumpirse brevemente.',
+            clusterUpgradeBackupPassphraseHelp:
+                'Guarda esta contraseña para restaurar la copia de seguridad obtenida antes de la actualización.',
             restoreToNew: 'Restaurar en un clúster nuevo',
             restoreTarget: 'Destino de la restauración',
             restoreToOriginal: 'Restaurar en el clúster original',
@@ -8842,6 +8854,8 @@ const message = {
             removeRecord: 'Eliminar registro',
             removeClusterRecordNotice: 'Se eliminará el registro del clúster.',
             removeMemberRecordNotice: 'Se eliminará el registro del miembro.',
+            primaryRemovalBlocked:
+                'Desinstale primero todas las instancias de tipo «{0}» de este clúster. Si alguna instancia ya no existe, elimine su registro.',
             taskAwaitingConfirmation: 'Pendiente de confirmación del servidor',
             taskConfirmationNotice:
                 'Se espera la confirmación de {0}. Cuando se registre la tarea, podrás consultarla en el centro de tareas de ese servidor o en los registros de la tarjeta.',
@@ -8853,7 +8867,10 @@ const message = {
             primaryMissing: 'No se encontró el registro de la instancia principal.',
             replicaSourceAddress: 'Dirección de {0}',
             replicaSourcePort: 'Puerto de {0}',
-            replicaSourceAddressHelp: 'Introduce una dirección IP o un dominio accesible desde el servidor elegido.',
+            replicaSourceAddressHelp:
+                'Introduce una dirección IP o un nombre de host accesible desde el servidor de despliegue seleccionado y su puerto asignado.',
+            replicaSourceContainerHelp:
+                'Usa el puerto interno con el nombre del contenedor principal, o el puerto asignado con una dirección IP o un nombre de host.',
             replicationState: {
                 pending: 'Pendiente',
                 waitingForInstance: 'Esperando a que la instancia esté lista',

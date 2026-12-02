@@ -858,6 +858,13 @@ ErrPHPExtensionsConflict: "같은 이름에 내용이 다른 PHP 확장 템플�
 
 ErrModelTokenizerDirOverlap: "모델 디렉터리와 토크나이저 디렉터리는 서로 달라야 하며 서로 포함할 수 없습니다"
 ErrClusterAppOnly: "이 애플리케이션은 애플리케이션 고가용성에서 설치하거나 업그레이드하세요."
+ErrClusterUpgradeRequest: "클러스터 업그레이드 요청이 유효하지 않습니다."
+ErrClusterUpgradeMember: "클러스터 구성원이 실행 중이어야 업그레이드할 수 있습니다."
+ErrClusterUpgradeRuntime: "실행 중인 데이터베이스의 버전, 역할 또는 복제 식별자를 확인할 수 없습니다."
+ErrClusterUpgradeLayout: "업그레이드 설정이 실행 중인 컨테이너와 일치하지 않습니다. Compose 파일, 포트, 마운트, 네트워크를 확인하세요."
+ErrClusterUpgradePersistence: "Redis 주 인스턴스의 데이터 영속성 상태가 정상적이지 않습니다. 영속성 설정과 디스크 상태를 확인한 후 다시 시도하세요."
+ErrClusterUpgradeRecoveryRequired: "업그레이드가 실패하는 동안 클러스터 구성원의 데이터가 변경되었을 수 있습니다. 서비스를 재개하기 전에 검증된 백업을 새 클러스터로 복원하세요."
+ErrClusterUpgradeTarget: "클러스터 구성원의 버전이 변경되었거나 대상 버전으로 업그레이드할 수 없습니다. 업그레이드 계획을 새로 고치세요."
 ErrClusterArchivePassphraseRequired: "백업 비밀번호를 입력하세요."
 ErrClusterArchiveTooLarge: "클러스터 백업 파일이 너무 큽니다."
 ErrClusterArchiveFormat: "이 클러스터 백업 파일 형식은 지원되지 않습니다."

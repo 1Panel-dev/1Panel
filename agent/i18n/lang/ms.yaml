@@ -858,6 +858,13 @@ ErrPHPExtensionsConflict: "Templat sambungan PHP dengan nama ini sudah wujud tet
 
 ErrModelTokenizerDirOverlap: "Direktori model dan tokenizer mestilah berbeza dan tidak boleh mengandungi satu sama lain"
 ErrClusterAppOnly: "Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi."
+ErrClusterUpgradeRequest: "Permintaan naik taraf kluster tidak sah."
+ErrClusterUpgradeMember: "Ahli kluster mesti sedang berjalan sebelum boleh dinaik taraf."
+ErrClusterUpgradeRuntime: "Tidak dapat mengesahkan versi, peranan atau pengecam replikasi pangkalan data yang sedang berjalan."
+ErrClusterUpgradeLayout: "Konfigurasi naik taraf tidak sepadan dengan bekas yang sedang berjalan. Semak fail Compose, port, lekapan dan rangkaian."
+ErrClusterUpgradePersistence: "Pengekalan data Redis utama belum sedia. Semak tetapan pengekalan dan status cakera sebelum mencuba lagi."
+ErrClusterUpgradeRecoveryRequired: "Data ahli kluster mungkin berubah semasa naik taraf gagal. Pulihkan sandaran yang disahkan sebagai kluster baharu sebelum menyambung perkhidmatan."
+ErrClusterUpgradeTarget: "Versi ahli kluster telah berubah atau sasaran tidak lagi layak untuk dinaik taraf. Muat semula pelan naik taraf."
 ErrClusterArchivePassphraseRequired: "Masukkan kata laluan sandaran."
 ErrClusterArchiveTooLarge: "Fail sandaran kluster terlalu besar."
 ErrClusterArchiveFormat: "Format fail sandaran kluster ini tidak disokong."

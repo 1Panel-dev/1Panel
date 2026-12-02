@@ -1269,7 +1269,7 @@ func upApp(task *task.Task, appInstall *model.AppInstall, pullImages, useLifecyc
 	}
 }
 
-func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error)) error {
+func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error), onFinish func()) error {
 	appInstall.Status = constant.StatusRebuilding
 	if err := appInstallRepo.Save(context.Background(), &appInstall); err != nil {
 		return err
@@ -1306,15 +1306,26 @@ func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error
 		appInstall.Status = constant.StatusRunning
 		return appInstallRepo.Save(context.Background(), &appInstall)
 	}, nil, 0, 0)
-	go func() {
-		if err := buildTask.Execute(); err != nil {
-			if onFailure != nil {
-				onFailure(err)
-				return
-			}
+	finish := func(err error) {
+		if err == nil {
+			return
+		}
+		if onFailure != nil {
+			onFailure(err)
+		} else {
 			_ = handleErr(appInstall, err, "")
 		}
-	}()
+	}
+	if onFinish != nil {
+		if err := buildTask.ExecuteAsync(func(err error) {
+			defer onFinish()
+			finish(err)
+		}); err != nil {
+			return handleErr(appInstall, err, "")
+		}
+		return nil
+	}
+	go func() { finish(buildTask.Execute()) }()
 	return nil
 }
 

@@ -72,7 +72,43 @@
                         v-model:rules="formRules.params"
                         :fallback-descriptions="fallbackDescriptions"
                         :propStart="'params.'"
-                    />
+                    >
+                        <template v-if="hasReplicaSourceFields" #MASTER_HOST="{ form: params }">
+                            <div class="grid min-w-0 grid-cols-1 gap-x-3 sm:grid-cols-3">
+                                <el-form-item
+                                    :label="$t('xpack.cluster.replicaSourceAddress', [primaryLabel])"
+                                    prop="params.MASTER_HOST"
+                                    class="min-w-0 sm:col-span-2"
+                                >
+                                    <el-input
+                                        v-model.trim="params.MASTER_HOST"
+                                        @change="updateReplicaSourcePort(params)"
+                                    />
+                                    <span class="input-help">
+                                        {{
+                                            $t(
+                                                replicaSource?.internal
+                                                    ? 'xpack.cluster.replicaSourceContainerHelp'
+                                                    : 'xpack.cluster.replicaSourceAddressHelp',
+                                            )
+                                        }}
+                                    </span>
+                                </el-form-item>
+                                <el-form-item
+                                    :label="$t('xpack.cluster.replicaSourcePort', [primaryLabel])"
+                                    prop="params.MASTER_PORT"
+                                    class="min-w-0"
+                                >
+                                    <el-input
+                                        v-model.trim="params.MASTER_PORT"
+                                        inputmode="numeric"
+                                        @input="markReplicaPortEdited"
+                                    />
+                                </el-form-item>
+                            </div>
+                        </template>
+                        <template v-if="hasReplicaSourceFields" #MASTER_PORT />
+                    </Params>
                 </div>
             </component>
 
@@ -184,7 +220,7 @@ import { getAppByKey, getAppDetail, getAppInstalledByID } from '@/api/modules/ap
 import { getAppStoreConfig } from '@/api/modules/setting';
 import { Rules, checkNumberRange } from '@/global/form-rules';
 import { FormInstance, FormRules } from 'element-plus';
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Params from '../params/index.vue';
 import { Container } from '@/api/interface/container';
@@ -260,6 +296,16 @@ const operateNode = ref();
 const env = ref();
 const primaryLabel = ref('');
 const replicaSource = ref<App.ClusterReplicaSource>();
+let replicaMappedPort = '';
+let replicaPortEdited = false;
+const hasReplicaSourceFields = computed(() => {
+    const fields = installParams.value?.formFields;
+    return (
+        env.value &&
+        fields?.some((field) => field.envKey === 'MASTER_HOST') &&
+        fields.some((field) => field.envKey === 'MASTER_PORT')
+    );
+});
 
 const formRules = ref<FormRules>({
     name: [Rules.appName],
@@ -398,6 +444,7 @@ const getMasterAppInstall = async (appInstallID: number, masterNode: string) => 
 const addMasterParams = (appParams: App.AppParams) => {
     const source = replicaSource.value;
     const language = locale.value.toLowerCase();
+    replicaPortEdited = false;
     for (const key in appParams.formFields) {
         const field = appParams.formFields[key];
         if (field?.envKey === 'MASTER_ROOT_PASSWORD') {
@@ -423,7 +470,7 @@ const addMasterParams = (appParams: App.AppParams) => {
             };
         }
         if (field?.envKey === 'MASTER_PORT') {
-            field.default = source ? String(source.port) : '';
+            field.default = source ? String(source.port) : replicaMappedPort;
             field.disabled = false;
             field.rule = 'paramPort';
             field.label = {
@@ -433,6 +480,19 @@ const addMasterParams = (appParams: App.AppParams) => {
         }
     }
     return appParams;
+};
+
+const markReplicaPortEdited = (value: string) => {
+    replicaPortEdited = Boolean(value.trim());
+};
+
+const updateReplicaSourcePort = (params: Record<string, unknown>) => {
+    const address = String(params.MASTER_HOST ?? '').trim();
+    if (!address || replicaPortEdited) return;
+    const source = replicaSource.value;
+    const usesContainer = source?.internal && address.toLowerCase() === source.host.toLowerCase();
+    params.MASTER_PORT = usesContainer ? String(source.port) : replicaMappedPort;
+    formRef.value?.clearValidate('params.MASTER_PORT');
 };
 
 const initClusterForm = async (config: ClusterProps) => {
@@ -464,6 +524,11 @@ const initClusterForm = async (config: ClusterProps) => {
 
     env.value = masterInstall?.env;
     replicaSource.value = source;
+    const mappedPort = source && !source.internal ? source.port : masterInstall?.httpPort;
+    const installedPort = [mappedPort, masterInstall?.env?.PANEL_APP_PORT_HTTP]
+        .map(Number)
+        .find((port) => Number.isInteger(port) && port > 0 && port <= 65535);
+    replicaMappedPort = installedPort ? String(installedPort) : '';
     formData.value.allowPort = config.restoreVersion ? false : allowPort;
     currentApp.value = appResponse.data;
     const versions = appResponse.data.versions ?? [];

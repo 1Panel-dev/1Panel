@@ -1,6 +1,7 @@
 <template>
     <div v-for="(p, index) in paramObjs" :key="index">
-        <el-form-item :label="getLabel(p)" :prop="p.prop">
+        <slot :name="p.envKey" :form="form" />
+        <el-form-item v-if="!$slots[p.envKey]" :label="getLabel(p)" :prop="p.prop">
             <el-input
                 v-model.trim="form[p.envKey]"
                 v-if="p.type == 'text'"
@@ -185,7 +186,7 @@ const props = defineProps({
     fallbackDescriptions: Object as PropType<Record<string, string>>,
 });
 
-const form = reactive({
+const form = reactive<Record<string, any>>({
     format: '',
     collation: '',
 });

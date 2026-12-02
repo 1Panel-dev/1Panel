@@ -179,6 +179,10 @@ func (b *BaseApi) OperateInstalled(c *gin.Context) {
 		helper.InternalServer(c, err)
 		return
 	}
+	if req.TrackClusterLifecycle {
+		helper.SuccessWithData(c, gin.H{"taskID": req.TaskID})
+		return
+	}
 	helper.Success(c)
 }
 

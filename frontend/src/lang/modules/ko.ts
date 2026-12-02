@@ -8411,7 +8411,19 @@ const message = {
             noAvailableMasterVersion: '이 노드에 사용할 수 있는 마스터 템플릿이 없습니다.',
             backups: '클러스터 백업',
             importBackup: '백업 가져오기',
+            allClusters: '모든 클러스터',
             archivePassphrase: '백업 암호',
+            clusterUpgradeTarget: '대상 버전',
+            clusterUpgradeOrder: '업그레이드 순서',
+            clusterUpgradeAtTarget: '대상 버전 적용됨',
+            noClusterUpgrade: '호환되는 업그레이드 버전이 없습니다.',
+            clusterUpgradeLoadFailed: '클러스터 업그레이드 계획을 불러올 수 없습니다.',
+            clusterUpgradeConfirmName: '확인하려면 클러스터 이름 “{0}”을 입력하세요.',
+            clusterUpgradeStart: '업그레이드 시작',
+            clusterUpgradeWindow:
+                '업그레이드 전에 {0}을 백업합니다. 멤버는 표에 표시된 순서대로 업그레이드됩니다. 연결이 잠시 끊길 수 있습니다.',
+            clusterUpgradeBackupPassphraseHelp:
+                '업그레이드 전 백업을 복원할 때 이 비밀번호가 필요하므로 안전하게 보관하세요.',
             restoreToNew: '새 클러스터로 복원',
             restoreTarget: '복원 대상',
             restoreToOriginal: '원래 클러스터로 복원',
@@ -8487,6 +8499,8 @@ const message = {
             removeRecord: '기록 삭제',
             removeClusterRecordNotice: '이 작업은 클러스터 기록을 삭제합니다.',
             removeMemberRecordNotice: '이 작업은 구성원 기록을 삭제합니다.',
+            primaryRemovalBlocked:
+                '이 클러스터의 모든 {0}을 먼저 제거하세요. 이미 존재하지 않는 인스턴스는 해당 기록을 삭제하세요.',
             taskAwaitingConfirmation: '서버 확인 대기 중',
             taskConfirmationNotice:
                 '{0}의 작업 확인을 기다리고 있습니다. 작업이 등록되면 해당 서버의 작업 센터 또는 카드의 로그에서 확인할 수 있습니다.',
@@ -8497,7 +8511,10 @@ const message = {
             primaryMissing: '주 인스턴스 기록을 찾을 수 없습니다.',
             replicaSourceAddress: '{0} 주소',
             replicaSourcePort: '{0} 포트',
-            replicaSourceAddressHelp: '선택한 서버에서 접근할 수 있는 IP 주소 또는 도메인 이름을 입력하세요.',
+            replicaSourceAddressHelp:
+                '선택한 배포 서버에서 접근할 수 있는 IP 주소 또는 호스트 이름과 해당 매핑 포트를 입력하세요.',
+            replicaSourceContainerHelp:
+                '주 인스턴스의 컨테이너 이름을 사용할 때는 컨테이너 내부 포트를, IP 주소나 호스트 이름을 사용할 때는 매핑 포트를 입력하세요.',
             replicationState: {
                 pending: '확인 대기',
                 waitingForInstance: '인스턴스 준비 대기',

@@ -101,6 +101,11 @@ func RestoreOriginalClusterMember(ctx context.Context, req OriginalClusterRestor
 	if install.ID != req.InstallID || install.App.Key != req.App || install.Version != req.Template {
 		return result, buserr.New("ErrClusterRestoreMemberChanged")
 	}
+	if req.Action == "prepare" {
+		if err := guardClusterUpgradeRecovery(install); err != nil {
+			return result, err
+		}
+	}
 	root, err := os.OpenRoot(install.GetPath())
 	if err != nil {
 		return result, err

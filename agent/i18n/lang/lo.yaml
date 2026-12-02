@@ -849,6 +849,13 @@ ErrPHPExtensionsConflict: "ມີແມ່ແບບສ່ວນຂະຫຍາ�
 
 ErrModelTokenizerDirOverlap: "ໂຟນເດີໂມເດວ ແລະ tokenizer ຕ້ອງແຕກຕ່າງກັນ ແລະ ບໍ່ສາມາດຢູ່ພາຍໃນກັນໄດ້"
 ErrClusterAppOnly: "ຕິດຕັ້ງ ແລະ ອັບເກຣດແອັບນີ້ໃນສ່ວນຄວາມພ້ອມໃຊ້ງານສູງຂອງແອັບ."
+ErrClusterUpgradeRequest: "ຄຳຂໍອັບເກຣດຄລັສເຕີບໍ່ຖືກຕ້ອງ."
+ErrClusterUpgradeMember: "ສະມາຊິກຄລັສເຕີຕ້ອງກຳລັງເຮັດວຽກຈຶ່ງຈະອັບເກຣດໄດ້."
+ErrClusterUpgradeRuntime: "ບໍ່ສາມາດຢືນຢັນເວີຊັນ, ບົດບາດ ຫຼື ຕົວລະບຸການຈຳລອງຂອງຖານຂໍ້ມູນທີ່ກຳລັງເຮັດວຽກ."
+ErrClusterUpgradeLayout: "ການຕັ້ງຄ່າອັບເກຣດບໍ່ກົງກັບຄອນເທນເນີທີ່ກຳລັງເຮັດວຽກ. ກວດສອບໄຟລ໌ Compose, ພອດ, ຈຸດເຊື່ອມຂໍ້ມູນ ແລະ ເຄືອຂ່າຍ."
+ErrClusterUpgradePersistence: "ການບັນທຶກຂໍ້ມູນຖາວອນຂອງ Redis ຫຼັກຍັງບໍ່ພ້ອມ. ກວດສອບການຕັ້ງຄ່າແລະສະຖານະດິສກ່ອນລອງໃໝ່."
+ErrClusterUpgradeRecoveryRequired: "ຂໍ້ມູນຂອງສະມາຊິກຄລັສເຕີອາດປ່ຽນແປງໃນລະຫວ່າງອັບເກຣດທີ່ລົ້ມເຫຼວ. ກູ້ຄືນຂໍ້ມູນສຳຮອງທີ່ກວດສອບແລ້ວເປັນຄລັສເຕີໃໝ່ກ່ອນໃຊ້ງານຕໍ່."
+ErrClusterUpgradeTarget: "ເວີຊັນຂອງສະມາຊິກປ່ຽນແປງ ຫຼື ເວີຊັນເປົ້າໝາຍບໍ່ຮອງຮັບການອັບເກຣດແລ້ວ. ໂຫຼດແຜນອັບເກຣດຄືນໃໝ່."
 ErrClusterArchivePassphraseRequired: "ກະລຸນາປ້ອນລະຫັດຜ່ານຂອງໄຟລ໌ສຳຮອງ."
 ErrClusterArchiveTooLarge: "ໄຟລ໌ສຳຮອງຂອງຄລັສເຕີໃຫຍ່ເກີນໄປ."
 ErrClusterArchiveFormat: "ບໍ່ຮອງຮັບຮູບແບບໄຟລ໌ສຳຮອງຂອງຄລັສເຕີນີ້."

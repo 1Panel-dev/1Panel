@@ -8553,7 +8553,18 @@ const message = {
             noAvailableMasterVersion: 'هیچ الگوی سرور اصلی در این گره موجود نیست.',
             backups: 'پشتیبان‌های خوشه',
             importBackup: 'وارد کردن پشتیبان',
+            allClusters: 'همه خوشه‌ها',
             archivePassphrase: 'گذرواژه پشتیبان',
+            clusterUpgradeTarget: 'نسخهٔ مقصد',
+            clusterUpgradeOrder: 'ترتیب ارتقا',
+            clusterUpgradeAtTarget: 'در نسخهٔ مقصد',
+            noClusterUpgrade: 'نسخهٔ سازگاری برای ارتقا در دسترس نیست.',
+            clusterUpgradeLoadFailed: 'بارگیری طرح‌های ارتقای خوشه ممکن نشد.',
+            clusterUpgradeConfirmName: 'برای تأیید، نام خوشه «{0}» را وارد کنید.',
+            clusterUpgradeStart: 'شروع ارتقا',
+            clusterUpgradeWindow:
+                'پیش از ارتقا از {0} نسخهٔ پشتیبان گرفته می‌شود. اعضا به ترتیب جدول ارتقا می‌یابند. اتصال‌ها ممکن است برای مدت کوتاهی قطع شوند.',
+            clusterUpgradeBackupPassphraseHelp: 'این گذرواژه را برای بازیابی نسخهٔ پشتیبان قبل از ارتقا نگه دارید.',
             restoreToNew: 'بازیابی در خوشه جدید',
             restoreTarget: 'مقصد بازیابی',
             restoreToOriginal: 'بازیابی در خوشه اصلی',
@@ -8630,6 +8641,8 @@ const message = {
             removeRecord: 'حذف رکورد',
             removeClusterRecordNotice: 'این کار رکورد خوشه را حذف می‌کند.',
             removeMemberRecordNotice: 'این کار رکورد عضو خوشه را حذف می‌کند.',
+            primaryRemovalBlocked:
+                'ابتدا همهٔ نمونه‌های «{0}» را در این خوشه حذف نصب کنید. اگر نمونه‌ای دیگر وجود ندارد، رکورد آن را حذف کنید.',
             taskAwaitingConfirmation: 'در انتظار تأیید سرور',
             taskConfirmationNotice:
                 'در انتظار تأیید کار از سوی {0}. پس از ثبت، می‌توانید آن را در مرکز کارهای آن سرور یا در گزارش‌های کارت مشاهده کنید.',
@@ -8640,7 +8653,10 @@ const message = {
             primaryMissing: 'رکورد نمونهٔ اصلی در دسترس نیست.',
             replicaSourceAddress: 'نشانی {0}',
             replicaSourcePort: 'درگاه {0}',
-            replicaSourceAddressHelp: 'نشانی IP یا نام دامنه‌ای را وارد کنید که از سرور انتخاب‌شده در دسترس باشد.',
+            replicaSourceAddressHelp:
+                'نشانی IP یا نام میزبانی را که از سرور استقرار انتخاب‌شده در دسترس است، همراه با درگاه نگاشت‌شدهٔ آن وارد کنید.',
+            replicaSourceContainerHelp:
+                'با نام کانتینر نمونهٔ اصلی، درگاه داخلی کانتینر را وارد کنید. با نشانی IP یا نام میزبان، درگاه نگاشت‌شده را وارد کنید.',
             replicationState: {
                 pending: 'در انتظار بررسی',
                 waitingForInstance: 'در انتظار آماده شدن نمونه',
