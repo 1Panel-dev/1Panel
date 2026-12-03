@@ -14,29 +14,35 @@
                         <span class="confirm-delete-input__name">{{ source?.name || '' }}</span>
                         <span>{{ $t('xpack.vm.deleteNameHelper') }}</span>
                     </div>
-                    <el-input v-model="form.confirmName" :placeholder="source?.name || ''" />
+                    <el-input v-model="form.confirmName" :placeholder="source?.name || ''">
+                        <template #append>
+                            <AutoFillButton
+                                v-model="form.confirmName"
+                                :confirmation-text="source?.name || ''"
+                                :disabled="loading"
+                            />
+                        </template>
+                    </el-input>
                 </div>
             </el-form-item>
         </el-form>
         <template #footer>
-            <DeleteConfirmFooter v-model="form.confirmName" :confirmation-text="source?.name || ''" :disabled="loading">
-                <el-button @click="visible = false">{{ $t('commons.button.cancel') }}</el-button>
-                <el-button
-                    v-permission
-                    type="primary"
-                    :loading="loading"
-                    :disabled="form.confirmName !== source?.name"
-                    @click="submit"
-                >
-                    {{ $t('commons.button.confirm') }}
-                </el-button>
-            </DeleteConfirmFooter>
+            <el-button @click="visible = false">{{ $t('commons.button.cancel') }}</el-button>
+            <el-button
+                v-permission
+                type="primary"
+                :loading="loading"
+                :disabled="form.confirmName !== source?.name"
+                @click="submit"
+            >
+                {{ $t('commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 </template>
 
 <script setup lang="ts">
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { newUUID } from '@/utils/id';

@@ -219,31 +219,33 @@
                     <span class="text-xs">{{ $t('commons.msg.operateConfirm') }}</span>
                     <span class="text-xs text-rose-500 font-medium">'{{ $t('database.restartNow') }}'</span>
                 </div>
-                <el-input class="mt-2.5" v-model="submitInput"></el-input>
+                <el-input class="mt-2.5" v-model="submitInput">
+                    <template #append>
+                        <AutoFillButton
+                            v-model="submitInput"
+                            :confirmation-text="$t('database.restartNow')"
+                            :disabled="false"
+                        />
+                    </template>
+                </el-input>
             </div>
             <template #footer>
-                <DeleteConfirmFooter
-                    v-model="submitInput"
-                    :confirmation-text="$t('database.restartNow')"
-                    :disabled="false"
+                <el-button
+                    @click="
+                        open = false;
+                        search();
+                    "
                 >
-                    <el-button
-                        @click="
-                            open = false;
-                            search();
-                        "
-                    >
-                        {{ $t('commons.button.cancel') }}
-                    </el-button>
-                    <el-button
-                        v-permission
-                        :disabled="submitInput !== $t('database.restartNow')"
-                        type="primary"
-                        @click="onSubmitCloseIPtable"
-                    >
-                        {{ $t('commons.button.confirm') }}
-                    </el-button>
-                </DeleteConfirmFooter>
+                    {{ $t('commons.button.cancel') }}
+                </el-button>
+                <el-button
+                    v-permission
+                    :disabled="submitInput !== $t('database.restartNow')"
+                    type="primary"
+                    @click="onSubmitCloseIPtable"
+                >
+                    {{ $t('commons.button.confirm') }}
+                </el-button>
             </template>
         </DialogPro>
 
@@ -264,7 +266,7 @@
 </template>
 
 <script lang="ts" setup>
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { ElMessageBox, FormInstance } from 'element-plus';
 import { onMounted, reactive, ref } from 'vue';
 import CodemirrorPro from '@/components/codemirror-pro/index.vue';

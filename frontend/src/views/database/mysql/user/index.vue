@@ -182,7 +182,15 @@
                     </span>
                     <span style="font-size: 12px">{{ $t('database.deleteUserHelper') }}</span>
                 </div>
-                <el-input v-model="deleteConfirmInput" :placeholder="deleteUserIdentity" />
+                <el-input v-model="deleteConfirmInput" :placeholder="deleteUserIdentity">
+                    <template #append>
+                        <AutoFillButton
+                            v-model="deleteConfirmInput"
+                            :confirmation-text="deleteUserIdentity"
+                            :disabled="loading"
+                        />
+                    </template>
+                </el-input>
             </div>
         </div>
         <template #footer>
@@ -203,6 +211,7 @@
 <script lang="ts" setup>
 import { TABLE_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { computed, reactive, ref } from 'vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { ElMessageBox } from 'element-plus';
 import Tooltip from '@/components/tooltip/index.vue';
 import MysqlUserInfo from '../components/user-info.vue';

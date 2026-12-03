@@ -19,23 +19,25 @@
                     <span style="font-size: 12px; color: red; font-weight: 500">{{ dbName }}</span>
                     <span style="font-size: 12px">{{ $t('database.deleteHelper') }}</span>
                 </div>
-                <el-input v-model="deleteInfo" :placeholder="dbName"></el-input>
+                <el-input v-model="deleteInfo" :placeholder="dbName">
+                    <template #append>
+                        <AutoFillButton v-model="deleteInfo" :confirmation-text="dbName" :disabled="loading" />
+                    </template>
+                </el-input>
             </el-form-item>
         </el-form>
         <template #footer>
-            <DeleteConfirmFooter v-model="deleteInfo" :confirmation-text="dbName" :disabled="loading">
-                <el-button @click="open = false" :disabled="loading">
-                    {{ $t('commons.button.cancel') }}
-                </el-button>
-                <el-button type="primary" @click="submit" :disabled="deleteInfo != dbName || loading">
-                    {{ $t('commons.button.confirm') }}
-                </el-button>
-            </DeleteConfirmFooter>
+            <el-button @click="open = false" :disabled="loading">
+                {{ $t('commons.button.cancel') }}
+            </el-button>
+            <el-button type="primary" @click="submit" :disabled="deleteInfo != dbName || loading">
+                {{ $t('commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 </template>
 <script lang="ts" setup>
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { FormInstance } from 'element-plus';
 import { ref } from 'vue';
 import i18n from '@/lang';
