@@ -15,29 +15,35 @@
                 <div class="w-full">
                     <span>{{ $t('commons.msg.operateConfirm') }}</span>
                     <strong class="resource-delete-name">{{ source?.name }}</strong>
-                    <el-input v-model="form.confirmName" :placeholder="source?.name" :disabled="loading" />
+                    <el-input v-model="form.confirmName" :placeholder="source?.name" :disabled="loading">
+                        <template #append>
+                            <AutoFillButton
+                                v-model="form.confirmName"
+                                :confirmation-text="source?.name || ''"
+                                :disabled="loading"
+                            />
+                        </template>
+                    </el-input>
                 </div>
             </el-form-item>
         </el-form>
         <template #footer>
-            <DeleteConfirmFooter v-model="form.confirmName" :confirmation-text="source?.name || ''" :disabled="loading">
-                <el-button :disabled="loading" @click="visible = false">{{ $t('commons.button.cancel') }}</el-button>
-                <el-button
-                    v-permission
-                    type="primary"
-                    :loading="loading"
-                    :disabled="loading || form.confirmName !== source?.name"
-                    @click="submit"
-                >
-                    {{ $t('commons.button.confirm') }}
-                </el-button>
-            </DeleteConfirmFooter>
+            <el-button :disabled="loading" @click="visible = false">{{ $t('commons.button.cancel') }}</el-button>
+            <el-button
+                v-permission
+                type="primary"
+                :loading="loading"
+                :disabled="loading || form.confirmName !== source?.name"
+                @click="submit"
+            >
+                {{ $t('commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 </template>
 
 <script setup lang="ts">
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { reactive, ref } from 'vue';
 import { VM } from '@/api/interface/vm';
 import { deleteVMNetwork, deleteVMStorage } from '@/api/modules/vm';

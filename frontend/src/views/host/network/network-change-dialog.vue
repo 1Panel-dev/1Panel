@@ -26,32 +26,34 @@
                     :disabled="loading"
                     autocomplete="off"
                     @keydown.enter.prevent.stop
-                />
+                >
+                    <template #append>
+                        <AutoFillButton v-model="confirmation" :confirmation-text="device" :disabled="loading" />
+                    </template>
+                </el-input>
                 <span class="input-help">{{ $t('networkManage.operationRisk') }}</span>
             </div>
         </div>
         <template #footer>
-            <DeleteConfirmFooter v-model="confirmation" :confirmation-text="device" :disabled="loading">
-                <el-button :disabled="loading" @click="emit('update:modelValue', false)">
-                    {{ $t('commons.button.cancel') }}
-                </el-button>
-                <el-button
-                    v-permission
-                    :type="confirmType"
-                    :loading="loading"
-                    :disabled="disabled || loading || !device || confirmation !== device"
-                    @keydown.enter.prevent.stop
-                    @click="emit('confirm', confirmation)"
-                >
-                    {{ confirmText || $t('commons.button.confirm') }}
-                </el-button>
-            </DeleteConfirmFooter>
+            <el-button :disabled="loading" @click="emit('update:modelValue', false)">
+                {{ $t('commons.button.cancel') }}
+            </el-button>
+            <el-button
+                v-permission
+                :type="confirmType"
+                :loading="loading"
+                :disabled="disabled || loading || !device || confirmation !== device"
+                @keydown.enter.prevent.stop
+                @click="emit('confirm', confirmation)"
+            >
+                {{ confirmText || $t('commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 </template>
 
 <script setup lang="ts">
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { ref, useId, watch } from 'vue';
 
 const props = withDefaults(

@@ -229,7 +229,15 @@
                     </span>
                     <span style="font-size: 12px">{{ $t('database.deleteUserHelper') }}</span>
                 </div>
-                <el-input v-model="deleteConfirmInput" :placeholder="deleteUser.username" />
+                <el-input v-model="deleteConfirmInput" :placeholder="deleteUser.username">
+                    <template #append>
+                        <AutoFillButton
+                            v-model="deleteConfirmInput"
+                            :confirmation-text="deleteUser.username"
+                            :disabled="deleting"
+                        />
+                    </template>
+                </el-input>
             </div>
         </div>
         <template #footer>
@@ -248,6 +256,7 @@
 </template>
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import Tooltip from '@/components/tooltip/index.vue';
 import { TABLE_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { ElMessageBox, type FormInstance } from 'element-plus';

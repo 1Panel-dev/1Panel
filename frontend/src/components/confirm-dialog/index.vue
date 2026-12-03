@@ -7,23 +7,25 @@
                 <span style="font-size: 12px">{{ $t('commons.msg.operateConfirm') }}</span>
                 <span style="font-size: 12px; color: red; font-weight: 500">'{{ submitInputInfo }}'</span>
             </div>
-            <el-input style="margin-top: 10px" v-model="submitInput"></el-input>
+            <el-input style="margin-top: 10px" v-model="submitInput">
+                <template #append>
+                    <AutoFillButton v-model="submitInput" :confirmation-text="submitInputInfo" :disabled="false" />
+                </template>
+            </el-input>
         </div>
         <template #footer>
-            <DeleteConfirmFooter v-model="submitInput" :confirmation-text="submitInputInfo" :disabled="false">
-                <el-button @click="onCancel">
-                    {{ $t('commons.button.cancel') }}
-                </el-button>
-                <el-button type="primary" :disabled="submitInput !== submitInputInfo" @click="onConfirm">
-                    {{ $t('commons.button.confirm') }}
-                </el-button>
-            </DeleteConfirmFooter>
+            <el-button @click="onCancel">
+                {{ $t('commons.button.cancel') }}
+            </el-button>
+            <el-button type="primary" :disabled="submitInput !== submitInputInfo" @click="onConfirm">
+                {{ $t('commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 </template>
 
 <script lang="ts" setup>
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { ref } from 'vue';
 
 const header = ref();

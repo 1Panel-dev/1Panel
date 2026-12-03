@@ -33,28 +33,25 @@
                 </el-form-item>
                 <el-form-item>
                     <span v-html="deleteHelper"></span>
-                    <el-input v-model="deleteInfo" :placeholder="websiteName" />
+                    <el-input v-model="deleteInfo" :placeholder="websiteName">
+                        <template #append>
+                            <AutoFillButton v-model="deleteInfo" :confirmation-text="websiteName" :disabled="loading" />
+                        </template>
+                    </el-input>
                 </el-form-item>
             </el-form>
         </div>
         <template #footer>
-            <DeleteConfirmFooter v-model="deleteInfo" :confirmation-text="websiteName" :disabled="loading">
-                <el-button @click="handleClose" :disabled="loading">{{ $t('commons.button.cancel') }}</el-button>
-                <el-button
-                    v-permission
-                    type="primary"
-                    @click="submit()"
-                    :disabled="loading || deleteInfo != websiteName"
-                >
-                    {{ $t('commons.button.confirm') }}
-                </el-button>
-            </DeleteConfirmFooter>
+            <el-button @click="handleClose" :disabled="loading">{{ $t('commons.button.cancel') }}</el-button>
+            <el-button v-permission type="primary" @click="submit()" :disabled="loading || deleteInfo != websiteName">
+                {{ $t('commons.button.confirm') }}
+            </el-button>
         </template>
     </DialogPro>
 </template>
 
 <script lang="ts" setup>
-import DeleteConfirmFooter from '@/components/delete-confirm-footer/index.vue';
+import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { deleteWebsite } from '@/api/modules/website';
 import i18n from '@/lang';
 import { FormInstance } from 'element-plus';
