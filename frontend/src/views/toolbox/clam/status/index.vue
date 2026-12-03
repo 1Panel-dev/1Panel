@@ -107,6 +107,7 @@ import { MsgSuccess } from '@/utils/message';
 const data = ref({
     isExist: true,
     isActive: true,
+    isClamdscanExist: true,
     version: '',
 
     freshIsExist: false,
@@ -171,6 +172,7 @@ const getStatus = async () => {
         const status = {
             isExist: data.value.isExist,
             isRunning: data.value.isActive,
+            isClamdscanExist: data.value.isClamdscanExist,
         };
         em('getStatus', status);
     } catch (error) {}

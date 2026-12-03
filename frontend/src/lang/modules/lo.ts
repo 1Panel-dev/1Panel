@@ -3282,6 +3282,7 @@ const message = {
             clamHelper:
                 'ການກຳນົດຄ່າຕ່ຳສຸດສຳລັບ ClamAV: RAM 3 GiB ຂຶ້ນໄປ, CPU single-core 2.0 GHz ຂຶ້ນໄປ, ແລະ ພື້ນທີ່ຫວ່າງຢ່າງໜ້ອຍ 5 GiB.',
             notStart: 'ບໍລິການ ClamAV ຍັງບໍ່ໄດ້ລັນ, ກະລຸນາເລີ່ມກ່ອນ!',
+            clamdscanNotFound: 'ບໍ່ພົບຄຳສັ່ງ clamdscan',
             removeRecord: 'ລຶບໄຟລ໌ລາຍງານ',
             noRecords: 'ຄລິກປຸ່ມ "Trigger" ເພື່ອເລີ່ມສະແກນ ແລະ ຈະເຫັນບັນທຶກຢູ່ທີ່ນີ້.',
             removeInfected: 'ລຶບໄຟລ໌ທີ່ຕິດໄວຣັສ',

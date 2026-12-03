@@ -3169,6 +3169,7 @@ const message = {
             hideFresh: '隐藏病毒库服务',
             clamHelper: 'ClamAV 建议最低配置：3 GiB 以上内存、单核 2.0 GHz 以上 CPU，以及至少 5 GiB 可用硬盘空间。',
             notStart: '当前未开启 ClamAV 服务，请先开启！',
+            clamdscanNotFound: '未检测到 clamdscan 命令，请先安装！',
             removeRecord: '删除报告文件',
             noRecords: '点击“执行”按钮开始扫描，扫描结果将会记录在这里。',
             removeInfected: '删除病毒文件',

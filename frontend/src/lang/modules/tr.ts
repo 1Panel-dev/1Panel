@@ -3435,6 +3435,7 @@ const message = {
             clamHelper:
                 'ClamAV için önerilen minimum yapılandırma: 3 GiB RAM veya daha fazla, 2.0 GHz veya daha yüksek tek çekirdekli CPU ve en az 5 GiB kullanılabilir sabit disk alanı.',
             notStart: 'ClamAV servisi şu anda çalışmıyor, lütfen önce başlatın!',
+            clamdscanNotFound: 'clamdscan komutu tespit edilmedi, lütfen yüklemek için belgeleri inceleyin',
             removeRecord: 'Rapor dosyalarını sil',
             noRecords: 'Taramayı başlatmak için "Tetikle" düğmesine tıklayın ve kayıtları burada göreceksiniz.',
             removeInfected: 'Virüs dosyalarını sil',

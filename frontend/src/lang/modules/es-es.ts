@@ -3456,6 +3456,7 @@ const message = {
             clamHelper:
                 'La configuración recomendada para ClamAV es: al menos 3 GiB de RAM, CPU de un núcleo a 2.0 GHz o más, y al menos 5 GiB de disco disponible.',
             notStart: 'El servicio ClamAV no está iniciado, ¡inícielo primero!',
+            clamdscanNotFound: 'El comando clamdscan no fue detectado, siga la documentación para instalarlo',
             removeRecord: 'Eliminar archivos de informe',
             noRecords: 'Haga clic en "Ejecutar" para iniciar el escaneo y aquí verá los registros.',
             removeInfected: 'Eliminar archivos infectados',

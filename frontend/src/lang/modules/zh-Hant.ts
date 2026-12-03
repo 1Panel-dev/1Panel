@@ -3145,6 +3145,7 @@ const message = {
             hideFresh: '隱藏病毒庫服務',
             clamHelper: 'ClamAV 建議最低設定：3 GiB 以上記憶體、單核 2.0 GHz 以上 CPU，以及至少 5 GiB 可用硬碟空間。',
             notStart: '尚未啟用 ClamAV 服務，請先啟用',
+            clamdscanNotFound: '未偵測到 clamdscan 指令，請先安裝！',
             removeRecord: '刪除報告檔案',
             noRecords: '點選「執行」按鈕開始掃描，掃描結果將會記錄在這裡。',
             removeInfected: '刪除病毒檔案',
