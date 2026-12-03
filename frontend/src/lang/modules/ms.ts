@@ -8731,7 +8731,19 @@ const message = {
             noAvailableMasterVersion: 'Tiada templat utama yang tersedia pada nod ini.',
             backups: 'Sandaran kluster',
             importBackup: 'Import sandaran',
+            allClusters: 'Semua kluster',
             archivePassphrase: 'Frasa laluan sandaran',
+            clusterUpgradeTarget: 'Versi sasaran',
+            clusterUpgradeOrder: 'Turutan naik taraf',
+            clusterUpgradeAtTarget: 'Pada versi sasaran',
+            noClusterUpgrade: 'Tiada versi naik taraf yang serasi tersedia.',
+            clusterUpgradeLoadFailed: 'Pelan naik taraf kluster gagal dimuatkan.',
+            clusterUpgradeConfirmName: 'Masukkan nama kluster “{0}” untuk mengesahkan.',
+            clusterUpgradeStart: 'Mulakan naik taraf',
+            clusterUpgradeWindow:
+                'Sebelum naik taraf, sistem membuat sandaran {0}. Ahli kluster dinaik taraf mengikut turutan dalam jadual. Sambungan mungkin terganggu seketika.',
+            clusterUpgradeBackupPassphraseHelp:
+                'Simpan kata laluan ini untuk memulihkan sandaran yang dibuat sebelum naik taraf.',
             restoreToNew: 'Pulihkan ke kluster baharu',
             restoreTarget: 'Destinasi pemulihan',
             restoreToOriginal: 'Pulihkan ke kluster asal',
@@ -8809,6 +8821,8 @@ const message = {
             removeRecord: 'Padam Rekod',
             removeClusterRecordNotice: 'Tindakan ini akan memadamkan rekod kluster.',
             removeMemberRecordNotice: 'Tindakan ini akan memadamkan rekod ahli kluster.',
+            primaryRemovalBlocked:
+                'Nyahpasang semua {0} dalam kluster ini terlebih dahulu. Jika tika tidak lagi wujud, padamkan rekodnya.',
             taskAwaitingConfirmation: 'Menunggu pengesahan pelayan',
             taskConfirmationNotice:
                 'Menunggu {0} mengesahkan tugas. Selepas tugas didaftarkan, semak di Pusat Tugas pelayan tersebut atau pada Log dalam kad.',
@@ -8821,7 +8835,9 @@ const message = {
             replicaSourceAddress: 'Alamat {0}',
             replicaSourcePort: 'Port {0}',
             replicaSourceAddressHelp:
-                'Masukkan alamat IP atau nama domain yang boleh dicapai daripada pelayan pilihan.',
+                'Masukkan alamat IP atau nama hos yang boleh dicapai daripada pelayan penempatan yang dipilih, bersama-sama dengan port yang dipetakan.',
+            replicaSourceContainerHelp:
+                'Gunakan port dalaman dengan nama bekas utama, atau port yang dipetakan dengan alamat IP atau nama hos.',
             replicationState: {
                 pending: 'Menunggu semakan',
                 waitingForInstance: 'Menunggu tika sedia',

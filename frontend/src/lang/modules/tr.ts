@@ -8742,7 +8742,19 @@ const message = {
             noAvailableMasterVersion: 'Bu düğümde kullanılabilir bir birincil sunucu şablonu yok.',
             backups: 'Küme yedekleri',
             importBackup: 'Yedeği içe aktar',
+            allClusters: 'Tüm kümeler',
             archivePassphrase: 'Yedek parolası',
+            clusterUpgradeTarget: 'Hedef sürüm',
+            clusterUpgradeOrder: 'Yükseltme sırası',
+            clusterUpgradeAtTarget: 'Hedef sürümde',
+            noClusterUpgrade: 'Uyumlu bir yükseltme sürümü yok.',
+            clusterUpgradeLoadFailed: 'Küme yükseltme planları yüklenemedi.',
+            clusterUpgradeConfirmName: 'Onaylamak için “{0}” küme adını girin.',
+            clusterUpgradeStart: 'Yükseltmeyi başlat',
+            clusterUpgradeWindow:
+                'Yükseltmeden önce {0} için yedek alınır. Küme üyeleri tabloda gösterilen sırayla yükseltilir. Bağlantılar kısa süreliğine kesilebilir.',
+            clusterUpgradeBackupPassphraseHelp:
+                'Yükseltmeden önce alınan yedeği geri yüklemek için bu parolayı saklayın.',
             restoreToNew: 'Yeni kümeye geri yükle',
             restoreTarget: 'Geri yükleme hedefi',
             restoreToOriginal: 'Özgün kümeye geri yükle',
@@ -8819,6 +8831,8 @@ const message = {
             removeRecord: 'Kaydı Sil',
             removeClusterRecordNotice: 'Bu işlem küme kaydını kaldırır.',
             removeMemberRecordNotice: 'Bu işlem üye kaydını kaldırır.',
+            primaryRemovalBlocked:
+                'Önce bu kümedeki {0} rolüne sahip tüm örnekleri kaldırın. Bir örnek artık mevcut değilse kaydını kaldırın.',
             taskAwaitingConfirmation: 'Sunucu onayı bekleniyor',
             taskConfirmationNotice:
                 '{0} sunucusunun görevi onaylaması bekleniyor. Görev kaydedildiğinde ilgili sunucunun Görev Merkezi veya karttaki günlükler üzerinden görüntülenebilir.',
@@ -8830,7 +8844,10 @@ const message = {
             primaryMissing: 'Birincil örneğin kaydı bulunamadı.',
             replicaSourceAddress: '{0} adresi',
             replicaSourcePort: '{0} bağlantı noktası',
-            replicaSourceAddressHelp: 'Seçilen sunucudan erişilebilen bir IP adresi veya alan adı girin.',
+            replicaSourceAddressHelp:
+                'Seçilen dağıtım sunucusundan erişilebilen bir IP adresi veya ana makine adı ile eşlenen bağlantı noktasını girin.',
+            replicaSourceContainerHelp:
+                'Birincil kapsayıcı adıyla iç bağlantı noktasını, IP adresi veya ana makine adıyla eşlenen bağlantı noktasını kullanın.',
             replicationState: {
                 pending: 'Kontrol bekliyor',
                 waitingForInstance: 'Örneğin hazır olması bekleniyor',

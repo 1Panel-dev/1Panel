@@ -8589,7 +8589,19 @@ const message = {
             noAvailableMasterVersion: 'このノードで利用できるプライマリのテンプレートがありません。',
             backups: 'クラスターバックアップ',
             importBackup: 'バックアップのインポート',
+            allClusters: 'すべてのクラスター',
             archivePassphrase: 'バックアップのパスフレーズ',
+            clusterUpgradeTarget: 'アップグレード先のバージョン',
+            clusterUpgradeOrder: 'アップグレード順序',
+            clusterUpgradeAtTarget: 'アップグレード先と同じ',
+            noClusterUpgrade: '互換性のあるアップグレード先が見つかりません。',
+            clusterUpgradeLoadFailed: 'クラスターのアップグレード計画を読み込めませんでした。',
+            clusterUpgradeConfirmName: '確認するにはクラスター名「{0}」を入力してください。',
+            clusterUpgradeStart: 'アップグレードを開始',
+            clusterUpgradeWindow:
+                'アップグレード前に{0}をバックアップします。メンバーは表の順序でアップグレードされます。接続が一時的に切断される場合があります。',
+            clusterUpgradeBackupPassphraseHelp:
+                'アップグレード前のバックアップを復元するために、このパスワードを保管してください。',
             restoreToNew: '新しいクラスターに復元',
             restoreTarget: '復元先',
             restoreToOriginal: '元のクラスターに復元',
@@ -8666,6 +8678,8 @@ const message = {
             removeRecord: '記録を削除',
             removeClusterRecordNotice: 'このクラスターの記録を削除します。',
             removeMemberRecordNotice: 'このメンバーの記録を削除します。',
+            primaryRemovalBlocked:
+                '先にこのクラスターのすべての{0}をアンインストールしてください。インスタンスが存在しない場合は、該当する記録を削除してください。',
             taskAwaitingConfirmation: 'サーバーの確認待ち',
             taskConfirmationNotice:
                 '{0} によるタスクの確認を待っています。登録後は、そのサーバーのタスクセンターまたはカードの「ログ」で確認できます。',
@@ -8677,7 +8691,10 @@ const message = {
             primaryMissing: 'プライマリの記録が見つかりません。',
             replicaSourceAddress: '{0}のアドレス',
             replicaSourcePort: '{0}のポート',
-            replicaSourceAddressHelp: '選択したサーバーから接続できる IP アドレスまたはドメイン名を入力してください。',
+            replicaSourceAddressHelp:
+                '選択したデプロイ先サーバーから接続できる IP アドレスまたはホスト名と、対応するマッピング済みポートを入力してください。',
+            replicaSourceContainerHelp:
+                'プライマリのコンテナ名を使う場合はコンテナ内部ポートを、IP アドレスまたはホスト名を使う場合はマッピング済みポートを入力してください。',
             replicationState: {
                 pending: '確認待ち',
                 waitingForInstance: 'インスタンスの準備待ち',

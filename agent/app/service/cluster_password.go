@@ -64,6 +64,9 @@ func UpdateClusterMemberPassword(ctx context.Context, req ClusterPasswordMemberR
 	if err := guardClusterRestore(install); err != nil {
 		return result, buserr.New("TaskIsExecuting")
 	}
+	if err := guardClusterUpgradeRecovery(install); err != nil {
+		return result, err
+	}
 	if install.Param != "" {
 		var values map[string]json.RawMessage
 		if err := json.Unmarshal([]byte(install.Param), &values); err != nil || values == nil {

@@ -62,6 +62,9 @@ type upgradeFileSnapshot struct {
 }
 
 type appUpgradeContext struct {
+	cluster          *ClusterUpgradeOptions
+	clusterProject   string
+	redisPrimary     *container.InspectResponse
 	openclawOriginal []byte
 	feishuOriginal   []byte
 	feishuImage      string
@@ -73,10 +76,11 @@ type appUpgradeContext struct {
 	candidate        model.AppInstall
 	detail           model.AppDetail
 
-	phase         appUpgradePhase
-	stopAttempted bool
-	downAttempted bool
-	rollbackErr   error
+	phase                appUpgradePhase
+	stopAttempted        bool
+	downAttempted        bool
+	redisStopUnconfirmed bool
+	rollbackErr          error
 
 	detailDir        string
 	stageDir         string
@@ -90,9 +94,16 @@ type appUpgradeContext struct {
 }
 
 func upgradeInstall(req request.AppInstallUpgrade) error {
+	return upgradeInstallInScope(context.Background(), req, nil)
+}
+
+func upgradeInstallInScope(probeCtx context.Context, req request.AppInstallUpgrade, cluster *ClusterUpgradeRequest) error {
 	install, err := appInstallRepo.GetFirst(repo.WithByID(req.InstallID))
 	if err != nil {
 		return err
+	}
+	if cluster == nil && constant.IsClusterApp(install.App.Key) {
+		return buserr.New("ErrClusterAppOnly")
 	}
 	if install.Status == constant.StatusUpgrading && install.App.Key != "ollama" && install.App.Key != "vllm" {
 		return buserr.New("TaskIsExecuting")
@@ -108,6 +119,18 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 	}()
 	if err = task.CheckScopeTaskIsExecuting(task.TaskScopeApp, install.ID); err != nil {
 		return err
+	}
+	if cluster != nil {
+		install, err = appInstallRepo.GetSnapshot(probeCtx, req.InstallID)
+		if err != nil {
+			return err
+		}
+		if err := checkClusterUpgradeMember(install); err != nil {
+			return err
+		}
+		if install.Version != cluster.ExpectedVersion {
+			return buserr.New("ErrClusterUpgradeTarget")
+		}
 	}
 
 	feishuLockPath := ""
@@ -126,6 +149,28 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 	detail, err := GetAvailableAppDetail(repo.WithByID(req.DetailID), appDetailRepo.WithAppId(install.AppId))
 	if err != nil {
 		return err
+	}
+	var clusterRuntime *ClusterUpgradeOptions
+	if cluster != nil {
+		if detail.AppId != install.AppId || detail.Version != cluster.ExpectedTargetVersion {
+			return buserr.New("ErrClusterUpgradeTarget")
+		}
+		runtime, err := readClusterUpgradeRuntime(probeCtx, install)
+		if err != nil {
+			return err
+		}
+		versions, err := clusterUpgradeVersions(install, runtime.Engine, []model.AppDetail{detail})
+		if err != nil {
+			return err
+		}
+		if len(versions) == 0 {
+			return buserr.New("ErrClusterUpgradeTarget")
+		}
+		if cluster.ExpectedIdentity != "" && runtime.Identity != cluster.ExpectedIdentity ||
+			cluster.ExpectedSourceIdentity != "" && runtime.SourceIdentity != cluster.ExpectedSourceIdentity {
+			return buserr.New("ErrClusterUpgradeRuntime")
+		}
+		clusterRuntime = &runtime
 	}
 	if !isAIGatewayUpgradeVersionAllowed(install.App.Key, install.Version, detail.Version) {
 		return buserr.New("ErrAIGatewayDatabaseTypeMismatch")
@@ -150,6 +195,7 @@ func upgradeInstall(req request.AppInstallUpgrade) error {
 		return err
 	}
 	ctx := &appUpgradeContext{
+		cluster:          clusterRuntime,
 		feishuLockPath:   feishuLockPath,
 		req:              req,
 		original:         install,
@@ -426,14 +472,34 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	if err := resetLocalModelAccountVerification(u.original); err != nil {
 		return err
 	}
+	if u.cluster != nil {
+		unlock, err := containerOperationLock.lockContext(t.TaskCtx, u.original.ContainerName)
+		if err != nil {
+			return err
+		}
+		defer unlock()
+		probe, cancel := context.WithTimeout(t.TaskCtx, 15*time.Second)
+		err = u.validateClusterUpgradeLayout(probe)
+		cancel()
+		if err != nil {
+			return err
+		}
+		if err := t.TaskCtx.Err(); err != nil {
+			return err
+		}
+	}
 	useGB10Lifecycle := u.original.App.Key == vllmAppKeyForUpgrade && vllm.IsGB10Version(u.original.Version)
-	u.stopAttempted = true
+	if u.redisPrimary == nil {
+		u.stopAttempted = true
+	}
 	t.LogStart(i18n.GetMsgByKey("UpgradeStop"))
 	var stopErr error
-	if useGB10Lifecycle {
+	if u.redisPrimary != nil {
+		stopErr = u.stopRedisUpgradePrimary(t.TaskCtx)
+	} else if useGB10Lifecycle {
 		stopErr = runScript(t, &u.original, "stop")
 	} else {
-		out, err := compose.Stop(u.original.GetComposePath())
+		out, err := compose.Stop(u.original.GetComposePath(), u.clusterProject)
 		stopErr = err
 		if err != nil && out != "" {
 			stopErr = fmt.Errorf("%s: %w", out, err)
@@ -473,8 +539,14 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	}
 
 	u.downAttempted = true
-	if !useGB10Lifecycle {
-		if out, downErr := compose.Down(u.original.GetComposePath()); downErr != nil {
+	if u.redisPrimary != nil {
+		u.redisStopUnconfirmed = true
+		if err := u.removeStoppedRedisUpgradePrimary(t.TaskCtx); err != nil {
+			return err
+		}
+		u.redisStopUnconfirmed = false
+	} else if !useGB10Lifecycle {
+		if out, downErr := compose.Down(u.original.GetComposePath(), u.clusterProject); downErr != nil {
 			if out != "" {
 				downErr = fmt.Errorf("%s: %w", out, downErr)
 			}
@@ -483,6 +555,16 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	}
 	u.phase = appUpgradeDown
 
+	if u.cluster != nil {
+		if err := t.TaskCtx.Err(); err != nil {
+			return err
+		}
+		if u.redisPrimary == nil {
+			if err := u.markClusterUpgradeRecovery(); err != nil {
+				return err
+			}
+		}
+	}
 	u.phase = appUpgradeMutated
 	if err = u.applyStagedFiles(); err != nil {
 		return err
@@ -496,6 +578,11 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	if err = writeUpgradeFile(u.original.GetComposePath(), []byte(u.candidate.DockerCompose), constant.FilePerm); err != nil {
 		return err
 	}
+	if u.cluster != nil {
+		if err := t.TaskCtx.Err(); err != nil {
+			return err
+		}
+	}
 
 	logStr := fmt.Sprintf("%s %s", i18n.GetMsgByKey("Run"), i18n.GetMsgByKey("App"))
 	t.LogStart(logStr)
@@ -503,7 +590,7 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	if useGB10Lifecycle {
 		startErr = runScript(t, &u.candidate, "start")
 	} else {
-		out, err := compose.UpWithoutBuild(u.original.GetComposePath())
+		out, err := compose.UpWithoutBuild(u.original.GetComposePath(), u.clusterProject)
 		startErr = err
 		if err != nil && out != "" {
 			startErr = fmt.Errorf("%s: %w", out, err)
@@ -516,6 +603,11 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	t.LogSuccess(logStr)
 	u.phase = appUpgradeStarted
 
+	if u.cluster != nil {
+		if err := u.waitForClusterUpgradeTarget(t.TaskCtx); err != nil {
+			return err
+		}
+	}
 	containerNames, discoverErr := discoverUpgradeContainerNames(u.candidate, u.envContent)
 	if discoverErr != nil {
 		t.Logf("WARNING: discover upgraded application containers failed: %v", discoverErr)
@@ -550,6 +642,11 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 		}
 	} else if err = appInstallRepo.SaveUpgrade(context.Background(), &u.candidate); err != nil {
 		return AppVersionUnavailableError(err)
+	}
+	if u.cluster != nil {
+		if err := os.Remove(path.Join(u.original.GetPath(), clusterUpgradeRecoveryMarker)); err != nil {
+			return err
+		}
 	}
 	if discoverErr == nil && len(containerNames) > 0 {
 		if syncErr := syncAppInstallStatus(&u.candidate, true); syncErr != nil {
@@ -629,26 +726,36 @@ func (u *appUpgradeContext) rollback(t *task.Task) (rollbackErr error) {
 			t.LogSuccess(logStr)
 		}
 	}()
+	if u.redisStopUnconfirmed {
+		return buserr.New("ErrClusterUpgradeRecoveryRequired")
+	}
+	if u.cluster != nil && u.phase >= appUpgradeMutated {
+		if u.redisPrimary != nil {
+			return errors.Join(buserr.New("ErrClusterUpgradeRecoveryRequired"), u.stopFailedRedisUpgradeTarget())
+		}
+		_, err := compose.Stop(u.original.GetComposePath(), u.clusterProject)
+		return errors.Join(buserr.New("ErrClusterUpgradeRecoveryRequired"), err)
+	}
 	if u.original.App.Key == vllmAppKeyForUpgrade && vllm.IsGB10Version(u.original.Version) {
 		return u.rollbackVllmGB10(t)
 	}
 	if !u.downAttempted {
-		if out, err := compose.Operate(u.original.GetComposePath(), "start"); err != nil {
+		if out, err := compose.Operate(u.original.GetComposePath(), "start", u.clusterProject); err != nil {
 			if out != "" {
 				err = fmt.Errorf("%s: %w", out, err)
 			}
 			return err
 		}
-		return u.finishRollback()
+		return u.finishPreMutationRollback()
 	}
 	if u.phase < appUpgradeMutated {
-		if out, err := compose.UpWithoutBuild(u.original.GetComposePath()); err != nil {
+		if out, err := compose.UpWithoutBuild(u.original.GetComposePath(), u.clusterProject); err != nil {
 			if out != "" {
 				err = fmt.Errorf("%s: %w", out, err)
 			}
 			return err
 		}
-		return u.finishRollback()
+		return u.finishPreMutationRollback()
 	}
 
 	if out, err := compose.Down(u.original.GetComposePath()); err != nil {
@@ -701,6 +808,16 @@ func (u *appUpgradeContext) rollback(t *task.Task) (rollbackErr error) {
 		}
 	}
 	return errors.Join(rollbackErr, u.finishRollback())
+}
+
+func (u *appUpgradeContext) finishPreMutationRollback() error {
+	if err := u.finishRollback(); err != nil {
+		return err
+	}
+	if u.redisPrimary != nil {
+		return os.Remove(path.Join(u.original.GetPath(), clusterUpgradeRecoveryMarker))
+	}
+	return nil
 }
 
 func (u *appUpgradeContext) rollbackVllmGB10(t *task.Task) error {

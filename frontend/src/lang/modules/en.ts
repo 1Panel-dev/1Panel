@@ -8598,7 +8598,19 @@ const message = {
             noAvailableMasterVersion: 'No primary template is available on this node.',
             backups: 'Cluster backups',
             importBackup: 'Import backup',
+            allClusters: 'All clusters',
             archivePassphrase: 'Backup passphrase',
+            clusterUpgradeTarget: 'Target version',
+            clusterUpgradeOrder: 'Upgrade order',
+            clusterUpgradeAtTarget: 'At target version',
+            noClusterUpgrade: 'No compatible upgrade versions are available.',
+            clusterUpgradeLoadFailed: 'Could not load cluster upgrade plans.',
+            clusterUpgradeConfirmName: 'Enter the cluster name "{0}" to confirm.',
+            clusterUpgradeStart: 'Start upgrade',
+            clusterUpgradeWindow:
+                'The {0} is backed up before the upgrade. Members are upgraded in the order shown. Connections may be briefly interrupted.',
+            clusterUpgradeBackupPassphraseHelp:
+                'Keep this passphrase for restoring the backup taken before the upgrade.',
             restoreToNew: 'Restore to a new cluster',
             restoreTarget: 'Restore destination',
             restoreToOriginal: 'Restore to the original cluster',
@@ -8675,6 +8687,8 @@ const message = {
             removeRecord: 'Remove Record',
             removeClusterRecordNotice: 'This will remove the cluster record.',
             removeMemberRecordNotice: 'This will remove the member record.',
+            primaryRemovalBlocked:
+                'Uninstall every {0} in this cluster first. If an instance no longer exists, remove its record.',
             taskAwaitingConfirmation: 'Awaiting server confirmation',
             taskConfirmationNotice:
                 'Waiting for {0} to confirm the task. Once registered, it will appear in that server’s Task Center and under Logs on the card.',
@@ -8686,7 +8700,10 @@ const message = {
             primaryMissing: 'The primary record is unavailable.',
             replicaSourceAddress: '{0} address',
             replicaSourcePort: '{0} port',
-            replicaSourceAddressHelp: 'Enter an IP address or hostname reachable from the selected server.',
+            replicaSourceAddressHelp:
+                'Enter an IP address or hostname that the selected deployment server can reach, along with the corresponding mapped port.',
+            replicaSourceContainerHelp:
+                'Use the internal port with the primary container name, or the mapped port with an IP address or hostname.',
             replicationState: {
                 pending: 'Awaiting check',
                 waitingForInstance: 'Waiting for instance to be ready',

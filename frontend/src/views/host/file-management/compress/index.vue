@@ -65,7 +65,7 @@
         <template #footer>
             <span class="dialog-footer">
                 <template v-if="!currentTaskID">
-                    <el-button :type="loading ? 'danger' : 'default'" :loading="canceling" @click="handleClose">
+                    <el-button :loading="canceling" @click="handleClose">
                         {{ $t('commons.button.cancel') }}
                     </el-button>
                     <el-button v-if="!loading" type="primary" @click="submit(fileForm)">
@@ -75,7 +75,7 @@
                 <template v-else>
                     <el-button
                         v-if="isTaskExecuting || loading"
-                        type="danger"
+                        type="primary"
                         :loading="stopping"
                         @click="stopCurrentTask"
                     >

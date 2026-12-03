@@ -8758,7 +8758,19 @@ const message = {
             noAvailableMasterVersion: 'На этом узле нет доступного шаблона для основного экземпляра.',
             backups: 'Резервные копии кластера',
             importBackup: 'Импорт копии',
+            allClusters: 'Все кластеры',
             archivePassphrase: 'Пароль резервной копии',
+            clusterUpgradeTarget: 'Целевая версия',
+            clusterUpgradeOrder: 'Порядок обновления',
+            clusterUpgradeAtTarget: 'Целевая версия установлена',
+            noClusterUpgrade: 'Совместимых версий для обновления нет.',
+            clusterUpgradeLoadFailed: 'Не удалось загрузить планы обновления кластера.',
+            clusterUpgradeConfirmName: 'Для подтверждения введите имя кластера «{0}».',
+            clusterUpgradeStart: 'Начать обновление',
+            clusterUpgradeWindow:
+                'Перед обновлением создаётся резервная копия ({0}). Участники кластера обновляются в порядке, указанном в таблице. Подключения могут ненадолго прерываться.',
+            clusterUpgradeBackupPassphraseHelp:
+                'Сохраните этот пароль для восстановления резервной копии, созданной перед обновлением.',
             restoreToNew: 'Восстановить в новый кластер',
             restoreTarget: 'Место восстановления',
             restoreToOriginal: 'Восстановить в исходный кластер',
@@ -8836,6 +8848,8 @@ const message = {
             removeRecord: 'Удалить запись',
             removeClusterRecordNotice: 'Запись о кластере будет удалена.',
             removeMemberRecordNotice: 'Запись об участнике кластера будет удалена.',
+            primaryRemovalBlocked:
+                'Сначала удалите все экземпляры с ролью «{0}» в этом кластере. Если экземпляр больше не существует, удалите запись о нём.',
             taskAwaitingConfirmation: 'Ожидание подтверждения сервера',
             taskConfirmationNotice:
                 'Ожидается подтверждение задачи сервером {0}. После регистрации её можно найти в центре задач этого сервера или в журнале на карточке.',
@@ -8847,7 +8861,10 @@ const message = {
             primaryMissing: 'Запись о первичном экземпляре не найдена.',
             replicaSourceAddress: 'Адрес ({0})',
             replicaSourcePort: 'Порт ({0})',
-            replicaSourceAddressHelp: 'Укажите IP-адрес или доменное имя, доступное с выбранного сервера.',
+            replicaSourceAddressHelp:
+                'Укажите IP-адрес или имя хоста, доступное с выбранного сервера развёртывания, и соответствующий опубликованный порт.',
+            replicaSourceContainerHelp:
+                'При использовании имени контейнера первичного экземпляра укажите внутренний порт. Для IP-адреса или имени хоста укажите опубликованный порт.',
             replicationState: {
                 pending: 'Ожидает проверки',
                 waitingForInstance: 'Ожидание готовности экземпляра',

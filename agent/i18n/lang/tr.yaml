@@ -858,6 +858,13 @@ ErrPHPExtensionsConflict: "Bu ada sahip ancak içeriği farklı bir PHP uzantı 
 
 ErrModelTokenizerDirOverlap: "Model ve tokenizer dizinleri farklı olmalı ve biri diğerini içermemelidir"
 ErrClusterAppOnly: "Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin."
+ErrClusterUpgradeRequest: "Geçersiz küme yükseltme isteği."
+ErrClusterUpgradeMember: "Küme üyesi yükseltilebilmesi için çalışıyor olmalıdır."
+ErrClusterUpgradeRuntime: "Çalışan veritabanının sürümü, rolü veya çoğaltma kimliği doğrulanamadı."
+ErrClusterUpgradeLayout: "Yükseltme yapılandırması çalışan kapsayıcıyla eşleşmiyor. Compose dosyasını, bağlantı noktalarını, bağlama noktalarını ve ağı kontrol edin."
+ErrClusterUpgradePersistence: "Birincil Redis örneğinde veri kalıcılığı hazır değil. Yeniden denemeden önce kalıcılık ayarlarını ve disk durumunu kontrol edin."
+ErrClusterUpgradeRecoveryRequired: "Başarısız yükseltme sırasında küme üyesinin verileri değişmiş olabilir. Hizmeti sürdürmeden önce doğrulanmış yedeği yeni bir küme olarak geri yükleyin."
+ErrClusterUpgradeTarget: "Küme üyesinin sürümü değişti veya hedef sürüm artık yükseltmeye uygun değil. Yükseltme planını yenileyin."
 ErrClusterArchivePassphraseRequired: "Yedek parolasını girin."
 ErrClusterArchiveTooLarge: "Küme yedek dosyası çok büyük."
 ErrClusterArchiveFormat: "Bu küme yedek dosyası biçimi desteklenmiyor."

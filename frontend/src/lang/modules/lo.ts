@@ -8314,7 +8314,18 @@ const message = {
             noAvailableMasterVersion: 'ບໍ່ມີແມ່ແບບໂນດຫຼັກທີ່ໃຊ້ໄດ້ໃນໂນດນີ້.',
             backups: 'ການສຳຮອງຄລັສເຕີ',
             importBackup: 'ນຳເຂົ້າຂໍ້ມູນສຳຮອງ',
+            allClusters: 'ຄລັສເຕີທັງໝົດ',
             archivePassphrase: 'ລະຫັດຜ່ານສຳຮອງ',
+            clusterUpgradeTarget: 'ເວີຊັນເປົ້າໝາຍ',
+            clusterUpgradeOrder: 'ລຳດັບການອັບເກຣດ',
+            clusterUpgradeAtTarget: 'ຢູ່ໃນເວີຊັນເປົ້າໝາຍແລ້ວ',
+            noClusterUpgrade: 'ບໍ່ມີເວີຊັນອັບເກຣດທີ່ເຂົ້າກັນໄດ້.',
+            clusterUpgradeLoadFailed: 'ໂຫຼດແຜນການອັບເກຣດຄລັດສະເຕີບໍ່ໄດ້.',
+            clusterUpgradeConfirmName: 'ປ້ອນຊື່ຄລັດສະເຕີ “{0}” ເພື່ອຢືນຢັນ.',
+            clusterUpgradeStart: 'ເລີ່ມອັບເກຣດ',
+            clusterUpgradeWindow:
+                'ລະບົບຈະສຳຮອງຂໍ້ມູນ {0} ກ່ອນອັບເກຣດ. ສະມາຊິກຈະຖືກອັບເກຣດຕາມລຳດັບໃນຕາຕະລາງ. ການເຊື່ອມຕໍ່ອາດຂາດຊົ່ວຄາວ.',
+            clusterUpgradeBackupPassphraseHelp: 'ກະລຸນາເກັບລະຫັດຜ່ານນີ້ໄວ້ເພື່ອກູ້ຄືນຂໍ້ມູນສຳຮອງກ່ອນອັບເກຣດ.',
             restoreToNew: 'ກູ້ຄືນເປັນຄລັສເຕີໃໝ່',
             restoreTarget: 'ປາຍທາງການກູ້ຄືນ',
             restoreToOriginal: 'ກູ້ຄືນໃສ່ຄລັສເຕີເດີມ',
@@ -8388,6 +8399,8 @@ const message = {
             removeRecord: 'ລຶບລາຍການ',
             removeClusterRecordNotice: 'ການດຳເນີນການນີ້ຈະລຶບລາຍການຂອງຄລັດສະເຕີ.',
             removeMemberRecordNotice: 'ການດຳເນີນການນີ້ຈະລຶບລາຍການຂອງສະມາຊິກ.',
+            primaryRemovalBlocked:
+                'ກະລຸນາຖອນການຕິດຕັ້ງ {0} ທັງໝົດໃນຄລັສເຕີນີ້ກ່ອນ. ຖ້າອິນສະແຕນໃດບໍ່ມີແລ້ວ, ໃຫ້ລຶບລາຍການຂອງອິນສະແຕນນັ້ນ.',
             taskAwaitingConfirmation: 'ລໍຖ້າເຊີບເວີຢືນຢັນ',
             taskConfirmationNotice:
                 'ກຳລັງລໍຖ້າ {0} ຢືນຢັນວຽກ. ເມື່ອລົງທະບຽນແລ້ວ ສາມາດເບິ່ງໄດ້ໃນສູນວຽກຂອງເຊີບເວີນັ້ນ ຫຼື ບັນທຶກໃນບັດ.',
@@ -8398,7 +8411,10 @@ const message = {
             primaryMissing: 'ບໍ່ພົບບັນທຶກຂອງອິນສະແຕນຫຼັກ.',
             replicaSourceAddress: 'ທີ່ຢູ່ຂອງ {0}',
             replicaSourcePort: 'ພອດຂອງ {0}',
-            replicaSourceAddressHelp: 'ປ້ອນທີ່ຢູ່ IP ຫຼື ຊື່ໂດເມນທີ່ເຂົ້າເຖິງໄດ້ຈາກເຊີບເວີທີ່ເລືອກ.',
+            replicaSourceAddressHelp:
+                'ປ້ອນທີ່ຢູ່ IP ຫຼື ຊື່ໂຮສທີ່ເຂົ້າເຖິງໄດ້ຈາກເຊີບເວີທີ່ເລືອກໃຊ້ງານ ແລະ ພອດທີ່ຈັບຄູ່ໄວ້.',
+            replicaSourceContainerHelp:
+                'ໃຊ້ພອດພາຍໃນເມື່ອປ້ອນຊື່ຄອນເທນເນີຫຼັກ ຫຼື ໃຊ້ພອດທີ່ຈັບຄູ່ໄວ້ເມື່ອປ້ອນທີ່ຢູ່ IP ຫຼື ຊື່ໂຮສ.',
             replicationState: {
                 pending: 'ລໍຖ້າກວດສອບ',
                 waitingForInstance: 'ລໍຖ້າອິນສະແຕນພ້ອມໃຊ້ງານ',

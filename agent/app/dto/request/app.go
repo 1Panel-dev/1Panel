@@ -106,7 +106,8 @@ type AppInstalledOperate struct {
 	DeleteImage      bool                       `json:"deleteImage"`
 	Favorite         bool                       `json:"favorite"`
 
-	UseLifecycleScripts bool `json:"-"`
+	TrackClusterLifecycle bool `json:"trackClusterLifecycle,omitempty"`
+	UseLifecycleScripts   bool `json:"-"`
 }
 
 type AppInstallUpgrade struct {

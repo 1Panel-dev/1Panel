@@ -297,9 +297,7 @@ func (t *Task) updateTask(task *model.Task) {
 // so that a slot is held until the action and its cleanup have actually returned.
 func (t *Task) ExecuteQueued(slots chan struct{}, waitingStep string, onFinish func()) error {
 	t.Task.CurrentStep = waitingStep
-	if err := t.taskRepo.Save(context.Background(), t.Task); err != nil {
-		_ = t.logFile.Close()
-		global.RemoveTaskCancel(t.TaskID)
+	if err := t.registerExecution(); err != nil {
 		return err
 	}
 	t.Log(i18n.GetMsgByKey(waitingStep))
@@ -315,12 +313,28 @@ func (t *Task) ExecuteQueued(slots chan struct{}, waitingStep string, onFinish f
 }
 
 func (t *Task) Execute() error {
+	if err := t.registerExecution(); err != nil {
+		return err
+	}
+	return t.executeRegistered()
+}
+
+// ExecuteAsync publishes the task before acknowledging submission and reports its result after execution.
+func (t *Task) ExecuteAsync(onFinish func(error)) error {
+	if err := t.registerExecution(); err != nil {
+		return err
+	}
+	go func() { onFinish(t.executeRegistered()) }()
+	return nil
+}
+
+func (t *Task) registerExecution() error {
 	if err := t.taskRepo.Save(context.Background(), t.Task); err != nil {
 		_ = t.logFile.Close()
 		global.RemoveTaskCancel(t.TaskID)
 		return err
 	}
-	return t.executeRegistered()
+	return nil
 }
 
 func (t *Task) executeRegistered() error {

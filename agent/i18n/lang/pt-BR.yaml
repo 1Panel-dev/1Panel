@@ -858,6 +858,13 @@ ErrPHPExtensionsConflict: "Já existe um modelo de extensões PHP com este nome 
 
 ErrModelTokenizerDirOverlap: "Os diretórios de modelos e tokenizadores devem ser diferentes e nenhum pode conter o outro"
 ErrClusterAppOnly: "Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos."
+ErrClusterUpgradeRequest: "Solicitação de atualização do cluster inválida."
+ErrClusterUpgradeMember: "O membro do cluster precisa estar em execução para ser atualizado."
+ErrClusterUpgradeRuntime: "Não foi possível confirmar a versão, a função ou a identidade de replicação do banco de dados em execução."
+ErrClusterUpgradeLayout: "A configuração de atualização não corresponde ao contêiner em execução. Verifique o arquivo do Compose, as portas, as montagens e a rede."
+ErrClusterUpgradePersistence: "A persistência de dados do Redis primário não está pronta. Verifique as configurações de persistência e o estado do disco antes de tentar novamente."
+ErrClusterUpgradeRecoveryRequired: "Os dados do membro do cluster podem ter mudado durante a atualização com falha. Restaure o backup verificado como um novo cluster antes de retomar o serviço."
+ErrClusterUpgradeTarget: "A versão do membro do cluster mudou ou o destino não é mais elegível para atualização. Atualize o plano de atualização."
 ErrClusterArchivePassphraseRequired: "Insira a senha do backup."
 ErrClusterArchiveTooLarge: "O arquivo de backup do cluster é grande demais."
 ErrClusterArchiveFormat: "O formato deste arquivo de backup do cluster não é compatível."
