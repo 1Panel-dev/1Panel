@@ -51,7 +51,7 @@ func ResolveImage(image, imageType, tag string) string {
 		}
 		defaultImage = "quay.io/ascend/vllm-ascend:" + tag
 	default:
-		if tag != "" && !strings.HasPrefix(strings.ToLower(tag), "v") {
+		if tag != "" && tag != "qwen4" && !strings.HasPrefix(strings.ToLower(tag), "v") {
 			tag = "v" + tag
 		}
 		defaultImage = "vllm/vllm-openai:" + tag
