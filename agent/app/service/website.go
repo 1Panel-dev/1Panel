@@ -45,6 +45,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/nginx/components"
 	"github.com/1Panel-dev/1Panel/agent/utils/nginx/parser"
 	"github.com/1Panel-dev/1Panel/agent/utils/re"
+	"gorm.io/gorm"
 )
 
 type WebsiteService struct {
@@ -79,6 +80,8 @@ type IWebsiteService interface {
 	OpWebsite(req request.WebsiteOp) error
 	GetWebsiteOptions(req request.WebsiteOptionReq) ([]response.WebsiteOption, error)
 	UpdateWebsite(req request.WebsiteUpdate) error
+	UpdateWebsiteFavorite(req request.WebsiteFavorite) error
+	UpdateWebsiteSort(req request.WebsiteSort) error
 	DeleteWebsite(req request.WebsiteDelete) error
 	GetWebsite(id uint) (response.WebsiteDTO, error)
 
@@ -164,14 +167,81 @@ func NewIWebsiteService() IWebsiteService {
 	return &WebsiteService{}
 }
 
+func nextWebsiteSortOrder(db *gorm.DB) (int, error) {
+	var website model.Website
+	if err := db.Select("sort_order").Order("sort_order DESC").First(&website).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return 0, nil
+		}
+		return 0, err
+	}
+	return website.SortOrder + 1, nil
+}
+
+func websiteIDsForSort(tx *gorm.DB) ([]uint, error) {
+	var ids []uint
+	err := tx.Model(&model.Website{}).
+		Order("sort_order ASC, created_at DESC, id DESC").
+		Pluck("id", &ids).Error
+	return ids, err
+}
+
+func validateWebsiteSortIDs(currentIDs, requestedIDs []uint) error {
+	if len(requestedIDs) == 0 || len(requestedIDs) != len(currentIDs) {
+		return buserr.New("ErrInvalidParams")
+	}
+	current := make(map[uint]struct{}, len(currentIDs))
+	for _, id := range currentIDs {
+		current[id] = struct{}{}
+	}
+	requested := make(map[uint]struct{}, len(requestedIDs))
+	for _, id := range requestedIDs {
+		if _, exists := current[id]; !exists {
+			return buserr.New("ErrInvalidParams")
+		}
+		if _, exists := requested[id]; exists {
+			return buserr.New("ErrInvalidParams")
+		}
+		requested[id] = struct{}{}
+	}
+	return nil
+}
+
+func saveWebsiteSortIDs(tx *gorm.DB, ids []uint) error {
+	currentIDs, err := websiteIDsForSort(tx)
+	if err != nil {
+		return err
+	}
+	if err := validateWebsiteSortIDs(currentIDs, ids); err != nil {
+		return err
+	}
+	for index, id := range ids {
+		if err := tx.Model(&model.Website{}).
+			Where("id = ?", id).
+			UpdateColumn("sort_order", index).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []response.WebsiteRes, error) {
 	var (
 		websiteDTOs []response.WebsiteRes
 		opts        []repo.DBOption
 	)
+	if req.OrderBy == "sort_order" {
+		opts = append(opts, repo.WithOrderRuleBy("favorite", "descending"))
+	}
 	opts = append(
 		opts,
 		repo.WithOrderRuleBy(req.OrderBy, req.Order),
+	)
+	if req.OrderBy != "sort_order" {
+		opts = append(opts, repo.WithOrderRuleBy("sort_order", "ascending"))
+	}
+	opts = append(
+		opts,
 		repo.WithOrderRuleBy("created_at", "descending"),
 		repo.WithOrderRuleBy("id", "descending"),
 	)
@@ -246,6 +316,7 @@ func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []respons
 			AppInstallID:      appInstallID,
 			RuntimeType:       runtimeType,
 			Favorite:          web.Favorite,
+			SortOrder:         web.SortOrder,
 			IPV6:              web.IPV6,
 		}
 
@@ -615,6 +686,11 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 
 		tx, ctx := helper.GetTxAndContext()
 		defer tx.Rollback()
+		sortOrder, err := nextWebsiteSortOrder(tx)
+		if err != nil {
+			return err
+		}
+		website.SortOrder = sortOrder
 		if err = websiteRepo.Create(ctx, website); err != nil {
 			return err
 		}
@@ -741,7 +817,6 @@ func (w WebsiteService) UpdateWebsite(req request.WebsiteUpdate) error {
 	}
 	website.Remark = req.Remark
 	website.IPV6 = req.IPV6
-	website.Favorite = req.Favorite
 
 	if req.ExpireDate != "" {
 		expireDate, err := time.Parse(constant.DateLayout, req.ExpireDate)
@@ -752,6 +827,38 @@ func (w WebsiteService) UpdateWebsite(req request.WebsiteUpdate) error {
 	}
 
 	return websiteRepo.Save(context.TODO(), &website)
+}
+
+func (w WebsiteService) UpdateWebsiteFavorite(req request.WebsiteFavorite) error {
+	return global.DB.WithContext(context.Background()).Transaction(func(tx *gorm.DB) error {
+		var website model.Website
+		if err := tx.Select("id").First(&website, req.ID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return buserr.New("ErrInvalidParams")
+			}
+			return err
+		}
+
+		var maxSort int
+		if err := tx.Model(&model.Website{}).
+			Where("favorite = ?", req.Favorite).
+			Select("COALESCE(MAX(sort_order), 0)").
+			Scan(&maxSort).Error; err != nil {
+			return err
+		}
+		return tx.Model(&model.Website{}).
+			Where("id = ?", req.ID).
+			Updates(map[string]interface{}{
+				"favorite":   req.Favorite,
+				"sort_order": maxSort + 1,
+			}).Error
+	})
+}
+
+func (w WebsiteService) UpdateWebsiteSort(req request.WebsiteSort) error {
+	return global.DB.WithContext(context.Background()).Transaction(func(tx *gorm.DB) error {
+		return saveWebsiteSortIDs(tx, req.IDs)
+	})
 }
 
 func (w WebsiteService) GetWebsite(id uint) (response.WebsiteDTO, error) {

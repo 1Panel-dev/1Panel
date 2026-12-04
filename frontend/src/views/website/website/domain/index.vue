@@ -75,6 +75,7 @@
                 </table>
             </el-popover>
             <el-button
+                v-if="!hideEdit"
                 v-permission
                 link
                 icon="edit"
@@ -96,6 +97,7 @@
                     link
                     :size="hideName ? 'default' : 'large'"
                     :type="row.favorite ? 'warning' : 'info'"
+                    :disabled="favoriteDisabled"
                     @click="favoriteWebsite(row)"
                 >
                     <svg-icon iconName="p-pushpin" className="website-pin-icon" />
@@ -119,10 +121,14 @@ interface Props {
     defaultHttpsPort: number;
     hideName?: boolean;
     showFavorite?: boolean;
+    favoriteDisabled?: boolean;
+    hideEdit?: boolean;
 }
 const props = withDefaults(defineProps<Props>(), {
     hideName: false,
     showFavorite: true,
+    favoriteDisabled: false,
+    hideEdit: false,
 });
 const emit = defineEmits(['favoriteChange', 'domainEdit']);
 const inputRef = ref();

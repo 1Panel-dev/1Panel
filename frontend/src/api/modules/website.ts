@@ -39,6 +39,14 @@ export const updateWebsite = (req: Website.WebSiteUpdateReq, node?: string) => {
     return http.post<any>(`/websites/update${query}`, req);
 };
 
+export const updateWebsiteFavorite = (req: Website.WebsiteFavorite) => {
+    return http.post<any>(`/websites/favorite`, req);
+};
+
+export const updateWebsiteSort = (req: Website.WebsiteSort) => {
+    return http.post<any>(`/websites/sort/update`, req);
+};
+
 export const getWebsite = (id: number) => {
     return http.get<Website.WebsiteDTO>(`/websites/${id}`);
 };
