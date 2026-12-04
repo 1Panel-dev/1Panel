@@ -64,6 +64,14 @@ func UpdateClusterMemberPassword(ctx context.Context, req ClusterPasswordMemberR
 	if err := guardClusterRestore(install); err != nil {
 		return result, buserr.New("TaskIsExecuting")
 	}
+	if err := guardClusterRestoreCredentials(install); err != nil {
+		return result, err
+	}
+	return applyClusterMemberPassword(ctx, install, req, nil)
+}
+
+func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, req ClusterPasswordMemberRequest, restore *clusterRestoreCredentialWork) (ClusterPasswordMemberResponse, error) {
+	var result ClusterPasswordMemberResponse
 	if err := guardClusterUpgradeRecovery(install); err != nil {
 		return result, err
 	}
@@ -90,7 +98,7 @@ func UpdateClusterMemberPassword(ctx context.Context, req ClusterPasswordMemberR
 	db.dockerHost = cli.DaemonHost()
 	info, err := cli.ContainerInspect(ctx, install.ContainerName)
 	if err != nil || info.ContainerJSONBase == nil || info.Config == nil || info.State == nil ||
-		!info.State.Running || info.State.Paused || info.State.Restarting || info.State.Dead {
+		info.State.Paused || info.State.Restarting || info.State.Dead {
 		return result, buserr.New("ErrClusterPasswordMemberUnavailable")
 	}
 	mode := map[string]string{
@@ -99,10 +107,33 @@ func UpdateClusterMemberPassword(ctx context.Context, req ClusterPasswordMemberR
 	if !containsRestoreEnv(info.Config.Env, mode+"_REPLICATION_MODE="+req.Role) {
 		return result, buserr.New("ErrClusterPasswordSourceMismatch")
 	}
+	resumed := false
+	if !info.State.Running {
+		if restore == nil || !restore.retry || info.State.Status != "exited" ||
+			info.Config.Labels["com.docker.compose.project"] == "" || info.Config.Labels["com.docker.compose.service"] != install.ServiceName {
+			return result, buserr.New("ErrClusterPasswordMemberUnavailable")
+		}
+		if err := cli.ContainerStart(ctx, info.ID, container.StartOptions{}); err != nil {
+			return result, buserr.New("ErrClusterPasswordMemberUnavailable")
+		}
+		resumed = true
+	}
 	localKey, changes := clusterPasswordChanges(req)
+	if restore != nil && restore.ReplicationUser != "" {
+		changes[clusterReplicationUser] = restore.ReplicationUser
+		changes[clusterReplicationPassword] = restore.ReplicationPassword
+	}
 	password, result, err := loadClusterPasswordMember(ctx, db, req, db.env[localKey])
+	if err != nil && resumed {
+		password, result, err = waitForRetryRestoreCredentials(ctx, db, req, db.env[localKey])
+	}
 	if err != nil {
 		return result, err
+	}
+	if restore != nil {
+		if err := verifyClusterRestoreCredentialVersion(ctx, db, password, restore.engineVersion); err != nil {
+			return result, err
+		}
 	}
 	if len(req.RootHosts) > 0 && !slices.Equal(result.RootHosts, req.RootHosts) {
 		return result, buserr.New("ErrClusterPasswordMySQLAccounts")
@@ -138,6 +169,11 @@ func UpdateClusterMemberPassword(ctx context.Context, req ClusterPasswordMemberR
 		}
 		if !config.matchesPorts(current.HostConfig) {
 			return result, buserr.New("ErrClusterPasswordPortBindings")
+		}
+	}
+	if restore != nil && restore.ReplicationUser != "" {
+		if err := applyClusterRestoreReplication(ctx, db, password, restore.ClusterRestoreCredentials); err != nil {
+			return result, err
 		}
 	}
 	if req.Action == "rotate" && password != req.NewPassword && req.App != constant.AppRedisCluster {
@@ -199,6 +235,11 @@ func UpdateClusterMemberPassword(ctx context.Context, req ClusterPasswordMemberR
 		}
 		if err := verifyClusterPasswordAuthentication(ctx, db, req.App); err != nil {
 			return result, err
+		}
+		if restore != nil && restore.ReplicationUser != "" {
+			if err := verifyClusterRestoreReplication(ctx, db, restore.ClusterRestoreCredentials); err != nil {
+				return result, err
+			}
 		}
 	} else if req.App == constant.AppRedisCluster && req.Role == "slave" {
 		result, err = waitClusterPasswordMember(ctx, db, req, password)

@@ -8798,25 +8798,55 @@ const message = {
             allClusters: 'Todos os clusters',
             archivePassphrase: 'Senha do backup',
             clusterUpgradeTarget: 'Versão de destino',
+            clusterUpgradeTargetHelp: 'As versões disponíveis são compatíveis com todos os membros do cluster.',
             clusterUpgradeOrder: 'Ordem de atualização',
+            clusterUpgradeOrderHelp:
+                'Atualize os membros do tipo {0} um por vez e depois o do tipo {1}. Os membros que já estão na versão de destino serão ignorados.',
             clusterUpgradeAtTarget: 'Na versão de destino',
+            legacyCluster: 'Cluster legado',
+            legacyClusterHelp:
+                'A manutenção de rotina continua disponível. Adicionar membros, gerenciar senhas, criar backups e atualizar requerem um novo cluster.',
+            noBackupEligibleClusters: 'Não há clusters elegíveis para criar um backup.',
             noClusterUpgrade: 'Nenhuma versão de atualização compatível está disponível.',
             clusterUpgradeLoadFailed: 'Não foi possível carregar os planos de atualização do cluster.',
-            clusterUpgradeConfirmName: 'Digite o nome do cluster “{0}” para confirmar.',
             clusterUpgradeStart: 'Iniciar atualização',
+            clusterUpgradeConfirm: 'Atualizar o cluster “{0}” para a versão {1}?',
             clusterUpgradeWindow:
-                'Um backup de {0} é criado antes da atualização. Os membros são atualizados na ordem da tabela. As conexões podem ser interrompidas por alguns instantes.',
-            clusterUpgradeBackupPassphraseHelp: 'Guarde esta senha para restaurar o backup feito antes da atualização.',
+                'As conexões com o banco de dados podem ser interrompidas brevemente durante a atualização.',
+            clusterUpgradeBackup: 'Fazer backup de {0} antes da atualização',
+            clusterUpgradeBackupHelp:
+                'O backup é criado e verificado antes da parada. Consulte-o em Backups do cluster.',
+            clusterUpgradePullImageHelp:
+                'Baixe a imagem de destino em cada nó antes da parada. Se desmarcar esta opção, cada nó precisará de uma imagem de destino local utilizável.',
+            clusterUpgradeDeleteImage: 'Excluir imagens antigas após uma atualização bem-sucedida',
+            clusterUpgradeDeleteImageHelp:
+                'Imagens referenciadas por contêineres ou compartilhadas com a versão de destino serão mantidas.',
             restoreToNew: 'Restaurar em um novo cluster',
             restoreTarget: 'Destino da restauração',
             restoreToOriginal: 'Restaurar no cluster original',
+            upgradeRecoveryRequired: 'Recuperação necessária',
+            restoreUpgradeBackup: 'Restaurar backup anterior à atualização',
+            upgradeRecoveryBackupUnavailable:
+                'O backup desta atualização não foi encontrado. Consulte os backups existentes do cluster.',
+            upgradeRecoveryOriginalUnavailable:
+                'A atualização pode ter alterado os dados do cluster original. Restaure o backup como um novo cluster.',
             restoreOriginalUnavailable: 'Este backup não tem um cluster original disponível para restauração.',
             restoreOriginalWarning:
                 'As conexões com o banco serão interrompidas. O cluster original voltará ao estado do backup e as réplicas serão sincronizadas novamente.',
             restoreOriginalConfirm: 'Digite o nome do cluster {0} para confirmar a sobrescrita.',
-            restoreCredentials: 'Use as credenciais de administrador e replicação do backup.',
+            restoreCredentials:
+                'Informe as credenciais de administrador e de replicação que eram válidas no momento do backup. Para substituir as credenciais de replicação, informe um novo usuário e uma nova senha.',
+            restoreCredentialAtBackup: '{0} no momento do backup',
+            restoreSetNewAdminPassword: 'Definir uma nova senha de administrador',
+            restoreNewAdminPassword: 'Nova senha de administrador',
+            restoreReplaceReplicationCredentials: 'Substituir credenciais de replicação',
+            restoreNewReplicationUser: 'Novo usuário de replicação',
+            restoreNewReplicationPassword: 'Nova senha de replicação',
+            restoreRetryCredentials: 'Tentar atualizar as credenciais novamente',
+            restoreRetryCredentialsHelp:
+                'Os dados foram restaurados. Informe novamente as credenciais que você escolheu atualizar durante a restauração.',
             archiveImportHint:
-                'Somente arquivos de backup de cluster .1pha são aceitos. Use a senha definida ao criar o backup.',
+                'Selecione um backup de cluster .tar.gz criado pela Alta Disponibilidade. Se estiver criptografado, insira a senha original.',
             backupDataSize: 'Tamanho dos dados',
             appStoreOnly: 'Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos.',
             noMatchingReplicaVersion:

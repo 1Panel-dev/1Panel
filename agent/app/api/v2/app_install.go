@@ -1,10 +1,13 @@
 package v2
 
 import (
-	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
+	"errors"
+	"net/http"
 
 	"github.com/1Panel-dev/1Panel/agent/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/gin-gonic/gin"
 )
 
@@ -176,6 +179,11 @@ func (b *BaseApi) OperateInstalled(c *gin.Context) {
 		return
 	}
 	if err := appInstallService.Operate(req); err != nil {
+		var businessErr buserr.BusinessError
+		if req.TrackClusterLifecycle && errors.As(err, &businessErr) && businessErr.Msg == "ErrClusterUpgradeRecoveryRequired" {
+			helper.ErrorWithDetailAndData(c, http.StatusInternalServerError, businessErr.Msg, businessErr, gin.H{"reason": businessErr.Msg})
+			return
+		}
 		helper.InternalServer(c, err)
 		return
 	}

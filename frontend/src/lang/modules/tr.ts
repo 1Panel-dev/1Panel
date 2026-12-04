@@ -8745,26 +8745,53 @@ const message = {
             allClusters: 'Tüm kümeler',
             archivePassphrase: 'Yedek parolası',
             clusterUpgradeTarget: 'Hedef sürüm',
+            clusterUpgradeTargetHelp: 'Seçilebilir sürümler tüm küme üyeleriyle uyumludur.',
             clusterUpgradeOrder: 'Yükseltme sırası',
+            clusterUpgradeOrderHelp:
+                'Önce {0} üyeleri birer birer, ardından {1} yükseltilir. Hedef sürümü kullanan üyeler atlanır.',
             clusterUpgradeAtTarget: 'Hedef sürümde',
+            legacyCluster: 'Eski küme',
+            legacyClusterHelp:
+                'Rutin bakım işlemleri kullanılabilir. Üye ekleme, parola yönetimi, yedekleme ve yükseltme için yeni bir küme gerekir.',
+            noBackupEligibleClusters: 'Yeni yedek oluşturmak için uygun küme yok.',
             noClusterUpgrade: 'Uyumlu bir yükseltme sürümü yok.',
             clusterUpgradeLoadFailed: 'Küme yükseltme planları yüklenemedi.',
-            clusterUpgradeConfirmName: 'Onaylamak için “{0}” küme adını girin.',
             clusterUpgradeStart: 'Yükseltmeyi başlat',
-            clusterUpgradeWindow:
-                'Yükseltmeden önce {0} için yedek alınır. Küme üyeleri tabloda gösterilen sırayla yükseltilir. Bağlantılar kısa süreliğine kesilebilir.',
-            clusterUpgradeBackupPassphraseHelp:
-                'Yükseltmeden önce alınan yedeği geri yüklemek için bu parolayı saklayın.',
+            clusterUpgradeConfirm: '“{0}” kümesini {1} sürümüne yükseltmek istiyor musunuz?',
+            clusterUpgradeWindow: 'Yükseltme sırasında veritabanı bağlantıları kısa süreliğine kesilebilir.',
+            clusterUpgradeBackup: 'Yükseltmeden önce {0} için yedek al',
+            clusterUpgradeBackupHelp:
+                'Yedek durdurmadan önce oluşturulur ve doğrulanır. Küme yedekleri bölümünde görüntülenebilir.',
+            clusterUpgradePullImageHelp:
+                'Durdurmadan önce her düğümde hedef imajı çekin. Seçenek kapalıysa her düğümde kullanılabilir bir yerel hedef imajı bulunmalıdır.',
+            clusterUpgradeDeleteImage: 'Yükseltme başarılı olduktan sonra eski imajları sil',
+            clusterUpgradeDeleteImageHelp: 'Konteynerlerin başvurduğu veya hedef sürümle paylaşılan imajlar korunur.',
             restoreToNew: 'Yeni kümeye geri yükle',
             restoreTarget: 'Geri yükleme hedefi',
             restoreToOriginal: 'Özgün kümeye geri yükle',
+            upgradeRecoveryRequired: 'Kurtarma gerekli',
+            restoreUpgradeBackup: 'Yükseltme öncesi yedeği geri yükle',
+            upgradeRecoveryBackupUnavailable:
+                'Bu yükseltmenin yedeği bulunamadı. Mevcut küme yedeklerini kontrol edin.',
+            upgradeRecoveryOriginalUnavailable:
+                'Yükseltme, özgün kümenin verilerini değiştirmiş olabilir. Yedeği yeni bir küme olarak geri yükleyin.',
             restoreOriginalUnavailable: 'Bu yedek için geri yüklenebilecek bir özgün küme yok.',
             restoreOriginalWarning:
                 'Veritabanı bağlantıları kesilir. Özgün küme yedekteki duruma döner ve replikalar yeniden eşitlenir.',
             restoreOriginalConfirm: 'Üzerine yazmayı onaylamak için {0} küme adını girin.',
-            restoreCredentials: 'Yedekteki yönetici ve replikasyon kimlik bilgilerini kullanın.',
+            restoreCredentials:
+                'Yedek oluşturulduğu sırada geçerli olan yönetici ve replikasyon kimlik bilgilerini girin. Replikasyon kimlik bilgilerini değiştirmek için yeni bir replikasyon kullanıcısı ve parolası girin.',
+            restoreCredentialAtBackup: 'Yedekleme sırasındaki {0}',
+            restoreSetNewAdminPassword: 'Yeni yönetici parolası belirle',
+            restoreNewAdminPassword: 'Yeni yönetici parolası',
+            restoreReplaceReplicationCredentials: 'Replikasyon kimlik bilgilerini değiştir',
+            restoreNewReplicationUser: 'Yeni replikasyon kullanıcısı',
+            restoreNewReplicationPassword: 'Yeni replikasyon parolası',
+            restoreRetryCredentials: 'Kimlik bilgilerini güncellemeyi yeniden dene',
+            restoreRetryCredentialsHelp:
+                'Veriler geri yüklendi. Geri yükleme sırasında güncellemeyi seçtiğiniz kimlik bilgilerini yeniden girin.',
             archiveImportHint:
-                'Yalnızca .1pha biçimindeki küme yedekleri desteklenir. Yedek oluşturulurken belirlenen parolayı kullanın.',
+                'Uygulama yüksek kullanılabilirliği ile oluşturulan .tar.gz küme yedeğini seçin. Şifrelenmişse orijinal parolayı girin.',
             backupDataSize: 'Veri Boyutu',
             appStoreOnly: 'Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin.',
             noMatchingReplicaVersion: 'Bu düğümde birincil sunucuyla aynı sürümde bir replika şablonu yok.',

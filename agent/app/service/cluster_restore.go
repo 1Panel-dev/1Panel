@@ -23,7 +23,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 )
 
-func RestoreClusterBackup(ctx context.Context, req request.AppInstallCreate, id, passphrase string) (*model.AppInstall, error) {
+func RestoreClusterBackup(ctx context.Context, req request.AppInstallCreate, id, passphrase string, credentials ClusterRestoreCredentials) (*model.AppInstall, error) {
 	if !filepath.IsLocal(req.Name) || filepath.Base(req.Name) != req.Name || req.EditCompose {
 		return nil, buserr.New("ErrClusterRestoreCatalogInstance")
 	}
@@ -43,7 +43,7 @@ func RestoreClusterBackup(ctx context.Context, req request.AppInstallCreate, id,
 			_ = os.Remove(name)
 		}
 	}()
-	manifest, unpackErr := clusterarchive.Unpack(source, payload, passphrase)
+	manifest, _, unpackErr := clusterarchive.Unpack(ctx, source, payload, passphrase)
 	if err := errors.Join(unpackErr, payload.Close()); err != nil {
 		return nil, err
 	}
@@ -61,17 +61,40 @@ func RestoreClusterBackup(ctx context.Context, req request.AppInstallCreate, id,
 	if manifest.App != app.Key || manifest.Template != detail.Version {
 		return nil, buserr.New("ErrClusterRestorePrimaryTemplate")
 	}
+	if err := credentials.validate(manifest.App); err != nil {
+		return nil, err
+	}
+	if !credentials.empty() {
+		password, _ := req.Params[clusterSQLPassword].(string)
+		if !validClusterPassword(password) {
+			return nil, buserr.New("ErrClusterRestoreCredentialsInvalid")
+		}
+	}
+	if credentials.ReplicationUser != "" {
+		req.Params[clusterReplicationUser] = credentials.ReplicationUser
+		req.Params[clusterReplicationPassword] = credentials.ReplicationPassword
+	}
 
 	install, err := (AppService{}).installWithHooks(req, true, &AppInstallHooks{
 		AfterCopyData: func(install *model.AppInstall) error {
 			return prepareClusterRestore(install, manifest, name)
 		},
 		AfterStart: func(install *model.AppInstall, t *task.Task) error {
+			if !credentials.empty() {
+				unlock, err := lockClusterDataOperation(*install)
+				if err != nil {
+					return err
+				}
+				defer unlock()
+			}
 			if err := finishClusterRestore(t.TaskCtx, install, manifest, name); err != nil {
 				_, stopErr := compose.Stop(install.GetComposePath())
 				return errors.Join(err, stopErr)
 			}
-			return nil
+			if credentials.empty() {
+				return nil
+			}
+			return finishClusterRestoreCredentials(t.TaskCtx, *install, manifest, credentials)
 		},
 		AfterFinish: func() { _ = os.Remove(name) },
 	}, true)

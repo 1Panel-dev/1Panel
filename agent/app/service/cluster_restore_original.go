@@ -102,6 +102,9 @@ func RestoreOriginalClusterMember(ctx context.Context, req OriginalClusterRestor
 		return result, buserr.New("ErrClusterRestoreMemberChanged")
 	}
 	if req.Action == "prepare" {
+		if err := guardClusterRestoreCredentials(install); err != nil {
+			return result, err
+		}
 		if err := guardClusterUpgradeRecovery(install); err != nil {
 			return result, err
 		}
@@ -250,7 +253,7 @@ func prepareOriginalClusterMember(ctx context.Context, root *os.Root, install mo
 		return result, err
 	}
 	data, destination := originalRestoreMount(req.App)
-	mounts, err := originalRestoreMounts(root, info, data, destination, req)
+	mounts, err := originalRestoreMounts(ctx, cli, root, info, data, destination, req)
 	if err != nil {
 		return result, err
 	}
@@ -313,7 +316,7 @@ func originalRestoreMount(app string) (data string, destination string) {
 	}
 }
 
-func originalRestoreMounts(root *os.Root, info container.InspectResponse, data, destination string, req OriginalClusterRestoreRequest) ([]container.MountPoint, error) {
+func originalRestoreMounts(ctx context.Context, cli *client.Client, root *os.Root, info container.InspectResponse, data, destination string, req OriginalClusterRestoreRequest) ([]container.MountPoint, error) {
 	if info.ContainerJSONBase == nil || info.State == nil || info.Config == nil || info.HostConfig == nil ||
 		info.State.Paused || info.State.Restarting || info.State.Dead || info.Image == "" {
 		return nil, buserr.New("ErrClusterBackupContainerUnavailable")
@@ -330,8 +333,21 @@ func originalRestoreMounts(root *os.Root, info container.InspectResponse, data, 
 	}
 	var mounts []container.MountPoint
 	hasData := false
+	imageVolumeTarget := clusterImageVolumeTarget(req.App)
+	destinations := make(map[string]struct{}, len(info.Mounts))
 	for _, item := range info.Mounts {
 		if item.Destination == "/etc/localtime" && !item.RW {
+			continue
+		}
+		if _, exists := destinations[item.Destination]; exists {
+			return nil, buserr.New("ErrClusterRestoreOriginalCatalogMounts")
+		}
+		destinations[item.Destination] = struct{}{}
+		if imageVolumeTarget != "" && item.Destination == imageVolumeTarget {
+			if !emptyClusterImageVolume(ctx, cli, info, item) {
+				return nil, buserr.New("ErrClusterRestoreOriginalCatalogMounts")
+			}
+			// The validation container gets its own image volume from Docker.
 			continue
 		}
 		want := ""
@@ -382,7 +398,7 @@ func stageOriginalRestorePrimary(ctx context.Context, cli *client.Client, db clu
 		return err
 	}
 	defer os.Remove(payload.Name())
-	manifest, err := clusterarchive.Unpack(backup, payload, req.Passphrase)
+	manifest, _, err := clusterarchive.Unpack(ctx, backup, payload, req.Passphrase)
 	if err = errors.Join(err, payload.Close()); err != nil {
 		return err
 	}

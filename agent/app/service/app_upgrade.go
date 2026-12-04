@@ -27,9 +27,11 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/1Panel-dev/1Panel/agent/utils/env"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
+	"github.com/compose-spec/compose-go/v2/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
 	"github.com/joho/godotenv"
+	"github.com/sirupsen/logrus"
 )
 
 type appUpgradePhase int
@@ -63,7 +65,9 @@ type upgradeFileSnapshot struct {
 
 type appUpgradeContext struct {
 	cluster          *ClusterUpgradeOptions
+	clusterTaskID    string
 	clusterProject   string
+	preparedImageID  string
 	redisPrimary     *container.InspectResponse
 	openclawOriginal []byte
 	feishuOriginal   []byte
@@ -82,15 +86,18 @@ type appUpgradeContext struct {
 	redisStopUnconfirmed bool
 	rollbackErr          error
 
-	detailDir        string
-	stageDir         string
-	envContent       []byte
-	oldEnvContent    []byte
-	oldDockerCompose string
-	oldImageIDs      []appImageID
-	backupFile       string
-	snapshot         appUpgradeSnapshot
-	createdPaths     []string
+	detailDir           string
+	stageDir            string
+	clusterImageID      string
+	clusterImageVersion string
+	clusterImageNoPull  bool
+	envContent          []byte
+	oldEnvContent       []byte
+	oldDockerCompose    string
+	oldImageIDs         []appImageID
+	backupFile          string
+	snapshot            appUpgradeSnapshot
+	createdPaths        []string
 }
 
 func upgradeInstall(req request.AppInstallUpgrade) error {
@@ -125,12 +132,6 @@ func upgradeInstallInScope(probeCtx context.Context, req request.AppInstallUpgra
 		if err != nil {
 			return err
 		}
-		if err := checkClusterUpgradeMember(install); err != nil {
-			return err
-		}
-		if install.Version != cluster.ExpectedVersion {
-			return buserr.New("ErrClusterUpgradeTarget")
-		}
 	}
 
 	feishuLockPath := ""
@@ -146,25 +147,18 @@ func upgradeInstallInScope(probeCtx context.Context, req request.AppInstallUpgra
 		}()
 	}
 
-	detail, err := GetAvailableAppDetail(repo.WithByID(req.DetailID), appDetailRepo.WithAppId(install.AppId))
-	if err != nil {
-		return err
-	}
+	var detail model.AppDetail
 	var clusterRuntime *ClusterUpgradeOptions
-	if cluster != nil {
-		if detail.AppId != install.AppId || detail.Version != cluster.ExpectedTargetVersion {
-			return buserr.New("ErrClusterUpgradeTarget")
-		}
-		runtime, err := readClusterUpgradeRuntime(probeCtx, install)
+	if cluster == nil {
+		detail, err = GetAvailableAppDetail(repo.WithByID(req.DetailID), appDetailRepo.WithAppId(install.AppId))
 		if err != nil {
 			return err
 		}
-		versions, err := clusterUpgradeVersions(install, runtime.Engine, []model.AppDetail{detail})
+	} else {
+		var runtime ClusterUpgradeOptions
+		detail, runtime, _, err = loadClusterUpgradeTarget(probeCtx, install, cluster.ClusterUpgradeTarget)
 		if err != nil {
 			return err
-		}
-		if len(versions) == 0 {
-			return buserr.New("ErrClusterUpgradeTarget")
 		}
 		if cluster.ExpectedIdentity != "" && runtime.Identity != cluster.ExpectedIdentity ||
 			cluster.ExpectedSourceIdentity != "" && runtime.SourceIdentity != cluster.ExpectedSourceIdentity {
@@ -203,6 +197,10 @@ func upgradeInstallInScope(probeCtx context.Context, req request.AppInstallUpgra
 		detail:           detail,
 		phase:            appUpgradePreparing,
 		oldDockerCompose: install.DockerCompose,
+	}
+	if cluster != nil {
+		ctx.clusterTaskID = cluster.ClusterTaskID
+		ctx.preparedImageID = cluster.PreparedImageID
 	}
 	upgradeTask.AddSubTaskWithOps(i18n.GetMsgByKey("UpgradePrepare"), ctx.prepare, nil, 0, 0)
 	upgradeTask.AddSubTaskWithOps(
@@ -248,21 +246,21 @@ func upgradeInstallInScope(probeCtx context.Context, req request.AppInstallUpgra
 	return nil
 }
 
-func (u *appUpgradeContext) prepare(t *task.Task) error {
+func (u *appUpgradeContext) stageUpgradeConfiguration(logger *logrus.Logger) (*types.Project, error) {
 	fileOp := files.NewFileOp()
 	u.detailDir = path.Join(u.original.App.GetAppResourcePath(), u.detail.Version)
 	if u.original.App.Resource == constant.AppResourceRemote {
-		if err := downloadApp(u.original.App, u.detail, nil, t.Logger); err != nil {
-			return err
+		if err := downloadApp(u.original.App, u.detail, nil, logger); err != nil {
+			return nil, err
 		}
 	}
 	if !fileOp.Stat(u.detailDir) {
-		return buserr.WithName("ErrFileNotFound", u.detailDir)
+		return nil, buserr.WithName("ErrFileNotFound", u.detailDir)
 	}
 	if u.original.App.IsCustomApp() || u.detail.DockerCompose == "" {
 		composeContent, err := fileOp.GetContent(path.Join(u.detailDir, "docker-compose.yml"))
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if u.detail.DockerCompose == "" {
 			err = cacheAppDetailCompose(&u.detail, composeContent)
@@ -271,45 +269,45 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 			err = validateAppDetailCompose(composeContent)
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if strings.TrimSpace(u.detail.DockerCompose) == "" && strings.TrimSpace(u.req.DockerCompose) == "" {
-		return buserr.WithName("ErrFileNotFound", "docker-compose.yml")
+		return nil, buserr.WithName("ErrFileNotFound", "docker-compose.yml")
 	}
 
 	var err error
 	u.oldEnvContent, err = fileOp.GetContent(u.original.GetEnvPath())
 	if err != nil {
-		return err
+		return nil, err
 	}
 	u.stageDir, err = os.MkdirTemp(u.original.GetAppPath(), "."+u.original.Name+"-upgrade-")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err = fileOp.CopyDirWithNewName(u.detailDir, u.stageDir, "."); err != nil {
-		return err
+		return nil, err
 	}
 	if err = copyUpgradeStageFile(u.original.GetPath(), u.stageDir, ".env"); err != nil {
-		return err
+		return nil, err
 	}
 	if u.original.App.Key == vllmAppKeyForUpgrade && vllm.IsGB10Version(u.original.Version) {
 		for _, directory := range []string{u.original.GetPath(), u.stageDir} {
 			for _, script := range []string{"start.sh", "stop.sh"} {
 				scriptPath := path.Join(directory, "scripts", script)
 				if !fileOp.Stat(scriptPath) {
-					return buserr.WithName("ErrFileNotFound", scriptPath)
+					return nil, buserr.WithName("ErrFileNotFound", scriptPath)
 				}
 			}
 		}
 	}
 	if u.original.App.Key == constant.AppOpenclaw {
 		if err = copyUpgradeStageFile(u.original.GetPath(), u.stageDir, path.Join("data", "conf", "openclaw.json")); err != nil {
-			return err
+			return nil, err
 		}
 		u.openclawOriginal, err = os.ReadFile(path.Join(u.stageDir, "data/conf/openclaw.json"))
 		if err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if u.original.App.Key == constant.AppOpenresty {
@@ -319,7 +317,7 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 			path.Join(nginxModuleConfDir, nginxModuleEnabledConfDir),
 		} {
 			if err = copyUpgradeStageFile(u.original.GetPath(), u.stageDir, relativePath); err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
@@ -331,42 +329,46 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 	if stagedInstall.App.Key == vllmAppKeyForUpgrade {
 		envs, err := parseAppInstallEnv(stagedInstall.Env)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		image := buildVllmUpgradeImage(loadVllmImageFromEnv(stagedInstall.Env), u.original.Version, u.detail.Version)
 		envs[vllmImageEnvKey] = image
 		envs["DSPARK_VLLM_IMAGE"] = image
 		paramBytes, marshalErr := json.Marshal(envs)
 		if marshalErr != nil {
-			return marshalErr
+			return nil, marshalErr
 		}
 		stagedInstall.Env = string(paramBytes)
 	}
 	if err = migrateOpenclawProtocolUpgrade(&stagedInstall, u.original.Version, u.detail.Version); err != nil {
-		return err
+		return nil, err
 	}
 
 	u.candidate = stagedInstall
 	u.candidate.Name = u.original.Name
 	u.candidate.DockerCompose, err = renderUpgradeCompose(&u.candidate, u.detail, u.req.DockerCompose)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if strings.TrimSpace(u.candidate.DockerCompose) == "" {
-		return buserr.WithName("ErrFileNotFound", "docker-compose.yml")
+		return nil, buserr.WithName("ErrFileNotFound", "docker-compose.yml")
 	}
 
 	u.envContent, err = renderUpgradeEnv(&u.candidate, u.oldEnvContent, u.detail.Params)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err = writeUpgradeFile(path.Join(u.stageDir, ".env"), u.envContent, constant.FilePerm); err != nil {
-		return err
+		return nil, err
 	}
 	if err = writeUpgradeFile(path.Join(u.stageDir, "docker-compose.yml"), []byte(u.candidate.DockerCompose), constant.FilePerm); err != nil {
-		return err
+		return nil, err
 	}
-	project, err := docker.GetComposeProject(u.original.Name, u.stageDir, []byte(u.candidate.DockerCompose), u.envContent, false)
+	return docker.GetComposeProject(u.original.Name, u.stageDir, []byte(u.candidate.DockerCompose), u.envContent, false)
+}
+
+func (u *appUpgradeContext) prepare(t *task.Task) error {
+	project, err := u.stageUpgradeConfiguration(t.Logger)
 	if err != nil {
 		return err
 	}
@@ -398,8 +400,13 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 	if err = prepareUpgradeImages(t, images, u.req.PullImage); err != nil {
 		return err
 	}
+	if u.cluster != nil {
+		if err = u.prepareClusterUpgradeImage(t.TaskCtx, project); err != nil {
+			return err
+		}
+	}
 	if u.candidate.App.Key == constant.AppOpenresty {
-		if err = u.prepareOpenresty(t, stagedInstall); err != nil {
+		if err = u.prepareOpenresty(t); err != nil {
 			return err
 		}
 		if err = verifyUpgradeImages(images); err != nil {
@@ -427,7 +434,7 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 	return nil
 }
 
-func (u *appUpgradeContext) prepareOpenresty(t *task.Task, stagedInstall model.AppInstall) error {
+func (u *appUpgradeContext) prepareOpenresty(t *task.Task) error {
 	fileOp := files.NewFileOp()
 	detailBuildDir := path.Join(u.detailDir, nginxModuleBuildDir)
 	installBuildDir := path.Join(u.stageDir, nginxModuleBuildDir)
@@ -461,8 +468,10 @@ func (u *appUpgradeContext) prepareOpenresty(t *task.Task, stagedInstall model.A
 	if err := stageNginxModuleCatalog(targetCatalogSource, targetCatalogPath); err != nil {
 		return err
 	}
+	stagedInstall := u.original
 	stagedInstall.Name = path.Base(u.stageDir)
 	stagedInstall.Version = u.candidate.Version
+	stagedInstall.AppDetailId = u.candidate.AppDetailId
 	stagedInstall.Env = u.candidate.Env
 	stagedInstall.DockerCompose = u.candidate.DockerCompose
 	return buildNginx(t, stagedInstall, targetCatalogPath)
@@ -590,7 +599,11 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	if useGB10Lifecycle {
 		startErr = runScript(t, &u.candidate, "start")
 	} else {
-		out, err := compose.UpWithoutBuild(u.original.GetComposePath(), u.clusterProject)
+		start := compose.UpWithoutBuild
+		if u.clusterImageNoPull {
+			start = compose.UpWithLocalImage
+		}
+		out, err := start(u.original.GetComposePath(), u.clusterProject)
 		startErr = err
 		if err != nil && out != "" {
 			startErr = fmt.Errorf("%s: %w", out, err)

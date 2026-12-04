@@ -3,7 +3,10 @@ package service
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -15,28 +18,61 @@ import (
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/app/task"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
+	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/distribution/reference"
 	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/mount"
 	"github.com/docker/docker/client"
 	"github.com/docker/docker/errdefs"
+	"github.com/docker/docker/pkg/stdcopy"
 	"github.com/google/uuid"
 )
 
 const clusterUpgradeRecoveryMarker = ".1panel-upgrade-recovery"
 
+var clusterUpgradeImageProbes = map[string]struct {
+	engine  string
+	command []string
+}{
+	constant.AppMysqlCluster:      {engine: "MySQL", command: []string{"mysqld", "--no-defaults", "--version"}},
+	constant.AppPostgresqlCluster: {engine: "PostgreSQL", command: []string{"postgres", "--version"}},
+	constant.AppRedisCluster:      {engine: "Redis", command: []string{"redis-server", "--version"}},
+}
+
+type ClusterUpgradeTarget struct {
+	InstallID             uint   `json:"installId" validate:"required"`
+	DetailID              uint   `json:"detailId" validate:"required"`
+	ExpectedVersion       string `json:"expectedVersion" validate:"required"`
+	ExpectedTargetVersion string `json:"expectedTargetVersion" validate:"required"`
+}
+
 type ClusterUpgradeRequest struct {
-	InstallID              uint   `json:"installId" validate:"required"`
-	DetailID               uint   `json:"detailId" validate:"required"`
+	ClusterUpgradeTarget
 	TaskID                 string `json:"taskID" validate:"required"`
-	ExpectedVersion        string `json:"expectedVersion" validate:"required"`
-	ExpectedTargetVersion  string `json:"expectedTargetVersion" validate:"required"`
+	ClusterTaskID          string `json:"clusterTaskID,omitempty"`
 	ExpectedIdentity       string `json:"expectedIdentity"`
 	ExpectedSourceIdentity string `json:"expectedSourceIdentity"`
+	PreparedImageID        string `json:"preparedImageID,omitempty"`
+}
+
+type ClusterUpgradePreparedImage struct {
+	InstallID  uint   `json:"installId"`
+	Reference  string `json:"image"`
+	TargetID   string `json:"targetImageID"`
+	PreviousID string `json:"oldImageID"`
+}
+
+type clusterUpgradeImage struct {
+	id      string
+	version string
 }
 
 type ClusterUpgradeVersion struct {
@@ -84,6 +120,13 @@ func clusterTemplateRole(version string) (string, string) {
 	return base, role
 }
 
+func clusterUpgradeSeriesSize(key string) int {
+	if key == constant.AppMysqlCluster {
+		return 2
+	}
+	return 1
+}
+
 func isClusterUpgradeVersion(key, current, candidate string) bool {
 	if !constant.IsClusterApp(key) {
 		return false
@@ -97,20 +140,22 @@ func isClusterUpgradeVersion(key, current, candidate string) bool {
 	if before == nil || after == nil {
 		return false
 	}
-	series := 1
-	if key == constant.AppMysqlCluster {
-		series = 2
-	}
+	series := clusterUpgradeSeriesSize(key)
 	return slices.Equal(before[:series], after[:series]) && slices.Compare(after, before) > 0
 }
 
 func clusterUpgradeTemplateMatches(key, template, engine string) bool {
 	base, role := clusterTemplateRole(template)
-	if role == "" || clusterUpgradeNumbers(key, engine) == nil {
+	engineVersion := clusterUpgradeNumbers(key, engine)
+	if role == "" || engineVersion == nil {
 		return false
 	}
+	if templateVersion := clusterUpgradeNumbers(key, base); templateVersion != nil {
+		series := clusterUpgradeSeriesSize(key)
+		return slices.Equal(templateVersion[:series], engineVersion[:series])
+	}
 	prefix := engine[:strings.LastIndexByte(engine, '.')]
-	return base == engine || base == prefix
+	return base == prefix
 }
 
 func clusterUpgradeVersions(install model.AppInstall, engine string, details []model.AppDetail) ([]ClusterUpgradeVersion, error) {
@@ -135,8 +180,11 @@ func filterClusterUpgradeVersions(install model.AppInstall, engine string, detai
 			excluded[ignore.AppDetailID] = true
 		}
 	}
-	_, role := clusterTemplateRole(install.Version)
+	base, role := clusterTemplateRole(install.Version)
 	current := engine + "-" + role
+	if clusterUpgradeNumbers(install.App.Key, base) != nil {
+		current = install.Version
+	}
 	for _, detail := range details {
 		if detail.AppId == install.AppId && detail.ID != 0 && detail.Status == constant.AppNormal && !excluded[detail.ID] &&
 			isClusterUpgradeVersion(install.App.Key, current, detail.Version) {
@@ -157,9 +205,179 @@ func UpgradeClusterInstance(ctx context.Context, req ClusterUpgradeRequest) erro
 		req.ExpectedVersion == "" || req.ExpectedTargetVersion == "" {
 		return buserr.New("ErrClusterUpgradeRequest")
 	}
+	if req.ClusterTaskID != "" {
+		parent, err := uuid.Parse(req.ClusterTaskID)
+		if err != nil || parent == uuid.Nil || parent.String() != req.ClusterTaskID {
+			return buserr.New("ErrClusterUpgradeRequest")
+		}
+	}
+	if req.PreparedImageID != "" && !isClusterUpgradeImageID(req.PreparedImageID) {
+		return buserr.New("ErrClusterUpgradeRequest")
+	}
 	return upgradeInstallInScope(ctx, request.AppInstallUpgrade{
-		InstallID: req.InstallID, DetailID: req.DetailID, TaskID: req.TaskID, PullImage: true,
+		InstallID: req.InstallID, DetailID: req.DetailID, TaskID: req.TaskID, PullImage: req.PreparedImageID == "",
 	}, &req)
+}
+
+func loadClusterUpgradeTarget(ctx context.Context, install model.AppInstall, target ClusterUpgradeTarget) (model.AppDetail, ClusterUpgradeOptions, string, error) {
+	var detail model.AppDetail
+	var runtime ClusterUpgradeOptions
+	if err := checkClusterUpgradeMember(install); err != nil {
+		return detail, runtime, "", err
+	}
+	if install.Version != target.ExpectedVersion {
+		return detail, runtime, "", buserr.New("ErrClusterUpgradeTarget")
+	}
+	detail, err := GetAvailableAppDetail(repo.WithByID(target.DetailID), appDetailRepo.WithAppId(install.AppId))
+	if err != nil {
+		return detail, runtime, "", err
+	}
+	if detail.AppId != install.AppId || detail.Version != target.ExpectedTargetVersion {
+		return detail, runtime, "", buserr.New("ErrClusterUpgradeTarget")
+	}
+	runtime, imageID, err := readClusterUpgradeRuntime(ctx, install)
+	if err != nil {
+		return detail, runtime, "", err
+	}
+	versions, err := clusterUpgradeVersions(install, runtime.Engine, []model.AppDetail{detail})
+	if err == nil && len(versions) == 0 {
+		err = buserr.New("ErrClusterUpgradeTarget")
+	}
+	return detail, runtime, imageID, err
+}
+
+func PrepareClusterUpgradeImages(ctx context.Context, targets []ClusterUpgradeTarget, pullImage bool) ([]ClusterUpgradePreparedImage, error) {
+	cli, err := docker.NewDockerClientWithContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer cli.Close()
+	images := make(map[string]clusterUpgradeImage)
+	prepared := make([]ClusterUpgradePreparedImage, 0, len(targets))
+	for _, target := range targets {
+		item, err := prepareClusterMemberImage(ctx, cli, target, images, pullImage)
+		if err != nil {
+			global.LOG.Warnf("prepare cluster upgrade image for installation %d: %v", target.InstallID, err)
+			return nil, err
+		}
+		prepared = append(prepared, item)
+	}
+	return prepared, nil
+}
+
+func prepareClusterMemberImage(ctx context.Context, cli *client.Client, target ClusterUpgradeTarget, images map[string]clusterUpgradeImage, pullImage bool) (ClusterUpgradePreparedImage, error) {
+	var result ClusterUpgradePreparedImage
+	unlock, err := lockClusterDataOperation(model.AppInstall{BaseModel: model.BaseModel{ID: target.InstallID}})
+	if err != nil {
+		return result, err
+	}
+	defer unlock()
+	if err := task.CheckScopeTaskIsExecuting(task.TaskScopeApp, target.InstallID); err != nil {
+		return result, err
+	}
+	install, err := appInstallRepo.GetSnapshot(ctx, target.InstallID)
+	if err != nil {
+		return result, err
+	}
+	detail, runtime, oldImageID, err := loadClusterUpgradeTarget(ctx, install, target)
+	if err != nil {
+		return result, err
+	}
+	if !isClusterUpgradeImageID(oldImageID) {
+		return result, buserr.New("ErrClusterUpgradeRuntime")
+	}
+	upgrade := appUpgradeContext{
+		cluster: &runtime, original: install, detail: detail,
+		req: request.AppInstallUpgrade{DetailID: detail.ID},
+	}
+	defer upgrade.cleanup()
+	project, err := upgrade.stageUpgradeConfiguration(nil)
+	if err != nil {
+		return result, err
+	}
+	service, err := upgrade.clusterUpgradeImageService(project)
+	if err != nil {
+		return result, err
+	}
+	prepared, ok := images[service.Image]
+	if !ok {
+		prepared, err = loadClusterUpgradeImage(ctx, cli, install.App.Key, service.Image, pullImage)
+		if err != nil {
+			return result, err
+		}
+		images[service.Image] = prepared
+	}
+	probe, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if err := upgrade.useClusterUpgradeImage(probe, service, prepared); err != nil {
+		return result, err
+	}
+	return ClusterUpgradePreparedImage{
+		InstallID: install.ID, Reference: service.Image, TargetID: prepared.id, PreviousID: oldImageID,
+	}, nil
+}
+
+func loadClusterUpgradeImage(ctx context.Context, cli *client.Client, app, ref string, pullImage bool) (clusterUpgradeImage, error) {
+	var pullErr error
+	if pullImage {
+		pullErr = docker.NewClientWithExist(cli).PullImageWithProcessContext(ctx, nil, ref)
+	}
+	if err := ctx.Err(); err != nil {
+		return clusterUpgradeImage{}, err
+	}
+	probe, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	prepared, err := inspectClusterUpgradeImage(probe, cli, app, ref, "")
+	if pullErr != nil {
+		if err != nil {
+			return clusterUpgradeImage{}, clusterUpgradeImageProbeError(app, ref, pullErr)
+		}
+		global.LOG.Warnf("using local cluster upgrade image %s after pull failed: %v", ref, pullErr)
+	}
+	return prepared, err
+}
+
+func isClusterUpgradeImageID(id string) bool {
+	digest, ok := strings.CutPrefix(id, "sha256:")
+	if !ok || len(digest) != 64 || digest != strings.ToLower(digest) {
+		return false
+	}
+	_, err := hex.DecodeString(digest)
+	return err == nil
+}
+
+func RemoveClusterUpgradeImages(ctx context.Context, imageIDs []string) error {
+	for _, id := range imageIDs {
+		if !isClusterUpgradeImageID(id) {
+			return buserr.New("ErrClusterUpgradeRequest")
+		}
+	}
+	cli, err := docker.NewDockerClientWithContext(ctx)
+	if err != nil {
+		return err
+	}
+	defer cli.Close()
+	containers, err := cli.ContainerList(ctx, container.ListOptions{All: true})
+	if err != nil {
+		return err
+	}
+	referenced := make(map[string]bool, len(containers))
+	for _, item := range containers {
+		referenced[item.ImageID] = true
+	}
+	var cleanupErr error
+	for _, id := range imageIDs {
+		if err := ctx.Err(); err != nil {
+			return errors.Join(cleanupErr, err)
+		}
+		if referenced[id] {
+			continue
+		}
+		if _, err := cli.ImageRemove(ctx, id, image.RemoveOptions{Force: false}); err != nil && !errdefs.IsNotFound(err) {
+			cleanupErr = errors.Join(cleanupErr, fmt.Errorf("remove image %s: %w", id, err))
+		}
+	}
+	return cleanupErr
 }
 
 func ReadClusterUpgradeOptions(ctx context.Context, id uint) (ClusterUpgradeOptions, error) {
@@ -178,7 +396,7 @@ func ReadClusterUpgradeOptions(ctx context.Context, id uint) (ClusterUpgradeOpti
 	if err := checkClusterUpgradeMember(install); err != nil {
 		return ClusterUpgradeOptions{}, err
 	}
-	options, err := readClusterUpgradeRuntime(ctx, install)
+	options, _, err := readClusterUpgradeRuntime(ctx, install)
 	if err != nil {
 		return ClusterUpgradeOptions{}, err
 	}
@@ -195,6 +413,9 @@ func checkClusterUpgradeMember(install model.AppInstall) error {
 		return buserr.New("ErrClusterUpgradeMember")
 	}
 	if err := guardClusterRestore(install); err != nil {
+		return err
+	}
+	if err := guardClusterRestoreCredentials(install); err != nil {
 		return err
 	}
 	if err := guardClusterUpgradeRecovery(install); err != nil {
@@ -217,19 +438,53 @@ func guardClusterUpgradeRecovery(install model.AppInstall) error {
 	return buserr.New("ErrClusterUpgradeRecoveryRequired")
 }
 
-func readClusterUpgradeRuntime(ctx context.Context, install model.AppInstall) (ClusterUpgradeOptions, error) {
+func readClusterUpgradeRecovery(install model.AppInstall) (required bool, taskID string) {
+	const markerSize = 2 * (36 + 1)
+	dir := install.GetPath()
+	info, err := os.Lstat(filepath.Join(dir, clusterUpgradeRecoveryMarker))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, ""
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Size() != markerSize {
+		return true, ""
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return true, ""
+	}
+	defer root.Close()
+	file, err := root.Open(clusterUpgradeRecoveryMarker)
+	if err != nil {
+		return true, ""
+	}
+	defer file.Close()
+	content, err := io.ReadAll(io.LimitReader(file, markerSize+1))
+	if err != nil || len(content) != markerSize {
+		return true, ""
+	}
+	_, parent, _ := strings.Cut(string(content), "\n")
+	taskID, _ = strings.CutSuffix(parent, "\n")
+	id, err := uuid.Parse(taskID)
+	if err != nil || id == uuid.Nil || id.String() != taskID {
+		return true, ""
+	}
+	return true, taskID
+}
+
+func readClusterUpgradeRuntime(ctx context.Context, install model.AppInstall) (ClusterUpgradeOptions, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	cli, err := docker.NewDockerClientWithContext(ctx)
 	if err != nil {
-		return ClusterUpgradeOptions{}, buserr.New("ErrClusterUpgradeMember")
+		return ClusterUpgradeOptions{}, "", buserr.New("ErrClusterUpgradeMember")
 	}
 	defer cli.Close()
 	info, err := inspectRunningClusterUpgradeContainer(ctx, cli, install)
 	if err != nil {
-		return ClusterUpgradeOptions{}, err
+		return ClusterUpgradeOptions{}, "", err
 	}
-	return clusterUpgradeRuntime(ctx, install, info, cli.DaemonHost())
+	options, err := clusterUpgradeRuntime(ctx, install, info, cli.DaemonHost())
+	return options, info.Image, err
 }
 
 func inspectRunningClusterUpgradeContainer(ctx context.Context, cli *client.Client, install model.AppInstall) (container.InspectResponse, error) {
@@ -267,17 +522,31 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 	var roleMatches bool
 	switch install.App.Key {
 	case constant.AppMysqlCluster:
+		probeError := invalid
+		if role == "slave" && info.State != nil && info.State.Health != nil && info.State.Health.Status == container.Starting {
+			probeError = buserr.WithName("ErrClusterUpgradeReplicaNotReady", install.Name)
+		}
 		value, err := db.mysql(ctx, "SELECT VERSION(), @@server_uuid, @@read_only, @@super_read_only, @@log_bin, @@datadir")
+		if err != nil {
+			return ClusterUpgradeOptions{}, probeError
+		}
 		fields := strings.Fields(value)
-		if err != nil || len(fields) != 6 || filepath.Clean(fields[5]) != dataPath {
+		if len(fields) != 6 || filepath.Clean(fields[5]) != dataPath {
 			return ClusterUpgradeOptions{}, invalid
 		}
 		options.Engine, _, _ = strings.Cut(fields[0], "-")
 		options.Identity = fields[1]
 		roleMatches = fields[2] == "0" && fields[3] == "0" && fields[4] == "1"
 		if role == "slave" {
+			roleMatches = fields[2] == "1" || fields[3] == "1"
+			if !roleMatches {
+				return ClusterUpgradeOptions{}, probeError
+			}
 			status, legacy, err := mysqlClusterPasswordReplicaStatus(ctx, db, install.Version, db.env[clusterSQLPassword])
-			if err != nil || strings.Count(status, ". row ") != 1 {
+			if err != nil {
+				return ClusterUpgradeOptions{}, probeError
+			}
+			if status != "" && strings.Count(status, ". row ") != 1 {
 				return ClusterUpgradeOptions{}, invalid
 			}
 			replica := clusterPasswordStatusFields(status)
@@ -285,7 +554,6 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 			if legacy {
 				options.SourceIdentity = replica["Master_UUID"]
 			}
-			roleMatches = fields[2] == "1" || fields[3] == "1"
 		}
 	case constant.AppPostgresqlCluster:
 		value, err := db.postgres(ctx, "SELECT current_setting('server_version'), system_identifier, pg_is_in_recovery(), current_setting('data_directory') FROM pg_control_system()")
@@ -319,11 +587,196 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 			roleMatches = roleMatches && fields["slave_read_only"] == "1"
 		}
 	}
-	if !clusterUpgradeTemplateMatches(install.App.Key, install.Version, options.Engine) || !roleMatches || options.Identity == "" || role == "slave" && options.SourceIdentity == "" ||
+	if !clusterUpgradeTemplateMatches(install.App.Key, install.Version, options.Engine) || !roleMatches || options.Identity == "" ||
 		install.App.Key == constant.AppRedisCluster && role == "master" && options.ReplicationIdentity == "" {
 		return ClusterUpgradeOptions{}, invalid
 	}
+	if role == "slave" && options.SourceIdentity == "" {
+		if install.App.Key == constant.AppMysqlCluster {
+			return ClusterUpgradeOptions{}, buserr.WithName("ErrClusterUpgradeReplicaNotReady", install.Name)
+		}
+		return ClusterUpgradeOptions{}, invalid
+	}
 	return options, nil
+}
+
+func (u *appUpgradeContext) prepareClusterUpgradeImage(ctx context.Context, project *types.Project) error {
+	app := u.candidate.App.Key
+	target, err := u.clusterUpgradeImageService(project)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	cli, err := docker.NewDockerClientWithContext(ctx)
+	if err != nil {
+		return clusterUpgradeImageProbeError(app, target.Image, err)
+	}
+	defer cli.Close()
+	prepared, err := inspectClusterUpgradeImage(ctx, cli, app, target.Image, u.preparedImageID)
+	if err != nil {
+		return err
+	}
+	return u.useClusterUpgradeImage(ctx, target, prepared)
+}
+
+func (u *appUpgradeContext) clusterUpgradeImageService(project *types.Project) (types.ServiceConfig, error) {
+	target := project.Services[u.candidate.ServiceName]
+	if len(project.Services) != 1 || target.Image == "" || target.Build != nil {
+		return types.ServiceConfig{}, buserr.New("ErrClusterUpgradeLayout")
+	}
+	return target, nil
+}
+
+func inspectClusterUpgradeImage(ctx context.Context, cli *client.Client, app, ref, expectedID string) (clusterUpgradeImage, error) {
+	image, err := cli.ImageInspect(ctx, ref)
+	if err != nil {
+		return clusterUpgradeImage{}, clusterUpgradeImageProbeError(app, ref, err)
+	}
+	if !isClusterUpgradeImageID(image.ID) || (expectedID != "" && image.ID != expectedID) {
+		return clusterUpgradeImage{}, clusterUpgradeImageProbeError(app, ref, fmt.Errorf("unexpected image ID %q", image.ID))
+	}
+	version, err := probeClusterImageVersion(ctx, cli, app, image.ID)
+	if err != nil {
+		return clusterUpgradeImage{}, clusterUpgradeImageProbeError(app, ref, err)
+	}
+	return clusterUpgradeImage{id: image.ID, version: version}, nil
+}
+
+func (u *appUpgradeContext) useClusterUpgradeImage(ctx context.Context, target types.ServiceConfig, prepared clusterUpgradeImage) error {
+	if err := validateClusterUpgradeImageVersion(u.candidate.App.Key, u.candidate.Version, u.cluster.Engine, prepared.version, target.Image); err != nil {
+		return err
+	}
+	mayPull := clusterUpgradeMayPullImage(target)
+	if u.preparedImageID != "" || mayPull {
+		u.clusterImageNoPull = compose.SupportsUpPullPolicy(ctx)
+	}
+	if mayPull && !u.clusterImageNoPull {
+		return buserr.New("ErrClusterUpgradeComposePullPolicy")
+	}
+	u.clusterImageID = prepared.id
+	u.clusterImageVersion = prepared.version
+	return nil
+}
+
+func validateClusterUpgradeImageVersion(app, template, current, target, image string) error {
+	if target == current && clusterUpgradeTemplateMatches(app, template, target) {
+		return nil
+	}
+	expected, role := clusterTemplateRole(template)
+	if target != expected {
+		return buserr.WithMap("ErrClusterUpgradeImageVersion", map[string]interface{}{
+			"engine": clusterUpgradeImageProbes[app].engine, "image": image, "expected": expected, "actual": target,
+		}, nil)
+	}
+	if !isClusterUpgradeVersion(app, current+"-"+role, template) {
+		return buserr.New("ErrClusterUpgradeTarget")
+	}
+	return nil
+}
+
+func clusterUpgradeMayPullImage(target types.ServiceConfig) bool {
+	switch target.PullPolicy {
+	case types.PullPolicyNever:
+		return false
+	case "", types.PullPolicyMissing, types.PullPolicyIfNotPresent:
+	default:
+		return true
+	}
+	image, err := reference.ParseAnyReference(target.Image)
+	if err != nil {
+		return true
+	}
+	if _, pinned := image.(reference.Digested); pinned {
+		return false
+	}
+	tagged, ok := image.(reference.Tagged)
+	return !ok || tagged.Tag() == "latest"
+}
+
+func clusterUpgradeImageProbeError(app, image string, err error) error {
+	return buserr.WithMap("ErrClusterUpgradeImageProbe", map[string]interface{}{
+		"engine": clusterUpgradeImageProbes[app].engine, "image": image,
+	}, err)
+}
+
+func probeClusterImageVersion(ctx context.Context, cli *client.Client, app, imageID string) (version string, err error) {
+	probe, ok := clusterUpgradeImageProbes[app]
+	if !ok {
+		return "", errors.New("unsupported cluster application")
+	}
+	created, err := cli.ContainerCreate(ctx, &container.Config{
+		Image: imageID, Entrypoint: probe.command[:1], Cmd: probe.command[1:],
+		Healthcheck: &container.HealthConfig{Test: []string{"NONE"}},
+	}, &container.HostConfig{
+		NetworkMode: "none", ReadonlyRootfs: true, CapDrop: []string{"ALL"},
+		SecurityOpt: []string{"no-new-privileges"}, LogConfig: container.LogConfig{Type: "json-file"},
+	}, nil, nil, "")
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+		defer cancel()
+		removeErr := cli.ContainerRemove(cleanup, created.ID, container.RemoveOptions{Force: true, RemoveVolumes: true})
+		if removeErr != nil && !errdefs.IsNotFound(removeErr) {
+			err = errors.Join(err, removeErr)
+		}
+	}()
+	if err := cli.ContainerStart(ctx, created.ID, container.StartOptions{}); err != nil {
+		return "", err
+	}
+	status, waitErr := cli.ContainerWait(ctx, created.ID, container.WaitConditionNotRunning)
+	select {
+	case err := <-waitErr:
+		return "", err
+	case result := <-status:
+		if result.StatusCode != 0 || result.Error != nil {
+			return "", fmt.Errorf("%s version probe exited with status %d", probe.engine, result.StatusCode)
+		}
+	}
+	logs, err := cli.ContainerLogs(ctx, created.ID, container.LogsOptions{ShowStdout: true, ShowStderr: true})
+	if err != nil {
+		return "", err
+	}
+	defer logs.Close()
+	var output bytes.Buffer
+	if _, err := stdcopy.StdCopy(&output, &output, io.LimitReader(logs, 64<<10)); err != nil {
+		return "", err
+	}
+	version = clusterImageVersionFromOutput(app, output.String())
+	if version == "" {
+		return "", fmt.Errorf("%s version missing from probe output", probe.engine)
+	}
+	return version, nil
+}
+
+func clusterImageVersionFromOutput(app, output string) string {
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 3 {
+			continue
+		}
+		var version string
+		switch app {
+		case constant.AppMysqlCluster:
+			if filepath.Base(fields[0]) == "mysqld" && fields[1] == "Ver" {
+				version, _, _ = strings.Cut(fields[2], "-")
+			}
+		case constant.AppPostgresqlCluster:
+			if filepath.Base(fields[0]) == "postgres" && fields[1] == "(PostgreSQL)" {
+				version = fields[2]
+			}
+		case constant.AppRedisCluster:
+			if fields[0] == "Redis" && fields[1] == "server" && strings.HasPrefix(fields[2], "v=") {
+				version = strings.TrimPrefix(fields[2], "v=")
+			}
+		}
+		if clusterUpgradeNumbers(app, version) != nil {
+			return version
+		}
+	}
+	return ""
 }
 
 func (u *appUpgradeContext) validateClusterUpgradeLayout(ctx context.Context) error {
@@ -381,6 +834,11 @@ func (u *appUpgradeContext) validateClusterUpgradeLayout(ctx context.Context) er
 	}
 	if !safeClusterUpgradeLayout(ctx, cli, info, u.original, project, before, after) {
 		return invalid
+	}
+	imageRef := after.Services[service].Image
+	image, err := cli.ImageInspect(ctx, imageRef)
+	if err != nil || image.ID == "" || image.ID != u.clusterImageID {
+		return clusterUpgradeImageProbeError(u.original.App.Key, imageRef, err)
 	}
 	if u.original.App.Key == constant.AppRedisCluster && state.ReplicationIdentity != "" {
 		if err := validateRedisUpgradePersistence(ctx, cli, u.original, info); err != nil {
@@ -632,19 +1090,22 @@ func clusterUpgradeMountsMatch(ctx context.Context, cli *client.Client, info con
 	if len(mounts) != 1 {
 		return false
 	}
-	var volumePath string
-	switch install.App.Key {
-	case constant.AppMysqlCluster:
-		volumePath = "/var/lib/mysql"
-	case constant.AppPostgresqlCluster:
-		volumePath = "/var/lib/postgresql"
-	default:
-		return false
-	}
-	return emptyClusterUpgradeImageVolume(ctx, cli, info, mounts[volumePath])
+	volumePath := clusterImageVolumeTarget(install.App.Key)
+	return volumePath != "" && emptyClusterImageVolume(ctx, cli, info, mounts[volumePath])
 }
 
-func emptyClusterUpgradeImageVolume(ctx context.Context, cli *client.Client, info container.InspectResponse, actual container.MountPoint) bool {
+func clusterImageVolumeTarget(app string) string {
+	switch app {
+	case constant.AppMysqlCluster:
+		return "/var/lib/mysql"
+	case constant.AppPostgresqlCluster:
+		return "/var/lib/postgresql"
+	default:
+		return ""
+	}
+}
+
+func emptyClusterImageVolume(ctx context.Context, cli *client.Client, info container.InspectResponse, actual container.MountPoint) bool {
 	if actual.Type != mount.TypeVolume || actual.Name == "" || actual.Driver != "local" || actual.Source == "" ||
 		!strings.HasPrefix(cli.DaemonHost(), "unix://") || len(info.HostConfig.VolumesFrom) != 0 {
 		return false
@@ -692,7 +1153,11 @@ func (u *appUpgradeContext) markClusterUpgradeRecovery() error {
 	if err != nil {
 		return err
 	}
-	_, writeErr := file.WriteString(u.req.TaskID + "\n")
+	marker := u.req.TaskID + "\n"
+	if u.clusterTaskID != "" {
+		marker += u.clusterTaskID + "\n"
+	}
+	_, writeErr := file.WriteString(marker)
 	err = errors.Join(writeErr, file.Sync(), file.Close())
 	if err != nil {
 		return errors.Join(err, os.Remove(filename))
@@ -720,13 +1185,15 @@ func (u *appUpgradeContext) waitForClusterUpgradeTarget(ctx context.Context) err
 		if err == nil {
 			if info.Config.Labels["com.docker.compose.project"] != project.Name ||
 				info.Config.Labels[composeServiceLabel] != u.candidate.ServiceName ||
+				info.Image != u.clusterImageID ||
 				!clusterUpgradeContainerMatchesService(probe, cli, info, u.candidate, project.Services[u.candidate.ServiceName]) {
 				stop()
 				return buserr.New("ErrClusterUpgradeLayout")
 			}
 			state, runtimeErr := clusterUpgradeRuntime(probe, u.candidate, info, cli.DaemonHost())
-			if runtimeErr == nil && u.candidate.App.Key != constant.AppRedisCluster &&
-				(state.Identity != u.cluster.Identity || state.SourceIdentity != u.cluster.SourceIdentity) {
+			if runtimeErr == nil && (state.Engine != u.clusterImageVersion ||
+				(u.candidate.App.Key != constant.AppRedisCluster &&
+					(state.Identity != u.cluster.Identity || state.SourceIdentity != u.cluster.SourceIdentity))) {
 				stop()
 				return buserr.New("ErrClusterUpgradeRuntime")
 			}
