@@ -72,8 +72,8 @@ const fetchPage = async () => {
             page: nextPage,
             pageSize: 20,
             name: query,
-            orderBy: 'favorite',
-            order: 'descending',
+            orderBy: 'sort_order',
+            order: 'ascending',
             websiteGroupId: 0,
         });
         if (request !== revision) return;

@@ -26,10 +26,11 @@
                 </template>
             </fu-table>
             <template v-if="currentViewMode === 'card'">
-                <div v-if="tableData.length" class="complex-table__card-grid">
+                <div v-if="tableData.length" ref="cardGridRef" class="complex-table__card-grid">
                     <el-card
                         v-for="(cardRow, cardIndex) in tableData"
                         :key="getRowKey(cardRow, cardIndex)"
+                        :data-card-index="cardIndex"
                         class="complex-table__card"
                         @click="handleRowClick(cardRow, undefined, $event)"
                         @contextmenu="handleRightClick(cardRow, undefined, $event)"
@@ -74,6 +75,7 @@
                                 v-for="contentColumn in cardColumns.content"
                                 :key="getColumnKey(contentColumn)"
                                 class="complex-table__card-item"
+                                :data-card-column-prop="contentColumn.props?.prop"
                             >
                                 <span class="complex-table__card-label">
                                     {{ getColumnLabel(contentColumn, cardRow) }}
@@ -240,6 +242,7 @@ usePaginationCache({
 });
 const tableRef = ref();
 const complexTableRef = ref<HTMLElement>();
+const cardGridRef = ref<HTMLElement>();
 const tableHeight = ref<number | string>('');
 const menuRef = ref<HTMLElement | null>(null);
 const leftSelect = ref(false);
@@ -459,6 +462,7 @@ defineExpose({
     sort,
     clearSort,
     closeRightClick,
+    getCardGridElement: () => cardGridRef.value ?? null,
 });
 
 function calcHeight() {

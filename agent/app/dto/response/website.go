@@ -44,6 +44,7 @@ type WebsiteRes struct {
 	ParentSite        string    `json:"parentSite"`
 	RuntimeType       string    `json:"runtimeType"`
 	Favorite          bool      `json:"favorite"`
+	SortOrder         int       `json:"sortOrder"`
 	IPV6              bool      `json:"IPV6"`
 }
 
