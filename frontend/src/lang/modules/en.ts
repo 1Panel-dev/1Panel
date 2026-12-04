@@ -1377,6 +1377,7 @@ const message = {
             standardImage: 'Standard image',
             customImage: 'Custom image',
             vllmVersionHelper: {
+                qwen4: 'Official vLLM community image for running Qwen4 models.',
                 qwen38: 'Custom version for two NVIDIA GB10 devices, optimized for Qwen3.8-Flash-Next-NVFP4.',
                 ascend: 'Official Ascend image for 910B (A2).',
                 ascendA3: 'Official Ascend image for 910C (A3).',

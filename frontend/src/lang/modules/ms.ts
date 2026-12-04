@@ -1392,6 +1392,7 @@ const message = {
             standardImage: 'Imej standard',
             customImage: 'Imej tersuai',
             vllmVersionHelper: {
+                qwen4: 'Imej rasmi komuniti vLLM untuk menjalankan model Qwen4.',
                 qwen38: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk Qwen3.8-Flash-Next-NVFP4.',
                 ascend: 'Imej rasmi Ascend untuk 910B (A2).',
                 ascendA3: 'Imej rasmi Ascend untuk 910C (A3).',

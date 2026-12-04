@@ -1386,6 +1386,7 @@ const message = {
             standardImage: 'Standart imaj',
             customImage: 'Özelleştirilmiş imaj',
             vllmVersionHelper: {
+                qwen4: 'Qwen4 modellerini çalıştırmak için resmi vLLM topluluk imajı.',
                 qwen38: 'İki NVIDIA GB10 cihazı için Qwen3.8-Flash-Next-NVFP4 modeline göre optimize edilmiş özel sürüm.',
                 ascend: '910B (A2) için resmî Ascend imajı.',
                 ascendA3: '910C (A3) için resmî Ascend imajı.',
