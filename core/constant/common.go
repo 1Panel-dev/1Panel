@@ -161,6 +161,7 @@ var WebUrlMap = map[string]struct{}{
 
 	"/websites":                  {},
 	"/websites/templates":        {},
+	"/websites/dns-record":       {},
 	"/websites/ssl":              {},
 	"/websites/ssl/ca":           {},
 	"/websites/ssl/acme-account": {},
