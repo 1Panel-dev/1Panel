@@ -8734,26 +8734,54 @@ const message = {
             allClusters: 'Semua kluster',
             archivePassphrase: 'Frasa laluan sandaran',
             clusterUpgradeTarget: 'Versi sasaran',
+            clusterUpgradeTargetHelp: 'Versi yang tersedia serasi dengan semua ahli kluster.',
             clusterUpgradeOrder: 'Turutan naik taraf',
+            clusterUpgradeOrderHelp:
+                'Naik taraf ahli {0} satu demi satu, kemudian {1}. Ahli yang sudah menggunakan versi sasaran akan dilangkau.',
             clusterUpgradeAtTarget: 'Pada versi sasaran',
+            legacyCluster: 'Kluster legasi',
+            legacyClusterHelp:
+                'Penyelenggaraan rutin masih tersedia. Kluster baharu diperlukan untuk menambah ahli, mengurus kata laluan, membuat sandaran dan menaik taraf.',
+            noBackupEligibleClusters: 'Tiada kluster yang layak untuk membuat sandaran baharu.',
             noClusterUpgrade: 'Tiada versi naik taraf yang serasi tersedia.',
             clusterUpgradeLoadFailed: 'Pelan naik taraf kluster gagal dimuatkan.',
-            clusterUpgradeConfirmName: 'Masukkan nama kluster “{0}” untuk mengesahkan.',
             clusterUpgradeStart: 'Mulakan naik taraf',
-            clusterUpgradeWindow:
-                'Sebelum naik taraf, sistem membuat sandaran {0}. Ahli kluster dinaik taraf mengikut turutan dalam jadual. Sambungan mungkin terganggu seketika.',
-            clusterUpgradeBackupPassphraseHelp:
-                'Simpan kata laluan ini untuk memulihkan sandaran yang dibuat sebelum naik taraf.',
+            clusterUpgradeConfirm: 'Naik taraf kluster “{0}” ke versi {1}?',
+            clusterUpgradeWindow: 'Sambungan pangkalan data mungkin terganggu seketika semasa naik taraf.',
+            clusterUpgradeBackup: 'Sandarkan {0} sebelum naik taraf',
+            clusterUpgradeBackupHelp:
+                'Sandaran dibuat dan disahkan sebelum pangkalan data dihentikan. Lihat di Sandaran Kluster.',
+            clusterUpgradePullImageHelp:
+                'Tarik imej sasaran pada setiap nod sebelum pangkalan data dihentikan. Jika tidak ditanda, setiap nod memerlukan imej sasaran setempat yang boleh digunakan.',
+            clusterUpgradeDeleteImage: 'Padam imej lama selepas naik taraf berjaya',
+            clusterUpgradeDeleteImageHelp:
+                'Imej yang dirujuk oleh kontena atau dikongsi dengan versi sasaran akan dikekalkan.',
             restoreToNew: 'Pulihkan ke kluster baharu',
             restoreTarget: 'Destinasi pemulihan',
             restoreToOriginal: 'Pulihkan ke kluster asal',
+            upgradeRecoveryRequired: 'Pemulihan diperlukan',
+            restoreUpgradeBackup: 'Pulihkan sandaran sebelum naik taraf',
+            upgradeRecoveryBackupUnavailable:
+                'Sandaran untuk naik taraf ini tidak ditemui. Semak sandaran kluster yang sedia ada.',
+            upgradeRecoveryOriginalUnavailable:
+                'Naik taraf mungkin telah mengubah data kluster asal. Pulihkan sandaran sebagai kluster baharu.',
             restoreOriginalUnavailable: 'Tiada kluster asal yang layak untuk sandaran ini.',
             restoreOriginalWarning:
                 'Sambungan pangkalan data akan terputus. Kluster asal akan kembali ke keadaan semasa sandaran dan replika akan disegerakkan semula.',
             restoreOriginalConfirm: 'Masukkan nama kluster {0} untuk mengesahkan penimpaan.',
-            restoreCredentials: 'Gunakan kelayakan pentadbir dan replikasi daripada sandaran.',
+            restoreCredentials:
+                'Masukkan bukti kelayakan pentadbir dan replikasi yang sah semasa sandaran dibuat. Jika anda memilih untuk menggantikan bukti kelayakan replikasi, masukkan pengguna dan kata laluan replikasi baharu.',
+            restoreCredentialAtBackup: '{0} semasa sandaran dibuat',
+            restoreSetNewAdminPassword: 'Tetapkan kata laluan pentadbir baharu',
+            restoreNewAdminPassword: 'Kata laluan pentadbir baharu',
+            restoreReplaceReplicationCredentials: 'Gantikan bukti kelayakan replikasi',
+            restoreNewReplicationUser: 'Pengguna replikasi baharu',
+            restoreNewReplicationPassword: 'Kata laluan replikasi baharu',
+            restoreRetryCredentials: 'Cuba kemas kini bukti kelayakan semula',
+            restoreRetryCredentialsHelp:
+                'Data telah dipulihkan. Masukkan semula bukti kelayakan yang anda pilih untuk dikemas kini semasa pemulihan.',
             archiveImportHint:
-                'Hanya fail sandaran kluster .1pha disokong. Gunakan frasa laluan yang ditetapkan semasa sandaran dibuat.',
+                'Pilih sandaran kluster .tar.gz yang dihasilkan oleh HA Aplikasi. Jika disulitkan, masukkan kata laluan asal.',
             backupDataSize: 'Saiz Data',
             appStoreOnly: 'Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi.',
             noMatchingReplicaVersion: 'Nod ini tidak mempunyai templat replika yang sepadan dengan versi nod utama.',

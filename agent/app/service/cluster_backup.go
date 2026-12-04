@@ -25,8 +25,10 @@ import (
 )
 
 type ClusterBackupArtifact struct {
-	ID       string                  `json:"id"`
-	Manifest clusterarchive.Manifest `json:"manifest"`
+	ID            string                  `json:"id"`
+	Manifest      clusterarchive.Manifest `json:"manifest"`
+	ArchiveFormat string                  `json:"archiveFormat"`
+	Encrypted     bool                    `json:"encrypted"`
 }
 
 var clusterBackupLocks sync.Map
@@ -40,7 +42,7 @@ func clusterBackupPath(id string) (string, error) {
 	if err != nil || parsed.String() != id || parsed == uuid.Nil {
 		return "", buserr.New("ErrClusterBackupID")
 	}
-	return filepath.Join(clusterBackupRoot(), id+".1pha"), nil
+	return filepath.Join(clusterBackupRoot(), id+"."+clusterarchive.ArchiveFormat), nil
 }
 
 func OpenClusterBackup(id string) (*os.File, error) {
@@ -85,7 +87,7 @@ func lockClusterBackupArtifact(id string) (func(), error) {
 	return func() { clusterBackupLocks.Delete(id) }, nil
 }
 
-func saveClusterBackup(ctx context.Context, id, verifyPassphrase string, write func(io.Writer) (clusterarchive.Manifest, error)) (ClusterBackupArtifact, error) {
+func saveClusterBackup(ctx context.Context, id, password string, verify bool, write func(io.Writer) (clusterarchive.Manifest, bool, error)) (ClusterBackupArtifact, error) {
 	if err := ctx.Err(); err != nil {
 		return ClusterBackupArtifact{}, err
 	}
@@ -116,7 +118,7 @@ func saveClusterBackup(ctx context.Context, id, verifyPassphrase string, write f
 	}
 	defer os.Remove(file.Name())
 	defer file.Close()
-	manifest, err := write(file)
+	manifest, encrypted, err := write(file)
 	if err != nil {
 		return ClusterBackupArtifact{}, err
 	}
@@ -126,8 +128,8 @@ func saveClusterBackup(ctx context.Context, id, verifyPassphrase string, write f
 	if err := file.Sync(); err != nil {
 		return ClusterBackupArtifact{}, err
 	}
-	if verifyPassphrase != "" {
-		if err := verifyClusterBackup(ctx, file, manifest.Digest, verifyPassphrase); err != nil {
+	if verify {
+		if err := verifyClusterBackup(ctx, file, manifest.Digest, password, encrypted); err != nil {
 			return ClusterBackupArtifact{}, err
 		}
 	}
@@ -145,25 +147,25 @@ func saveClusterBackup(ctx context.Context, id, verifyPassphrase string, write f
 	if err != nil {
 		return ClusterBackupArtifact{}, err
 	}
-	return ClusterBackupArtifact{ID: id, Manifest: manifest}, nil
+	return ClusterBackupArtifact{ID: id, Manifest: manifest, ArchiveFormat: clusterarchive.ArchiveFormat, Encrypted: encrypted}, nil
 }
 
 func ImportClusterBackup(ctx context.Context, archive io.Reader, password, app string) (ClusterBackupArtifact, error) {
-	return saveClusterBackup(ctx, "", "", func(out io.Writer) (clusterarchive.Manifest, error) {
-		manifest, err := clusterarchive.Unpack(io.TeeReader(archive, out), io.Discard, password)
+	return saveClusterBackup(ctx, "", password, false, func(out io.Writer) (clusterarchive.Manifest, bool, error) {
+		manifest, encrypted, err := clusterarchive.Unpack(ctx, io.TeeReader(archive, out), io.Discard, password)
 		if err != nil {
-			return clusterarchive.Manifest{}, err
+			return clusterarchive.Manifest{}, false, err
 		}
 		if manifest.App != app {
-			return clusterarchive.Manifest{}, buserr.New("ErrClusterBackupEngineMismatch")
+			return clusterarchive.Manifest{}, false, buserr.New("ErrClusterBackupEngineMismatch")
 		}
-		return manifest, nil
+		return manifest, encrypted, nil
 	})
 }
 
 func ImportClusterBackupFile(ctx context.Context, path, password, app string) (ClusterBackupArtifact, error) {
 	path = filepath.Clean(path)
-	if !filepath.IsAbs(path) || !strings.EqualFold(filepath.Ext(path), ".1pha") {
+	if !filepath.IsAbs(path) || !strings.HasSuffix(strings.ToLower(path), "."+clusterarchive.ArchiveFormat) {
 		return ClusterBackupArtifact{}, buserr.New("ErrClusterBackupSelectFile")
 	}
 	resolved, err := filepath.EvalSymlinks(path)
@@ -196,9 +198,6 @@ func ImportClusterBackupFile(ctx context.Context, path, password, app string) (C
 }
 
 func CreateClusterBackup(ctx context.Context, installID uint, password string, verify bool, artifactID string) (ClusterBackupArtifact, error) {
-	if password == "" {
-		return ClusterBackupArtifact{}, clusterarchive.ErrPassphraseRequired
-	}
 	if artifactID != "" && !verify {
 		return ClusterBackupArtifact{}, buserr.New("ErrClusterBackupID")
 	}
@@ -212,32 +211,32 @@ func CreateClusterBackup(ctx context.Context, installID uint, password string, v
 	if err := guardClusterUpgradeRecovery(install); err != nil {
 		return ClusterBackupArtifact{}, err
 	}
+	if err := guardClusterRestoreCredentials(install); err != nil {
+		return ClusterBackupArtifact{}, err
+	}
 	source, err := newClusterDatabase(install)
 	if err != nil {
 		return ClusterBackupArtifact{}, err
 	}
-	var verifyPassphrase string
-	if verify {
-		verifyPassphrase = password
-	}
-	return saveClusterBackup(ctx, artifactID, verifyPassphrase, func(out io.Writer) (clusterarchive.Manifest, error) {
+	return saveClusterBackup(ctx, artifactID, password, verify, func(out io.Writer) (clusterarchive.Manifest, bool, error) {
 		payload, err := os.CreateTemp(clusterBackupRoot(), ".payload-")
 		if err != nil {
-			return clusterarchive.Manifest{}, err
+			return clusterarchive.Manifest{}, false, err
 		}
 		defer os.Remove(payload.Name())
 		defer payload.Close()
 		engine, format, err := source.capture(ctx, payload)
 		if err != nil {
-			return clusterarchive.Manifest{}, err
+			return clusterarchive.Manifest{}, false, err
 		}
 		if err := payload.Close(); err != nil {
-			return clusterarchive.Manifest{}, err
+			return clusterarchive.Manifest{}, false, err
 		}
-		return clusterarchive.Pack(out, payload.Name(), clusterarchive.Manifest{
+		manifest, err := clusterarchive.Pack(ctx, out, payload.Name(), clusterarchive.Manifest{
 			App: install.App.Key, Template: install.Version, EngineVersion: engine, Format: format,
 			CreatedAt: time.Now().UTC(),
 		}, password)
+		return manifest, password != "", err
 	})
 }
 
@@ -397,31 +396,19 @@ func redisEngineVersion(info string) string {
 	return ""
 }
 
-func verifyClusterBackup(ctx context.Context, archive io.ReadSeeker, digest, passphrase string) error {
+func verifyClusterBackup(ctx context.Context, archive io.ReadSeeker, digest, passphrase string, encrypted bool) error {
 	if _, err := archive.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	manifest, err := clusterarchive.Unpack(clusterBackupReader{ctx: ctx, source: archive}, io.Discard, passphrase)
+	manifest, actualEncrypted, err := clusterarchive.Unpack(ctx, archive, io.Discard, passphrase)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if err != nil {
 		return err
 	}
-	if manifest.Digest != digest {
+	if manifest.Digest != digest || actualEncrypted != encrypted {
 		return clusterarchive.ErrChecksum
 	}
 	return nil
-}
-
-type clusterBackupReader struct {
-	ctx    context.Context
-	source io.Reader
-}
-
-func (r clusterBackupReader) Read(p []byte) (int, error) {
-	if err := r.ctx.Err(); err != nil {
-		return 0, err
-	}
-	return r.source.Read(p)
 }

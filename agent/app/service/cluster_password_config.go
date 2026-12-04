@@ -228,6 +228,12 @@ func clusterPasswordContainerEnvironment(app string, changes map[string]string) 
 			} else {
 				credentials["REDIS_MASTER_PASSWORD"] = password
 			}
+		case clusterReplicationUser, clusterReplicationPassword:
+			prefix := "MYSQL_"
+			if app == constant.AppPostgresqlCluster {
+				prefix = "POSTGRESQL_"
+			}
+			credentials[prefix+key] = password
 		}
 	}
 	return credentials

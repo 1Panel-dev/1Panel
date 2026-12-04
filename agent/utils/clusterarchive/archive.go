@@ -4,17 +4,23 @@ import (
 	"archive/tar"
 	"bufio"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"strings"
 	"time"
 )
 
-const maxManifestSize = 16 << 10
+const (
+	ArchiveFormat   = "tar.gz"
+	maxManifestSize = 16 << 10
+	encryptedHeader = "Salted__"
+)
 
 type Error string
 
@@ -22,11 +28,10 @@ func (e Error) Error() string { return string(e) }
 
 const (
 	ErrPassphraseRequired Error = "ErrClusterArchivePassphraseRequired"
-	ErrTooLarge           Error = "ErrClusterArchiveTooLarge"
 	ErrFormat             Error = "ErrClusterArchiveFormat"
 	ErrTruncated          Error = "ErrClusterArchiveTruncated"
-	ErrBlock              Error = "ErrClusterArchiveBlock"
 	ErrAuthentication     Error = "ErrClusterArchiveAuthentication"
+	ErrEncryption         Error = "ErrClusterArchiveEncryption"
 	ErrTrailingData       Error = "ErrClusterArchiveTrailingData"
 	ErrManifest           Error = "ErrClusterArchiveManifest"
 	ErrManifestTooLarge   Error = "ErrClusterArchiveManifestTooLarge"
@@ -56,14 +61,14 @@ func (m Manifest) validate() error {
 	return nil
 }
 
-func Pack(dst io.Writer, payload string, manifest Manifest, password string) (Manifest, error) {
+func Pack(ctx context.Context, dst io.Writer, payload string, manifest Manifest, password string) (Manifest, error) {
 	file, err := os.Open(payload)
 	if err != nil {
 		return Manifest{}, err
 	}
 	defer file.Close()
 	sum := sha256.New()
-	size, err := io.Copy(sum, file)
+	size, err := io.Copy(sum, archiveReader{ctx, file})
 	if err != nil {
 		return Manifest{}, err
 	}
@@ -81,45 +86,128 @@ func Pack(dst io.Writer, payload string, manifest Manifest, password string) (Ma
 	if len(meta) > maxManifestSize {
 		return Manifest{}, ErrManifestTooLarge
 	}
-	sealed, err := newSealWriter(dst, password)
+	if password == "" {
+		if err := writeTarGzip(dst, archiveReader{ctx, file}, meta, size); err != nil {
+			return Manifest{}, err
+		}
+		return manifest, nil
+	}
+
+	command := opensslArchiveCommand(ctx, password)
+	command.Stdout = dst
+	stdin, err := command.StdinPipe()
 	if err != nil {
 		return Manifest{}, err
 	}
-	zip := gzip.NewWriter(sealed)
-	tr := tar.NewWriter(zip)
-	if err := tr.WriteHeader(&tar.Header{Name: "manifest.json", Mode: 0600, Size: int64(len(meta))}); err != nil {
+	if err := command.Start(); err != nil {
+		_ = stdin.Close()
+		return Manifest{}, errors.Join(ErrEncryption, err)
+	}
+	writeErr := writeTarGzip(stdin, archiveReader{ctx, file}, meta, size)
+	closeErr := stdin.Close()
+	waitErr := command.Wait()
+	if err := ctx.Err(); err != nil {
 		return Manifest{}, err
 	}
-	if _, err := tr.Write(meta); err != nil {
-		return Manifest{}, err
+	if waitErr != nil {
+		return Manifest{}, errors.Join(ErrEncryption, waitErr)
 	}
-	if err := tr.WriteHeader(&tar.Header{Name: "payload", Mode: 0600, Size: size}); err != nil {
-		return Manifest{}, err
-	}
-	if _, err := io.Copy(tr, file); err != nil {
-		return Manifest{}, err
-	}
-	if err := tr.Close(); err != nil {
-		return Manifest{}, err
-	}
-	if err := zip.Close(); err != nil {
-		return Manifest{}, err
-	}
-	if err := sealed.Close(); err != nil {
+	if err := errors.Join(writeErr, closeErr); err != nil {
 		return Manifest{}, err
 	}
 	return manifest, nil
 }
 
-func Unpack(src io.Reader, dst io.Writer, password string) (Manifest, error) {
-	sealed, err := newSealReader(src, password)
-	if err != nil {
-		return Manifest{}, err
+func writeTarGzip(dst io.Writer, payload io.Reader, meta []byte, size int64) error {
+	zip := gzip.NewWriter(dst)
+	tr := tar.NewWriter(zip)
+	if err := tr.WriteHeader(&tar.Header{Name: "manifest.json", Mode: 0600, Size: int64(len(meta))}); err != nil {
+		return err
 	}
-	raw := bufio.NewReader(sealed)
+	if _, err := tr.Write(meta); err != nil {
+		return err
+	}
+	if err := tr.WriteHeader(&tar.Header{Name: "payload", Mode: 0600, Size: size}); err != nil {
+		return err
+	}
+	if _, err := io.Copy(tr, payload); err != nil {
+		return err
+	}
+	if err := tr.Close(); err != nil {
+		return err
+	}
+	return zip.Close()
+}
+
+func Unpack(ctx context.Context, src io.Reader, dst io.Writer, password string) (Manifest, bool, error) {
+	raw := bufio.NewReader(archiveReader{ctx, src})
+	prefix, err := raw.Peek(len(encryptedHeader))
+	if err != nil {
+		if err := ctx.Err(); err != nil {
+			return Manifest{}, false, err
+		}
+		return Manifest{}, false, archiveReadError(err, ErrFormat)
+	}
+	if prefix[0] == 0x1f && prefix[1] == 0x8b {
+		manifest, err := readTarGzip(raw, dst)
+		return manifest, false, err
+	}
+	if string(prefix) != encryptedHeader {
+		return Manifest{}, false, ErrFormat
+	}
+	if password == "" {
+		return Manifest{}, true, ErrPassphraseRequired
+	}
+
+	command := opensslArchiveCommand(ctx, password, "-d")
+	command.Stdin = raw
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		return Manifest{}, true, err
+	}
+	if err := command.Start(); err != nil {
+		_ = stdout.Close()
+		return Manifest{}, true, errors.Join(ErrEncryption, err)
+	}
+	manifest, readErr := readTarGzip(bufio.NewReader(stdout), dst)
+	if readErr != nil {
+		// Drain to let OpenSSL check the last encrypted block and exit.
+		_, _ = io.Copy(io.Discard, stdout)
+	}
+	waitErr := command.Wait()
+	if err := ctx.Err(); err != nil {
+		return Manifest{}, true, err
+	}
+	if waitErr != nil || errors.Is(readErr, ErrFormat) {
+		return Manifest{}, true, ErrAuthentication
+	}
+	return manifest, true, readErr
+}
+
+func opensslArchiveCommand(ctx context.Context, password string, options ...string) *exec.Cmd {
+	const secretEnv = "ONEPANEL_CLUSTER_BACKUP_PASSWORD"
+	args := []string{"enc", "-aes-256-cbc", "-salt", "-pbkdf2", "-iter", "100000", "-md", "sha256", "-pass", "env:" + secretEnv}
+	command := exec.CommandContext(ctx, "openssl", append(args, options...)...)
+	command.Env = append(os.Environ(), secretEnv+"="+password)
+	return command
+}
+
+type archiveReader struct {
+	ctx context.Context
+	src io.Reader
+}
+
+func (r archiveReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.src.Read(p)
+}
+
+func readTarGzip(raw *bufio.Reader, dst io.Writer) (Manifest, error) {
 	zip, err := gzip.NewReader(raw)
 	if err != nil {
-		return Manifest{}, archiveReadError(err, ErrInvalid)
+		return Manifest{}, archiveReadError(err, ErrFormat)
 	}
 	defer zip.Close()
 	zip.Multistream(false)
@@ -158,12 +246,18 @@ func Unpack(src io.Reader, dst io.Writer, password string) (Manifest, error) {
 		return Manifest{}, archiveReadError(err, ErrInvalid)
 	}
 	if _, err := raw.ReadByte(); err != io.EOF {
-		return Manifest{}, archiveReadError(err, ErrInvalid)
+		return Manifest{}, archiveReadError(err, ErrTrailingData)
 	}
 	return manifest, nil
 }
 
 func archiveReadError(err error, fallback Error) error {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return err
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return ErrTruncated
+	}
 	var archiveErr Error
 	if errors.As(err, &archiveErr) {
 		return err

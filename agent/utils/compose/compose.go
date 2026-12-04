@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -49,12 +50,42 @@ func Up(filePath string, projectName ...string) (string, error) {
 }
 
 func UpWithoutBuild(filePath string, projectName ...string) (string, error) {
+	return upWithoutBuild(filePath, false, projectName...)
+}
+
+func UpWithLocalImage(filePath string, projectName ...string) (string, error) {
+	return upWithoutBuild(filePath, true, projectName...)
+}
+
+func SupportsUpPullPolicy(ctx context.Context) bool {
+	if err := checkCmd(); err != nil {
+		return false
+	}
+	base, extra := getComposeBaseCmd()
+	args := append(append([]string(nil), extra...), "up", "--help")
+	output, err := cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithTimeout(5*time.Second)).RunWithStdout(base, args...)
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && fields[0] == "--pull" && fields[1] == "string" {
+			return true
+		}
+	}
+	return false
+}
+
+func upWithoutBuild(filePath string, localImageOnly bool, projectName ...string) (string, error) {
 	if err := checkCmd(); err != nil {
 		return "", err
 	}
 	base, extra := getComposeBaseCmd()
 	args := appendProjectName(append([]string(nil), extra...), projectName)
 	args = append(args, upArgs(filePath, true)...)
+	if localImageOnly {
+		args = append(args, "--pull", "never")
+	}
 	return cmd.NewCommandMgr(cmd.WithTimeout(20*time.Minute)).RunWithStdout(base, args...)
 }
 

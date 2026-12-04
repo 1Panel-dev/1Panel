@@ -8592,26 +8592,54 @@ const message = {
             allClusters: 'すべてのクラスター',
             archivePassphrase: 'バックアップのパスフレーズ',
             clusterUpgradeTarget: 'アップグレード先のバージョン',
+            clusterUpgradeTargetHelp: '選択可能なバージョンは、クラスターのすべてのメンバーに対応しています。',
             clusterUpgradeOrder: 'アップグレード順序',
+            clusterUpgradeOrderHelp:
+                'まず{0}を順番にアップグレードし、その後{1}をアップグレードします。すでに対象バージョンのメンバーはスキップします。',
             clusterUpgradeAtTarget: 'アップグレード先と同じ',
+            legacyCluster: '旧方式のクラスター',
+            legacyClusterHelp:
+                '通常の保守操作は引き続き利用できます。メンバーの追加、パスワードの管理、バックアップの作成、アップグレードには新しいクラスターが必要です。',
+            noBackupEligibleClusters: '新規バックアップを作成できるクラスターがありません。',
             noClusterUpgrade: '互換性のあるアップグレード先が見つかりません。',
             clusterUpgradeLoadFailed: 'クラスターのアップグレード計画を読み込めませんでした。',
-            clusterUpgradeConfirmName: '確認するにはクラスター名「{0}」を入力してください。',
             clusterUpgradeStart: 'アップグレードを開始',
-            clusterUpgradeWindow:
-                'アップグレード前に{0}をバックアップします。メンバーは表の順序でアップグレードされます。接続が一時的に切断される場合があります。',
-            clusterUpgradeBackupPassphraseHelp:
-                'アップグレード前のバックアップを復元するために、このパスワードを保管してください。',
+            clusterUpgradeConfirm: 'クラスター「{0}」を {1} にアップグレードしますか？',
+            clusterUpgradeWindow: 'アップグレード中、データベース接続が一時的に切断されることがあります。',
+            clusterUpgradeBackup: 'アップグレード前に{0}をバックアップ',
+            clusterUpgradeBackupHelp:
+                '停止前にバックアップを作成して検証します。クラスターバックアップで確認できます。',
+            clusterUpgradePullImageHelp:
+                '停止前に各ノードで対象イメージを取得します。チェックを外す場合は各ノードに使用可能な対象イメージが必要です。',
+            clusterUpgradeDeleteImage: 'アップグレード成功後に古いイメージを削除',
+            clusterUpgradeDeleteImageHelp:
+                'コンテナから参照されているイメージや対象バージョンと共有するイメージは保持されます。',
             restoreToNew: '新しいクラスターに復元',
             restoreTarget: '復元先',
             restoreToOriginal: '元のクラスターに復元',
+            upgradeRecoveryRequired: '復旧が必要',
+            restoreUpgradeBackup: 'アップグレード前のバックアップから復元',
+            upgradeRecoveryBackupUnavailable:
+                '今回のアップグレードのバックアップが見つかりません。既存のクラスターバックアップを確認してください。',
+            upgradeRecoveryOriginalUnavailable:
+                'アップグレードで元のクラスターデータが変更された可能性があります。新しいクラスターとして復元してください。',
             restoreOriginalUnavailable: 'このバックアップに対応する復元可能なクラスターがありません。',
             restoreOriginalWarning:
                 'データベース接続が中断されます。元のクラスターのデータはバックアップ時点に戻り、レプリカは再同期されます。',
             restoreOriginalConfirm: '上書きを確定するにはクラスター名「{0}」を入力してください。',
-            restoreCredentials: 'バックアップ時の管理者およびレプリケーションの認証情報を使用してください。',
+            restoreCredentials:
+                'バックアップ時の管理者およびレプリケーションの認証情報を入力してください。レプリケーションの認証情報を変更する場合は、新しいユーザーとパスワードを入力してください。',
+            restoreCredentialAtBackup: 'バックアップ時の{0}',
+            restoreSetNewAdminPassword: '新しい管理者パスワードを設定',
+            restoreNewAdminPassword: '新しい管理者パスワード',
+            restoreReplaceReplicationCredentials: 'レプリケーションの認証情報を変更',
+            restoreNewReplicationUser: '新しいレプリケーションユーザー',
+            restoreNewReplicationPassword: '新しいレプリケーションパスワード',
+            restoreRetryCredentials: '認証情報の更新を再試行',
+            restoreRetryCredentialsHelp:
+                'データは復元済みです。復元時に更新するよう選択した認証情報を再入力してください。',
             archiveImportHint:
-                '.1pha 形式のクラスターバックアップのみインポートできます。バックアップ作成時に設定したパスフレーズを使用してください。',
+                'アプリ高可用性で作成した .tar.gz バックアップを選択してください。暗号化している場合は作成時のパスワードを入力してください。',
             backupDataSize: 'データサイズ',
             appStoreOnly: 'このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。',
             noMatchingReplicaVersion: 'このノードにはプライマリと同じバージョンのレプリカテンプレートがありません。',

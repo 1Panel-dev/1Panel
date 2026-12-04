@@ -8419,26 +8419,52 @@ const message = {
             allClusters: '모든 클러스터',
             archivePassphrase: '백업 암호',
             clusterUpgradeTarget: '대상 버전',
+            clusterUpgradeTargetHelp: '선택 가능한 버전은 클러스터의 모든 구성원과 호환됩니다.',
             clusterUpgradeOrder: '업그레이드 순서',
+            clusterUpgradeOrderHelp:
+                '먼저 {0} 구성원을 하나씩 업그레이드한 다음 {1} 구성원을 업그레이드합니다. 이미 대상 버전인 구성원은 건너뜁니다.',
             clusterUpgradeAtTarget: '대상 버전 적용됨',
+            legacyCluster: '레거시 클러스터',
+            legacyClusterHelp:
+                '일상적인 유지보수는 계속할 수 있습니다. 구성원 추가, 비밀번호 관리, 백업 생성 및 업그레이드에는 새 클러스터가 필요합니다.',
+            noBackupEligibleClusters: '새 백업을 만들 수 있는 클러스터가 없습니다.',
             noClusterUpgrade: '호환되는 업그레이드 버전이 없습니다.',
             clusterUpgradeLoadFailed: '클러스터 업그레이드 계획을 불러올 수 없습니다.',
-            clusterUpgradeConfirmName: '확인하려면 클러스터 이름 “{0}”을 입력하세요.',
             clusterUpgradeStart: '업그레이드 시작',
-            clusterUpgradeWindow:
-                '업그레이드 전에 {0}을 백업합니다. 멤버는 표에 표시된 순서대로 업그레이드됩니다. 연결이 잠시 끊길 수 있습니다.',
-            clusterUpgradeBackupPassphraseHelp:
-                '업그레이드 전 백업을 복원할 때 이 비밀번호가 필요하므로 안전하게 보관하세요.',
+            clusterUpgradeConfirm: '클러스터 “{0}”을(를) {1}(으)로 업그레이드하시겠습니까?',
+            clusterUpgradeWindow: '업그레이드 중 데이터베이스 연결이 잠시 끊길 수 있습니다.',
+            clusterUpgradeBackup: '업그레이드 전 {0} 백업',
+            clusterUpgradeBackupHelp: '중지 전에 백업을 생성하고 검증합니다. 클러스터 백업에서 확인할 수 있습니다.',
+            clusterUpgradePullImageHelp:
+                '중지 전에 각 노드에서 대상 이미지를 가져옵니다. 선택을 해제하면 모든 노드에 사용 가능한 로컬 이미지가 있어야 합니다.',
+            clusterUpgradeDeleteImage: '업그레이드 성공 후 이전 이미지 삭제',
+            clusterUpgradeDeleteImageHelp: '컨테이너가 참조하거나 대상 버전과 공유하는 이미지는 유지합니다.',
             restoreToNew: '새 클러스터로 복원',
             restoreTarget: '복원 대상',
             restoreToOriginal: '원래 클러스터로 복원',
+            upgradeRecoveryRequired: '복구 필요',
+            restoreUpgradeBackup: '업그레이드 전 백업 복원',
+            upgradeRecoveryBackupUnavailable:
+                '이번 업그레이드의 백업을 찾을 수 없습니다. 기존 클러스터 백업을 확인하세요.',
+            upgradeRecoveryOriginalUnavailable:
+                '업그레이드로 기존 클러스터 데이터가 변경되었을 수 있습니다. 새 클러스터로 복원하세요.',
             restoreOriginalUnavailable: '이 백업을 복원할 수 있는 원래 클러스터가 없습니다.',
             restoreOriginalWarning:
                 '데이터베이스 연결이 끊깁니다. 원래 클러스터는 백업 시점의 상태로 돌아가며 복제본은 다시 동기화됩니다.',
             restoreOriginalConfirm: '덮어쓰기를 확인하려면 클러스터 이름 {0}을 입력하세요.',
-            restoreCredentials: '백업 당시의 관리자 및 복제 자격 증명을 사용하세요.',
+            restoreCredentials:
+                '백업 당시 유효했던 관리자 및 복제 인증 정보를 입력하세요. 복제 인증 정보를 교체하려면 새 복제 사용자와 비밀번호를 입력하세요.',
+            restoreCredentialAtBackup: '백업 당시의 {0}',
+            restoreSetNewAdminPassword: '새 관리자 비밀번호 설정',
+            restoreNewAdminPassword: '새 관리자 비밀번호',
+            restoreReplaceReplicationCredentials: '복제 인증 정보 교체',
+            restoreNewReplicationUser: '새 복제 사용자',
+            restoreNewReplicationPassword: '새 복제 비밀번호',
+            restoreRetryCredentials: '인증 정보 업데이트 재시도',
+            restoreRetryCredentialsHelp:
+                '데이터가 복원되었습니다. 복원할 때 업데이트하기로 선택한 인증 정보를 다시 입력하세요.',
             archiveImportHint:
-                '.1pha 형식의 클러스터 백업 파일만 가져올 수 있습니다. 백업을 만들 때 설정한 암호를 사용하세요.',
+                '애플리케이션 고가용성에서 생성한 .tar.gz 클러스터 백업을 선택하세요. 암호화된 백업에는 생성 시 설정한 암호를 입력하세요.',
             backupDataSize: '데이터 크기',
             appStoreOnly: '이 애플리케이션은 애플리케이션 고가용성에서 설치하거나 업그레이드하세요.',
             noMatchingReplicaVersion: '이 노드에 마스터와 버전이 같은 복제본 템플릿이 없습니다.',

@@ -192,6 +192,7 @@ export namespace App {
         host: string;
         port: number;
         internal: boolean;
+        mappedPort: number;
     }
 
     export interface AppInstalledInfo {

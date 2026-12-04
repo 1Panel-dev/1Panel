@@ -306,6 +306,9 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 				return err
 			}
 			if req.Operate == constant.Start || req.Operate == constant.Restart || req.Operate == constant.Rebuild {
+				if err := guardClusterRestoreCredentials(install); err != nil {
+					return err
+				}
 				if err := guardClusterUpgradeRecovery(install); err != nil {
 					return err
 				}
@@ -573,6 +576,9 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 			return err
 		}
 		if err := guardClusterRestore(installed); err != nil {
+			return err
+		}
+		if err := guardClusterRestoreCredentials(installed); err != nil {
 			return err
 		}
 		if err := guardClusterUpgradeRecovery(installed); err != nil {
@@ -1503,6 +1509,11 @@ func (a *AppInstallService) GetAppInstallInfo(installID uint) (*response.AppInst
 		AppKey:      appInstall.App.Key,
 		Env:         envMap,
 		ComposePath: appInstall.GetComposePath(),
+	}
+	if constant.IsClusterApp(appInstall.App.Key) {
+		res.RecoveryRequired, res.RecoveryTaskID = readClusterUpgradeRecovery(appInstall)
+		_, markerErr := loadClusterRestoreCredentialMarker(appInstall)
+		res.RestoreCredentialsPending = markerErr == nil
 	}
 	for k, v := range envMap {
 		if strings.Contains(strings.ToUpper(k), "PANEL_APP_PORT") {

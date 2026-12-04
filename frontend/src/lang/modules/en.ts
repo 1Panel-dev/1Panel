@@ -8601,26 +8601,53 @@ const message = {
             allClusters: 'All clusters',
             archivePassphrase: 'Backup passphrase',
             clusterUpgradeTarget: 'Target version',
+            clusterUpgradeTargetHelp: 'Each available version is compatible with all cluster members.',
             clusterUpgradeOrder: 'Upgrade order',
+            clusterUpgradeOrderHelp:
+                'Upgrade the {0} members one at a time, then the {1}. Members already on the target version are skipped.',
             clusterUpgradeAtTarget: 'At target version',
+            legacyCluster: 'Legacy cluster',
+            legacyClusterHelp:
+                'Routine maintenance remains available. Adding members, managing passwords, creating backups, and upgrading require a new cluster.',
+            noBackupEligibleClusters: 'No clusters are eligible for a new backup.',
             noClusterUpgrade: 'No compatible upgrade versions are available.',
             clusterUpgradeLoadFailed: 'Could not load cluster upgrade plans.',
-            clusterUpgradeConfirmName: 'Enter the cluster name "{0}" to confirm.',
             clusterUpgradeStart: 'Start upgrade',
-            clusterUpgradeWindow:
-                'The {0} is backed up before the upgrade. Members are upgraded in the order shown. Connections may be briefly interrupted.',
-            clusterUpgradeBackupPassphraseHelp:
-                'Keep this passphrase for restoring the backup taken before the upgrade.',
+            clusterUpgradeConfirm: 'Upgrade the “{0}” cluster to {1}?',
+            clusterUpgradeWindow: 'Database connections may be briefly interrupted during the upgrade.',
+            clusterUpgradeBackup: 'Back up the {0} before upgrading',
+            clusterUpgradeBackupHelp: 'The backup is created and verified before shutdown. Find it in Cluster Backups.',
+            clusterUpgradePullImageHelp:
+                'Pull the target image on each node before shutdown. If unchecked, each node needs a usable local target image.',
+            clusterUpgradeDeleteImage: 'Delete old images after a successful upgrade',
+            clusterUpgradeDeleteImageHelp:
+                'Images referenced by containers or shared with the target version are kept.',
             restoreToNew: 'Restore to a new cluster',
             restoreTarget: 'Restore destination',
             restoreToOriginal: 'Restore to the original cluster',
+            upgradeRecoveryRequired: 'Recovery required',
+            restoreUpgradeBackup: 'Restore pre-upgrade backup',
+            upgradeRecoveryBackupUnavailable:
+                'The backup for this upgrade could not be found. Check the existing cluster backups.',
+            upgradeRecoveryOriginalUnavailable:
+                'The upgrade may have changed the original cluster data. Restore the backup as a new cluster.',
             restoreOriginalUnavailable: 'There is no eligible original cluster for this backup.',
             restoreOriginalWarning:
                 'Database connections will be interrupted. The original cluster will return to the state captured in this backup, and replicas will resynchronize.',
             restoreOriginalConfirm: 'Enter the cluster name {0} to confirm the overwrite.',
-            restoreCredentials: 'Use the administrator and replication credentials from the backup.',
+            restoreCredentials:
+                'Enter the administrator and replication credentials that were valid at backup time. To replace the replication credentials, enter a new replication user and password.',
+            restoreCredentialAtBackup: '{0} at backup time',
+            restoreSetNewAdminPassword: 'Set a new administrator password',
+            restoreNewAdminPassword: 'New administrator password',
+            restoreReplaceReplicationCredentials: 'Replace replication credentials',
+            restoreNewReplicationUser: 'New replication user',
+            restoreNewReplicationPassword: 'New replication password',
+            restoreRetryCredentials: 'Retry credential update',
+            restoreRetryCredentialsHelp:
+                'The data has been restored. Re-enter the credentials you chose to update during restore.',
             archiveImportHint:
-                'Only .1pha cluster backup files are supported. Use the passphrase set when the backup was created.',
+                'Select a .tar.gz backup created by Application HA. For encrypted backups, enter the original password.',
             backupDataSize: 'Data Size',
             appStoreOnly: 'Install and upgrade this application in Application High Availability.',
             noMatchingReplicaVersion: 'No replica template on this node matches the primary version.',

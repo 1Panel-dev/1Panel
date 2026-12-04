@@ -8772,26 +8772,55 @@ const message = {
             allClusters: 'Todos los clústeres',
             archivePassphrase: 'Contraseña de la copia',
             clusterUpgradeTarget: 'Versión de destino',
+            clusterUpgradeTargetHelp: 'Las versiones disponibles son compatibles con todos los miembros del clúster.',
             clusterUpgradeOrder: 'Orden de actualización',
+            clusterUpgradeOrderHelp:
+                'Actualiza los miembros de tipo {0} uno por uno y después el de tipo {1}. Se omiten los miembros que ya tienen la versión de destino.',
             clusterUpgradeAtTarget: 'Versión de destino alcanzada',
+            legacyCluster: 'Clúster antiguo',
+            legacyClusterHelp:
+                'El mantenimiento habitual sigue disponible. Añadir miembros, gestionar contraseñas, crear copias de seguridad y actualizar requieren un clúster nuevo.',
+            noBackupEligibleClusters: 'No hay clústeres aptos para crear una copia de seguridad.',
             noClusterUpgrade: 'No hay versiones de actualización compatibles disponibles.',
             clusterUpgradeLoadFailed: 'No se pudieron cargar los planes de actualización del clúster.',
-            clusterUpgradeConfirmName: 'Introduce el nombre del clúster «{0}» para confirmar.',
             clusterUpgradeStart: 'Iniciar actualización',
+            clusterUpgradeConfirm: '¿Actualizar el clúster «{0}» a la versión {1}?',
             clusterUpgradeWindow:
-                'Se crea una copia de seguridad de {0} antes de actualizar. Los miembros se actualizan en el orden de la tabla. Las conexiones pueden interrumpirse brevemente.',
-            clusterUpgradeBackupPassphraseHelp:
-                'Guarda esta contraseña para restaurar la copia de seguridad obtenida antes de la actualización.',
+                'Las conexiones con la base de datos pueden interrumpirse brevemente durante la actualización.',
+            clusterUpgradeBackup: 'Crear una copia de seguridad de {0} antes de actualizar',
+            clusterUpgradeBackupHelp:
+                'La copia se crea y se verifica antes de la detención. Puedes verla en Copias de seguridad del clúster.',
+            clusterUpgradePullImageHelp:
+                'Descarga la imagen de destino en cada nodo antes de la detención. Si desmarcas esta opción, cada nodo necesita una imagen local utilizable.',
+            clusterUpgradeDeleteImage: 'Eliminar las imágenes antiguas tras actualizar correctamente',
+            clusterUpgradeDeleteImageHelp:
+                'Se conservan las imágenes referenciadas por contenedores o compartidas con la versión de destino.',
             restoreToNew: 'Restaurar en un clúster nuevo',
             restoreTarget: 'Destino de la restauración',
             restoreToOriginal: 'Restaurar en el clúster original',
+            upgradeRecoveryRequired: 'Requiere recuperación',
+            restoreUpgradeBackup: 'Restaurar la copia previa a la actualización',
+            upgradeRecoveryBackupUnavailable:
+                'No se encontró la copia de esta actualización. Consulta las copias existentes del clúster.',
+            upgradeRecoveryOriginalUnavailable:
+                'Es posible que la actualización haya modificado los datos originales. Restaura la copia como un clúster nuevo.',
             restoreOriginalUnavailable: 'Esta copia no tiene un clúster original apto para la restauración.',
             restoreOriginalWarning:
                 'Se interrumpirán las conexiones de la base de datos. El clúster original volverá al estado de la copia y las réplicas se sincronizarán de nuevo.',
             restoreOriginalConfirm: 'Escriba el nombre del clúster {0} para confirmar la sobrescritura.',
-            restoreCredentials: 'Utilice las credenciales de administrador y réplica de la copia.',
+            restoreCredentials:
+                'Introduce las credenciales de administrador y de replicación vigentes al crear la copia de seguridad. Si quieres sustituir las de replicación, introduce un usuario y una contraseña nuevos.',
+            restoreCredentialAtBackup: '{0} en el momento de la copia de seguridad',
+            restoreSetNewAdminPassword: 'Establecer una nueva contraseña de administrador',
+            restoreNewAdminPassword: 'Nueva contraseña de administrador',
+            restoreReplaceReplicationCredentials: 'Sustituir las credenciales de replicación',
+            restoreNewReplicationUser: 'Nuevo usuario de replicación',
+            restoreNewReplicationPassword: 'Nueva contraseña de replicación',
+            restoreRetryCredentials: 'Reintentar la actualización de credenciales',
+            restoreRetryCredentialsHelp:
+                'Los datos se han restaurado. Vuelve a introducir las credenciales que elegiste actualizar durante la restauración.',
             archiveImportHint:
-                'Solo se admiten archivos de copia de seguridad de clústeres .1pha. Use la contraseña configurada al crear la copia.',
+                'Selecciona una copia del clúster .tar.gz creada en Alta disponibilidad. Si está cifrada, introduce la contraseña original.',
             backupDataSize: 'Tamaño de los datos',
             appStoreOnly: 'Instale y actualice esta aplicación en Alta disponibilidad de aplicaciones.',
             noMatchingReplicaVersion:
