@@ -1276,6 +1276,7 @@ const message = {
             standardImage: '標準映像檔',
             customImage: '客製映像檔',
             vllmVersionHelper: {
+                qwen4: 'vLLM 官方社群映像檔，用於執行 Qwen4 系列模型。',
                 qwen38: 'NVIDIA GB10 雙裝置客製版，針對 Qwen3.8-Flash-Next-NVFP4 最佳化。',
                 ascend: 'Ascend 官方映像檔，適用於 910B（A2）。',
                 ascendA3: 'Ascend 官方映像檔，適用於 910C（A3）。',

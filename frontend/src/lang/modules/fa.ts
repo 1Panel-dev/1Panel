@@ -1358,6 +1358,7 @@ const message = {
             standardImage: 'ایمیج استاندارد',
             customImage: 'ایمیج سفارشی',
             vllmVersionHelper: {
+                qwen4: 'ایمیج رسمی جامعهٔ vLLM برای اجرای مدل‌های Qwen4.',
                 qwen38: 'نسخه سفارشی برای دو دستگاه NVIDIA GB10، بهینه‌شده برای Qwen3.8-Flash-Next-NVFP4.',
                 ascend: 'ایمیج رسمی Ascend برای 910B (A2).',
                 ascendA3: 'ایمیج رسمی Ascend برای 910C (A3).',

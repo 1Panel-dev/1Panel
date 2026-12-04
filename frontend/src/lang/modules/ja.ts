@@ -1358,6 +1358,7 @@ const message = {
             standardImage: '標準イメージ',
             customImage: 'カスタムイメージ',
             vllmVersionHelper: {
+                qwen4: 'Qwen4 シリーズのモデルを実行するための vLLM 公式コミュニティイメージです。',
                 qwen38: 'NVIDIA GB10 2台向けのカスタム版で、Qwen3.8-Flash-Next-NVFP4 向けに最適化されています。',
                 ascend: '910B (A2) 向けの Ascend 公式イメージです。',
                 ascendA3: '910C (A3) 向けの Ascend 公式イメージです。',

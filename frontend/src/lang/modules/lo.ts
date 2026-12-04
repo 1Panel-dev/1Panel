@@ -1332,6 +1332,7 @@ const message = {
             standardImage: 'ອິມເມຈມາດຕະຖານ',
             customImage: 'ອິມເມຈປັບແຕ່ງ',
             vllmVersionHelper: {
+                qwen4: 'ອິມເມຈທາງການຂອງຊຸມຊົນ vLLM ສຳລັບແລ່ນໂມເດວ Qwen4.',
                 qwen38: 'ເວີຊັນກຳນົດເອງສຳລັບ NVIDIA GB10 ສອງເຄື່ອງ, ປັບແຕ່ງສຳລັບ Qwen3.8-Flash-Next-NVFP4.',
                 ascend: 'ອິມເມຈທາງການຂອງ Ascend ສຳລັບ 910B (A2).',
                 ascendA3: 'ອິມເມຈທາງການຂອງ Ascend ສຳລັບ 910C (A3).',
