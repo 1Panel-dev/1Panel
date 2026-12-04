@@ -2444,9 +2444,11 @@ const message = {
         requireIdle: 'Başlamadan önce hizmetin boşta olduğunu denetle',
         requireIdleHelp:
             'Isınma ve yük testi öncesinde /metrics bir kez denetlenir. Hizmet meşgulse veya boşta olduğu doğrulanamazsa durur. Test sırasında başka trafiği engellemez.',
-        trustRemoteCode: 'Uzak koda güven',
+        trustRemoteCode: 'Belirteçleyicinin kendi kodunu çalıştırmasına izin ver',
         trustRemoteCodeHelp:
-            'Model deposundaki özel belirteçleyici kodunun test konteynerinde çalışmasına izin verir. Yalnızca gerektiğinde ve kaynağa güvendiğinizde etkinleştirin.',
+            'Bazı belirteçleyicilerin yüklenirken kendi kodlarını çalıştırması gerekir. Yalnızca kaynağa güveniyorsanız etkinleştirin.',
+        trustRemoteCodeConfirm:
+            'Belirteçleyicinin kendi kodunu çalıştırmasına izin verilmedi. Seçili belirteçleyicinin bu koda ihtiyacı varsa test başlatılırken hata oluşur. Devam edilsin mi?',
         tokenizerModes: {
             auto: 'Otomatik (önerilen)',
             slow: 'Yavaş belirteçleyici',

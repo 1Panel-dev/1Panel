@@ -2429,9 +2429,11 @@ const message = {
         requireIdle: 'Check service idle before starting',
         requireIdleHelp:
             'Checks /metrics once before warmup and load testing. Stops if the service is busy or its idle state cannot be verified. This does not prevent other traffic during the test.',
-        trustRemoteCode: 'Trust remote code',
+        trustRemoteCode: 'Allow the tokenizer to run its own code',
         trustRemoteCodeHelp:
-            'Allows custom tokenizer code from the model repository to run inside the benchmark container. Enable only when required and the source is trusted.',
+            'Some tokenizers need to run their own code to load. Enable this only if you trust the source.',
+        trustRemoteCodeConfirm:
+            'Running code bundled with the tokenizer is disabled. If the selected tokenizer needs this code, the benchmark will fail at startup. Continue?',
         tokenizerModes: { auto: 'Auto (recommended)', slow: 'Slow tokenizer', mistral: 'Mistral tokenizer' },
         quickDescription: 'Verify connectivity and measurement with a single request.',
         regularDescription: 'Short, medium and long workloads for routine performance testing.',

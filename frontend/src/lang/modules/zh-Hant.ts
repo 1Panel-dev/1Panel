@@ -2267,8 +2267,10 @@ const message = {
         requireIdle: '開始前檢查服務閒置狀態',
         requireIdleHelp:
             '在預熱和壓力測試前檢查一次 /metrics。服務忙碌或無法確認閒置時停止；無法阻止測試期間的其他流量。',
-        trustRemoteCode: '信任遠端程式碼',
-        trustRemoteCodeHelp: '允許在壓測容器內執行模型儲存庫的自訂分詞器程式碼。僅在需要且來源可信時開啟。',
+        trustRemoteCode: '允許分詞器執行隨附程式碼',
+        trustRemoteCodeHelp: '部分分詞器需要執行隨附的程式碼才能載入。請僅在信任其來源時開啟。',
+        trustRemoteCodeConfirm:
+            '目前未開啟「允許分詞器執行隨附程式碼」。如果所選分詞器需要執行隨附的程式碼，壓測會在啟動時失敗。是否繼續？',
         tokenizerModes: { auto: '自動（建議）', slow: '慢速分詞器', mistral: 'Mistral 專用' },
         quickDescription: '單一請求驗證服務連線與測量流程。',
         regularDescription: '短、中、長三類負載，適合日常效能測試。',

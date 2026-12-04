@@ -2453,9 +2453,11 @@ const message = {
         requireIdle: 'Semak sama ada perkhidmatan melahu sebelum bermula',
         requireIdleHelp:
             'Menyemak /metrics sekali sebelum pemanasan dan ujian beban. Berhenti jika perkhidmatan sibuk atau keadaan melahu tidak dapat disahkan. Ini tidak menghalang trafik lain semasa ujian.',
-        trustRemoteCode: 'Percayai kod jauh',
+        trustRemoteCode: 'Benarkan pentoken menjalankan kodnya sendiri',
         trustRemoteCodeHelp:
-            'Membenarkan kod pentoken tersuai daripada repositori model dijalankan dalam bekas penanda aras. Aktifkan hanya jika diperlukan dan sumber dipercayai.',
+            'Sesetengah pentoken perlu menjalankan kodnya sendiri untuk dimuatkan. Aktifkan hanya jika anda mempercayai sumbernya.',
+        trustRemoteCodeConfirm:
+            'Pelaksanaan kod yang disertakan dengan pentoken dinyahaktifkan. Jika pentoken yang dipilih memerlukan kod ini, penanda aras akan gagal semasa dimulakan. Teruskan?',
         tokenizerModes: { auto: 'Automatik (disyorkan)', slow: 'Pentoken perlahan', mistral: 'Pentoken Mistral' },
         quickDescription: 'Sahkan sambungan dan pengukuran dengan satu permintaan.',
         regularDescription: 'Beban pendek, sederhana dan panjang untuk ujian prestasi rutin.',
