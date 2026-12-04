@@ -2382,9 +2382,11 @@ const message = {
         requireIdle: '시작 전 서비스 유휴 상태 확인',
         requireIdleHelp:
             '워밍업과 부하 테스트 전에 /metrics를 한 번 확인합니다. 서비스가 사용 중이거나 유휴 상태를 확인할 수 없으면 중지합니다. 테스트 중 다른 트래픽을 차단하지는 않습니다.',
-        trustRemoteCode: '원격 코드 신뢰',
+        trustRemoteCode: '토크나이저에 포함된 코드 실행 허용',
         trustRemoteCodeHelp:
-            '모델 저장소의 사용자 정의 토크나이저 코드를 벤치마크 컨테이너에서 실행하도록 허용합니다. 필요하고 출처를 신뢰할 때만 켜세요.',
+            '일부 토크나이저는 불러올 때 자체 코드를 실행해야 합니다. 출처를 신뢰할 수 있을 때만 켜세요.',
+        trustRemoteCodeConfirm:
+            '토크나이저에 포함된 코드 실행이 꺼져 있습니다. 선택한 토크나이저에 이 코드가 필요하면 벤치마크 시작에 실패합니다. 계속하시겠습니까?',
         tokenizerModes: { auto: '자동 (권장)', slow: '느린 토크나이저', mistral: 'Mistral 전용' },
         quickDescription: '단일 요청으로 연결과 측정 과정을 확인합니다.',
         regularDescription: '일상적인 성능 테스트를 위한 짧은 입력, 중간 입력, 긴 입력 부하입니다.',

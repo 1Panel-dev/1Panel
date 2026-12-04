@@ -2459,9 +2459,11 @@ const message = {
         requireIdle: 'Comprobar que el servicio esté inactivo antes de comenzar',
         requireIdleHelp:
             'Consulta /metrics una vez antes del calentamiento y la prueba de carga. Se detiene si el servicio está ocupado o no se puede verificar su estado. No impide otro tráfico durante la prueba.',
-        trustRemoteCode: 'Confiar en código remoto',
+        trustRemoteCode: 'Permitir que el tokenizador ejecute su propio código',
         trustRemoteCodeHelp:
-            'Permite ejecutar código de tokenización del repositorio del modelo dentro del contenedor de pruebas. Actívelo solo si es necesario y confía en la fuente.',
+            'Algunos tokenizadores necesitan ejecutar su propio código para cargarse. Active esta opción solo si confía en su origen.',
+        trustRemoteCodeConfirm:
+            'La ejecución del código del tokenizador está desactivada. Si el tokenizador seleccionado necesita ese código, la prueba fallará al iniciarse. ¿Desea continuar?',
         tokenizerModes: { auto: 'Automático (recomendado)', slow: 'Tokenizador lento', mistral: 'Tokenizador Mistral' },
         quickDescription: 'Verifica la conectividad y la medición con una sola solicitud.',
         regularDescription: 'Cargas cortas, medias y largas para pruebas habituales de rendimiento.',

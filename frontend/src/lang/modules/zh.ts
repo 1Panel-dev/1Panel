@@ -2273,8 +2273,10 @@ const message = {
         tokenizerMode: '分词器模式',
         requireIdle: '开始前检查服务空闲',
         requireIdleHelp: '在预热和压测前检查一次 /metrics。服务忙或无法确认空闲时停止；不能阻止测试期间的其他流量。',
-        trustRemoteCode: '信任远程代码',
-        trustRemoteCodeHelp: '允许在压测容器内执行模型仓库的自定义分词器代码。仅在需要且来源可信时开启。',
+        trustRemoteCode: '允许分词器运行自带代码',
+        trustRemoteCodeHelp: '部分分词器需要运行自带代码才能加载。请仅在信任其来源时开启。',
+        trustRemoteCodeConfirm:
+            '当前未开启“允许分词器运行自带代码”。如果所选分词器需要运行自带代码，压测会在启动时失败。是否继续？',
         tokenizerModes: { auto: '自动（推荐）', slow: '慢速分词器', mistral: 'Mistral 专用' },
         quickDescription: '单请求验证服务连通性与测量流程。',
         regularDescription: '短、中、长三类负载，适合日常性能测试。',

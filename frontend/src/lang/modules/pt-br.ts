@@ -2457,9 +2457,11 @@ const message = {
         requireIdle: 'Verificar se o serviço está ocioso antes de iniciar',
         requireIdleHelp:
             'Consulta /metrics uma vez antes do aquecimento e do teste de carga. Interrompe se o serviço estiver ocupado ou se não for possível confirmar que está ocioso. Isso não impede outro tráfego durante o teste.',
-        trustRemoteCode: 'Confiar em código remoto',
+        trustRemoteCode: 'Permitir que o tokenizador execute seu próprio código',
         trustRemoteCodeHelp:
-            'Permite executar código de tokenização do repositório do modelo no contêiner de teste. Ative apenas quando necessário e se a fonte for confiável.',
+            'Alguns tokenizadores precisam executar seu próprio código para carregar. Ative esta opção apenas se confiar na origem.',
+        trustRemoteCodeConfirm:
+            'A execução do código do tokenizador está desativada. Se o tokenizador selecionado precisar desse código, o teste falhará ao iniciar. Deseja continuar?',
         tokenizerModes: { auto: 'Automático (recomendado)', slow: 'Tokenizador lento', mistral: 'Tokenizador Mistral' },
         quickDescription: 'Verifica a conectividade e a medição com uma única solicitação.',
         regularDescription: 'Cargas curtas, médias e longas para testes rotineiros de desempenho.',
