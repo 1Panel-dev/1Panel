@@ -72,6 +72,9 @@ func buildDefaultVllmImageByVersion(version string) string {
 }
 
 func isVllmUpgradeVersionAllowed(currentVersion, targetVersion, currentImage string) bool {
+	if trimVllmVersionFamily(currentVersion) == "qwen4" || trimVllmVersionFamily(targetVersion) == "qwen4" {
+		return false
+	}
 	currentFamily := resolveVllmVersionFamily(currentVersion, currentImage)
 	targetFamily := resolveVllmVersionFamily(targetVersion, "")
 	_, currentSuffix := splitVllmVersion(currentVersion)
