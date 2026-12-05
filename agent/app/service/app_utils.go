@@ -1180,7 +1180,8 @@ func checkContainerNameIsExist(containerName, appDir string) (bool, error) {
 	return false, nil
 }
 
-func upApp(task *task.Task, appInstall *model.AppInstall, pullImages, useLifecycleScripts bool) error {
+func upApp(task *task.Task, appInstall *model.AppInstall, pullImages, useLifecycleScripts, waitForCluster bool) error {
+	logStr := fmt.Sprintf("%s %s", i18n.GetMsgByKey("Run"), i18n.GetMsgByKey("App"))
 	upProject := func(appInstall *model.AppInstall) (err error) {
 		var (
 			out    string
@@ -1237,7 +1238,6 @@ func upApp(task *task.Task, appInstall *model.AppInstall, pullImages, useLifecyc
 				}
 			}
 		}
-		logStr := fmt.Sprintf("%s %s", i18n.GetMsgByKey("Run"), i18n.GetMsgByKey("App"))
 		task.Log(logStr)
 		out, err = compose.Up(appInstall.GetComposePath())
 		if err != nil {
@@ -1248,28 +1248,33 @@ func upApp(task *task.Task, appInstall *model.AppInstall, pullImages, useLifecyc
 			task.LogFailedWithErr(logStr, err)
 			return err
 		}
-		task.LogSuccess(logStr)
 		return
 	}
 	if containerNames, err := getContainerNames(*appInstall); err == nil && len(containerNames) > 0 {
 		appInstall.ContainerName = strings.Join(containerNames, ",")
 		_ = appInstallRepo.BatchUpdateBy(map[string]interface{}{"container_name": appInstall.ContainerName}, repo.WithByID(appInstall.ID))
 	}
-	if err := upProject(appInstall); err != nil {
+	err := upProject(appInstall)
+	if err == nil && waitForCluster {
+		err = waitClusterInstallReady(task, *appInstall)
+	}
+	if err != nil {
 		if appInstall.Message == "" {
 			appInstall.Message = err.Error()
 		}
 		appInstall.Status = constant.StatusUpErr
 		_ = appInstallRepo.UpdateStatus(appInstall, false)
 		return err
-	} else {
-		appInstall.Status = constant.StatusRunning
-		_ = appInstallRepo.UpdateStatus(appInstall, false)
-		return nil
 	}
+	if !useLifecycleScripts {
+		task.LogSuccess(logStr)
+	}
+	appInstall.Status = constant.StatusRunning
+	_ = appInstallRepo.UpdateStatus(appInstall, false)
+	return nil
 }
 
-func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error), onFinish func()) error {
+func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error), releaseClusterOperation func()) error {
 	appInstall.Status = constant.StatusRebuilding
 	if err := appInstallRepo.Save(context.Background(), &appInstall); err != nil {
 		return err
@@ -1282,27 +1287,40 @@ func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error
 		if err := resetLocalModelAccountVerification(appInstall); err != nil {
 			return err
 		}
-		t.Log(task.GetTaskName(appInstall.Name, "Stop", task.TaskScopeApp))
-		out, err := compose.Down(appInstall.GetComposePath())
-		if strings.TrimSpace(out) != "" {
-			t.Log(out)
+		var composeOutput string
+		runCompose := func(action string, command func(string, ...string) (string, error)) error {
+			if releaseClusterOperation != nil {
+				return compose.LifecycleWithTask(appInstall.GetComposePath(), action, t, clusterInstallDiagnosticRedactor(appInstall.Env, nil))
+			}
+			out, err := command(appInstall.GetComposePath())
+			composeOutput = out
+			if strings.TrimSpace(out) != "" {
+				t.Log(out)
+			}
+			if err != nil {
+				return handleErr(appInstall, err, out)
+			}
+			return nil
 		}
-		if err != nil {
-			return handleErr(appInstall, err, out)
+		t.Log(task.GetTaskName(appInstall.Name, "Stop", task.TaskScopeApp))
+		if err := runCompose("down", compose.Down); err != nil {
+			return err
 		}
 		t.Log(task.GetTaskName(appInstall.Name, "Run", task.TaskScopeApp))
-		out, err = compose.Up(appInstall.GetComposePath())
-		if strings.TrimSpace(out) != "" {
-			t.Log(out)
-		}
-		if err != nil {
-			return handleErr(appInstall, err, out)
+		if err := runCompose("up", compose.Up); err != nil {
+			return err
 		}
 		containerNames, err := getContainerNames(appInstall)
 		if err != nil {
-			return handleErr(appInstall, err, out)
+			if releaseClusterOperation != nil {
+				return err
+			}
+			return handleErr(appInstall, err, composeOutput)
 		}
 		appInstall.ContainerName = strings.Join(containerNames, ",")
+		if releaseClusterOperation != nil {
+			return completeTrackedClusterStartup(t, &appInstall)
+		}
 		appInstall.Status = constant.StatusRunning
 		return appInstallRepo.Save(context.Background(), &appInstall)
 	}, nil, 0, 0)
@@ -1316,10 +1334,12 @@ func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error
 			_ = handleErr(appInstall, err, "")
 		}
 	}
-	if onFinish != nil {
+	if releaseClusterOperation != nil {
 		if err := buildTask.ExecuteAsync(func(err error) {
-			defer onFinish()
-			finish(err)
+			defer releaseClusterOperation()
+			if err != nil {
+				persistTrackedClusterFailure(&appInstall, taskID, err)
+			}
 		}); err != nil {
 			return handleErr(appInstall, err, "")
 		}

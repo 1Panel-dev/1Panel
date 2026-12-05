@@ -29,12 +29,25 @@
             {{ $t('commons.button.clean') }}
         </el-button>
     </div>
-    <el-alert v-if="disconnected" type="warning" :closable="false" show-icon class="mt-2">
-        <template #title>{{ $t('container.logDisconnected') }}</template>
-        <el-button size="small" :loading="connecting" @click="searchLogs(true)">
+    <div
+        v-if="disconnected"
+        class="log-connection-notice mt-2 flex w-fit max-w-full flex-wrap items-center gap-x-3 gap-y-1 rounded px-3 py-1 text-sm leading-5"
+    >
+        <span class="flex min-w-0 items-start gap-2" role="status">
+            <el-icon class="mt-0.5 shrink-0" aria-hidden="true"><InfoFilled /></el-icon>
+            <span class="min-w-0 break-words">{{ $t('container.logDisconnected') }}</span>
+        </span>
+        <el-button
+            link
+            type="primary"
+            size="small"
+            class="min-h-6 shrink-0"
+            :loading="connecting"
+            @click="searchLogs(true)"
+        >
             {{ $t('commons.button.reconnect') }}
         </el-button>
-    </el-alert>
+    </div>
     <div class="log-container" :style="styleVars">
         <div v-if="previewStatus" class="preview-status" role="status">{{ previewStatus }}</div>
         <div class="xterm-log-viewer" ref="terminalElement"></div>
@@ -439,6 +452,12 @@ onUnmounted(() => {
 .log-toolbar :deep(.el-checkbox) {
     white-space: nowrap;
     flex-shrink: 0;
+}
+
+.log-connection-notice {
+    border: 1px solid var(--el-border-color-lighter);
+    background-color: var(--el-fill-color-lighter);
+    color: var(--el-text-color-regular);
 }
 
 .preview-status {

@@ -8604,6 +8604,7 @@ const message = {
             legacyClusterHelp:
                 '通常の保守操作は引き続き利用できます。メンバーの追加、パスワードの管理、バックアップの作成、アップグレードには新しいクラスターが必要です。',
             noBackupEligibleClusters: '新規バックアップを作成できるクラスターがありません。',
+            clusterUpgradeStoppedReplica: '{0}を起動し、レプリケーションが正常になってからアップグレードしてください。',
             noClusterUpgrade: '互換性のあるアップグレード先が見つかりません。',
             clusterUpgradeLoadFailed: 'クラスターのアップグレード計画を読み込めませんでした。',
             clusterUpgradeStart: 'アップグレードを開始',

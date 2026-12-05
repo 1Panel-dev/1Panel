@@ -8013,6 +8013,7 @@ const message = {
             legacyCluster: '旧版集群',
             legacyClusterHelp: '旧版集群可继续日常运维。添加成员、管理密码、新建备份和升级需要新版集群。',
             noBackupEligibleClusters: '目前没有可新建备份的集群。',
+            clusterUpgradeStoppedReplica: '请先启动{0}，待复制正常后再升级。',
             noClusterUpgrade: '当前没有可用的兼容升级版本。',
             clusterUpgradeLoadFailed: '无法读取集群升级计划。',
             clusterUpgradeStart: '开始升级',

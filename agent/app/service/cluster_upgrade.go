@@ -346,41 +346,69 @@ func isClusterUpgradeImageID(id string) bool {
 	return err == nil
 }
 
-func RemoveClusterUpgradeImages(ctx context.Context, imageIDs []string) error {
+func RemoveClusterUpgradeImages(ctx context.Context, imageIDs []string) ([]string, error) {
 	for _, id := range imageIDs {
 		if !isClusterUpgradeImageID(id) {
-			return buserr.New("ErrClusterUpgradeRequest")
+			return nil, buserr.New("ErrClusterUpgradeRequest")
 		}
 	}
 	cli, err := docker.NewDockerClientWithContext(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer cli.Close()
-	containers, err := cli.ContainerList(ctx, container.ListOptions{All: true})
+	return removeUnusedClusterUpgradeImages(ctx, cli, imageIDs)
+}
+
+type clusterUpgradeImageCleanupClient interface {
+	ContainerList(context.Context, container.ListOptions) ([]container.Summary, error)
+	ImageRemove(context.Context, string, image.RemoveOptions) ([]image.DeleteResponse, error)
+}
+
+func removeUnusedClusterUpgradeImages(ctx context.Context, cli clusterUpgradeImageCleanupClient, imageIDs []string) ([]string, error) {
+	listOptions := container.ListOptions{All: true}
+	containers, err := cli.ContainerList(ctx, listOptions)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	referenced := make(map[string]bool, len(containers))
 	for _, item := range containers {
 		referenced[item.ImageID] = true
 	}
+	var inUse []string
 	var cleanupErr error
 	for _, id := range imageIDs {
 		if err := ctx.Err(); err != nil {
-			return errors.Join(cleanupErr, err)
+			return inUse, errors.Join(cleanupErr, err)
 		}
 		if referenced[id] {
+			inUse = append(inUse, id)
 			continue
 		}
 		if _, err := cli.ImageRemove(ctx, id, image.RemoveOptions{Force: false}); err != nil && !errdefs.IsNotFound(err) {
-			cleanupErr = errors.Join(cleanupErr, fmt.Errorf("remove image %s: %w", id, err))
+			if errdefs.IsConflict(err) {
+				current, listErr := cli.ContainerList(ctx, listOptions)
+				if listErr == nil && slices.ContainsFunc(current, func(item container.Summary) bool { return item.ImageID == id }) {
+					inUse = append(inUse, id)
+					continue
+				}
+			}
+			global.LOG.Warnf("remove old cluster image %s: %v", id, err)
+			cleanupErr = errors.Join(cleanupErr, buserr.WithNameAndErr("ErrClusterUpgradeImageCleanup", id, err))
 		}
 	}
-	return cleanupErr
+	return inUse, cleanupErr
 }
 
 func ReadClusterUpgradeOptions(ctx context.Context, id uint) (ClusterUpgradeOptions, error) {
+	return readClusterUpgradeOptions(ctx, id, false)
+}
+
+func ReadStoppedReplicaUpgradeCatalog(ctx context.Context, id uint) (ClusterUpgradeOptions, error) {
+	return readClusterUpgradeOptions(ctx, id, true)
+}
+
+func readClusterUpgradeOptions(ctx context.Context, id uint, catalogOnly bool) (ClusterUpgradeOptions, error) {
 	unlock, err := lockClusterDataOperation(model.AppInstall{BaseModel: model.BaseModel{ID: id}})
 	if err != nil {
 		return ClusterUpgradeOptions{}, err
@@ -393,22 +421,45 @@ func ReadClusterUpgradeOptions(ctx context.Context, id uint) (ClusterUpgradeOpti
 	if err != nil {
 		return ClusterUpgradeOptions{}, err
 	}
-	if err := checkClusterUpgradeMember(install); err != nil {
+	status := constant.StatusRunning
+	if catalogOnly {
+		status = constant.StatusStopped
+	}
+	if err := checkClusterUpgradeMemberStatus(install, status); err != nil {
 		return ClusterUpgradeOptions{}, err
 	}
-	options, _, err := readClusterUpgradeRuntime(ctx, install)
-	if err != nil {
-		return ClusterUpgradeOptions{}, err
+	var options ClusterUpgradeOptions
+	var engine string
+	if catalogOnly {
+		base, role := clusterTemplateRole(install.Version)
+		if role != "slave" || clusterUpgradeNumbers(install.App.Key, base) == nil {
+			return ClusterUpgradeOptions{}, buserr.New("ErrClusterUpgradeRuntime")
+		}
+		if err := validateClusterUpgradeContainerName(install.ContainerName); err != nil {
+			return ClusterUpgradeOptions{}, err
+		}
+		options = ClusterUpgradeOptions{Current: install.Version}
+		engine = base
+	} else {
+		options, _, err = readClusterUpgradeRuntime(ctx, install)
+		if err != nil {
+			return ClusterUpgradeOptions{}, err
+		}
+		engine = options.Engine
 	}
 	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(install.AppId))
 	if err != nil {
 		return ClusterUpgradeOptions{}, err
 	}
-	options.Versions, err = clusterUpgradeVersions(install, options.Engine, details)
+	options.Versions, err = clusterUpgradeVersions(install, engine, details)
 	return options, err
 }
 
 func checkClusterUpgradeMember(install model.AppInstall) error {
+	return checkClusterUpgradeMemberStatus(install, constant.StatusRunning)
+}
+
+func checkClusterUpgradeMemberStatus(install model.AppInstall, status string) error {
 	if !constant.IsClusterApp(install.App.Key) {
 		return buserr.New("ErrClusterUpgradeMember")
 	}
@@ -421,7 +472,7 @@ func checkClusterUpgradeMember(install model.AppInstall) error {
 	if err := guardClusterUpgradeRecovery(install); err != nil {
 		return err
 	}
-	if install.Status != constant.StatusRunning {
+	if install.Status != status {
 		return buserr.New("ErrClusterUpgradeMember")
 	}
 	return nil
@@ -487,10 +538,19 @@ func readClusterUpgradeRuntime(ctx context.Context, install model.AppInstall) (C
 	return options, info.Image, err
 }
 
+func validateClusterUpgradeContainerName(name string) error {
+	if strings.Contains(name, ",") {
+		return buserr.New("ErrClusterUpgradeMultipleContainers")
+	}
+	if name == "" || strings.ContainsAny(name, " \r\n\t") {
+		return buserr.New("ErrClusterUpgradeMember")
+	}
+	return nil
+}
+
 func inspectRunningClusterUpgradeContainer(ctx context.Context, cli *client.Client, install model.AppInstall) (container.InspectResponse, error) {
-	var info container.InspectResponse
-	if install.ContainerName == "" || strings.ContainsAny(install.ContainerName, ", \r\n\t") {
-		return info, buserr.New("ErrClusterUpgradeMember")
+	if err := validateClusterUpgradeContainerName(install.ContainerName); err != nil {
+		return container.InspectResponse{}, err
 	}
 	info, err := cli.ContainerInspect(ctx, install.ContainerName)
 	if err != nil || info.ContainerJSONBase == nil || info.ID == "" || info.Config == nil || info.HostConfig == nil || info.State == nil ||
@@ -512,11 +572,11 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 	if !containsRestoreEnv(info.Config.Env, prefix+"_REPLICATION_MODE="+role) {
 		return ClusterUpgradeOptions{}, invalid
 	}
-	db, err := newClusterDatabase(install)
+	db, err := repo.NewClusterDatabase(install)
 	if err != nil {
 		return ClusterUpgradeOptions{}, invalid
 	}
-	db.install.ContainerName, db.dockerHost = info.ID, dockerHost
+	db = db.WithContainer(info.ID, dockerHost)
 	options := ClusterUpgradeOptions{Current: install.Version}
 	_, dataPath := originalRestoreMount(install.App.Key)
 	var roleMatches bool
@@ -526,7 +586,7 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 		if role == "slave" && info.State != nil && info.State.Health != nil && info.State.Health.Status == container.Starting {
 			probeError = buserr.WithName("ErrClusterUpgradeReplicaNotReady", install.Name)
 		}
-		value, err := db.mysql(ctx, "SELECT VERSION(), @@server_uuid, @@read_only, @@super_read_only, @@log_bin, @@datadir")
+		value, err := db.MySQLRuntime(ctx)
 		if err != nil {
 			return ClusterUpgradeOptions{}, probeError
 		}
@@ -542,21 +602,21 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 			if !roleMatches {
 				return ClusterUpgradeOptions{}, probeError
 			}
-			status, legacy, err := mysqlClusterPasswordReplicaStatus(ctx, db, install.Version, db.env[clusterSQLPassword])
+			status, legacy, err := db.MySQLReplicaStatus(ctx, install.Version, db.AdminPassword())
 			if err != nil {
 				return ClusterUpgradeOptions{}, probeError
 			}
 			if status != "" && strings.Count(status, ". row ") != 1 {
 				return ClusterUpgradeOptions{}, invalid
 			}
-			replica := clusterPasswordStatusFields(status)
+			replica := repo.ParseClusterStatusFields(status)
 			options.SourceIdentity = replica["Source_UUID"]
 			if legacy {
 				options.SourceIdentity = replica["Master_UUID"]
 			}
 		}
 	case constant.AppPostgresqlCluster:
-		value, err := db.postgres(ctx, "SELECT current_setting('server_version'), system_identifier, pg_is_in_recovery(), current_setting('data_directory') FROM pg_control_system()")
+		value, err := db.PostgresRuntime(ctx)
 		fields := strings.Split(value, "|")
 		if err != nil || len(fields) != 4 || filepath.Clean(fields[3]) != filepath.Join(dataPath, "data") {
 			return ClusterUpgradeOptions{}, invalid
@@ -569,15 +629,14 @@ func clusterUpgradeRuntime(ctx context.Context, install model.AppInstall, info c
 			roleMatches = fields[2] == "t"
 		}
 	case constant.AppRedisCluster:
-		status, err := db.redis(ctx, "INFO")
+		fields, err := db.RedisInfo(ctx, db.AdminPassword())
 		if err != nil {
 			return ClusterUpgradeOptions{}, invalid
 		}
-		directory, err := db.redis(ctx, "CONFIG", "GET", "dir")
+		directory, err := db.RedisConfig(ctx, db.AdminPassword(), "dir")
 		if err != nil || directory != "dir\n"+dataPath {
 			return ClusterUpgradeOptions{}, invalid
 		}
-		fields := clusterPasswordStatusFields(status)
 		options.Engine = fields["redis_version"]
 		options.Identity = fields["run_id"]
 		options.ReplicationIdentity = fields["master_replid"]
@@ -858,26 +917,26 @@ func validateRedisUpgradePersistence(ctx context.Context, cli *client.Client, in
 	if err := validateRedisRestoreConfig(filepath.Join(install.GetPath(), "conf", "redis.conf")); err != nil {
 		return invalid
 	}
-	db, err := newClusterDatabase(install)
+	db, err := repo.NewClusterDatabase(install)
 	if err != nil {
 		return invalid
 	}
-	db.install.ContainerName, db.dockerHost = info.ID, cli.DaemonHost()
-	status, err := db.redis(ctx, "INFO")
-	fields := clusterPasswordStatusFields(status)
+	db = db.WithContainer(info.ID, cli.DaemonHost())
+	password := db.AdminPassword()
+	fields, err := db.RedisInfo(ctx, password)
 	if err != nil || fields["process_id"] != "1" || fields["aof_enabled"] != "0" || fields["rdb_last_bgsave_status"] != "ok" ||
 		fields["loading"] != "0" {
 		return invalid
 	}
-	save, err := db.redis(ctx, "CONFIG", "GET", "save")
+	save, err := db.RedisConfig(ctx, password, "save")
 	if schedule, ok := strings.CutPrefix(save, "save\n"); err != nil || !ok || strings.TrimSpace(schedule) == "" {
 		return invalid
 	}
-	filename, err := db.redis(ctx, "CONFIG", "GET", "dbfilename")
+	filename, err := db.RedisConfig(ctx, password, "dbfilename")
 	if err != nil || filename != "dbfilename\ndump.rdb" {
 		return invalid
 	}
-	shutdown, err := db.redis(ctx, "CONFIG", "GET", "shutdown-on-sigterm")
+	shutdown, err := db.RedisConfig(ctx, password, "shutdown-on-sigterm")
 	if err != nil || !redisUpgradeSafeShutdownOptions(shutdown) {
 		return invalid
 	}

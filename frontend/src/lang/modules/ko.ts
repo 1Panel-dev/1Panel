@@ -8431,6 +8431,7 @@ const message = {
             legacyClusterHelp:
                 '일상적인 유지보수는 계속할 수 있습니다. 구성원 추가, 비밀번호 관리, 백업 생성 및 업그레이드에는 새 클러스터가 필요합니다.',
             noBackupEligibleClusters: '새 백업을 만들 수 있는 클러스터가 없습니다.',
+            clusterUpgradeStoppedReplica: '{0}을(를) 시작하고 복제가 정상 상태가 된 후 업그레이드하세요.',
             noClusterUpgrade: '호환되는 업그레이드 버전이 없습니다.',
             clusterUpgradeLoadFailed: '클러스터 업그레이드 계획을 불러올 수 없습니다.',
             clusterUpgradeStart: '업그레이드 시작',

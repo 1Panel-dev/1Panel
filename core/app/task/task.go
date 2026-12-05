@@ -36,6 +36,8 @@ type Task struct {
 	Task              *model.Task
 	ParentID          string
 	CancelWhenTimeout bool
+	// OnSuccess runs after all subtasks succeed and before the task log closes.
+	OnSuccess func()
 }
 
 type SubTask struct {
@@ -305,6 +307,9 @@ func (t *Task) Execute() error {
 		}
 	}
 	if t.Task.Status == constant.StatusExecuting {
+		if t.OnSuccess != nil {
+			t.OnSuccess()
+		}
 		t.Task.Status = constant.StatusSuccess
 		t.Log(i18n.GetWithName("TaskSuccess", t.Name))
 	} else {

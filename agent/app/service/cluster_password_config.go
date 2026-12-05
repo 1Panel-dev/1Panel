@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
@@ -34,11 +35,11 @@ type clusterPasswordConfig struct {
 	recreate    bool
 }
 
-func prepareClusterPasswordConfig(ctx context.Context, cli *client.Client, db clusterDatabase, info container.InspectResponse, req ClusterPasswordMemberRequest, changes map[string]string, forceRecreate bool) (clusterPasswordConfig, error) {
+func prepareClusterPasswordConfig(ctx context.Context, cli *client.Client, db repo.ClusterDatabase, info container.InspectResponse, req ClusterPasswordMemberRequest, changes map[string]string, forceRecreate bool) (clusterPasswordConfig, error) {
 	var config clusterPasswordConfig
 	environmentChanged := forceRecreate
 	invalid := buserr.New("ErrClusterPasswordConfiguration")
-	install := db.install
+	install := db.Install
 	for _, filename := range []string{install.GetEnvPath(), install.GetComposePath()} {
 		stat, err := os.Lstat(filename)
 		if err != nil || !stat.Mode().IsRegular() {
@@ -86,7 +87,7 @@ func prepareClusterPasswordConfig(ctx context.Context, cli *client.Client, db cl
 	}
 	if config.recreate || !bytes.Equal(config.previousEnv, config.nextEnv) {
 		probe, cancel := context.WithTimeout(ctx, 12*time.Second)
-		err := compose.ValidatePasswordService(probe, install.GetComposePath(), projectName, serviceName, db.dockerHost, config.environment, config.nextEnv)
+		err := compose.ValidatePasswordService(probe, install.GetComposePath(), projectName, serviceName, cli.DaemonHost(), config.environment, config.nextEnv)
 		cancel()
 		if err != nil {
 			return config, invalid
@@ -290,14 +291,13 @@ func replaceClusterPasswordEnv(content []byte, changes map[string]string) ([]byt
 	return result, nextValues, nil
 }
 
-func ensureRedisPasswordPersistence(ctx context.Context, db clusterDatabase, password string) error {
+func ensureRedisPasswordPersistence(ctx context.Context, db repo.ClusterDatabase, password string) error {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	notPersisted := buserr.New("ErrClusterPasswordRedisPersistence")
-	directory, dirErr := redisClusterPasswordQuery(ctx, db, password, "CONFIG", "GET", "dir")
-	settings, infoErr := redisClusterPasswordQuery(ctx, db, password, "INFO", "persistence")
-	shutdown, shutdownErr := redisClusterPasswordQuery(ctx, db, password, "CONFIG", "GET", "shutdown-on-sigterm")
-	fields := clusterPasswordStatusFields(settings)
+	directory, dirErr := db.RedisConfig(ctx, password, "dir")
+	fields, infoErr := db.RedisInfo(ctx, password, "persistence")
+	shutdown, shutdownErr := db.RedisConfig(ctx, password, "shutdown-on-sigterm")
 	if dirErr != nil || infoErr != nil || shutdownErr != nil || directory != "dir\n/bitnami/redis/data" ||
 		fields["loading"] != "0" || strings.Contains(strings.ToLower(shutdown), "nosave") {
 		return notPersisted
@@ -305,7 +305,7 @@ func ensureRedisPasswordPersistence(ctx context.Context, db clusterDatabase, pas
 	if fields["aof_enabled"] == "1" && fields["aof_last_write_status"] == "ok" {
 		return nil
 	}
-	save, err := redisClusterPasswordQuery(ctx, db, password, "CONFIG", "GET", "save")
+	save, err := db.RedisConfig(ctx, password, "save")
 	if fields["aof_enabled"] != "0" || fields["rdb_last_bgsave_status"] != "ok" || err != nil || !strings.HasPrefix(save, "save\n") {
 		return notPersisted
 	}

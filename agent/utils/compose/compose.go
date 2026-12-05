@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -290,6 +291,83 @@ func Operate(filePath, operation string, projectName ...string) (string, error) 
 	args = append(args, loadFiles(filePath)...)
 	args = append(args, operation)
 	return cmd.NewCommandMgr(cmd.WithTimeout(20*time.Minute)).RunWithStdout(base, args...)
+}
+
+func LifecycleWithTask(filePath, operation string, t *task.Task, redact func(string) string) error {
+	if err := checkCmd(); err != nil {
+		return err
+	}
+	base, extra := getComposeBaseCmd()
+	args := append(extra, loadFiles(filePath)...)
+	switch operation {
+	case "up":
+		args = append(args, "up", "-d")
+	case "down":
+		args = append(args, "down", "--remove-orphans")
+	case "restart", "stop":
+		args = append(args, operation)
+	default:
+		return buserr.New("ErrInvalidParams")
+	}
+	stdout := lifecycleTaskOutput{log: t.Log, redact: redact}
+	stderr := lifecycleTaskOutput{log: t.Log, redact: redact}
+	err := cmd.NewCommandMgr(cmd.WithContext(t.TaskCtx), cmd.WithTimeout(20*time.Minute)).RunWithWriters(&stdout, &stderr, base, args...)
+	if err == nil {
+		stdout.flush()
+		stderr.flush()
+	}
+	if err != nil {
+		line := stderr.lastSkipped
+		if line == "" {
+			line = stdout.lastSkipped
+		}
+		if line != "" {
+			t.Log(line)
+		}
+	}
+	return err
+}
+
+type lifecycleTaskOutput struct {
+	log         func(string)
+	redact      func(string) string
+	line        []byte
+	discard     bool
+	written     int
+	lastSkipped string
+}
+
+func (writer *lifecycleTaskOutput) Write(data []byte) (int, error) {
+	size := len(data)
+	for len(data) > 0 {
+		line, rest, end := bytes.Cut(data, []byte{'\n'})
+		if len(writer.line)+len(line) > 4<<10 {
+			writer.discard = true
+		}
+		if !writer.discard {
+			writer.line = append(writer.line, line...)
+		}
+		if end {
+			writer.flush()
+		}
+		data = rest
+	}
+	return size, nil
+}
+
+func (writer *lifecycleTaskOutput) flush() {
+	if !writer.discard {
+		if line := strings.TrimSpace(writer.redact(string(writer.line))); line != "" {
+			if writer.lastSkipped == "" && writer.written+len(line)+1 <= 32<<10 {
+				writer.log(line)
+				writer.written += len(line) + 1
+			} else {
+				writer.lastSkipped = line
+			}
+		}
+	}
+	writer.line = writer.line[:0]
+	writer.discard = false
 }
 
 func DownAndUp(filePath string, projectName ...string) (string, error) {

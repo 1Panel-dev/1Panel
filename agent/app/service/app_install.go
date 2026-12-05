@@ -22,6 +22,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
@@ -33,6 +34,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/pkg/errors"
 	"gopkg.in/yaml.v3"
+	"gorm.io/gorm"
 )
 
 type AppInstallService struct {
@@ -429,10 +431,12 @@ func operateTrackedClusterLifecycle(install model.AppInstall, req request.AppIns
 		return rebuildApp(install, req.TaskID, nil, unlock)
 	case constant.Start:
 		operation = "Run"
+		install.Status = constant.StatusStarting
 	case constant.Stop:
 		operation = "Stop"
 	case constant.Restart:
 		operation = task.TaskRestart
+		install.Status = constant.StatusRestarting
 	default:
 		return buserr.New("ErrInvalidParams")
 	}
@@ -441,9 +445,51 @@ func operateTrackedClusterLifecycle(install model.AppInstall, req request.AppIns
 		return err
 	}
 	operationTask.AddSubTaskWithOps(operationTask.Name, func(t *task.Task) error {
-		return applyAppLifecycle(install, req.Operate)
+		t.Log(operationTask.Name)
+		redact := clusterInstallDiagnosticRedactor(install.Env, nil)
+		if req.Operate == constant.Stop {
+			if err := compose.LifecycleWithTask(install.GetComposePath(), "stop", t, redact); err != nil {
+				return err
+			}
+			return syncAppInstallStatus(&install, true)
+		}
+		install.Message = ""
+		if err := appInstallRepo.UpdateStatus(&install, false); err != nil {
+			return err
+		}
+		command := "up"
+		if req.Operate == constant.Restart {
+			command = "restart"
+		}
+		if err := compose.LifecycleWithTask(install.GetComposePath(), command, t, redact); err != nil {
+			return err
+		}
+		return completeTrackedClusterStartup(t, &install)
 	}, nil, 0, 0)
-	return operationTask.ExecuteAsync(func(_ error) { unlock() })
+	return operationTask.ExecuteAsync(func(err error) {
+		defer unlock()
+		if err != nil {
+			persistTrackedClusterFailure(&install, req.TaskID, err)
+		}
+	})
+}
+
+func persistTrackedClusterFailure(install *model.AppInstall, taskID string, err error) {
+	install.Status = constant.StatusUpErr
+	install.Message = clusterInstallDiagnosticRedactor(install.Env, nil)(err.Error())
+	if err := appInstallRepo.UpdateStatus(install, false); err != nil {
+		global.LOG.Warnf("save failed cluster member operation %s: %v", taskID, err)
+	}
+}
+
+func completeTrackedClusterStartup(t *task.Task, install *model.AppInstall) error {
+	t.Log(i18n.GetMsgByKey("UpgradeWaitReady"))
+	if err := waitClusterInstallReady(t, *install); err != nil {
+		return err
+	}
+	install.Status = constant.StatusRunning
+	install.Message = ""
+	return appInstallRepo.UpdateStatus(install, false)
 }
 
 func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, onFailure func(error)) error {
@@ -1485,16 +1531,23 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 }
 
 func (a *AppInstallService) GetAppInstallInfo(installID uint) (*response.AppInstallInfo, error) {
-	appInstall, _ := appInstallRepo.GetFirst(repo.WithByID(installID))
-	if appInstall.ID == 0 {
-		return &response.AppInstallInfo{
-			Status: constant.StatusDeleted,
-		}, nil
+	appInstall, err := appInstallRepo.GetFirst(repo.WithByID(installID))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return &response.AppInstallInfo{Status: constant.StatusDeleted}, nil
+	}
+	if err != nil {
+		return nil, err
 	}
 	_ = syncAppInstallStatus(&appInstall, false)
-	appInstall, _ = appInstallRepo.GetFirst(repo.WithByID(installID))
+	appInstall, err = appInstallRepo.GetFirst(repo.WithByID(installID))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return &response.AppInstallInfo{Status: constant.StatusDeleted}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
 	var envMap map[string]interface{}
-	err := json.Unmarshal([]byte(appInstall.Env), &envMap)
+	err = json.Unmarshal([]byte(appInstall.Env), &envMap)
 	if err != nil {
 		return nil, err
 	}

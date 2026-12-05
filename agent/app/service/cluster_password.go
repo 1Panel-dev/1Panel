@@ -81,7 +81,7 @@ func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, r
 			return result, buserr.New("ErrClusterPasswordConfiguration")
 		}
 	}
-	db, err := newClusterDatabase(install)
+	db, err := repo.NewClusterDatabase(install)
 	if err != nil {
 		return result, buserr.New("ErrClusterPasswordConfiguration")
 	}
@@ -95,7 +95,7 @@ func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, r
 		return result, buserr.New("ErrClusterPasswordMemberUnavailable")
 	}
 	defer cli.Close()
-	db.dockerHost = cli.DaemonHost()
+	db = db.WithContainer(install.ContainerName, cli.DaemonHost())
 	info, err := cli.ContainerInspect(ctx, install.ContainerName)
 	if err != nil || info.ContainerJSONBase == nil || info.Config == nil || info.State == nil ||
 		info.State.Paused || info.State.Restarting || info.State.Dead {
@@ -123,9 +123,9 @@ func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, r
 		changes[clusterReplicationUser] = restore.ReplicationUser
 		changes[clusterReplicationPassword] = restore.ReplicationPassword
 	}
-	password, result, err := loadClusterPasswordMember(ctx, db, req, db.env[localKey])
+	password, result, err := loadClusterPasswordMember(ctx, db, req, db.Env(localKey))
 	if err != nil && resumed {
-		password, result, err = waitForRetryRestoreCredentials(ctx, db, req, db.env[localKey])
+		password, result, err = waitForRetryRestoreCredentials(ctx, db, req, db.Env(localKey))
 	}
 	if err != nil {
 		return result, err
@@ -143,7 +143,7 @@ func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, r
 		if req.Role == "master" {
 			forceRecreate = password != req.NewPassword
 		} else {
-			upstream, err := redisClusterPasswordQuery(ctx, db, password, "CONFIG", "GET", "masterauth")
+			upstream, err := db.RedisConfig(ctx, password, "masterauth")
 			if err != nil {
 				return result, buserr.New("ErrClusterPasswordConfiguration")
 			}
@@ -211,7 +211,7 @@ func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, r
 				return result, buserr.New("ErrClusterPasswordUnconfirmed")
 			}
 		}
-		if err := compose.RecreatePasswordService(ctx, install.GetComposePath(), config.project, config.service, db.dockerHost, config.environment); err != nil {
+		if err := compose.RecreatePasswordService(ctx, install.GetComposePath(), config.project, config.service, cli.DaemonHost(), config.environment); err != nil {
 			if req.App == constant.AppRedisCluster {
 				restartStoppedClusterPasswordContainer(ctx, cli, info, err)
 			}
@@ -233,7 +233,7 @@ func applyClusterMemberPassword(ctx context.Context, install model.AppInstall, r
 		if err != nil {
 			return result, err
 		}
-		if err := verifyClusterPasswordAuthentication(ctx, db, req.App); err != nil {
+		if err := verifyClusterPasswordAuthentication(ctx, db); err != nil {
 			return result, err
 		}
 		if restore != nil && restore.ReplicationUser != "" {

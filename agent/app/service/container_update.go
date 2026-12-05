@@ -194,9 +194,13 @@ type containerSwitchClient interface {
 	ContainerStart(context.Context, string, container.StartOptions) error
 	ContainerRemove(context.Context, string, container.RemoveOptions) error
 	ContainerInspect(context.Context, string) (container.InspectResponse, error)
-	ContainerLogs(context.Context, string, container.LogsOptions) (io.ReadCloser, error)
+	containerLogClient
 	NetworkConnect(context.Context, string, string, *network.EndpointSettings) error
 	NetworkDisconnect(context.Context, string, string, bool) error
+}
+
+type containerLogClient interface {
+	ContainerLogs(context.Context, string, container.LogsOptions) (io.ReadCloser, error)
 }
 
 type containerInspectClient interface {
@@ -522,7 +526,7 @@ func switchContainerWithRecovery(ctx context.Context, cli containerSwitchClient,
 	}
 	logContainerSwitchStep(logger, "ContainerStartReplacement", name, nil)
 	if wasRunning {
-		if err := waitContainerReady(ctx, cli, created.ID); err != nil {
+		if err := waitContainerReady(ctx, cli, created.ID, nil); err != nil {
 			logContainerSwitchStep(logger, "ContainerWaitReplacement", name, err)
 			if boundedRecovery {
 				return nil, recoverUpgrade(created.ID, fmt.Errorf("new container readiness check failed: %w", err))
@@ -557,32 +561,11 @@ func logContainerStartupLogs(ctx context.Context, cli containerSwitchClient, con
 		return
 	}
 	logger.Log(fmt.Sprintf("========== %s ==========", i18n.GetWithName("ContainerStartupDiagnostic", name)))
-	diagnosticCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-
-	reader, err := cli.ContainerLogs(diagnosticCtx, containerID, container.LogsOptions{
-		ShowStdout: true,
-		ShowStderr: true,
-		Timestamps: true,
-		Tail:       containerDiagnosticLogTail,
-	})
+	logs, err := readContainerStartupLogs(ctx, cli, containerID, tty, containerDiagnosticLogTail, 0)
 	if err != nil {
 		logger.Log(i18n.GetWithNameAndErr("ContainerDiagnosticLogsFailed", name, err))
 		return
 	}
-	defer reader.Close()
-
-	var output bytes.Buffer
-	if tty {
-		_, err = io.Copy(&output, reader)
-	} else {
-		_, err = stdcopy.StdCopy(&output, &output, reader)
-	}
-	if err != nil {
-		logger.Log(i18n.GetWithNameAndErr("ContainerDiagnosticLogsFailed", name, err))
-		return
-	}
-	logs := strings.TrimSpace(output.String())
 	logger.Log(fmt.Sprintf("---------- %s ----------", i18n.GetMsgByKey("ContainerRecentLogs")))
 	if logs == "" {
 		logger.Log(i18n.GetMsgByKey("ContainerDiagnosticLogsEmpty"))
@@ -591,7 +574,40 @@ func logContainerStartupLogs(ctx context.Context, cli containerSwitchClient, con
 	logger.Log(logs)
 }
 
-func waitContainerReady(ctx context.Context, cli containerInspectClient, containerID string) error {
+func readContainerStartupLogs(ctx context.Context, cli containerLogClient, containerID string, tty bool, tail string, maxBytes int64) (string, error) {
+	diagnosticCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	reader, err := cli.ContainerLogs(diagnosticCtx, containerID, container.LogsOptions{
+		ShowStdout: true,
+		ShowStderr: true,
+		Timestamps: true,
+		Tail:       tail,
+	})
+	if err != nil {
+		return "", err
+	}
+	defer reader.Close()
+
+	var source io.Reader = reader
+	if maxBytes > 0 {
+		source = &io.LimitedReader{R: reader, N: maxBytes}
+	}
+	var output bytes.Buffer
+	if tty {
+		_, err = io.Copy(&output, source)
+	} else {
+		_, err = stdcopy.StdCopy(&output, &output, source)
+	}
+	logs := output.String()
+	if limited, ok := source.(*io.LimitedReader); ok && (limited.N == 0 || err != nil) {
+		// A partial line can contain only part of a credential and evade redaction.
+		logs = logs[:strings.LastIndexByte(logs, '\n')+1]
+	}
+	return strings.TrimSpace(logs), err
+}
+
+func waitContainerReady(ctx context.Context, cli containerInspectClient, containerID string, probe func(context.Context) error) error {
 	info, err := cli.ContainerInspect(ctx, containerID)
 	if err != nil {
 		return err
@@ -599,33 +615,60 @@ func waitContainerReady(ctx context.Context, cli containerInspectClient, contain
 	if err := checkContainerRunningState(info); err != nil {
 		return err
 	}
-	if info.State.Health == nil {
+	hasHealthcheck := info.State.Health != nil
+	if !hasHealthcheck && probe == nil {
 		return waitContainerStable(ctx, cli, containerID, info)
 	}
 
 	initialRestartCount := info.RestartCount
 	timeout := containerHealthCheckTimeout(info.Config)
+	if probe != nil {
+		// A fresh database can remain unhealthy while it initializes or copies replica data.
+		timeout = containerHealthCheckMaxWait
+	}
 	deadline := time.NewTimer(timeout)
 	ticker := time.NewTicker(time.Second)
 	defer deadline.Stop()
 	defer ticker.Stop()
 	for {
-		if info.State.Restarting || info.RestartCount != initialRestartCount {
+		if info.State.Restarting {
+			return fmt.Errorf("container is restarting after exit code %d", info.State.ExitCode)
+		}
+		if info.RestartCount != initialRestartCount {
 			return fmt.Errorf("container restart count changed from %d to %d during startup", initialRestartCount, info.RestartCount)
 		}
-		if info.State.Health == nil {
-			return fmt.Errorf("container health status is unavailable")
-		}
-		switch info.State.Health.Status {
-		case container.Healthy:
-			return nil
-		case container.Unhealthy:
-			return fmt.Errorf("container health status is unhealthy")
+		var readinessErr error
+		if hasHealthcheck {
+			if info.State.Health == nil {
+				return fmt.Errorf("container health status is unavailable")
+			}
+			switch info.State.Health.Status {
+			case container.Healthy:
+				return nil
+			case container.Unhealthy:
+				readinessErr = fmt.Errorf("container health status is unhealthy")
+				if checks := info.State.Health.Log; len(checks) > 0 && checks[len(checks)-1] != nil {
+					readinessErr = fmt.Errorf("container is unhealthy: last health check exited with code %d", checks[len(checks)-1].ExitCode)
+				}
+				if probe == nil {
+					return readinessErr
+				}
+			}
+		} else {
+			probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			readinessErr = probe(probeCtx)
+			cancel()
+			if readinessErr == nil {
+				return nil
+			}
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-deadline.C:
+			if readinessErr != nil {
+				return fmt.Errorf("container readiness check timed out after %s: %w", timeout, readinessErr)
+			}
 			return fmt.Errorf("container health check timed out after %s", timeout)
 		case <-ticker.C:
 			info, err = cli.ContainerInspect(ctx, containerID)
@@ -688,7 +731,13 @@ func checkContainerRunningState(info container.InspectResponse) error {
 	if info.State == nil {
 		return fmt.Errorf("container state is unavailable")
 	}
+	if info.State.OOMKilled && (!info.State.Running || info.State.Restarting) {
+		return fmt.Errorf("container was killed by the OOM killer (exit code %d)", info.State.ExitCode)
+	}
 	if !info.State.Running {
+		if info.State.Error == "" {
+			return fmt.Errorf("container exited with code %d", info.State.ExitCode)
+		}
 		return fmt.Errorf("container exited with code %d: %s", info.State.ExitCode, info.State.Error)
 	}
 	return nil

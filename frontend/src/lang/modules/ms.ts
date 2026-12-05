@@ -8746,6 +8746,8 @@ const message = {
             legacyClusterHelp:
                 'Penyelenggaraan rutin masih tersedia. Kluster baharu diperlukan untuk menambah ahli, mengurus kata laluan, membuat sandaran dan menaik taraf.',
             noBackupEligibleClusters: 'Tiada kluster yang layak untuk membuat sandaran baharu.',
+            clusterUpgradeStoppedReplica:
+                'Mulakan {0} dan tunggu sehingga replikasi kembali normal sebelum menaik taraf.',
             noClusterUpgrade: 'Tiada versi naik taraf yang serasi tersedia.',
             clusterUpgradeLoadFailed: 'Pelan naik taraf kluster gagal dimuatkan.',
             clusterUpgradeStart: 'Mulakan naik taraf',

@@ -8757,6 +8757,7 @@ const message = {
             legacyClusterHelp:
                 'Rutin bakım işlemleri kullanılabilir. Üye ekleme, parola yönetimi, yedekleme ve yükseltme için yeni bir küme gerekir.',
             noBackupEligibleClusters: 'Yeni yedek oluşturmak için uygun küme yok.',
+            clusterUpgradeStoppedReplica: 'Yükseltmeden önce {0} başlatın ve çoğaltmanın normale dönmesini bekleyin.',
             noClusterUpgrade: 'Uyumlu bir yükseltme sürümü yok.',
             clusterUpgradeLoadFailed: 'Küme yükseltme planları yüklenemedi.',
             clusterUpgradeStart: 'Yükseltmeyi başlat',

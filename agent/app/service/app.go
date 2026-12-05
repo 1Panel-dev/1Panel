@@ -661,8 +661,13 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 				return err
 			}
 		}
-		if err = upApp(t, appInstall, req.PullImage, req.UseLifecycleScripts); err != nil {
+		if err = upApp(t, appInstall, req.PullImage, req.UseLifecycleScripts, cluster && hooks == nil); err != nil {
 			return err
+		}
+		if cluster && app.Key == constant.AppMysqlCluster && strings.HasSuffix(appInstall.Version, "-slave") {
+			if err := initializeMySQLReplicationRetries(t.TaskCtx, *appInstall); err != nil {
+				global.LOG.Warnf("configure replication reconnects for %s: %v", appInstall.Name, err)
+			}
 		}
 		if hooks != nil && hooks.AfterStart != nil {
 			if err := hooks.AfterStart(appInstall, t); err != nil {
