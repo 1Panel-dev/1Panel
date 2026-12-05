@@ -125,6 +125,7 @@ export namespace Toolbox {
         version: string;
         isActive: boolean;
         isExist: boolean;
+        isClamdscanExist: boolean;
 
         freshVersion: string;
         freshIsExist: boolean;

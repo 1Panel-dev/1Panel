@@ -3394,6 +3394,7 @@ const message = {
             clamHelper:
                 'The minimum recommended configuration for ClamAV is: 3 GiB of RAM or more, single-core CPU with 2.0 GHz or higher, and at least 5 GiB of available hard disk space.',
             notStart: 'ClamAV service is currently not running, start it first!',
+            clamdscanNotFound: 'clamdscan command not found, please install it first!',
             removeRecord: 'Delete peport files',
             noRecords: 'Click the "Trigger" button to start the scan and you will see records here.',
             removeInfected: 'Delete virus files',

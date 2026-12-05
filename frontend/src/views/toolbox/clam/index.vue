@@ -45,7 +45,9 @@
                 <TableSetting title="clam-refresh" @search="search()" />
             </template>
             <el-card v-if="clamStatus.isExist && !clamStatus.isRunning && maskShow" class="mask-prompt">
-                <span>{{ $t('toolbox.clam.notStart') }}</span>
+                <span>
+                    {{ $t(clamStatus.isClamdscanExist ? 'toolbox.clam.notStart' : 'toolbox.clam.clamdscanNotFound') }}
+                </span>
             </el-card>
             <template #main v-if="clamStatus.isExist">
                 <ComplexTable
@@ -237,6 +239,7 @@ const maskShow = ref(true);
 const clamStatus = ref({
     isExist: false,
     isRunning: true,
+    isClamdscanExist: true,
 });
 
 const search = async (column?: any) => {

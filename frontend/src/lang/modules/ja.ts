@@ -3373,6 +3373,8 @@ const message = {
             clamHelper:
                 'Clamavの最小推奨構成は、3ギブ以上のRAM、2.0 GHz以上のシングルコアCPU、および少なくとも5 GIBの利用可能なハードディスクスペースです。',
             notStart: 'Clamav Serviceは現在実行されていません。最初に開始してください！',
+            clamdscanNotFound:
+                'clamdscan コマンドが検出されませんでした。インストールするにはドキュメントを参照してください。',
             removeRecord: 'ペポートファイルを削除します',
             noRecords: '[トリガー]ボタンをクリックしてスキャンを開始すると、ここにレコードが表示されます。',
             removeInfected: 'ウイルスファイルを削除します',

@@ -82,7 +82,8 @@ func (c *ClamService) LoadBaseInfo() (dto.ClamBaseInfo, error) {
 		baseInfo.FreshIsActive, _ = controller.CheckActive(freshSvc)
 	}
 
-	if !cmd.Which("clamdscan") {
+	baseInfo.IsClamdscanExist = cmd.Which("clamdscan")
+	if !baseInfo.IsClamdscanExist {
 		baseInfo.IsActive = false
 	}
 
@@ -96,8 +97,6 @@ func (c *ClamService) LoadBaseInfo() (dto.ClamBaseInfo, error) {
 				baseInfo.Version = strings.TrimPrefix(version, "ClamAV ")
 			}
 		}
-	} else {
-		_ = clam.CheckWithStopAll(false, clamRepo)
 	}
 	if baseInfo.FreshIsActive {
 		version, err := cmdMgr.RunWithStdout("freshclam", "--version")

@@ -12,9 +12,10 @@ type SearchClamWithPage struct {
 }
 
 type ClamBaseInfo struct {
-	Version  string `json:"version"`
-	IsActive bool   `json:"isActive"`
-	IsExist  bool   `json:"isExist"`
+	Version          string `json:"version"`
+	IsActive         bool   `json:"isActive"`
+	IsExist          bool   `json:"isExist"`
+	IsClamdscanExist bool   `json:"isClamdscanExist"`
 
 	FreshVersion  string `json:"freshVersion"`
 	FreshIsActive bool   `json:"freshIsActive"`
