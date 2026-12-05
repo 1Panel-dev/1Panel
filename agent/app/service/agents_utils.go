@@ -767,11 +767,13 @@ type modelProvider struct {
 }
 
 type modelEntry struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Input         []string `json:"input,omitempty"`
-	ContextWindow int      `json:"contextWindow,omitempty"`
-	MaxTokens     int      `json:"maxTokens,omitempty"`
+	ID            string                 `json:"id"`
+	Name          string                 `json:"name"`
+	Input         []string               `json:"input,omitempty"`
+	Reasoning     *bool                  `json:"reasoning,omitempty"`
+	Compat        map[string]interface{} `json:"compat,omitempty"`
+	ContextWindow int                    `json:"contextWindow,omitempty"`
+	MaxTokens     int                    `json:"maxTokens,omitempty"`
 }
 
 func applyOpenclawModelsConfig(conf map[string]interface{}, models *modelsConfig) error {
@@ -986,6 +988,12 @@ func preserveOpenclawModelMetadata(conf map[string]interface{}, next *modelsConf
 			currentEntry, ok := byID[nextProvider.Models[index].ID]
 			if !ok {
 				continue
+			}
+			if currentEntry.Compat != nil {
+				nextProvider.Models[index].Compat = currentEntry.Compat
+			}
+			if currentEntry.Reasoning != nil {
+				nextProvider.Models[index].Reasoning = currentEntry.Reasoning
 			}
 			nextProvider.Models[index].Input = currentEntry.Input
 			nextProvider.Models[index].ContextWindow = currentEntry.ContextWindow
@@ -1279,9 +1287,22 @@ func buildOpenclawAccountModelConfig(account *model.AgentAccount, model dto.Agen
 		return "", modelEntry{}, "", modelProvider{}, err
 	}
 	entry := buildOpenclawModelEntry(providerPatch.ModelID, model)
-	if account.Provider == "minimax" && providerPatch.ModelID == "MiniMax-M3.1-Flash" {
-		entry.ContextWindow = 1000000
-		entry.MaxTokens = 524288
+	if account.Provider == "minimax" {
+		switch providerPatch.ModelID {
+		case "MiniMax-M4":
+			entry.Input = []string{"text", "image"}
+			entry.Reasoning = new(true)
+			entry.ContextWindow = 1_000_000
+			entry.MaxTokens = 262_144
+			if providerPatch.APIType == "openai-completions" || providerPatch.APIType == "openai-responses" {
+				entry.Compat = map[string]interface{}{
+					"supportedReasoningEfforts": []string{"low", "medium", "high", "xhigh", "max"},
+				}
+			}
+		case "MiniMax-M3.1-Flash":
+			entry.ContextWindow = 1_000_000
+			entry.MaxTokens = 524_288
+		}
 	}
 	return providerPatch.PrimaryModel, entry, providerPatch.ProviderKey, modelProvider{
 		ApiKey:     providerPatch.APIKey,
