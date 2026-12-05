@@ -7959,6 +7959,7 @@ const message = {
             legacyCluster: '舊版叢集',
             legacyClusterHelp: '舊版叢集可繼續日常維護。新增成員、管理密碼、建立備份和升級需要新版叢集。',
             noBackupEligibleClusters: '目前沒有可建立備份的叢集。',
+            clusterUpgradeStoppedReplica: '請先啟動{0}，待複寫正常後再升級。',
             noClusterUpgrade: '目前沒有可用的相容升級版本。',
             clusterUpgradeLoadFailed: '無法讀取叢集升級計畫。',
             clusterUpgradeStart: '開始升級',

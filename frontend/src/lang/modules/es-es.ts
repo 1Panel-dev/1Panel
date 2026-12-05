@@ -8784,6 +8784,8 @@ const message = {
             legacyClusterHelp:
                 'El mantenimiento habitual sigue disponible. Añadir miembros, gestionar contraseñas, crear copias de seguridad y actualizar requieren un clúster nuevo.',
             noBackupEligibleClusters: 'No hay clústeres aptos para crear una copia de seguridad.',
+            clusterUpgradeStoppedReplica:
+                'Inicie la {0} y espere a que la replicación esté en buen estado antes de actualizar.',
             noClusterUpgrade: 'No hay versiones de actualización compatibles disponibles.',
             clusterUpgradeLoadFailed: 'No se pudieron cargar los planes de actualización del clúster.',
             clusterUpgradeStart: 'Iniciar actualización',

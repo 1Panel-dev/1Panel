@@ -5,7 +5,6 @@ import (
 	"bufio"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -284,9 +283,9 @@ func validateRedisRestoreConfig(path string) error {
 }
 
 func finishClusterRestore(ctx context.Context, install *model.AppInstall, manifest clusterarchive.Manifest, payload string) error {
-	db, err := newClusterDatabase(*install)
+	db, err := repo.NewClusterDatabase(*install)
 	if err != nil {
-		return err
+		return clusterDatabaseError(err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 	defer cancel()
@@ -301,17 +300,16 @@ func finishClusterRestore(ctx context.Context, install *model.AppInstall, manife
 		return err
 	}
 	defer file.Close()
-	if err := db.exec(ctx, io.Discard, file, "MYSQL_PWD", db.env["PANEL_DB_ROOT_PASSWORD"],
-		"mysql", "--host=127.0.0.1", "--user=root", "--binary-mode=1"); err != nil {
-		return err
+	if err := db.ImportMySQL(ctx, file); err != nil {
+		return clusterDatabaseError(err)
 	}
-	if _, err := db.mysql(ctx, "SELECT 1"); err != nil {
+	if _, err := db.Probe(ctx, db.AdminPassword()); err != nil {
 		return buserr.New("ErrClusterRestoreMySQLCredentials")
 	}
 	return nil
 }
 
-func waitForClusterRestore(ctx context.Context, db clusterDatabase, manifest clusterarchive.Manifest) error {
+func waitForClusterRestore(ctx context.Context, db repo.ClusterDatabase, manifest clusterarchive.Manifest) error {
 	ticker := time.NewTicker(2 * time.Second)
 	defer ticker.Stop()
 	probe, cancel := context.WithTimeout(ctx, 3*time.Minute)
@@ -319,15 +317,10 @@ func waitForClusterRestore(ctx context.Context, db clusterDatabase, manifest clu
 	for {
 		var version string
 		var err error
-		switch manifest.App {
-		case constant.AppMysqlCluster:
-			version, err = db.mysql(probe, "SELECT VERSION()")
-		case constant.AppPostgresqlCluster:
-			version, err = db.postgres(probe, "SELECT current_setting('server_version') WHERE NOT pg_is_in_recovery()")
-		case constant.AppRedisCluster:
-			var info string
-			info, err = db.redis(probe, "INFO", "server")
-			version = redisEngineVersion(info)
+		if manifest.App == constant.AppPostgresqlCluster {
+			version, err = db.PostgresPrimaryVersion(probe)
+		} else {
+			version, err = db.Version(probe, db.AdminPassword())
 		}
 		if err == nil && version != "" {
 			if version != manifest.EngineVersion {
@@ -340,7 +333,7 @@ func waitForClusterRestore(ctx context.Context, db clusterDatabase, manifest clu
 		}
 		select {
 		case <-probe.Done():
-			return fmt.Errorf("%s: %w", buserr.New("ErrClusterRestoreDatabaseNotReady"), probe.Err())
+			return buserr.WithErr("ErrClusterRestoreDatabaseNotReady", probe.Err())
 		case <-ticker.C:
 		}
 	}

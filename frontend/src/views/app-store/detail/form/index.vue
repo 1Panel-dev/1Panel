@@ -37,6 +37,7 @@
                         <el-input
                             v-if="clusterVersionLocked"
                             :model-value="formData.version?.replace(/-(master|slave)$/, '') || ''"
+                            :disabled="!restoringCluster"
                             readonly
                         />
                         <el-select
@@ -538,10 +539,10 @@ const markReplicaPortEdited = (value: string) => {
 
 const updateReplicaSourcePort = (params: Record<string, unknown>) => {
     const address = String(params.MASTER_HOST ?? '').trim();
-    if (!address || replicaPortEdited) return;
     const source = replicaSource.value;
-    const usesContainer = source?.internal && address.toLowerCase() === source.host.toLowerCase();
-    params.MASTER_PORT = String((usesContainer ? source.port : source?.mappedPort) || '');
+    if (!address || replicaPortEdited || (!source?.port && !source?.mappedPort)) return;
+    const usesContainer = source.internal && address.toLowerCase() === source.host.toLowerCase();
+    params.MASTER_PORT = String((usesContainer ? source.port : source.mappedPort) || '');
     formRef.value?.clearValidate('params.MASTER_PORT');
 };
 

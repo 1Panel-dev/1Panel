@@ -8810,6 +8810,7 @@ const message = {
             legacyClusterHelp:
                 'A manutenção de rotina continua disponível. Adicionar membros, gerenciar senhas, criar backups e atualizar requerem um novo cluster.',
             noBackupEligibleClusters: 'Não há clusters elegíveis para criar um backup.',
+            clusterUpgradeStoppedReplica: 'Inicie a {0} e aguarde a replicação voltar ao normal antes de atualizar.',
             noClusterUpgrade: 'Nenhuma versão de atualização compatível está disponível.',
             clusterUpgradeLoadFailed: 'Não foi possível carregar os planos de atualização do cluster.',
             clusterUpgradeStart: 'Iniciar atualização',

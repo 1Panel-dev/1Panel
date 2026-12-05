@@ -8328,6 +8328,7 @@ const message = {
             legacyClusterHelp:
                 'ຍັງສາມາດບຳລຸງຮັກສາຕາມປົກກະຕິໄດ້. ການເພີ່ມສະມາຊິກ, ຈັດການລະຫັດຜ່ານ, ສ້າງການສຳຮອງ ແລະ ອັບເກຣດ ຕ້ອງໃຊ້ຄລັສເຕີໃໝ່.',
             noBackupEligibleClusters: 'ບໍ່ມີຄລັສເຕີທີ່ສາມາດສ້າງການສຳຮອງໃໝ່ໄດ້.',
+            clusterUpgradeStoppedReplica: 'ເລີ່ມ {0} ແລະລໍຖ້າໃຫ້ການຈຳລອງເຮັດວຽກຕາມປົກກະຕິກ່ອນການອັບເກຣດ.',
             noClusterUpgrade: 'ບໍ່ມີເວີຊັນອັບເກຣດທີ່ເຂົ້າກັນໄດ້.',
             clusterUpgradeLoadFailed: 'ໂຫຼດແຜນການອັບເກຣດຄລັດສະເຕີບໍ່ໄດ້.',
             clusterUpgradeStart: 'ເລີ່ມອັບເກຣດ',

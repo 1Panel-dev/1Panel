@@ -239,9 +239,9 @@ func prepareOriginalClusterMember(ctx context.Context, root *os.Root, install mo
 	if operation.ID != "" {
 		return result, buserr.New("TaskIsExecuting")
 	}
-	db, err := newClusterDatabase(install)
+	db, err := repo.NewClusterDatabase(install)
 	if err != nil {
-		return result, err
+		return result, clusterDatabaseError(err)
 	}
 	cli, err := docker.NewDockerClientWithContext(ctx)
 	if err != nil {
@@ -387,7 +387,7 @@ func containsRestoreEnv(env []string, value string) bool {
 	return false
 }
 
-func stageOriginalRestorePrimary(ctx context.Context, cli *client.Client, db clusterDatabase, info container.InspectResponse, mounts []container.MountPoint, staged string, stat fs.FileInfo, req OriginalClusterRestoreRequest) error {
+func stageOriginalRestorePrimary(ctx context.Context, cli *client.Client, db repo.ClusterDatabase, info container.InspectResponse, mounts []container.MountPoint, staged string, stat fs.FileInfo, req OriginalClusterRestoreRequest) error {
 	backup, err := OpenClusterBackup(req.Artifact)
 	if err != nil {
 		return err
@@ -407,7 +407,7 @@ func stageOriginalRestorePrimary(ctx context.Context, cli *client.Client, db clu
 	}
 	switch req.App {
 	case constant.AppRedisCluster:
-		if err := validateRedisRestoreConfig(filepath.Join(db.install.GetPath(), "conf", "redis.conf")); err != nil {
+		if err := validateRedisRestoreConfig(filepath.Join(db.Install.GetPath(), "conf", "redis.conf")); err != nil {
 			return err
 		}
 		if err := restoreRedisSnapshot(staged, "restored", payload.Name()); err != nil {
@@ -465,12 +465,12 @@ func stageOriginalRestorePrimary(ctx context.Context, cli *client.Client, db clu
 		if err := cli.ContainerStart(ctx, created.ID, container.StartOptions{}); err != nil {
 			return err
 		}
-		install := db.install
+		install := db.Install
 		install.ContainerName = created.ID
 		if err := finishClusterRestore(ctx, &install, manifest, payload.Name()); err != nil {
 			return err
 		}
-		db.install = install
+		db.Install = install
 		probe, cancel := context.WithTimeout(ctx, 10*time.Second)
 		defer cancel()
 		return checkOriginalRestoreDataLocation(probe, db, req)
@@ -560,20 +560,10 @@ func copyRestoreConfigFile(source, dest string, mode fs.FileMode) error {
 	return errors.Join(err, out.Close())
 }
 
-func checkOriginalRestoreVersion(ctx context.Context, db clusterDatabase, req OriginalClusterRestoreRequest) error {
-	var version string
-	var err error
-	switch req.App {
-	case constant.AppMysqlCluster:
-		version, err = db.mysql(ctx, "SELECT VERSION()")
-	case constant.AppPostgresqlCluster:
-		version, err = db.postgres(ctx, "SHOW server_version")
-	case constant.AppRedisCluster:
-		version, err = db.redis(ctx, "INFO", "server")
-		version = redisEngineVersion(version)
-	}
+func checkOriginalRestoreVersion(ctx context.Context, db repo.ClusterDatabase, req OriginalClusterRestoreRequest) error {
+	version, err := db.Version(ctx, db.AdminPassword())
 	if err != nil {
-		return err
+		return clusterDatabaseError(err)
 	}
 	if version != req.EngineVersion {
 		return buserr.WithMap("ErrClusterRestoreEngineVersion", map[string]interface{}{
@@ -583,34 +573,25 @@ func checkOriginalRestoreVersion(ctx context.Context, db clusterDatabase, req Or
 	return nil
 }
 
-func checkOriginalRestoreDataLocation(ctx context.Context, db clusterDatabase, req OriginalClusterRestoreRequest) error {
+func checkOriginalRestoreDataLocation(ctx context.Context, db repo.ClusterDatabase, req OriginalClusterRestoreRequest) error {
 	_, expected := originalRestoreMount(req.App)
-	var directory string
-	var err error
-	switch req.App {
-	case constant.AppMysqlCluster:
-		directory, err = db.mysql(ctx, "SELECT @@datadir")
-	case constant.AppPostgresqlCluster:
-		directory, err = db.postgres(ctx, "SHOW data_directory")
+	directory, err := db.DataDirectory(ctx)
+	if err != nil {
+		return clusterDatabaseError(err)
+	}
+	if req.App == constant.AppPostgresqlCluster {
 		expected += "/data"
-	case constant.AppRedisCluster:
-		var config string
-		config, err = db.redis(ctx, "CONFIG", "GET", "dir")
-		directory = strings.TrimPrefix(config, "dir\n")
-		if err == nil && req.Role == "master" {
-			for _, setting := range []struct{ key, value string }{{"appendonly", "no"}, {"dbfilename", "dump.rdb"}} {
-				output, err := db.redis(ctx, "CONFIG", "GET", setting.key)
-				if err != nil {
-					return err
-				}
-				if output != setting.key+"\n"+setting.value {
-					return buserr.New("ErrClusterRestoreRedisActiveRDB")
-				}
+	}
+	if req.App == constant.AppRedisCluster && req.Role == "master" {
+		for _, setting := range []struct{ key, value string }{{"appendonly", "no"}, {"dbfilename", "dump.rdb"}} {
+			output, err := db.RedisConfig(ctx, db.AdminPassword(), setting.key)
+			if err != nil {
+				return clusterDatabaseError(err)
+			}
+			if output != setting.key+"\n"+setting.value {
+				return buserr.New("ErrClusterRestoreRedisActiveRDB")
 			}
 		}
-	}
-	if err != nil {
-		return err
 	}
 	if filepath.Clean(directory) != expected {
 		return buserr.New("ErrClusterRestoreDataDirectoryMismatch")
@@ -619,9 +600,9 @@ func checkOriginalRestoreDataLocation(ctx context.Context, db clusterDatabase, r
 }
 
 func waitForOriginalRestoreMember(ctx context.Context, install model.AppInstall, req OriginalClusterRestoreRequest) error {
-	db, err := newClusterDatabase(install)
+	db, err := repo.NewClusterDatabase(install)
 	if err != nil {
-		return err
+		return clusterDatabaseError(err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
@@ -640,7 +621,7 @@ func waitForOriginalRestoreMember(ctx context.Context, install model.AppInstall,
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("%s: %w", buserr.New("ErrClusterRestoreReplicaNotReady"), err)
+			return buserr.WithErr("ErrClusterRestoreReplicaNotReady", err)
 		case <-ticker.C:
 		}
 	}

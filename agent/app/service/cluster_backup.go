@@ -1,19 +1,17 @@
 package service
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
-	"fmt"
+	"errors"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
-	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
@@ -26,6 +24,7 @@ import (
 
 type ClusterBackupArtifact struct {
 	ID            string                  `json:"id"`
+	FileName      string                  `json:"fileName,omitempty"`
 	Manifest      clusterarchive.Manifest `json:"manifest"`
 	ArchiveFormat string                  `json:"archiveFormat"`
 	Encrypted     bool                    `json:"encrypted"`
@@ -45,12 +44,67 @@ func clusterBackupPath(id string) (string, error) {
 	return filepath.Join(clusterBackupRoot(), id+"."+clusterarchive.ArchiveFormat), nil
 }
 
+func validClusterBackupFileName(name string) bool {
+	return len(name) <= 255 && utf8.ValidString(name) &&
+		strings.HasSuffix(strings.ToLower(name), "."+clusterarchive.ArchiveFormat) &&
+		!strings.ContainsAny(name, `/\`) && strings.IndexFunc(name, unicode.IsControl) == -1
+}
+
+func namedClusterBackupFile(dir *os.File) (string, error) {
+	entries, err := dir.ReadDir(2)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", err
+	}
+	if len(entries) == 0 {
+		return "", nil
+	}
+	if len(entries) != 1 || !entries[0].Type().IsRegular() || !validClusterBackupFileName(entries[0].Name()) {
+		return "", buserr.New("ErrClusterBackupRegularFile")
+	}
+	return entries[0].Name(), nil
+}
+
 func OpenClusterBackup(id string) (*os.File, error) {
 	path, err := clusterBackupPath(id)
 	if err != nil {
 		return nil, err
 	}
-	return os.Open(path)
+	const openFlags = os.O_RDONLY | unix.O_NOFOLLOW | unix.O_NONBLOCK
+	dir, err := os.OpenFile(filepath.Join(clusterBackupRoot(), id), os.O_RDONLY|unix.O_NOFOLLOW|unix.O_DIRECTORY, 0)
+	if os.IsNotExist(err) {
+		return openRegularClusterBackup(os.OpenFile(path, openFlags, 0))
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	name, err := namedClusterBackupFile(dir)
+	if err != nil {
+		return nil, err
+	}
+	if name == "" {
+		return nil, os.ErrNotExist
+	}
+	fd, err := unix.Openat(int(dir.Fd()), name, openFlags|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, err
+	}
+	return openRegularClusterBackup(os.NewFile(uintptr(fd), filepath.Join(dir.Name(), name)), nil)
+}
+
+func openRegularClusterBackup(file *os.File, err error) (*os.File, error) {
+	if err != nil {
+		return nil, err
+	}
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		file.Close()
+		if err != nil {
+			return nil, err
+		}
+		return nil, buserr.New("ErrClusterBackupRegularFile")
+	}
+	return file, nil
 }
 
 func DeleteClusterBackup(id string) error {
@@ -63,6 +117,27 @@ func DeleteClusterBackup(id string) error {
 		return err
 	}
 	defer unlock()
+
+	dir, err := os.OpenFile(filepath.Join(clusterBackupRoot(), id), os.O_RDONLY|unix.O_NOFOLLOW|unix.O_DIRECTORY, 0)
+	if err == nil {
+		defer dir.Close()
+		name, err := namedClusterBackupFile(dir)
+		if err != nil {
+			return err
+		}
+		if name != "" {
+			if err := unix.Unlinkat(int(dir.Fd()), name, 0); err != nil && !os.IsNotExist(err) {
+				return err
+			}
+		}
+		if err := unix.Rmdir(dir.Name()); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	if !os.IsNotExist(err) {
+		return err
+	}
 
 	info, err := os.Lstat(path)
 	if os.IsNotExist(err) {
@@ -87,7 +162,7 @@ func lockClusterBackupArtifact(id string) (func(), error) {
 	return func() { clusterBackupLocks.Delete(id) }, nil
 }
 
-func saveClusterBackup(ctx context.Context, id, password string, verify bool, write func(io.Writer) (clusterarchive.Manifest, bool, error)) (ClusterBackupArtifact, error) {
+func saveClusterBackup(ctx context.Context, id, password, fileName string, verify bool, write func(io.Writer) (clusterarchive.Manifest, bool, error)) (ClusterBackupArtifact, error) {
 	if err := ctx.Err(); err != nil {
 		return ClusterBackupArtifact{}, err
 	}
@@ -104,10 +179,13 @@ func saveClusterBackup(ctx context.Context, id, password string, verify bool, wr
 		return ClusterBackupArtifact{}, err
 	}
 	defer unlock()
-	if _, err := os.Lstat(dest); err == nil {
-		return ClusterBackupArtifact{}, os.ErrExist
-	} else if !os.IsNotExist(err) {
-		return ClusterBackupArtifact{}, err
+	archiveDir := filepath.Join(clusterBackupRoot(), id)
+	for _, path := range []string{dest, archiveDir} {
+		if _, err := os.Lstat(path); err == nil {
+			return ClusterBackupArtifact{}, os.ErrExist
+		} else if !os.IsNotExist(err) {
+			return ClusterBackupArtifact{}, err
+		}
 	}
 	if err := os.MkdirAll(clusterBackupRoot(), 0700); err != nil {
 		return ClusterBackupArtifact{}, err
@@ -139,19 +217,36 @@ func saveClusterBackup(ctx context.Context, id, password string, verify bool, wr
 	if err := ctx.Err(); err != nil {
 		return ClusterBackupArtifact{}, err
 	}
+	if fileName != "" {
+		if !validClusterBackupFileName(fileName) {
+			fileName = filepath.Base(dest)
+		}
+		if _, err := os.Lstat(dest); err == nil {
+			return ClusterBackupArtifact{}, os.ErrExist
+		} else if !os.IsNotExist(err) {
+			return ClusterBackupArtifact{}, err
+		}
+		if err := os.Mkdir(archiveDir, 0700); err != nil {
+			return ClusterBackupArtifact{}, err
+		}
+		dest = filepath.Join(archiveDir, fileName)
+	}
 	if reserved {
 		err = os.Link(file.Name(), dest)
 	} else {
 		err = os.Rename(file.Name(), dest)
 	}
 	if err != nil {
+		if fileName != "" {
+			_ = unix.Rmdir(archiveDir)
+		}
 		return ClusterBackupArtifact{}, err
 	}
-	return ClusterBackupArtifact{ID: id, Manifest: manifest, ArchiveFormat: clusterarchive.ArchiveFormat, Encrypted: encrypted}, nil
+	return ClusterBackupArtifact{ID: id, FileName: fileName, Manifest: manifest, ArchiveFormat: clusterarchive.ArchiveFormat, Encrypted: encrypted}, nil
 }
 
-func ImportClusterBackup(ctx context.Context, archive io.Reader, password, app string) (ClusterBackupArtifact, error) {
-	return saveClusterBackup(ctx, "", password, false, func(out io.Writer) (clusterarchive.Manifest, bool, error) {
+func ImportClusterBackup(ctx context.Context, archive io.Reader, password, app, fileName string) (ClusterBackupArtifact, error) {
+	return saveClusterBackup(ctx, "", password, fileName, false, func(out io.Writer) (clusterarchive.Manifest, bool, error) {
 		manifest, encrypted, err := clusterarchive.Unpack(ctx, io.TeeReader(archive, out), io.Discard, password)
 		if err != nil {
 			return clusterarchive.Manifest{}, false, err
@@ -194,10 +289,10 @@ func ImportClusterBackupFile(ctx context.Context, path, password, app string) (C
 	if !opened.Mode().IsRegular() || !os.SameFile(info, opened) {
 		return ClusterBackupArtifact{}, buserr.New("ErrClusterBackupFileChanged")
 	}
-	return ImportClusterBackup(ctx, file, password, app)
+	return ImportClusterBackup(ctx, file, password, app, filepath.Base(path))
 }
 
-func CreateClusterBackup(ctx context.Context, installID uint, password string, verify bool, artifactID string) (ClusterBackupArtifact, error) {
+func CreateClusterBackup(ctx context.Context, installID uint, password string, verify bool, artifactID, fileName string) (ClusterBackupArtifact, error) {
 	if artifactID != "" && !verify {
 		return ClusterBackupArtifact{}, buserr.New("ErrClusterBackupID")
 	}
@@ -214,20 +309,20 @@ func CreateClusterBackup(ctx context.Context, installID uint, password string, v
 	if err := guardClusterRestoreCredentials(install); err != nil {
 		return ClusterBackupArtifact{}, err
 	}
-	source, err := newClusterDatabase(install)
+	source, err := repo.NewClusterDatabase(install)
 	if err != nil {
-		return ClusterBackupArtifact{}, err
+		return ClusterBackupArtifact{}, clusterDatabaseError(err)
 	}
-	return saveClusterBackup(ctx, artifactID, password, verify, func(out io.Writer) (clusterarchive.Manifest, bool, error) {
+	return saveClusterBackup(ctx, artifactID, password, fileName, verify, func(out io.Writer) (clusterarchive.Manifest, bool, error) {
 		payload, err := os.CreateTemp(clusterBackupRoot(), ".payload-")
 		if err != nil {
 			return clusterarchive.Manifest{}, false, err
 		}
 		defer os.Remove(payload.Name())
 		defer payload.Close()
-		engine, format, err := source.capture(ctx, payload)
+		engine, format, err := captureClusterBackup(ctx, source, payload)
 		if err != nil {
-			return clusterarchive.Manifest{}, false, err
+			return clusterarchive.Manifest{}, false, clusterDatabaseError(err)
 		}
 		if err := payload.Close(); err != nil {
 			return clusterarchive.Manifest{}, false, err
@@ -240,160 +335,56 @@ func CreateClusterBackup(ctx context.Context, installID uint, password string, v
 	})
 }
 
-type clusterDatabase struct {
-	install    model.AppInstall
-	env        map[string]string
-	dockerHost string
-}
-
-func newClusterDatabase(install model.AppInstall) (clusterDatabase, error) {
-	name := install.ContainerName
-	if name == "" || strings.ContainsAny(name, ", \r\n\t") || strings.HasPrefix(name, "-") {
-		return clusterDatabase{}, buserr.New("ErrClusterBackupContainerUnavailable")
+func captureClusterBackup(ctx context.Context, db repo.ClusterDatabase, out io.Writer) (string, string, error) {
+	version, err := db.Version(ctx, db.AdminPassword())
+	if err != nil {
+		return "", "", err
 	}
-	var raw map[string]any
-	if err := json.Unmarshal([]byte(install.Env), &raw); err != nil {
-		return clusterDatabase{}, err
-	}
-	values := make(map[string]string)
-	for key, value := range raw {
-		if s, ok := value.(string); ok {
-			values[key] = s
-		}
-	}
-	return clusterDatabase{install: install, env: values}, nil
-}
-
-func (d clusterDatabase) command(ctx context.Context, credential, secret string, args ...string) *exec.Cmd {
-	dockerArgs := []string{"exec", "-i"}
-	if credential != "" {
-		dockerArgs = append(dockerArgs, "-e", credential)
-	}
-	dockerArgs = append(dockerArgs, d.install.ContainerName)
-	dockerArgs = append(dockerArgs, args...)
-	command := exec.CommandContext(ctx, "docker", dockerArgs...)
-	if credential != "" {
-		command.Env = append(command.Environ(), credential+"="+secret)
-	}
-	if d.dockerHost != "" {
-		command.Env = append(command.Environ(), "DOCKER_HOST="+d.dockerHost, "DOCKER_CONTEXT=")
-	}
-	return command
-}
-
-func (d clusterDatabase) exec(ctx context.Context, out io.Writer, input io.Reader, credential, secret string, args ...string) error {
-	command := d.command(ctx, credential, secret, args...)
-	command.Stdout, command.Stdin = out, input
-	if err := command.Run(); err != nil {
-		return fmt.Errorf("%s: %w", buserr.WithName("ErrClusterCommandFailed", args[0]), err)
-	}
-	return nil
-}
-
-func (d clusterDatabase) result(ctx context.Context, credential, secret string, args ...string) (string, error) {
-	var output bytes.Buffer
-	err := d.exec(ctx, &output, nil, credential, secret, args...)
-	return strings.TrimSpace(output.String()), err
-}
-
-func (d clusterDatabase) mysql(ctx context.Context, query string) (string, error) {
-	return d.result(ctx, "MYSQL_PWD", d.env["PANEL_DB_ROOT_PASSWORD"],
-		"mysql", "--host=127.0.0.1", "--user=root", "--batch", "--skip-column-names", "--execute", query)
-}
-
-func (d clusterDatabase) postgres(ctx context.Context, query string) (string, error) {
-	return d.result(ctx, "PGPASSWORD", d.env["PANEL_DB_ROOT_PASSWORD"],
-		"psql", "--no-password", "--host=127.0.0.1", "--username=postgres", "--dbname=postgres", "--no-psqlrc", "--tuples-only", "--no-align", "--command", query)
-}
-
-func (d clusterDatabase) redis(ctx context.Context, args ...string) (string, error) {
-	return d.result(ctx, "REDISCLI_AUTH", d.env["PANEL_REDIS_ROOT_PASSWORD"], append([]string{"redis-cli", "--raw"}, args...)...)
-}
-
-func (d clusterDatabase) capture(ctx context.Context, out io.Writer) (string, string, error) {
-	switch d.install.App.Key {
+	switch db.Install.App.Key {
 	case constant.AppMysqlCluster:
-		version, err := d.mysql(ctx, "SELECT VERSION()")
-		if err != nil {
-			return "", "", err
-		}
-		nonInnoDB, err := d.mysql(ctx, "SELECT COUNT(*) FROM information_schema.tables WHERE TABLE_TYPE = 'BASE TABLE' AND TABLE_SCHEMA NOT IN ('mysql','information_schema','performance_schema','sys') AND ENGINE <> 'InnoDB'")
+		nonInnoDB, err := db.MySQLNonInnoDBTableCount(ctx)
 		if err != nil {
 			return "", "", err
 		}
 		if nonInnoDB != "0" {
 			return "", "", buserr.New("ErrClusterBackupMySQLInnoDB")
 		}
-		err = d.exec(ctx, out, nil, "MYSQL_PWD", d.env["PANEL_DB_ROOT_PASSWORD"],
-			"mysqldump", "--host=127.0.0.1", "--user=root", "--single-transaction", "--all-databases",
-			"--no-tablespaces", "--set-gtid-purged=OFF", "--routines", "--events", "--triggers", "--flush-privileges")
-		return version, "sql", err
+		return version, "sql", db.DumpMySQL(ctx, out)
 	case constant.AppPostgresqlCluster:
-		version, err := d.postgres(ctx, "SHOW server_version")
+		recovery, err := db.PostgresRecovery(ctx)
 		if err != nil {
 			return "", "", err
 		}
-		role, err := d.postgres(ctx, "SELECT pg_is_in_recovery()")
-		if err != nil {
-			return "", "", err
-		}
-		if role != "f" {
+		if recovery != "f" {
 			return "", "", buserr.New("ErrClusterBackupPostgresRecovery")
 		}
-		spaces, err := d.postgres(ctx, "SELECT COUNT(*) FROM pg_tablespace WHERE spcname NOT IN ('pg_default','pg_global')")
+		spaces, err := db.PostgresCustomTablespaceCount(ctx)
 		if err != nil {
 			return "", "", err
 		}
 		if spaces != "0" {
 			return "", "", buserr.New("ErrClusterBackupPostgresTablespaces")
 		}
-		user := d.env["REPLICATION_USER"]
+		user := db.Env(clusterReplicationUser)
 		if user == "" {
 			return "", "", buserr.New("ErrClusterBackupPostgresReplicationCredentials")
 		}
-		err = d.exec(ctx, out, nil, "PGPASSWORD", d.env["REPLICATION_PASSWORD"],
-			"pg_basebackup", "--host=127.0.0.1", "--username="+user, "--no-password", "--format=tar",
-			"--pgdata=-", "--wal-method=fetch", "--no-manifest")
-		return version, "basebackup", err
+		return version, "basebackup", db.DumpPostgres(ctx, out, user, db.Env(clusterReplicationPassword))
 	case constant.AppRedisCluster:
-		info, err := d.redis(ctx, "INFO", "server")
+		role, err := db.RedisRole(ctx)
 		if err != nil {
 			return "", "", err
 		}
-		role, err := d.redis(ctx, "ROLE")
-		if err != nil {
-			return "", "", err
-		}
-		if line, _, _ := strings.Cut(role, "\n"); strings.TrimSpace(line) != "master" {
+		if role != "master" {
 			return "", "", buserr.New("ErrClusterBackupRedisNotPrimary")
 		}
-		version := redisEngineVersion(info)
 		if version == "" {
 			return "", "", buserr.New("ErrClusterBackupRedisVersion")
 		}
-		temp := "/tmp/1panel-ha-" + uuid.NewString() + ".rdb"
-		defer func() {
-			clean, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-			defer cancel()
-			_ = d.exec(clean, io.Discard, nil, "", "", "rm", "-f", temp)
-		}()
-		if err := d.exec(ctx, io.Discard, nil, "REDISCLI_AUTH", d.env["PANEL_REDIS_ROOT_PASSWORD"], "redis-cli", "--rdb", temp); err != nil {
-			return "", "", err
-		}
-		err = d.exec(ctx, out, nil, "", "", "cat", temp)
-		return version, "rdb", err
+		return version, "rdb", db.DumpRedis(ctx, out)
 	default:
 		return "", "", buserr.New("ErrClusterBackupUnsupportedEngine")
 	}
-}
-
-func redisEngineVersion(info string) string {
-	for _, line := range strings.Split(info, "\n") {
-		if version, ok := strings.CutPrefix(line, "redis_version:"); ok {
-			return strings.TrimSpace(version)
-		}
-	}
-	return ""
 }
 
 func verifyClusterBackup(ctx context.Context, archive io.ReadSeeker, digest, passphrase string, encrypted bool) error {

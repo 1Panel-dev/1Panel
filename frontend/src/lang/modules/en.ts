@@ -8613,6 +8613,7 @@ const message = {
             legacyClusterHelp:
                 'Routine maintenance remains available. Adding members, managing passwords, creating backups, and upgrading require a new cluster.',
             noBackupEligibleClusters: 'No clusters are eligible for a new backup.',
+            clusterUpgradeStoppedReplica: 'Start the {0} and wait for replication to be healthy before upgrading.',
             noClusterUpgrade: 'No compatible upgrade versions are available.',
             clusterUpgradeLoadFailed: 'Could not load cluster upgrade plans.',
             clusterUpgradeStart: 'Start upgrade',
