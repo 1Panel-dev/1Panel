@@ -34,6 +34,7 @@
                                 type="primary"
                                 v-permission
                                 v-node-admin
+                                :disabled="!canScan"
                                 @click="onHandle(dialogData.rowData)"
                                 link
                             >
@@ -205,6 +206,8 @@ import { Toolbox } from '@/api/interface/toolbox';
 import LogFile from '@/components/log/file/index.vue';
 import { cleanClamRecord, handleClamScan, searchClamRecord } from '@/api/modules/toolbox';
 import { routerToFileWithPath } from '@/utils/router';
+
+defineProps<{ canScan: boolean }>();
 
 const hasFinePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
 

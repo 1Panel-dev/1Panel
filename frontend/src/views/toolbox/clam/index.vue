@@ -167,7 +167,7 @@
             </template>
         </OpDialog>
         <OperateDialog @search="search" ref="dialogRef" />
-        <LogDialog ref="dialogLogRef" />
+        <LogDialog ref="dialogLogRef" :can-scan="canScan" />
         <SettingDialog v-if="isSettingShow" />
     </div>
 </template>
