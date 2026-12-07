@@ -19,14 +19,20 @@
             </el-button>
         </span>
         <span v-if="actions.more.length" class="fu-table-operations__action">
-            <el-dropdown class="fu-table-more-button" :trigger="trigger" @command="handleButtonClick">
-                <span class="fu-table-operations__dropdown-trigger">
+            <el-dropdown
+                class="fu-table-more-button"
+                :trigger="trigger"
+                :max-height="dropdownMaxHeight"
+                @visible-change="updateDropdownHeight"
+                @command="handleButtonClick"
+            >
+                <span ref="dropdownTrigger" class="fu-table-operations__dropdown-trigger">
                     <el-button class="fu-table-operations__button" link type="primary">
                         <el-badge is-dot :hidden="!actions.more.some(hasDot)">{{ t('fu.table.more') }}</el-badge>
                     </el-button>
                 </span>
                 <template #dropdown>
-                    <el-dropdown-menu :style="dropdownStyle">
+                    <el-dropdown-menu>
                         <el-dropdown-item
                             v-for="(button, index) in actions.more"
                             :key="getButtonKey(button, index)"
@@ -47,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type PropType } from 'vue';
+import { computed, ref, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { isOperationDisabled, isOperationVisible, type FuTableOperationButton } from './shared';
@@ -67,8 +73,30 @@ const props = defineProps({
         type: [String, Array] as PropType<DropdownTriggerValue>,
         default: 'hover',
     },
-    dropdownStyle: { type: Object as PropType<Record<string, string> | undefined>, default: undefined },
+    maxHeight: { type: [Number, String], default: undefined },
 });
+
+const dropdownTrigger = ref<HTMLElement>();
+const availableHeight = ref<number>();
+const dropdownMaxHeight = computed(() => {
+    if (props.maxHeight === undefined || props.maxHeight === null || props.maxHeight === '') {
+        return undefined;
+    }
+    const requested = String(props.maxHeight).trim();
+    if (requested === 'none') return requested;
+    const height = /^\d+(\.\d+)?$/.test(requested) ? `${requested}px` : requested;
+    const limits = [height, 'calc(100vh - 24px)'];
+    if (availableHeight.value !== undefined) limits.push(`${availableHeight.value}px`);
+    return `min(${limits.join(', ')})`;
+});
+
+const updateDropdownHeight = (visible: boolean) => {
+    if (!visible || dropdownMaxHeight.value === undefined || dropdownMaxHeight.value === 'none') return;
+    const rect = dropdownTrigger.value?.getBoundingClientRect();
+    if (!rect) return;
+    const space = Math.max(rect.top, window.innerHeight - rect.bottom);
+    availableHeight.value = Math.max(1, Math.floor(space - 24));
+};
 
 const actions = computed(() => {
     const visible = props.buttons.filter((button) => isOperationVisible(button, props.row));

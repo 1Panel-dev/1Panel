@@ -6,7 +6,7 @@
         :ellipsis="ellipsis"
         :extra="2"
         :trigger="resolvedTrigger"
-        :dropdown-style="dropdownStyle"
+        :max-height="maxHeight"
     />
     <el-table-column
         v-else
@@ -23,7 +23,7 @@
                 :row="row"
                 :ellipsis="ellipsis"
                 :trigger="resolvedTrigger"
-                :dropdown-style="dropdownStyle"
+                :max-height="maxHeight"
             />
         </template>
     </el-table-column>
@@ -162,16 +162,5 @@ const resolvedWidth = computed(() => {
 
 const resolvedMinWidth = computed(() => {
     return props.width === 'auto' ? normalizeWidth(props.minWidth) : undefined;
-});
-
-const dropdownStyle = computed(() => {
-    if (props.maxHeight === undefined || props.maxHeight === null || props.maxHeight === '') {
-        return undefined;
-    }
-    const maxHeight = typeof props.maxHeight === 'number' ? `${props.maxHeight}px` : props.maxHeight;
-    return {
-        maxHeight,
-        overflowY: 'auto',
-    };
 });
 </script>

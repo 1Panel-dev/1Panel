@@ -2,7 +2,6 @@
     <div
         class="file-management-page h-full"
         :class="{ 'is-drag-over': isDragOver }"
-        ref="fileTableRef"
         @dragover="handleDragover"
         @drop="handleDrop"
         @dragleave="handleDragleave"
@@ -668,7 +667,7 @@
                                 </template>
                             </el-table-column>
                             <fu-table-operations
-                                :max-height="dropdownMaxHeight"
+                                max-height="100vh"
                                 :ellipsis="isMobile ? 0 : 2"
                                 :buttons="tableMoreButtons"
                                 :label="$t('commons.table.operate')"
@@ -828,7 +827,7 @@ import { routerToNameWithQuery } from '@/utils/router';
 import { loadBaseDir } from '@/api/modules/setting';
 import FileList from '@/components/file-list/index.vue';
 
-const { currentNode, isAdminOrNodeAdmin, isMobile, lastFilePath, openMenuTabs } = useGlobalStore();
+const { currentNode, isAdminOrNodeAdmin, isMobile, lastFilePath } = useGlobalStore();
 
 interface FilePaths {
     url: string;
@@ -840,8 +839,6 @@ const router = useRouter();
 const data = ref();
 const tableRefs = ref<Record<string, any>>({});
 const heightDiff = ref(365);
-const fileTableRef = ref<HTMLElement | null>(null);
-const dropdownMaxHeight = ref(450);
 const baseDir = ref();
 const remarkRequestId = ref(0);
 const remarkLoadTimer = ref<number | null>(null);
@@ -1312,7 +1309,6 @@ const observeResize = () => {
 
         if (isElChanged) resizeHandler();
         if (isEleChanged || isTitleChanged) btnResizeHandler();
-        updateHeight();
     });
 
     if (el) observe.observe(el);
@@ -2626,14 +2622,6 @@ const checkFFmpeg = () => {
     });
 };
 
-const updateHeight = () => {
-    const el = fileTableRef.value;
-    if (!el) return;
-    let tabHeight = openMenuTabs.value ? 40 : -4;
-    const half = (el.offsetHeight + tabHeight) / 2;
-    dropdownMaxHeight.value = Math.max(half, 300);
-};
-
 onMounted(async () => {
     await loadPath();
     if (filePageUnmounted) return;
@@ -2641,8 +2629,6 @@ onMounted(async () => {
     if (filePageUnmounted) return;
     watchTitleHeight();
     window.addEventListener('resize', watchTitleHeight);
-    updateHeight();
-    window.addEventListener('resize', updateHeight);
     initShowHidden();
     initTabsAndPaths();
     await getHostMount();
@@ -2665,7 +2651,6 @@ onBeforeUnmount(() => {
     fileListRequest.dispose();
     if (resizeObserver) resizeObserver.disconnect();
     window.removeEventListener('resize', watchTitleHeight);
-    window.removeEventListener('resize', updateHeight);
     if (remarkLoadTimer.value) {
         window.clearTimeout(remarkLoadTimer.value);
     }
