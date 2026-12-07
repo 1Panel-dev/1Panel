@@ -32,6 +32,13 @@ type HostConnTest struct {
 	PassPhrase            string `json:"passPhrase"`
 }
 
+type HostSearch struct {
+	SearchPageWithGroup
+	OrderBy    string `json:"orderBy" validate:"omitempty,oneof=addr user port group authMode"`
+	Order      string `json:"order" validate:"omitempty,oneof=ascending descending"`
+	UserFilter string `json:"userFilter"`
+}
+
 type SearchForTree struct {
 	Info string `json:"info"`
 }

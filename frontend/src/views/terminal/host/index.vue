@@ -18,24 +18,53 @@
                     <el-option :label="$t('commons.table.all')" value=""></el-option>
                     <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="item.id" />
                 </el-select>
+                <el-select
+                    v-model="userFilter"
+                    :aria-label="$t('commons.login.username')"
+                    :placeholder="$t('commons.table.all')"
+                    clearable
+                    filterable
+                    class="p-w-200"
+                    @change="filterByUser"
+                >
+                    <template #prefix>{{ $t('commons.login.username') }}</template>
+                    <el-option :label="$t('commons.table.all')" value="" />
+                    <el-option v-for="name in userList" :key="name" :label="name" :value="name" />
+                </el-select>
                 <TableSearch @search="search()" v-model:searchName="info" />
                 <TableRefresh @search="search()" />
+                <fu-table-column-select
+                    :columns="columns"
+                    trigger="hover"
+                    :title="$t('commons.table.selectColumn')"
+                    popper-class="popper-class"
+                    :only-icon="true"
+                />
             </template>
             <template #main>
                 <ComplexTable
+                    :columns="columns"
+                    localKey="terminalHostColumn"
                     :cache-pagination="false"
                     :pagination-config="paginationConfig"
                     v-model:selects="selects"
                     :data="data"
                     @search="search"
+                    @sort-change="changeSort"
                 >
                     <el-table-column type="selection" fix />
-                    <el-table-column :label="$t('terminal.ip')" prop="addr" fix />
-                    <el-table-column :label="$t('commons.login.username')" show-overflow-tooltip prop="user" />
-                    <el-table-column :label="$t('commons.table.port')" prop="port" />
+                    <el-table-column :label="$t('terminal.ip')" prop="addr" sortable="custom" fix />
+                    <el-table-column
+                        :label="$t('commons.login.username')"
+                        show-overflow-tooltip
+                        prop="user"
+                        sortable="custom"
+                    />
+                    <el-table-column :label="$t('commons.table.port')" prop="port" sortable="custom" />
                     <el-table-column
                         :label="$t('commons.table.group')"
                         prop="group"
+                        sortable="custom"
                         min-width="80"
                         show-overflow-tooltip
                     >
@@ -59,7 +88,7 @@
                         show-overflow-tooltip
                         prop="description"
                     />
-                    <el-table-column :label="$t('terminal.authMode')" min-width="100">
+                    <el-table-column :label="$t('terminal.authMode')" prop="authMode" sortable="custom" min-width="100">
                         <template #default="{ row }">
                             {{
                                 $t(
@@ -87,13 +116,22 @@
 import { useSearchState } from '@/utils/search-reset';
 import GroupDialog from '@/components/agent-group/index.vue';
 import OperateDialog from '@/views/terminal/host/operate/index.vue';
-import { deleteHost, editHostGroup, searchHosts } from '@/api/modules/terminal';
+import { deleteHost, editHostGroup, getHostUsers, searchHosts } from '@/api/modules/terminal';
 import { getAgentGroupList } from '@/api/modules/group';
 import { toRef, reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { Host } from '@/api/interface/host';
+import type { FuTableColumnConfig } from '@/components/table/shared';
 import { MsgSuccess } from '@/utils/message';
 
+const columns = ref<FuTableColumnConfig[]>([]);
+const tableSort = reactive({ orderBy: '', order: '' });
+const changeSort = ({ prop, order }: { prop: string; order: string | null }) => {
+    tableSort.orderBy = order ? prop : '';
+    tableSort.order = order || '';
+    paginationConfig.currentPage = 1;
+    search();
+};
 const loading = ref();
 const data = ref();
 const groupList = ref();
@@ -104,8 +142,11 @@ const paginationConfig = reactive({
     total: 0,
 });
 const info = ref();
+const userFilter = ref('');
+const userList = ref<string[]>([]);
 useSearchState('terminal/host/index', {
     search: info,
+    userFilter,
     page: toRef(paginationConfig, 'currentPage'),
     pageSize: toRef(paginationConfig, 'pageSize'),
 });
@@ -188,14 +229,29 @@ const buttons = [
     },
 ];
 
+const filterByUser = () => {
+    paginationConfig.currentPage = 1;
+    search();
+};
+
 const search = async () => {
     let params = {
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
         groupID: Number(group.value),
         info: info.value,
+        userFilter: userFilter.value,
+        orderBy: tableSort.orderBy,
+        order: tableSort.order,
     };
     loadGroups();
+    getHostUsers()
+        .then((res) => {
+            userList.value = res.data || [];
+        })
+        .catch(() => {
+            userList.value = [];
+        });
     loading.value = true;
     await searchHosts(params)
         .then((res) => {

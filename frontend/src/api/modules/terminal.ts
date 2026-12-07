@@ -4,6 +4,9 @@ import { Host } from '../interface/host';
 import { TerminalSession } from '../interface/terminal';
 import { encodeBase64Fields } from '@/utils/base64';
 import { deepCopy } from '@/utils/misc';
+export const getHostUsers = () => {
+    return http.postLocalNode<string[]>(`/hosts/users`, {});
+};
 export const searchHosts = (params: Host.SearchWithPage) => {
     return http.postLocalNode<ResPage<Host.Host>>(`/hosts/search`, params);
 };

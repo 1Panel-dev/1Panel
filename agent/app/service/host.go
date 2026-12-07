@@ -18,11 +18,12 @@ import (
 type HostService struct{}
 
 type IHostService interface {
+	ListUsers() ([]string, error)
 	TestLocalConn(id uint) bool
 	TestByInfo(req dto.HostConnTest) (bool, error)
 	GetHostByID(id uint) (*dto.HostInfo, error)
 	SearchForTree(search dto.SearchForTree) ([]dto.HostTree, error)
-	SearchWithPage(search dto.SearchPageWithGroup) (int64, interface{}, error)
+	SearchWithPage(search dto.HostSearch) (int64, interface{}, error)
 	Create(req dto.HostOperate) (*dto.HostInfo, error)
 	Update(id uint, upMap map[string]interface{}) (*dto.HostInfo, error)
 	Delete(id []uint) error
@@ -125,7 +126,7 @@ func (u *HostService) TestLocalConn(id uint) bool {
 	return true
 }
 
-func (u *HostService) SearchWithPage(req dto.SearchPageWithGroup) (int64, interface{}, error) {
+func (u *HostService) SearchWithPage(req dto.HostSearch) (int64, interface{}, error) {
 	var options []repo.DBOption
 	if len(req.Info) != 0 {
 		options = append(options, hostRepo.WithByInfo(req.Info))
@@ -133,6 +134,10 @@ func (u *HostService) SearchWithPage(req dto.SearchPageWithGroup) (int64, interf
 	if req.GroupID != 0 {
 		options = append(options, repo.WithByGroupID(req.GroupID))
 	}
+	if req.UserFilter != "" {
+		options = append(options, hostRepo.WithByUser(req.UserFilter))
+	}
+	options = append(options, hostRepo.WithHostOrder(req.OrderBy, req.Order))
 	total, hosts, err := hostRepo.Page(req.Page, req.PageSize, options...)
 	if err != nil {
 		return 0, nil, err
@@ -388,4 +393,8 @@ func GetHostInfo(id uint) (*model.Host, error) {
 		}
 	}
 	return &host, err
+}
+
+func (u *HostService) ListUsers() ([]string, error) {
+	return hostRepo.ListUsers()
 }
