@@ -2479,7 +2479,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: '시나리오 및 동시 요청 수 비교',
-        comparisonHelp: '시나리오 이름을 클릭하면 해당 조합의 상세 지표를 확인할 수 있습니다.',
+        comparisonHelp: '시나리오와 동시 요청 수를 선택하면 해당 조합의 지표를 볼 수 있습니다.',
+        dataComparison: '데이터 비교',
+        comparedResults: '비교할 결과',
+        showTestParameters: '테스트 매개변수 표시',
+        baseline: '비교 기준',
         sharedPrefix: '공유 접두사 비율',
         sharedPrefixHelp: '입력 길이에 대한 설정된 접두사 토큰 수의 비율이며, 측정된 캐시 적중률이 아닙니다.',
         singleRequestThroughput: '요청별 출력 처리량',

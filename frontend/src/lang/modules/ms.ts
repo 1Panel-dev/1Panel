@@ -2553,7 +2553,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'Perbandingan senario dan keserentakan',
-        comparisonHelp: 'Klik nama senario untuk melihat butiran gabungan itu.',
+        comparisonHelp: 'Pilih senario dan tahap keserentakan untuk melihat metrik bagi gabungan tersebut.',
+        dataComparison: 'Perbandingan data',
+        comparedResults: 'Hasil untuk dibandingkan',
+        showTestParameters: 'Paparkan parameter ujian',
+        baseline: 'Hasil rujukan',
         sharedPrefix: 'Nisbah awalan dikongsi',
         sharedPrefixHelp:
             'Nisbah token awalan yang dikonfigurasi kepada panjang input, bukan kadar hit cache yang diukur.',

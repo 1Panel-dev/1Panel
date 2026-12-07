@@ -2358,7 +2358,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: '情境與並行數對照',
-        comparisonHelp: '點選情境名稱查看該組合的指標詳情。',
+        comparisonHelp: '選擇情境和並行數，查看該組合的指標。',
+        dataComparison: '資料比較',
+        comparedResults: '比較結果',
+        showTestParameters: '顯示測試參數',
+        baseline: '比較基準',
         sharedPrefix: '共用前綴比例',
         sharedPrefixHelp: '共用前綴比例為設定的前綴 Token 數占輸入長度的比例，不代表實測快取命中率。',
         singleRequestThroughput: '單路輸出吞吐量',

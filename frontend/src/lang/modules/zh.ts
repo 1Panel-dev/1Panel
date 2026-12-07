@@ -2364,7 +2364,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: '场景与并发对照',
-        comparisonHelp: '点击场景名称查看该组合的指标详情。',
+        comparisonHelp: '选择场景和并发数，查看该组合的指标。',
+        dataComparison: '数据对比',
+        comparedResults: '对比结果',
+        showTestParameters: '显示测试参数',
+        baseline: '对比基准',
         sharedPrefix: '共享前缀比例',
         sharedPrefixHelp: '共享前缀比例为配置的前缀 Token 数占输入长度的比例，不代表实测缓存命中率。',
         singleRequestThroughput: '单路输出吞吐',
