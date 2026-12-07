@@ -94,13 +94,13 @@ func (b *BaseApi) HostTree(c *gin.Context) {
 // @Tags Host
 // @Summary Search host
 // @Accept json
-// @Param request body dto.SearchPageWithGroup true "request"
+// @Param request body dto.HostSearch true "request"
 // @Success 200
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /hosts/search [post]
 func (b *BaseApi) SearchHost(c *gin.Context) {
-	var req dto.SearchPageWithGroup
+	var req dto.HostSearch
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
@@ -252,4 +252,19 @@ func (b *BaseApi) GetHostByID(c *gin.Context) {
 		return
 	}
 	helper.SuccessWithData(c, info)
+}
+
+// @Tags Host
+// @Summary List host usernames
+// @Success 200 {array} string
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /hosts/users [post]
+func (b *BaseApi) ListHostUsers(c *gin.Context) {
+	users, err := hostService.ListUsers()
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, users)
 }

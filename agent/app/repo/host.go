@@ -10,6 +10,8 @@ import (
 type HostRepo struct{}
 
 type IHostRepo interface {
+	ListUsers() ([]string, error)
+	WithHostOrder(field, order string) DBOption
 	Get(opts ...DBOption) (model.Host, error)
 	GetList(opts ...DBOption) ([]model.Host, error)
 	Page(limit, offset int, opts ...DBOption) (int64, []model.Host, error)
@@ -186,4 +188,31 @@ func (u *HostRepo) SyncCert(data []model.RootCert) error {
 	}
 	tx.Commit()
 	return nil
+}
+
+func (h *HostRepo) ListUsers() ([]string, error) {
+	users := make([]string, 0)
+	err := global.DB.Model(&model.Host{}).Distinct("user").Where("user <> ?", "").Order("user ASC").Pluck("user", &users).Error
+	return users, err
+}
+
+// WithHostOrder restricts ordering to known expressions and keeps pagination stable.
+func (h *HostRepo) WithHostOrder(field, order string) DBOption {
+	return func(g *gorm.DB) *gorm.DB {
+		columns := map[string]string{
+			"addr":     "hosts.addr",
+			"user":     "hosts.user",
+			"port":     "hosts.port",
+			"group":    "COALESCE((SELECT name FROM groups WHERE groups.id = hosts.group_id), '')",
+			"authMode": "hosts.auth_mode",
+		}
+		if column, ok := columns[field]; ok && (order == "ascending" || order == "descending") {
+			direction := " ASC"
+			if order == "descending" {
+				direction = " DESC"
+			}
+			g = g.Order(column + direction)
+		}
+		return g.Order("hosts.id ASC")
+	}
 }
