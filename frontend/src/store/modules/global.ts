@@ -6,10 +6,15 @@ import { DeviceType } from '@/enums/app';
 import i18n, { setActiveLocale } from '@/lang';
 import { isMasterOnlyPermissionCode, setMasterOnlyPermissionCodes, toManageCode } from '@/utils/permission-codes';
 import { clearPageStateCache } from '@/utils/page-state-cache';
+import { loadUpgradeInfo } from '@/api/modules/setting';
+import { ResultEnum } from '@/enums/http-enum';
 import { defaultPanelCache } from '@/utils/panel-cache';
 
 const CN_DOCS_URL = 'https://docs.fit2cloud.com/1panel';
 const INTL_DOCS_URL = 'https://1panel.pro/docs/v2';
+
+let upgradeRequest: ReturnType<typeof loadUpgradeInfo> | undefined;
+let upgradeSession = 0;
 
 const GlobalStore = defineStore('GlobalState', {
     state: (): GlobalState => ({
@@ -105,6 +110,23 @@ const GlobalStore = defineStore('GlobalState', {
         isMasterPro: (state) => state.isMasterProductPro,
     },
     actions: {
+        async checkForUpgrade() {
+            const session = upgradeSession;
+            this.hasNewVersion = false;
+            upgradeRequest ??= loadUpgradeInfo().finally(() => {
+                if (session === upgradeSession) {
+                    upgradeRequest = undefined;
+                }
+            });
+            const res = await upgradeRequest.catch(() => undefined);
+            if (session !== upgradeSession || res?.code !== ResultEnum.SUCCESS || !res.data) {
+                return;
+            }
+            const info = res.data;
+            const version = info.latestVersion || info.testVersion || info.newVersion;
+            this.hasNewVersion = !!version;
+            return { upgradeInfo: info, upgradeVersion: version };
+        },
         setScreenFull() {
             this.isFullScreen = !this.isFullScreen;
         },
@@ -124,6 +146,9 @@ const GlobalStore = defineStore('GlobalState', {
             setMasterOnlyPermissionCodes(this.masterOnlyPermissions);
         },
         clearAuthInfo() {
+            upgradeSession++;
+            upgradeRequest = undefined;
+            this.hasNewVersion = false;
             clearPageStateCache();
             this.cacheUserID = '';
             this.permissions = [];
@@ -168,7 +193,7 @@ const GlobalStore = defineStore('GlobalState', {
             return this.masterAlias || i18n.global.t('xpack.node.master');
         },
     },
-    persist: piniaPersistConfig('GlobalState'),
+    persist: { ...piniaPersistConfig('GlobalState'), omit: ['hasNewVersion'] },
 }) as StoreDefinition<'GlobalState', GlobalState, any, any>;
 
 export default GlobalStore;

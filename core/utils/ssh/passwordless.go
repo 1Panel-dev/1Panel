@@ -209,8 +209,8 @@ func ConfigurePasswordless(info ConnInfo) error {
 	command.WaitDelay = time.Second
 	command.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force", "DISPLAY=1panel:0", "PANEL_SSH_PASSWORD="+password)
 	if output, err := command.CombinedOutput(); err != nil {
-		if info.AuthMode == "password" && strings.Contains(string(output), "Permission denied (") {
-			return buserr.New("ErrSSHPasswordAuth")
+		if strings.Contains(string(output), "Permission denied (") {
+			return buserr.New("ErrSSHAuth")
 		}
 		return fmt.Errorf("ssh-copy-id failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}

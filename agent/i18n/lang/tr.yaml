@@ -769,7 +769,7 @@ ErrIPv6RACheckFailed: "Ağ yapılandırması denetlenemediği için IPv6 yönlen
 ErrSSHPublicKey: "Geçerli bir SSH açık anahtarı girin"
 ErrSSHPrivateKey: "SSH özel anahtarı geçersiz veya parola yanlış; şifreli anahtarlar mevcut parolayı gerektirir"
 ErrSSHKeyMismatch: "SSH açık ve özel anahtarları eşleşmiyor"
-ErrSSHPasswordAuth: "SSH parola doğrulaması başarısız oldu. Kullanıcı adını ve parolayı kontrol edin ve hedef sunucunun parolayla oturum açmaya izin verdiğinden emin olun."
+ErrSSHAuth: "SSH kimlik doğrulaması başarısız oldu. Kullanıcı adını ve parolayı veya SSH anahtarını kontrol edin ve hedef sunucunun seçilen kimlik doğrulama yöntemine izin verdiğinden emin olun."
 
 # sanal makine
 ErrVMNotFound: "Sanal makine mevcut değil"

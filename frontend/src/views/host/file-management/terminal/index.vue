@@ -37,7 +37,7 @@ import { getCommandTree } from '@/api/modules/command';
 const terminalVisible = ref(false);
 const terminalRef = ref<InstanceType<typeof Terminal> | null>(null);
 
-let quickCmd = ref();
+const quickCmd = ref<string[]>();
 const commandTree = ref();
 
 interface DialogProps {
@@ -65,13 +65,13 @@ const loadCommandTree = async () => {
     commandTree.value = res.data || [];
 };
 
-function quickInput(val: Array<string>) {
-    if (val.length < 1) {
+async function quickInput(val: string[]) {
+    if (!val?.length) {
         return;
     }
-    quickCmd.value = val[val.length - 1];
-    terminalRef.value?.sendMsg(quickCmd.value + '\n');
-    quickCmd.value = '';
+    terminalRef.value?.sendMsg(val[val.length - 1] + '\n');
+    await nextTick();
+    quickCmd.value = undefined;
 }
 
 const onClose = () => {

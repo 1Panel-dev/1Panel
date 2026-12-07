@@ -769,7 +769,7 @@ ErrIPv6RACheckFailed: "IPv6 forwarding is blocked because the network configurat
 ErrSSHPublicKey: "Enter a valid SSH public key"
 ErrSSHPrivateKey: "Invalid SSH private key or incorrect passphrase; encrypted keys require the original passphrase"
 ErrSSHKeyMismatch: "The SSH public and private keys do not match"
-ErrSSHPasswordAuth: "SSH password authentication failed. Check the username and password and make sure the host allows password login."
+ErrSSHAuth: "SSH authentication failed. Check the username and password or SSH key, and make sure the target host allows the selected authentication method."
 
 # virtual machine
 ErrVMNotFound: "Virtual machine does not exist"

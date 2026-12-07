@@ -532,7 +532,6 @@ import {
     getSettingBaseInfo,
     getAgentSettingInfo,
     listAllSimpleNodes,
-    loadUpgradeInfo,
     getMemo,
     updateMemo,
     updateSetting,
@@ -557,7 +556,7 @@ const {
     defaultIO,
     isAdmin,
     isOnRestart,
-    hasNewVersion,
+    globalStore,
     isAdminOrNodeAdmin,
     isXpackOrEE,
     isProductPro,
@@ -1258,12 +1257,7 @@ const loadUpgradeStatus = async () => {
     if (!isAdmin.value || isEnterprise.value) {
         return;
     }
-    const res = await loadUpgradeInfo();
-    if (res && (res.data.testVersion || res.data.newVersion || res.data.latestVersion)) {
-        hasNewVersion.value = true;
-    } else {
-        hasNewVersion.value = false;
-    }
+    await globalStore.checkForUpgrade();
 };
 
 const loadSettingInfo = async () => {

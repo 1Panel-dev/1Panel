@@ -131,7 +131,7 @@ ErrMasterDelete: "Uninstall all replicas in this cluster first. If an instance n
 ClusterNameIsExist: "Cluster name already exists."
 AppStatusUnHealthy: "Failed to fetch application status. Check installation node status in the node list."
 MasterNodePortNotAvailable: "Node {{ .name }} port {{ .port }} connectivity check failed. Check firewall/security group settings and master node status."
-ErrSSHPasswordAuth: "SSH password authentication failed. Check the username and password and make sure the host allows password login."
+ErrSSHAuth: "SSH authentication failed. Check the username and password or SSH key, and make sure the target host allows the selected authentication method."
 ClusterMasterNotExist: "Cluster master node is disconnected. Delete child nodes."
 
 # app

@@ -131,7 +131,7 @@ ErrMasterDelete: "Önce bu kümedeki tüm kopyaları kaldırın. Bir örnek art�
 ClusterNameIsExist: "Küme adı zaten var."
 AppStatusUnHealthy: "Uygulama durumu alımı anormal, lütfen düğüm listesindeki yükleme düğümü durumunu kontrol edin."
 MasterNodePortNotAvailable: "Düğüm {{ .name }} portu {{ .port }} bağlantı doğrulaması başarısız oldu, lütfen güvenlik duvarı/güvenlik grubu ayarlarını ve ana düğüm durumunu kontrol edin."
-ErrSSHPasswordAuth: "SSH parola doğrulaması başarısız oldu. Kullanıcı adını ve parolayı kontrol edin ve hedef sunucunun parolayla oturum açmaya izin verdiğinden emin olun."
+ErrSSHAuth: "SSH kimlik doğrulaması başarısız oldu. Kullanıcı adını ve parolayı veya SSH anahtarını kontrol edin ve hedef sunucunun seçilen kimlik doğrulama yöntemine izin verdiğinden emin olun."
 ClusterMasterNotExist: "Küme ana düğümü bağlantısı kesildi, lütfen alt düğümleri silin."
 
 # uygulama

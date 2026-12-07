@@ -131,7 +131,7 @@ ErrMasterDelete: "Desinstale primeiro todas as réplicas deste cluster. Se uma i
 ClusterNameIsExist: "O nome do cluster já existe."
 AppStatusUnHealthy: "A aquisição do status do aplicativo está anormal, verifique o status dos nós de instalação na lista de nós."
 MasterNodePortNotAvailable: "A verificação de conectividade da porta {{ .port }} do nó {{ .name }} falhou, verifique as configurações de firewall/grupo de segurança e o status do nó mestre."
-ErrSSHPasswordAuth: "Falha na autenticação SSH por senha. Verifique o usuário e a senha e confirme se o host permite o acesso por senha."
+ErrSSHAuth: "Falha na autenticação SSH. Verifique o nome de usuário e a senha ou a chave SSH, e confirme se o host de destino permite o método de autenticação selecionado."
 ClusterMasterNotExist: "O nó mestre do cluster está desconectado, por favor, exclua os nós filhos."
 
 # aplicativo
