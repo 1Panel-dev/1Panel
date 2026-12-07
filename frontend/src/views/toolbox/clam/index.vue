@@ -12,30 +12,13 @@
                 </el-alert>
             </template>
             <template #app>
-                <ClamStatus
-                    @setting="setting"
-                    v-model:loading="loading"
-                    @get-status="getStatus"
-                    v-model:mask-show="maskShow"
-                />
+                <ClamStatus @setting="setting" v-model:loading="loading" @get-status="getStatus" />
             </template>
-            <template #leftToolBar v-if="clamStatus.isExist">
-                <el-button
-                    v-permission
-                    v-node-admin
-                    type="primary"
-                    :disabled="!clamStatus.isRunning"
-                    @click="onOpenDialog('add')"
-                >
+            <template #leftToolBar>
+                <el-button v-permission v-node-admin type="primary" :disabled="!canScan" @click="onOpenDialog('add')">
                     {{ $t('toolbox.clam.clamCreate') }}
                 </el-button>
-                <el-button
-                    v-permission
-                    v-node-admin
-                    plain
-                    :disabled="selects.length === 0 || !clamStatus.isRunning"
-                    @click="onDelete(null)"
-                >
+                <el-button v-permission v-node-admin plain :disabled="selects.length === 0" @click="onDelete(null)">
                     {{ $t('commons.button.delete') }}
                 </el-button>
             </template>
@@ -44,14 +27,10 @@
                 <TableRefresh @search="search()" />
                 <TableSetting title="clam-refresh" @search="search()" />
             </template>
-            <el-card v-if="clamStatus.isExist && !clamStatus.isRunning && maskShow" class="mask-prompt">
-                <span>{{ $t('toolbox.clam.notStart') }}</span>
-            </el-card>
-            <template #main v-if="clamStatus.isExist">
+            <template #main>
                 <ComplexTable
                     :selection-context="() => [searchName]"
                     row-key="id"
-                    :class="{ mask: !clamStatus.isRunning }"
                     v-if="!isSettingShow"
                     :cache-pagination="false"
                     :pagination-config="paginationConfig"
@@ -102,6 +81,7 @@
                             />
                             <Status
                                 v-if="row.status === 'Disable'"
+                                :disabled="!canScan"
                                 :status="row.status"
                                 @click="onChangeStatus(row.id, 'enable')"
                             />
@@ -154,12 +134,14 @@
                     <el-table-column :label="$t('commons.table.description')" prop="description" show-overflow-tooltip>
                         <template #default="{ row }">
                             <fu-input-rw-switch
+                                v-if="canScan"
                                 v-model="row.description"
                                 v-permission
                                 v-node-admin
                                 @enter="onChange(row)"
                                 @blur="onChange(row)"
                             />
+                            <span v-else>{{ row.description }}</span>
                         </template>
                     </el-table-column>
                     <fu-table-operations
@@ -233,11 +215,7 @@ const isRecordShow = ref();
 const removeInfected = ref();
 
 const isSettingShow = ref();
-const maskShow = ref(true);
-const clamStatus = ref({
-    isExist: false,
-    isRunning: true,
-});
+const canScan = ref(false);
 
 const search = async (column?: any) => {
     paginationConfig.orderBy = column?.order ? column.prop : paginationConfig.orderBy;
@@ -264,8 +242,8 @@ const search = async (column?: any) => {
 const setting = () => {
     routerToName('Clam-Setting');
 };
-const getStatus = (status: any) => {
-    clamStatus.value = status;
+const getStatus = (available: boolean) => {
+    canScan.value = available;
     search();
 };
 
@@ -361,6 +339,7 @@ const onChangeStatus = async (id: number, status: string) => {
 const buttons = [
     {
         label: i18n.global.t('commons.button.handle'),
+        disabled: () => !canScan.value,
         permission: true,
         nodeAdmin: true,
         click: async (row: Toolbox.ClamInfo) => {
@@ -378,6 +357,7 @@ const buttons = [
     },
     {
         label: i18n.global.t('commons.button.edit'),
+        disabled: () => !canScan.value,
         permission: true,
         nodeAdmin: true,
         click: (row: Toolbox.ClamInfo) => {
