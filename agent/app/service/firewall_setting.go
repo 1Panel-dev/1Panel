@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/task"
@@ -599,12 +600,14 @@ func (s *FirewallSettingService) operateForwarding(ctx context.Context, request 
 			}
 			current = detected.Name()
 		}
-		initialized, err := forwardingBackendInitialized(ctx, current)
-		if err != nil {
-			return err
-		}
-		if current != request.Backend && initialized {
-			return buserr.WithMap("ErrFirewallBackendCleanupRequired", map[string]interface{}{"current": current, "target": request.Backend}, nil)
+		if current != request.Backend {
+			present, err := forwardingBackendInUse(ctx, current)
+			if err != nil {
+				return err
+			}
+			if present {
+				return buserr.WithMap("ErrFirewallBackendCleanupRequired", map[string]interface{}{"current": current, "target": request.Backend}, nil)
+			}
 		}
 	}
 	if err := settingRepo.UpdateOrCreate(constant.FirewallForwardingBackendKey, request.Backend); err != nil {
@@ -616,7 +619,7 @@ func (s *FirewallSettingService) operateForwarding(ctx context.Context, request 
 	return nil
 }
 
-func forwardingBackendInitialized(ctx context.Context, backend string) (bool, error) {
+func forwardingBackendInUse(ctx context.Context, backend string) (bool, error) {
 	manager, err := newForwardingAdapterFor(ctx, backend)
 	if err != nil {
 		if errors.Is(err, lifecycle.ErrNotInstalled) {
@@ -624,13 +627,56 @@ func forwardingBackendInitialized(ctx context.Context, backend string) (bool, er
 		}
 		return false, err
 	}
+	checkNftChains := false
 	for _, family := range []string{constant.FirewallFamilyIPv4, constant.FirewallFamilyIPv6} {
-		initialized, _, err := manager.FamilyStatus(family)
+		initialized, _, partial, err := manager.FamilyState(family)
+		if backend == constant.FirewallProviderIptables && err != nil && strings.Contains(err.Error(), "table `nat' is incompatible, use 'nft' tool") {
+			checkNftChains = true
+			continue
+		}
 		if err != nil {
 			return false, err
 		}
-		if initialized {
+		if initialized || (backend == constant.FirewallProviderIptables && partial) {
 			return true, nil
+		}
+	}
+	if checkNftChains {
+		return nftHasIptablesForwardingChains(ctx)
+	}
+	return false, nil
+}
+
+func nftHasIptablesForwardingChains(ctx context.Context) (bool, error) {
+	output, err := cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithTimeout(60*time.Second)).RunWithOptionalSudoAndStdout("nft", "-j", "list", "chains")
+	if err != nil {
+		return false, fmt.Errorf("list nftables chains: %w", err)
+	}
+	var result struct {
+		Nftables []struct {
+			Chain struct{ Family, Table, Name string }
+		}
+	}
+	if err := json.Unmarshal([]byte(output), &result); err != nil {
+		return false, fmt.Errorf("decode nftables chains: %w", err)
+	}
+	if result.Nftables == nil {
+		return false, errors.New("missing nftables chain list")
+	}
+	for _, object := range result.Nftables {
+		chain := object.Chain
+		if chain.Family != "ip" && chain.Family != "ip6" {
+			continue
+		}
+		switch chain.Table {
+		case iptables_helper.NatTab:
+			if chain.Name == forwarding.ChainPreRouting || chain.Name == forwarding.ChainPostRouting {
+				return true, nil
+			}
+		case iptables_helper.FilterTab:
+			if chain.Name == forwarding.ChainForward {
+				return true, nil
+			}
 		}
 	}
 	return false, nil
