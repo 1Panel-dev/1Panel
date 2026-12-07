@@ -12,6 +12,9 @@ import {
 } from '@/extensions/xpack';
 import { GlobalStore } from '@/store';
 import faviconUrl from '@/assets/images/favicon.svg';
+import type { InjectionKey } from 'vue';
+
+export const masterLicenseCheckKey: InjectionKey<Promise<boolean>> = Symbol('masterLicenseCheck');
 
 let switchThemeFn: (() => void) | undefined;
 

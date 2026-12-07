@@ -55,7 +55,7 @@
 
 <script setup lang="ts">
 import { prunePanelCache } from '@/utils/panel-cache';
-import { onMounted, computed, ref, watch, onBeforeUnmount } from 'vue';
+import { onMounted, computed, ref, watch, onBeforeUnmount, provide } from 'vue';
 import { Sidebar, Footer, AppMain, MobileHeader, Tabs } from './components';
 import TerminalHost from '@/components/terminal/host.vue';
 import TerminalDock from '@/components/terminal/dock/index.vue';
@@ -63,7 +63,7 @@ import useResize from './hooks/useResize';
 import { MenuStore, TabsStore } from '@/store';
 import { getSystemAvailable } from '@/api/modules/setting';
 import { openMenu } from '@/utils/router';
-import { loadMasterProductProFromDB, loadProductProFromDB } from '@/utils/xpack';
+import { loadMasterProductProFromDB, loadProductProFromDB, masterLicenseCheckKey } from '@/utils/xpack';
 import { useTheme } from '@/global/use-theme';
 import TaskList from '@/components/task-list/index.vue';
 import i18n from '@/lang';
@@ -85,6 +85,14 @@ const {
     watermarkShow,
 } = useGlobalStore();
 const { switchTheme } = useTheme();
+
+provide(
+    masterLicenseCheckKey,
+    loadMasterProductProFromDB().then(
+        () => true,
+        () => false,
+    ),
+);
 
 useResize();
 
@@ -196,7 +204,6 @@ onMounted(() => {
 
     loadStatus();
     loadProductProFromDB();
-    loadMasterProductProFromDB();
     isFullScreen.value = false;
 
     const mqList = window.matchMedia('(prefers-color-scheme: dark)');
