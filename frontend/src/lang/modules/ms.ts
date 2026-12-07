@@ -8854,6 +8854,10 @@ const message = {
             removeRecord: 'Padam Rekod',
             removeClusterRecordNotice: 'Tindakan ini akan memadamkan rekod kluster.',
             removeMemberRecordNotice: 'Tindakan ini akan memadamkan rekod ahli kluster.',
+            deleteImageHelper: 'Padam imej yang berkaitan dengan kluster. Tugas akan diteruskan jika pemadaman gagal.',
+            deleteClusterBackups: 'Padam Sandaran Kluster Ini',
+            deleteClusterBackupsHelper:
+                'Selepas penyahpasangan berjaya, semua sandaran kluster ini akan dipadamkan, termasuk sandaran sebelum naik taraf.',
             primaryRemovalBlocked:
                 'Nyahpasang semua {0} dalam kluster ini terlebih dahulu. Jika tika tidak lagi wujud, padamkan rekodnya.',
             taskAwaitingConfirmation: 'Menunggu pengesahan pelayan',

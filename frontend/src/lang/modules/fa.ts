@@ -8678,6 +8678,10 @@ const message = {
             removeRecord: 'حذف رکورد',
             removeClusterRecordNotice: 'این کار رکورد خوشه را حذف می‌کند.',
             removeMemberRecordNotice: 'این کار رکورد عضو خوشه را حذف می‌کند.',
+            deleteImageHelper: 'ایمیج‌های مرتبط با خوشه را حذف کنید. در صورت شکست حذف، کار ادامه پیدا می‌کند.',
+            deleteClusterBackups: 'حذف پشتیبان‌های این خوشه',
+            deleteClusterBackupsHelper:
+                'پس از حذف موفقیت‌آمیز، همه پشتیبان‌های این خوشه، از جمله پشتیبان‌های پیش از ارتقا، حذف می‌شوند.',
             primaryRemovalBlocked:
                 'ابتدا همهٔ نمونه‌های «{0}» را در این خوشه حذف نصب کنید. اگر نمونه‌ای دیگر وجود ندارد، رکورد آن را حذف کنید.',
             taskAwaitingConfirmation: 'در انتظار تأیید سرور',

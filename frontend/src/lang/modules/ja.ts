@@ -8710,6 +8710,10 @@ const message = {
             removeRecord: '記録を削除',
             removeClusterRecordNotice: 'このクラスターの記録を削除します。',
             removeMemberRecordNotice: 'このメンバーの記録を削除します。',
+            deleteImageHelper: 'クラスターに関連するイメージを削除します。削除に失敗してもタスクは続行されます。',
+            deleteClusterBackups: 'このクラスターのバックアップを削除',
+            deleteClusterBackupsHelper:
+                'アンインストールの完了後、アップグレード前のバックアップを含め、このクラスターのすべてのバックアップが削除されます。',
             primaryRemovalBlocked:
                 '先にこのクラスターのすべての{0}をアンインストールしてください。インスタンスが存在しない場合は、該当する記録を削除してください。',
             taskAwaitingConfirmation: 'サーバーの確認待ち',

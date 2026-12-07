@@ -8534,6 +8534,10 @@ const message = {
             removeRecord: '기록 삭제',
             removeClusterRecordNotice: '이 작업은 클러스터 기록을 삭제합니다.',
             removeMemberRecordNotice: '이 작업은 구성원 기록을 삭제합니다.',
+            deleteImageHelper: '클러스터와 관련된 이미지를 삭제합니다. 삭제에 실패해도 작업은 계속됩니다.',
+            deleteClusterBackups: '이 클러스터의 백업 삭제',
+            deleteClusterBackupsHelper:
+                '제거가 완료되면 업그레이드 전의 백업을 포함하여 이 클러스터의 모든 백업이 삭제됩니다.',
             primaryRemovalBlocked:
                 '이 클러스터의 모든 {0}을 먼저 제거하세요. 이미 존재하지 않는 인스턴스는 해당 기록을 삭제하세요.',
             taskAwaitingConfirmation: '서버 확인 대기 중',

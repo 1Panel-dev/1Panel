@@ -8718,6 +8718,11 @@ const message = {
             removeRecord: 'Remove Record',
             removeClusterRecordNotice: 'This will remove the cluster record.',
             removeMemberRecordNotice: 'This will remove the member record.',
+            deleteImageHelper:
+                'Delete the images associated with this cluster. The task continues if image deletion fails.',
+            deleteClusterBackups: 'Delete This Cluster’s Backups',
+            deleteClusterBackupsHelper:
+                'After successful uninstallation, all backups for this cluster will be deleted, including pre-upgrade backups.',
             primaryRemovalBlocked:
                 'Uninstall every {0} in this cluster first. If an instance no longer exists, remove its record.',
             taskAwaitingConfirmation: 'Awaiting server confirmation',
