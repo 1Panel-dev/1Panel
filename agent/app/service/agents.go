@@ -979,7 +979,7 @@ func (a AgentService) UpdateModelConfig(req dto.AgentModelConfigUpdateReq) error
 		if agent.AgentType != constant.AppOpenclaw {
 			return fmt.Errorf("%s does not support", agent.AgentType)
 		}
-		if err := writeOpenclawConfig(confDir, account, modelName, agent.Token, nil, req.Fallbacks, req.Metadata); err != nil {
+		if err := writeInstalledOpenclawModelConfig(agent, account, modelName, req.Fallbacks, req.Metadata); err != nil {
 			return err
 		}
 	}
@@ -1995,7 +1995,7 @@ func (a AgentService) syncAgentsByAccount(account *model.AgentAccount) error {
 				return err
 			}
 			fallbacks := extractOpenclawFallbackModelIDs(conf, account, accountModels, selectedAccountModel.ID)
-			if err := writeOpenclawConfig(confDir, account, modelName, agent.Token, nil, fallbacks, nil); err != nil {
+			if err := writeInstalledOpenclawModelConfig(&agent, account, modelName, fallbacks, nil); err != nil {
 				return err
 			}
 		case constant.AppHermesAgent:

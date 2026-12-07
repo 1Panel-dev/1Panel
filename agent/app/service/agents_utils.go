@@ -1,11 +1,13 @@
 package service
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"path"
@@ -767,11 +769,13 @@ type modelProvider struct {
 }
 
 type modelEntry struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Input         []string `json:"input,omitempty"`
-	ContextWindow int      `json:"contextWindow,omitempty"`
-	MaxTokens     int      `json:"maxTokens,omitempty"`
+	ID            string                 `json:"id"`
+	Name          string                 `json:"name"`
+	Input         []string               `json:"input,omitempty"`
+	Reasoning     *bool                  `json:"reasoning,omitempty"`
+	Compat        map[string]interface{} `json:"compat,omitempty"`
+	ContextWindow int                    `json:"contextWindow,omitempty"`
+	MaxTokens     int                    `json:"maxTokens,omitempty"`
 }
 
 func applyOpenclawModelsConfig(conf map[string]interface{}, models *modelsConfig) error {
@@ -795,7 +799,19 @@ type browserConfig struct {
 	DefaultProfile string `json:"defaultProfile"`
 }
 
-func writeOpenclawConfig(confDir string, account *model.AgentAccount, modelName, token string, allowedOrigins []string, fallbacks []string, metadata []dto.AgentModelMetadata) error {
+func writeInstalledOpenclawModelConfig(agent *model.Agent, account *model.AgentAccount, modelName string, fallbacks []string, metadata []dto.AgentModelMetadata) error {
+	var version string
+	if account.Provider == "minimax" {
+		install, err := appInstallRepo.GetFirst(repo.WithByID(agent.AppInstallID))
+		if err != nil {
+			return err
+		}
+		version = install.Version
+	}
+	return writeOpenclawConfig(path.Dir(agent.ConfigPath), version, account, modelName, agent.Token, nil, fallbacks, metadata)
+}
+
+func writeOpenclawConfig(confDir, version string, account *model.AgentAccount, modelName, token string, allowedOrigins []string, fallbacks []string, metadata []dto.AgentModelMetadata) error {
 	if strings.TrimSpace(confDir) == "" {
 		return fmt.Errorf("config dir is required")
 	}
@@ -814,7 +830,7 @@ func writeOpenclawConfig(confDir string, account *model.AgentAccount, modelName,
 			return err
 		}
 	}
-	primaryModel, defaultsModels, models, err := buildOpenclawModelsFromAccount(account, modelName)
+	primaryModel, defaultsModels, models, err := buildOpenclawModelsFromAccount(account, modelName, version)
 	if err != nil {
 		return err
 	}
@@ -987,9 +1003,27 @@ func preserveOpenclawModelMetadata(conf map[string]interface{}, next *modelsConf
 			if !ok {
 				continue
 			}
-			nextProvider.Models[index].Input = currentEntry.Input
-			nextProvider.Models[index].ContextWindow = currentEntry.ContextWindow
-			nextProvider.Models[index].MaxTokens = currentEntry.MaxTokens
+			entry := &nextProvider.Models[index]
+			if providerID == "minimax" && entry.ID == "MiniMax-M4" && (entry.Compat == nil || (currentProvider.Api != "" && currentProvider.Api != nextProvider.Api)) {
+				delete(currentEntry.Compat, "supportedReasoningEfforts")
+			}
+			if entry.Compat == nil {
+				entry.Compat = currentEntry.Compat
+			} else {
+				maps.Copy(entry.Compat, currentEntry.Compat)
+			}
+			if currentEntry.Reasoning != nil {
+				entry.Reasoning = currentEntry.Reasoning
+			}
+			if len(currentEntry.Input) > 0 {
+				entry.Input = currentEntry.Input
+			}
+			if currentEntry.ContextWindow > 0 {
+				entry.ContextWindow = currentEntry.ContextWindow
+			}
+			if currentEntry.MaxTokens > 0 {
+				entry.MaxTokens = currentEntry.MaxTokens
+			}
 		}
 		next.Providers[providerID] = nextProvider
 	}
@@ -1063,8 +1097,8 @@ func applyOpenclawModelMetadata(conf map[string]interface{}, account *model.Agen
 				continue
 			}
 			found = true
-			provider.Models[index].ContextWindow = metadata.ContextWindow
-			provider.Models[index].MaxTokens = metadata.MaxTokens
+			provider.Models[index].ContextWindow = cmp.Or(metadata.ContextWindow, inferred.ContextWindow)
+			provider.Models[index].MaxTokens = cmp.Or(metadata.MaxTokens, inferred.MaxTokens)
 			switch metadata.InputMode {
 			case "auto":
 				provider.Models[index].Input = inferred.Input
@@ -1211,14 +1245,14 @@ func prepareOpenclawInstallFiles(appInstall *model.AppInstall, account *model.Ag
 		return fmt.Errorf("app install is required")
 	}
 	confDir := path.Join(appInstall.GetPath(), "data", "conf")
-	if err := writeOpenclawConfig(confDir, account, modelName, token, allowedOrigins, nil, nil); err != nil {
+	if err := writeOpenclawConfig(confDir, appInstall.Version, account, modelName, token, allowedOrigins, nil, nil); err != nil {
 		return err
 	}
 	dataDir := path.Join(appInstall.GetPath(), "data")
 	return files.NewFileOp().ChownR(dataDir, "1000", "1000", true)
 }
 
-func buildOpenclawModelsFromAccount(account *model.AgentAccount, selectedModel string) (string, map[string]map[string]interface{}, *modelsConfig, error) {
+func buildOpenclawModelsFromAccount(account *model.AgentAccount, selectedModel, version string) (string, map[string]map[string]interface{}, *modelsConfig, error) {
 	accountModels, err := loadAgentAccountModels(account)
 	if err != nil {
 		return "", nil, nil, err
@@ -1252,6 +1286,11 @@ func buildOpenclawModelsFromAccount(account *model.AgentAccount, selectedModel s
 			providerCfg.Api = baseCfg.Api
 			providerCfg.AuthHeader = baseCfg.AuthHeader
 		}
+		if key == "minimax" && entry.ID == "MiniMax-M4" && (baseCfg.Api == "openai-completions" || baseCfg.Api == "openai-responses") && common.CompareAppVersion(version, "2026.4.26") {
+			entry.Compat = map[string]interface{}{
+				"supportedReasoningEfforts": []string{"low", "medium", "high", "xhigh", "max"},
+			}
+		}
 		entries = append(entries, entry)
 		defaultsModels[resolvedPrimary] = map[string]interface{}{}
 		if sameProviderModelID(account.Provider, item.ID, selectedModel) {
@@ -1279,9 +1318,17 @@ func buildOpenclawAccountModelConfig(account *model.AgentAccount, model dto.Agen
 		return "", modelEntry{}, "", modelProvider{}, err
 	}
 	entry := buildOpenclawModelEntry(providerPatch.ModelID, model)
-	if account.Provider == "minimax" && providerPatch.ModelID == "MiniMax-M3.1-Flash" {
-		entry.ContextWindow = 1000000
-		entry.MaxTokens = 524288
+	if account.Provider == "minimax" {
+		switch providerPatch.ModelID {
+		case "MiniMax-M4":
+			entry.Input = []string{"text", "image"}
+			entry.Reasoning = new(true)
+			entry.ContextWindow = 1_000_000
+			entry.MaxTokens = 262_144
+		case "MiniMax-M3.1-Flash":
+			entry.ContextWindow = 1_000_000
+			entry.MaxTokens = 524_288
+		}
 	}
 	return providerPatch.PrimaryModel, entry, providerPatch.ProviderKey, modelProvider{
 		ApiKey:     providerPatch.APIKey,
