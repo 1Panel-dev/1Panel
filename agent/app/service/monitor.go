@@ -55,7 +55,7 @@ type IMonitorService interface {
 	CleanData(monitorType string) error
 
 	LoadIOOptions() []string
-	LoadNetworkOptions() []string
+	LoadNetworkOptions(currentOnly bool) ([]string, error)
 	LoadGPUOptions() dto.MonitorGPUOptions
 	LoadGPUMonitorData(req dto.MonitorGPUSearch) (dto.MonitorGPUData, error)
 
@@ -158,19 +158,26 @@ func (m *MonitorService) LoadIOOptions() []string {
 	return sortedMonitorOptions(optionSet)
 }
 
-func (m *MonitorService) LoadNetworkOptions() []string {
+func (m *MonitorService) LoadNetworkOptions(currentOnly bool) ([]string, error) {
 	optionSet := make(map[string]struct{})
-	if netStat, err := net.IOCounters(true); err == nil {
+	netStat, err := net.IOCounters(true)
+	if err != nil && currentOnly {
+		return nil, err
+	}
+	if err == nil {
 		for _, item := range netStat {
 			optionSet[item.Name] = struct{}{}
 		}
+	}
+	if currentOnly {
+		return sortedMonitorOptions(optionSet), nil
 	}
 	if names, err := monitorRepo.GetNetworkNames(); err == nil {
 		for _, name := range names {
 			optionSet[name] = struct{}{}
 		}
 	}
-	return sortedMonitorOptions(optionSet)
+	return sortedMonitorOptions(optionSet), nil
 }
 
 func (m *MonitorService) LoadGPUOptions() dto.MonitorGPUOptions {

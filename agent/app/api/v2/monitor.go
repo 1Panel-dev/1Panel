@@ -87,12 +87,18 @@ func (b *BaseApi) UpdateMonitorSetting(c *gin.Context) {
 
 // @Tags Monitor
 // @Summary Get network options
+// @Param currentOnly query boolean false "Only include current network interfaces"
 // @Success 200
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /hosts/monitor/netoptions [get]
 func (b *BaseApi) GetNetworkOptions(c *gin.Context) {
-	helper.SuccessWithData(c, monitorService.LoadNetworkOptions())
+	options, err := monitorService.LoadNetworkOptions(c.Query("currentOnly") == "true")
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, options)
 }
 
 // @Tags Monitor

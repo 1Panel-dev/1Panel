@@ -105,8 +105,9 @@
                         </el-radio-group>
                         <el-select
                             v-if="chartOption === 'network'"
-                            @change="onLoadBaseInfo(false, 'network')"
-                            v-model="searchInfo.netOption"
+                            :model-value="activeNetwork"
+                            @change="(value) => (searchInfo.netOption = value)"
+                            @visible-change="(visible) => visible && onLoadNetworkOptions()"
                             class="p-w-200 float-right"
                         >
                             <template #prefix>{{ $t('home.networkCard') }}</template>
@@ -708,7 +709,6 @@ const refreshVllmMonitor = async () => {
 
 const DASHBOARD_CACHE_TTL = {
     safeStatus: 10 * 60 * 1000,
-    netOptions: 60 * 60 * 1000,
     ioOptions: 60 * 60 * 1000,
 };
 const monitorChartGrid = { left: 65, right: 65, bottom: '20%' };
@@ -780,8 +780,8 @@ const timeNetDatas = ref<Array<string>>([]);
 
 const simpleNodes = ref([]);
 const ioOptions = ref();
-const netOptions = ref();
-const netOptionsFromCache = ref(false);
+const netOptions = ref<string[]>([]);
+let netOptionsRequest = 0;
 const ioOptionsFromCache = ref(false);
 const hasRefreshedOptionsOnHover = ref(false);
 
@@ -804,8 +804,13 @@ const checkPermission = (item: string) => {
 
 const searchInfo = reactive({
     ioOption: 'all',
-    netOption: 'all',
+    netOption: '',
 });
+const activeNetwork = computed(() => {
+    const preferred = searchInfo.netOption || defaultNetwork.value;
+    return netOptions.value.includes(preferred) ? preferred : 'all';
+});
+let networkSelectionVersion = 0;
 
 const memoContent = ref('');
 const memoEditContent = ref('');
@@ -937,14 +942,6 @@ const changeOption = async () => {
     loadData();
 };
 
-const applyDefaultNetOption = () => {
-    if (!netOptions.value || netOptions.value.length === 0) return;
-    const defaultNet = defaultNetwork.value || netOptions.value[0];
-    if (defaultNet && searchInfo.netOption !== defaultNet) {
-        searchInfo.netOption = defaultNet;
-    }
-};
-
 const onLoadAgentSettingInfo = async () => {
     await getAgentSettingInfo().then((res) => {
         defaultIO.value = res.data.defaultIO;
@@ -952,19 +949,14 @@ const onLoadAgentSettingInfo = async () => {
     });
 };
 
-const onLoadNetworkOptions = async (force?: boolean) => {
-    const cache = force ? null : getDashboardCache('netOptions');
-    if (cache !== null) {
-        netOptions.value = cache;
-        netOptionsFromCache.value = true;
-        applyDefaultNetOption();
-        return;
-    }
-    const res = await getNetworkOptions();
+const onLoadNetworkOptions = async () => {
+    const request = ++netOptionsRequest;
+    const res = await getNetworkOptions(undefined, { params: { currentOnly: true } }).catch(() => null);
+    if (!res || request !== netOptionsRequest) return;
     netOptions.value = res.data;
-    netOptionsFromCache.value = false;
-    setDashboardCache('netOptions', res.data, DASHBOARD_CACHE_TTL.netOptions);
-    applyDefaultNetOption();
+    if (searchInfo.netOption && !res.data.includes(searchInfo.netOption)) {
+        searchInfo.netOption = 'all';
+    }
 };
 
 const onLoadSimpleNode = async () => {
@@ -999,29 +991,30 @@ const onLoadIOOptions = async (force?: boolean) => {
     applyDefaultIOOption();
 };
 
+const resetNetworkChart = () => {
+    skipNextCurrentInfoDelta.value = true;
+    netBytesSents.value = [];
+    netBytesRecvs.value = [];
+    timeNetDatas.value = [];
+};
+
 const onLoadBaseInfo = async (isInit: boolean, range: string) => {
-    let resetChartData = false;
+    if (range === 'all') resetNetworkChart();
     if (range === 'all' || range === 'io') {
         ioReadBytes.value = [];
         ioWriteBytes.value = [];
         timeIODatas.value = [];
-        resetChartData = true;
-    }
-    if (range === 'all' || range === 'network') {
-        netBytesSents.value = [];
-        netBytesRecvs.value = [];
-        timeNetDatas.value = [];
-        resetChartData = true;
-    }
-    if (resetChartData) {
         loadData();
     }
-    const res = await loadBaseInfo(searchInfo.ioOption, searchInfo.netOption);
+    const version = networkSelectionVersion;
+    const res = await loadBaseInfo(searchInfo.ioOption, activeNetwork.value);
     baseInfo.value = res.data;
-    updateCurrentInfo(baseInfo.value.currentInfo);
-    skipNextCurrentInfoDelta.value = !isInit;
-    if (!isInit) {
-        onLoadCurrentInfo();
+    if (version === networkSelectionVersion) {
+        updateCurrentInfo(res.data.currentInfo);
+        skipNextCurrentInfoDelta.value = !isInit;
+        if (!isInit) {
+            onLoadCurrentInfo();
+        }
     }
     isStatusInit.value = false;
     statusRef.value?.acceptParams(currentInfo.value, baseInfo.value);
@@ -1067,7 +1060,7 @@ const refreshDashboard = async () => {
     clearDashboardCache();
     onLoadBaseInfo(false, '');
     hasRefreshedOptionsOnHover.value = false;
-    await Promise.allSettled([onLoadNetworkOptions(true), onLoadIOOptions(true), loadSettingInfo(), loadVllmOptions()]);
+    await Promise.allSettled([onLoadNetworkOptions(), onLoadIOOptions(true), loadSettingInfo(), loadVllmOptions()]);
     MsgSuccess(i18n.global.t('commons.msg.refreshSuccess'));
 };
 
@@ -1079,7 +1072,12 @@ const jumpPanel = (row: any) => {
 };
 
 const onLoadCurrentInfo = async () => {
-    const res = await loadCurrentInfo(searchInfo.ioOption, searchInfo.netOption);
+    const version = networkSelectionVersion;
+    const res = await loadCurrentInfo(searchInfo.ioOption, activeNetwork.value).catch((error) => {
+        if (version === networkSelectionVersion) throw error;
+        return null;
+    });
+    if (!res || version !== networkSelectionVersion) return;
     const timeInterval =
         (new Date(res.data.shotTime).getTime() - new Date(currentInfo.value.shotTime).getTime()) / 1000;
     if (skipNextCurrentInfoDelta.value || !Number.isFinite(timeInterval) || timeInterval <= 0) {
@@ -1316,15 +1314,9 @@ const onBlur = () => {
 
 const refreshOptionsOnHover = async () => {
     void loadVllmOptions();
-    if (hasRefreshedOptionsOnHover.value) return;
-    if (!netOptionsFromCache.value && !ioOptionsFromCache.value) return;
+    if (hasRefreshedOptionsOnHover.value || !ioOptionsFromCache.value) return;
     hasRefreshedOptionsOnHover.value = true;
-    if (netOptionsFromCache.value) {
-        await onLoadNetworkOptions(true);
-    }
-    if (ioOptionsFromCache.value) {
-        await onLoadIOOptions(true);
-    }
+    await onLoadIOOptions(true);
 };
 
 const scheduleDeferredFetch = () => {
@@ -1366,6 +1358,13 @@ const clearTimer = () => {
 onMounted(() => {
     fetchData();
     loadMemo();
+});
+
+watch(activeNetwork, () => {
+    networkSelectionVersion++;
+    resetNetworkChart();
+    loadData();
+    return onLoadCurrentInfo();
 });
 
 watch(
