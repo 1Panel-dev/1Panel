@@ -1761,17 +1761,23 @@ func saveCertificateFile(websiteSSL *model.WebsiteSSL, logger *log.Logger) {
 }
 
 func GetSystemSSL() (bool, uint) {
-	var sslSetting model.Setting
-	_ = global.CoreDB.Model(&model.Setting{}).Where("key = ?", "SSL").First(&sslSetting).Error
-	if sslSetting.Value == "Enable" || sslSetting.Value == "Mux" {
-		var sslIDSetting model.Setting
-		_ = global.CoreDB.Model(&model.Setting{}).Where("key = ?", "SSLID").First(&sslIDSetting).Error
-		idValue, _ := strconv.Atoi(sslIDSetting.Value)
-		if idValue > 0 {
-			return true, uint(idValue)
-		}
+	status, err := settingRepo.GetCoreValueByKey("SSL")
+	if err != nil || (status != "Enable" && status != "Mux") {
+		return false, 0
 	}
-	return false, 0
+	sslType, err := settingRepo.GetCoreValueByKey("SSLType")
+	if err != nil || (sslType != "self" && sslType != "select") {
+		return false, 0
+	}
+	value, err := settingRepo.GetCoreValueByKey("SSLID")
+	if err != nil {
+		return false, 0
+	}
+	id, err := strconv.ParseUint(value, 10, strconv.IntSize)
+	if err != nil || id == 0 {
+		return false, 0
+	}
+	return true, uint(id)
 }
 
 func UpdateSSLConfig(websiteSSL model.WebsiteSSL) error {
