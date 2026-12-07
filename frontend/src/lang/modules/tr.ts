@@ -2548,7 +2548,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'Senaryo ve eşzamanlılık karşılaştırması',
-        comparisonHelp: 'Bu birleşimin ayrıntılarını görmek için senaryo adına tıklayın.',
+        comparisonHelp: 'Seçtiğiniz kombinasyonun metriklerini görmek için senaryoyu ve eşzamanlılık düzeyini seçin.',
+        dataComparison: 'Veri karşılaştırması',
+        comparedResults: 'Karşılaştırılacak sonuçlar',
+        showTestParameters: 'Test parametrelerini göster',
+        baseline: 'Referans sonuç',
         sharedPrefix: 'Paylaşılan önek oranı',
         sharedPrefixHelp:
             'Yapılandırılan önek belirteçlerinin girdi uzunluğuna oranıdır; ölçülen önbellek isabet oranı değildir.',

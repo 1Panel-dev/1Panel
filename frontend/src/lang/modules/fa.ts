@@ -2504,7 +2504,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'مقایسه سناریوها و هم\u200cزمانی',
-        comparisonHelp: 'برای مشاهده جزئیات هر ترکیب روی نام سناریو کلیک کنید.',
+        comparisonHelp: 'برای مشاهدهٔ شاخص‌های هر ترکیب، سناریو و سطح هم‌زمانی را انتخاب کنید.',
+        dataComparison: 'مقایسهٔ داده‌ها',
+        comparedResults: 'نتایج برای مقایسه',
+        showTestParameters: 'نمایش پارامترهای آزمون',
+        baseline: 'نتیجهٔ مبنا',
         sharedPrefix: 'نسبت پیشوند مشترک',
         sharedPrefixHelp:
             'نسبت توکن\u200cهای پیشوند پیکربندی\u200cشده به طول ورودی است، نه نرخ اندازه\u200cگیری\u200cشده برخورد حافظه نهان.',

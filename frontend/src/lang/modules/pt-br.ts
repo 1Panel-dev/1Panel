@@ -2559,7 +2559,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'Comparação de cenários e concorrência',
-        comparisonHelp: 'Clique em um cenário para ver os detalhes dessa combinação.',
+        comparisonHelp: 'Selecione um cenário e um nível de concorrência para ver as métricas dessa combinação.',
+        dataComparison: 'Comparação de dados',
+        comparedResults: 'Resultados para comparar',
+        showTestParameters: 'Mostrar parâmetros do teste',
+        baseline: 'Resultado de referência',
         sharedPrefix: 'Proporção de prefixo compartilhado',
         sharedPrefixHelp:
             'Tokens de prefixo configurados em relação ao tamanho da entrada; não é uma taxa medida de acertos de cache.',

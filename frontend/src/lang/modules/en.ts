@@ -2527,7 +2527,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'Scenario and concurrency comparison',
-        comparisonHelp: 'Click a scenario name to inspect that combination.',
+        comparisonHelp: 'Select a scenario and concurrency level to view its metrics.',
+        dataComparison: 'Data comparison',
+        comparedResults: 'Results to compare',
+        showTestParameters: 'Show test parameters',
+        baseline: 'Comparison baseline',
         sharedPrefix: 'Shared prefix ratio',
         sharedPrefixHelp: 'Configured prefix tokens as a proportion of input length, not a measured cache hit rate.',
         singleRequestThroughput: 'Per-request output throughput',

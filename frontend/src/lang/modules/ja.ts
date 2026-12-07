@@ -2507,7 +2507,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'シナリオと同時実行数の比較',
-        comparisonHelp: 'シナリオ名をクリックすると、その組み合わせの詳細を表示します。',
+        comparisonHelp: 'シナリオと同時実行数を選択すると、その組み合わせの指標が表示されます。',
+        dataComparison: 'データ比較',
+        comparedResults: '比較する結果',
+        showTestParameters: 'テストパラメーターを表示',
+        baseline: '比較の基準',
         sharedPrefix: '共有プレフィックス比率',
         sharedPrefixHelp:
             '入力長に対する設定済みプレフィックストークン数の割合です。実測のキャッシュヒット率ではありません。',

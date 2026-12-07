@@ -2456,7 +2456,11 @@ const message = {
     },
     benchmarkOverview: {
         comparison: 'ປຽບທຽບສະຖານະການ ແລະ ຈຳນວນຄຳຮ້ອງພ້ອມກັນ',
-        comparisonHelp: 'ຄລິກຊື່ສະຖານະການເພື່ອເບິ່ງລາຍລະອຽດຂອງຊຸດນັ້ນ.',
+        comparisonHelp: 'ເລືອກສະຖານະການ ແລະ ຈຳນວນຄຳຮ້ອງພ້ອມກັນ ເພື່ອເບິ່ງຕົວຊີ້ວັດຂອງຄູ່ທີ່ເລືອກ.',
+        dataComparison: 'ປຽບທຽບຂໍ້ມູນ',
+        comparedResults: 'ຜົນທີ່ຈະປຽບທຽບ',
+        showTestParameters: 'ສະແດງພາຣາມິເຕີການທົດສອບ',
+        baseline: 'ຜົນອ້າງອີງ',
         sharedPrefix: 'ອັດຕາສ່ວນ prefix ຮ່ວມ',
         sharedPrefixHelp: 'ອັດຕາສ່ວນໂທເຄັນ prefix ທີ່ຕັ້ງໄວ້ຕໍ່ຄວາມຍາວອິນພຸດ ບໍ່ແມ່ນອັດຕາ cache hit ທີ່ວັດແທກໄດ້.',
         singleRequestThroughput: 'ອັດຕາອອກຕໍ່ຄຳຮ້ອງ',
