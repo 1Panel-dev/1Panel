@@ -1,11 +1,13 @@
 package service
 
 import (
+	"cmp"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"path"
@@ -989,15 +991,24 @@ func preserveOpenclawModelMetadata(conf map[string]interface{}, next *modelsConf
 			if !ok {
 				continue
 			}
-			if currentEntry.Compat != nil {
-				nextProvider.Models[index].Compat = currentEntry.Compat
+			entry := &nextProvider.Models[index]
+			if entry.Compat == nil {
+				entry.Compat = currentEntry.Compat
+			} else {
+				maps.Copy(entry.Compat, currentEntry.Compat)
 			}
 			if currentEntry.Reasoning != nil {
-				nextProvider.Models[index].Reasoning = currentEntry.Reasoning
+				entry.Reasoning = currentEntry.Reasoning
 			}
-			nextProvider.Models[index].Input = currentEntry.Input
-			nextProvider.Models[index].ContextWindow = currentEntry.ContextWindow
-			nextProvider.Models[index].MaxTokens = currentEntry.MaxTokens
+			if len(currentEntry.Input) > 0 {
+				entry.Input = currentEntry.Input
+			}
+			if currentEntry.ContextWindow > 0 {
+				entry.ContextWindow = currentEntry.ContextWindow
+			}
+			if currentEntry.MaxTokens > 0 {
+				entry.MaxTokens = currentEntry.MaxTokens
+			}
 		}
 		next.Providers[providerID] = nextProvider
 	}
@@ -1071,8 +1082,8 @@ func applyOpenclawModelMetadata(conf map[string]interface{}, account *model.Agen
 				continue
 			}
 			found = true
-			provider.Models[index].ContextWindow = metadata.ContextWindow
-			provider.Models[index].MaxTokens = metadata.MaxTokens
+			provider.Models[index].ContextWindow = cmp.Or(metadata.ContextWindow, inferred.ContextWindow)
+			provider.Models[index].MaxTokens = cmp.Or(metadata.MaxTokens, inferred.MaxTokens)
 			switch metadata.InputMode {
 			case "auto":
 				provider.Models[index].Input = inferred.Input
