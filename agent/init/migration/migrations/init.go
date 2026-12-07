@@ -2009,6 +2009,9 @@ var AddWebsiteSortOrder = &gormigrate.Migration{
 		if err := tx.AutoMigrate(&model.Website{}); err != nil {
 			return err
 		}
+		if err := tx.Model(&model.Website{}).Where("favorite IS NULL").UpdateColumn("favorite", false).Error; err != nil {
+			return err
+		}
 		var websites []model.Website
 		if err := tx.Select("id", "favorite", "created_at").
 			Order("favorite DESC, created_at DESC, id DESC").

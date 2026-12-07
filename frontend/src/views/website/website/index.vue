@@ -79,7 +79,7 @@
                     :cache-pagination="false"
                     :pagination-config="sortMode ? undefined : paginationConfig"
                     :default-sort="tableSort.order ? tableSort : undefined"
-                    v-model:view-mode="viewMode"
+                    :view-mode="sortMode ? 'card' : viewMode"
                     :data="data"
                     @sort-change="changeSort"
                     @search="search()"
@@ -487,9 +487,6 @@ const appStatusRef = ref();
 const complexTableRef = ref();
 const sortMode = ref(false);
 const sortSaving = ref(false);
-const sortSnapshot = ref<{
-    viewMode: 'table' | 'card';
-}>();
 let sortableInstance: Sortable | null = null;
 
 const pageState = usePageState(() => ({
@@ -500,8 +497,6 @@ const pageState = usePageState(() => ({
     },
     req: {
         name: '',
-        page: 1,
-        pageSize: 10,
         orderBy: 'sort_order',
         order: 'ascending',
         websiteGroupId: 0,
@@ -580,33 +575,9 @@ const initSortable = async () => {
     });
 };
 
-const resetSortQuery = () => {
-    req.name = '';
-    req.websiteGroupId = 0;
-    req.type = '';
-    req.runtimeType = '';
-    req.page = 1;
-    req.pageSize = 1000;
-    req.orderBy = 'sort_order';
-    req.order = 'ascending';
-    paginationConfig.currentPage = 1;
-    tableSort.prop = '';
-    tableSort.order = null;
-};
-
 const exitSortMode = async () => {
     destroySortable();
     sortMode.value = false;
-    const snapshot = sortSnapshot.value;
-    if (snapshot) {
-        viewMode.value = snapshot.viewMode;
-    }
-    sortSnapshot.value = undefined;
-    req.page = 1;
-    req.orderBy = 'sort_order';
-    req.order = 'ascending';
-    tableSort.prop = '';
-    tableSort.order = null;
     await nextTick();
     await search();
 };
@@ -615,18 +586,11 @@ const enterSortMode = async () => {
     if (sortMode.value) {
         return;
     }
-    sortSnapshot.value = {
-        viewMode: viewMode.value,
-    };
     selects.value = [];
     complexTableRef.value?.clearSelects?.();
     batchReq.operate = '';
     batchReq.ids = [];
     sortMode.value = true;
-    viewMode.value = 'card';
-    resetSortQuery();
-    await nextTick();
-    complexTableRef.value?.clearSort?.();
     await search();
 };
 
@@ -699,19 +663,16 @@ const changeSort = ({ prop, order }) => {
 let searchVersion = 0;
 const search = async () => {
     const version = ++searchVersion;
-    if (sortMode.value) {
-        resetSortQuery();
-    } else {
-        req.page = paginationConfig.currentPage;
-        req.pageSize = paginationConfig.pageSize;
-    }
+    const query = sortMode.value
+        ? { page: 1, pageSize: 1000, name: '', websiteGroupId: 0, orderBy: 'sort_order', order: 'ascending' }
+        : { ...req, page: paginationConfig.currentPage, pageSize: paginationConfig.pageSize };
 
     loading.value = true;
-    await searchWebsites({ ...req })
+    await searchWebsites(query)
         .then((res) => {
             if (version !== searchVersion) return;
             data.value = res.data.items;
-            paginationConfig.total = res.data.total;
+            if (!sortMode.value) paginationConfig.total = res.data.total;
         })
         .finally(() => {
             if (version === searchVersion) loading.value = false;
