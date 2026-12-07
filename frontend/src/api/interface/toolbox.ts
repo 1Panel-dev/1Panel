@@ -122,6 +122,7 @@ export namespace Toolbox {
     }
 
     export interface ClamBaseInfo {
+        canScan?: boolean;
         version: string;
         isActive: boolean;
         isExist: boolean;

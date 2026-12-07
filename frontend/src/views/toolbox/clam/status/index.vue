@@ -116,7 +116,7 @@ const data = ref({
 const loading = ref(false);
 const showFresh = ref(localStorage.getItem('clam-fresh-show') !== 'hide');
 
-const em = defineEmits(['setting', 'getStatus', 'update:loading', 'update:maskShow']);
+const em = defineEmits(['setting', 'getStatus', 'update:loading']);
 
 const setting = () => {
     em('setting', true);
@@ -128,7 +128,6 @@ const changeShow = (val: boolean) => {
 };
 
 const onOperate = async (service: string, operation: string) => {
-    em('update:maskShow', false);
     ElMessageBox.confirm(
         i18n.global.t('commons.msg.operatorHelper', [
             ' ' + service + ' ',
@@ -148,7 +147,6 @@ const onOperate = async (service: string, operation: string) => {
             }
             updateClamBaseInfo(operation)
                 .then(() => {
-                    em('update:maskShow', true);
                     getStatus();
                     em('update:loading', false);
                     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
@@ -157,9 +155,7 @@ const onOperate = async (service: string, operation: string) => {
                     em('update:loading', false);
                 });
         })
-        .catch(() => {
-            em('update:maskShow', true);
-        });
+        .catch(() => {});
 };
 
 const getStatus = async () => {
@@ -168,11 +164,7 @@ const getStatus = async () => {
         em('update:loading', true);
         const res = await searchClamBaseInfo();
         data.value = res.data;
-        const status = {
-            isExist: data.value.isExist,
-            isRunning: data.value.isActive,
-        };
-        em('getStatus', status);
+        em('getStatus', res.data.canScan ?? res.data.isActive);
     } catch (error) {}
     em('update:loading', false);
     loading.value = false;
