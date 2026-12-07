@@ -8,10 +8,19 @@ type WebsiteSearch struct {
 	RuntimeType string `json:"runtimeType" validate:"omitempty,oneof=php node java go python dotnet"`
 	dto.PageInfo
 	Name           string `json:"name"`
-	OrderBy        string `json:"orderBy" validate:"required,oneof=primary_domain type status createdAt expire_date created_at favorite"`
+	OrderBy        string `json:"orderBy" validate:"required,oneof=primary_domain type status createdAt expire_date created_at favorite sort_order"`
 	Order          string `json:"order" validate:"required,oneof=null ascending descending"`
 	WebsiteGroupID uint   `json:"websiteGroupId"`
 	Type           string `json:"type"`
+}
+
+type WebsiteSort struct {
+	IDs []uint `json:"ids" validate:"required,min=1,max=1000"`
+}
+
+type WebsiteFavorite struct {
+	ID       uint `json:"id" validate:"required"`
+	Favorite bool `json:"favorite"`
 }
 
 type WebsiteCreate struct {
@@ -106,7 +115,6 @@ type WebsiteUpdate struct {
 	WebsiteGroupID uint   `json:"webSiteGroupID"`
 	ExpireDate     string `json:"expireDate"`
 	IPV6           bool   `json:"IPV6"`
-	Favorite       bool   `json:"favorite"`
 }
 
 type WebsiteDelete struct {

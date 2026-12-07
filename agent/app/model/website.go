@@ -35,7 +35,8 @@ type Website struct {
 	DbType string `json:"dbType"`
 	DbID   uint   `json:"dbID"`
 
-	Favorite bool `json:"favorite"`
+	Favorite  bool `json:"favorite"`
+	SortOrder int  `json:"sortOrder" gorm:"default:0;index"`
 
 	StreamPorts string `json:"streamPorts"`
 

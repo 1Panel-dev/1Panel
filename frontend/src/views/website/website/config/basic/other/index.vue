@@ -57,7 +57,6 @@ const form = reactive({
     webSiteGroupId: 0,
     IPV6: false,
     alias: '',
-    favorite: false,
 });
 const rules = ref({
     primaryDomain: [Rules.requiredInput, Rules.linuxName],
@@ -92,7 +91,6 @@ const search = async () => {
         form.webSiteGroupId = res.data.webSiteGroupId;
         form.IPV6 = res.data.IPV6;
         form.alias = res.data.alias;
-        form.favorite = res.data.favorite;
     });
 };
 

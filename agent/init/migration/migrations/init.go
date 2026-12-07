@@ -2002,3 +2002,29 @@ var AddOllamaModelDescription = &gormigrate.Migration{
 		return tx.AutoMigrate(&model.OllamaModel{})
 	},
 }
+
+var AddWebsiteSortOrder = &gormigrate.Migration{
+	ID: "20261205-add-website-sort-order",
+	Migrate: func(tx *gorm.DB) error {
+		if err := tx.AutoMigrate(&model.Website{}); err != nil {
+			return err
+		}
+		if err := tx.Model(&model.Website{}).Where("favorite IS NULL").UpdateColumn("favorite", false).Error; err != nil {
+			return err
+		}
+		var websites []model.Website
+		if err := tx.Select("id", "favorite", "created_at").
+			Order("favorite DESC, created_at DESC, id DESC").
+			Find(&websites).Error; err != nil {
+			return err
+		}
+		for index, website := range websites {
+			if err := tx.Model(&model.Website{}).
+				Where("id = ?", website.ID).
+				UpdateColumn("sort_order", index).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	},
+}
