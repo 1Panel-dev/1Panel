@@ -951,8 +951,8 @@ const onLoadAgentSettingInfo = async () => {
 
 const onLoadNetworkOptions = async () => {
     const request = ++netOptionsRequest;
-    const res = await getNetworkOptions(undefined, { params: { currentOnly: true } });
-    if (request !== netOptionsRequest) return;
+    const res = await getNetworkOptions(undefined, { params: { currentOnly: true } }).catch(() => null);
+    if (!res || request !== netOptionsRequest) return;
     netOptions.value = res.data;
     if (searchInfo.netOption && !res.data.includes(searchInfo.netOption)) {
         searchInfo.netOption = 'all';
@@ -991,37 +991,34 @@ const onLoadIOOptions = async (force?: boolean) => {
     applyDefaultIOOption();
 };
 
+const resetNetworkChart = () => {
+    skipNextCurrentInfoDelta.value = true;
+    netBytesSents.value = [];
+    netBytesRecvs.value = [];
+    timeNetDatas.value = [];
+};
+
 const onLoadBaseInfo = async (isInit: boolean, range: string) => {
-    let resetChartData = false;
+    if (range === 'all') resetNetworkChart();
     if (range === 'all' || range === 'io') {
         ioReadBytes.value = [];
         ioWriteBytes.value = [];
         timeIODatas.value = [];
-        resetChartData = true;
-    }
-    if (range === 'all' || range === 'network') {
-        skipNextCurrentInfoDelta.value = true;
-        netBytesSents.value = [];
-        netBytesRecvs.value = [];
-        timeNetDatas.value = [];
-        resetChartData = true;
-    }
-    if (resetChartData) {
         loadData();
     }
     const version = networkSelectionVersion;
     const res = await loadBaseInfo(searchInfo.ioOption, activeNetwork.value);
+    baseInfo.value = res.data;
     if (version === networkSelectionVersion) {
-        baseInfo.value = res.data;
-        updateCurrentInfo(baseInfo.value.currentInfo);
+        updateCurrentInfo(res.data.currentInfo);
         skipNextCurrentInfoDelta.value = !isInit;
         if (!isInit) {
             onLoadCurrentInfo();
         }
-        isStatusInit.value = false;
-        statusRef.value?.acceptParams(currentInfo.value, baseInfo.value);
-        appRef.value?.acceptParams();
     }
+    isStatusInit.value = false;
+    statusRef.value?.acceptParams(currentInfo.value, baseInfo.value);
+    appRef.value?.acceptParams();
     if (isInit && isCurrentActive.value) {
         clearTimer();
         const refreshCurrentInfo = async () => {
@@ -1076,8 +1073,11 @@ const jumpPanel = (row: any) => {
 
 const onLoadCurrentInfo = async () => {
     const version = networkSelectionVersion;
-    const res = await loadCurrentInfo(searchInfo.ioOption, activeNetwork.value);
-    if (version !== networkSelectionVersion) return;
+    const res = await loadCurrentInfo(searchInfo.ioOption, activeNetwork.value).catch((error) => {
+        if (version === networkSelectionVersion) throw error;
+        return null;
+    });
+    if (!res || version !== networkSelectionVersion) return;
     const timeInterval =
         (new Date(res.data.shotTime).getTime() - new Date(currentInfo.value.shotTime).getTime()) / 1000;
     if (skipNextCurrentInfoDelta.value || !Number.isFinite(timeInterval) || timeInterval <= 0) {
@@ -1362,7 +1362,9 @@ onMounted(() => {
 
 watch(activeNetwork, () => {
     networkSelectionVersion++;
-    return onLoadBaseInfo(false, 'network');
+    resetNetworkChart();
+    loadData();
+    return onLoadCurrentInfo();
 });
 
 watch(
