@@ -131,7 +131,7 @@ ErrMasterDelete: "이 클러스터의 모든 복제본을 먼저 제거하세요
 ClusterNameIsExist: "클러스터 이름이 이미 존재합니다."
 AppStatusUnHealthy: "애플리케이션 상태 획득이 비정상입니다. 노드 목록에서 설치 노드 상태를 확인하세요."
 MasterNodePortNotAvailable: "노드 {{ .name }} 포트 {{ .port }} 연결성 검증에 실패했습니다. 방화벽/보안 그룹 설정 및 마스터 노드 상태를 확인하세요."
-ErrSSHPasswordAuth: "SSH 비밀번호 인증에 실패했습니다. 사용자 이름과 비밀번호를 확인하고 대상 호스트에서 비밀번호 로그인을 허용하는지 확인하세요."
+ErrSSHAuth: "SSH 인증에 실패했습니다. 사용자 이름과 비밀번호 또는 SSH 키를 확인하고 대상 호스트가 선택한 인증 방식을 허용하는지 확인하세요."
 ClusterMasterNotExist: "클러스터의 마스터 노드가 연결이 끊어졌습니다. 자식 노드를 삭제하세요."
 
 # 앱

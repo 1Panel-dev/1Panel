@@ -131,7 +131,7 @@ ErrMasterDelete: "请先卸载此集群的所有从库或副本。如果实例�
 ClusterNameIsExist: "集群名称已存在"
 AppStatusUnHealthy: "应用获取状态异常，请在节点列表检查安装节点状态"
 MasterNodePortNotAvailable: "节点 {{ .name }} 端口 {{ .port }} 连通性校验失败，请检查防火墙/安全组设置和主节点状态"
-ErrSSHPasswordAuth: "SSH 密码认证失败，请检查用户名和密码，并确认目标主机允许密码登录。"
+ErrSSHAuth: "SSH 认证失败，请检查用户名和密码或 SSH 密钥，并确认目标主机允许所选的认证方式。"
 ClusterMasterNotExist: "集群主节点失联，请删除子节点"
 
 # 应用

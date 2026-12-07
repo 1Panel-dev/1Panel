@@ -7,7 +7,7 @@
             v-model="terminalValue"
             addable
             @tab-add="showConnections = !showConnections"
-            @tab-change="quickCmd = ''"
+            @tab-change="quickCmd = undefined"
             @edit="handleTabsRemove"
         >
             <el-tab-pane
@@ -161,7 +161,7 @@ const commandTree = ref();
 const quickCommandProps = {
     expandTrigger: 'hover' as const,
 };
-let quickCmd = ref();
+const quickCmd = ref<string[]>();
 let batchVal = ref();
 let isBatch = ref<boolean>(false);
 
@@ -277,12 +277,13 @@ const sendToTerminals = (command: string, all: boolean) => {
     }
 };
 
-const handleQuickCommandChange = (val: Array<string>) => {
+const handleQuickCommandChange = async (val: string[]) => {
     if (!val?.length) {
         return;
     }
     sendToTerminals(val[val.length - 1] + '\n', isBatch.value);
-    quickCmd.value = '';
+    await nextTick();
+    quickCmd.value = undefined;
 };
 
 function batchInput() {

@@ -131,7 +131,7 @@ ErrMasterDelete: "Desinstala primero todas las réplicas de este clúster. Si un
 ClusterNameIsExist: "El nombre del clúster ya existe."
 AppStatusUnHealthy: "Adquisición anormal del estado de la aplicación, revise el estado del nodo en la lista de nodos."
 MasterNodePortNotAvailable: "Verificación de conectividad del puerto {{ .port }} del nodo {{ .name }} fallida, verifique la configuración del firewall/grupo de seguridad y el estado del nodo principal."
-ErrSSHPasswordAuth: "Error de autenticación SSH con contraseña. Compruebe el nombre de usuario y la contraseña y verifique que el servidor permita el acceso con contraseña."
+ErrSSHAuth: "Error de autenticación SSH. Compruebe el nombre de usuario y la contraseña o la clave SSH, y verifique que el servidor de destino permita el método de autenticación seleccionado."
 ClusterMasterNotExist: "El nodo principal del clúster está desconectado, elimine los nodos secundarios."
 
 # aplicación

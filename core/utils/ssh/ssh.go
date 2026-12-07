@@ -73,8 +73,8 @@ func NewClient(c ConnInfo) (*SSHClient, error) {
 	}
 	client, err := DialWithTimeout(proto, addr, c.UseProxy, config)
 	if err != nil {
-		if c.AuthMode == "password" && strings.Contains(err.Error(), "ssh: unable to authenticate,") {
-			return nil, buserr.New("ErrSSHPasswordAuth")
+		if strings.Contains(err.Error(), "ssh: unable to authenticate,") {
+			return nil, buserr.New("ErrSSHAuth")
 		}
 		return nil, err
 	}

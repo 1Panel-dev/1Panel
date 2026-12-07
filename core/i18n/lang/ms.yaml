@@ -131,7 +131,7 @@ ErrMasterDelete: "Nyahpasang semua replika dalam kluster ini terlebih dahulu. Ji
 ClusterNameIsExist: "Nama kluster sudah wujud."
 AppStatusUnHealthy: "Pengambilan status aplikasi tidak normal, sila periksa status nod pemasangan dalam senarai nod."
 MasterNodePortNotAvailable: "Pengesahan kesambungan pelabuhan {{ .name }} nod {{ .port }} gagal, sila periksa tetapan firewall/kumpulan keselamatan dan status nod utama."
-ErrSSHPasswordAuth: "Pengesahan kata laluan SSH gagal. Semak nama pengguna dan kata laluan serta pastikan hos membenarkan log masuk menggunakan kata laluan."
+ErrSSHAuth: "Pengesahan SSH gagal. Semak nama pengguna dan kata laluan atau kunci SSH, dan pastikan hos sasaran membenarkan kaedah pengesahan yang dipilih."
 ClusterMasterNotExist: "Node utama kluster terputus, sila padamkan nod anak."
 
 # aplikasi
