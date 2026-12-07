@@ -8894,6 +8894,11 @@ const message = {
             removeRecord: 'Eliminar registro',
             removeClusterRecordNotice: 'Se eliminará el registro del clúster.',
             removeMemberRecordNotice: 'Se eliminará el registro del miembro.',
+            deleteImageHelper:
+                'Eliminar las imágenes asociadas al clúster. Si la eliminación falla, la tarea continuará.',
+            deleteClusterBackups: 'Eliminar las copias de seguridad de este clúster',
+            deleteClusterBackupsHelper:
+                'Tras desinstalar correctamente, se eliminarán todas las copias de seguridad de este clúster, incluidas las previas a una actualización.',
             primaryRemovalBlocked:
                 'Desinstale primero todas las instancias de tipo «{0}» de este clúster. Si alguna instancia ya no existe, elimine su registro.',
             taskAwaitingConfirmation: 'Pendiente de confirmación del servidor',

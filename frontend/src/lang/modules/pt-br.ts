@@ -8919,6 +8919,10 @@ const message = {
             removeRecord: 'Remover Registro',
             removeClusterRecordNotice: 'Esta ação removerá o registro do cluster.',
             removeMemberRecordNotice: 'Esta ação removerá o registro do membro.',
+            deleteImageHelper: 'Excluir as imagens associadas ao cluster. Se a exclusão falhar, a tarefa continuará.',
+            deleteClusterBackups: 'Excluir backups deste cluster',
+            deleteClusterBackupsHelper:
+                'Após a desinstalação bem-sucedida, todos os backups deste cluster serão excluídos, incluindo os backups anteriores à atualização.',
             primaryRemovalBlocked:
                 'Primeiro, desinstale todas as instâncias do tipo “{0}” neste cluster. Se alguma instância não existir mais, remova seu registro.',
             taskAwaitingConfirmation: 'Aguardando confirmação do servidor',

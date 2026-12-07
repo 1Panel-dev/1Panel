@@ -8862,6 +8862,10 @@ const message = {
             removeRecord: 'Kaydı Sil',
             removeClusterRecordNotice: 'Bu işlem küme kaydını kaldırır.',
             removeMemberRecordNotice: 'Bu işlem üye kaydını kaldırır.',
+            deleteImageHelper: 'Kümeyle ilişkili imajları silin. Silme başarısız olursa görev devam eder.',
+            deleteClusterBackups: 'Bu Kümenin Yedeklerini Sil',
+            deleteClusterBackupsHelper:
+                'Kaldırma başarıyla tamamlandığında, yükseltme öncesi yedekler dahil bu kümenin tüm yedekleri silinir.',
             primaryRemovalBlocked:
                 'Önce bu kümedeki {0} rolüne sahip tüm örnekleri kaldırın. Bir örnek artık mevcut değilse kaydını kaldırın.',
             taskAwaitingConfirmation: 'Sunucu onayı bekleniyor',
