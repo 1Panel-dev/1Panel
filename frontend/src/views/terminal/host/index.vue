@@ -13,10 +13,10 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <el-select v-model="group" @change="search()" clearable class="p-w-200">
+                <el-select v-model="group" @change="applyFilters" clearable class="p-w-200">
                     <template #prefix>{{ $t('commons.table.group') }}</template>
                     <el-option :label="$t('commons.table.all')" value=""></el-option>
-                    <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="item.id" />
+                    <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="String(item.id)" />
                 </el-select>
                 <el-select
                     v-model="userFilter"
@@ -25,14 +25,14 @@
                     clearable
                     filterable
                     class="p-w-200"
-                    @change="filterByUser"
+                    @change="applyFilters"
                 >
                     <template #prefix>{{ $t('commons.login.username') }}</template>
                     <el-option :label="$t('commons.table.all')" value="" />
                     <el-option v-for="name in userList" :key="name" :label="name" :value="name" />
                 </el-select>
-                <TableSearch @search="search()" v-model:searchName="info" />
-                <TableRefresh @search="search()" />
+                <TableSearch @search="applyFilters" v-model:searchName="info" />
+                <TableRefresh @search="refresh" />
                 <fu-table-column-select
                     :columns="columns"
                     trigger="hover"
@@ -106,9 +106,9 @@
             </template>
         </LayoutContent>
 
-        <OpDialog ref="opRef" @search="search" />
-        <OperateDialog @search="search" ref="dialogRef" />
-        <GroupDialog @search="search" ref="dialogGroupRef" />
+        <OpDialog ref="opRef" @search="refresh" />
+        <OperateDialog @search="refresh" ref="dialogRef" />
+        <GroupDialog @search="refresh" ref="dialogGroupRef" />
     </div>
 </template>
 
@@ -143,19 +143,20 @@ const paginationConfig = reactive({
 });
 const info = ref();
 const userFilter = ref('');
+const group = ref('');
 const userList = ref<string[]>([]);
 useSearchState('terminal/host/index', {
     search: info,
     userFilter,
+    group,
     page: toRef(paginationConfig, 'currentPage'),
     pageSize: toRef(paginationConfig, 'pageSize'),
 });
-const group = ref<string>('');
 
 const opRef = ref();
 
 const acceptParams = () => {
-    search();
+    refresh();
 };
 
 const dialogRef = ref();
@@ -203,9 +204,17 @@ const onBatchDelete = async (row: Host.Host | null) => {
     });
 };
 
-const loadGroups = async () => {
-    const res = await getAgentGroupList('host');
-    groupList.value = res.data;
+const refresh = () => {
+    // Options only change after edits or an explicit refresh, not pagination or sorting.
+    void Promise.allSettled([
+        getAgentGroupList('host').then((res) => {
+            groupList.value = res.data;
+        }),
+        getHostUsers().then((res) => {
+            userList.value = res.data || [];
+        }),
+    ]);
+    return search();
 };
 
 const updateGroup = async (row: any) => {
@@ -229,13 +238,15 @@ const buttons = [
     },
 ];
 
-const filterByUser = () => {
+const applyFilters = () => {
     paginationConfig.currentPage = 1;
     search();
 };
 
+let searchVersion = 0;
 const search = async () => {
-    let params = {
+    const version = ++searchVersion;
+    const params = {
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
         groupID: Number(group.value),
@@ -244,24 +255,17 @@ const search = async () => {
         orderBy: tableSort.orderBy,
         order: tableSort.order,
     };
-    loadGroups();
-    getHostUsers()
-        .then((res) => {
-            userList.value = res.data || [];
-        })
-        .catch(() => {
-            userList.value = [];
-        });
     loading.value = true;
-    await searchHosts(params)
-        .then((res) => {
-            loading.value = false;
-            data.value = res.data.items || [];
-            paginationConfig.total = res.data.total;
-        })
-        .catch(() => {
-            loading.value = false;
-        });
+    try {
+        const res = await searchHosts(params);
+        if (version !== searchVersion) return;
+        data.value = res.data.items || [];
+        paginationConfig.total = res.data.total;
+    } catch {
+        // The HTTP client reports request errors; preserve the last successful result.
+    } finally {
+        if (version === searchVersion) loading.value = false;
+    }
 };
 
 defineExpose({
