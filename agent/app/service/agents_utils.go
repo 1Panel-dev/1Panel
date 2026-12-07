@@ -799,7 +799,19 @@ type browserConfig struct {
 	DefaultProfile string `json:"defaultProfile"`
 }
 
-func writeOpenclawConfig(confDir string, account *model.AgentAccount, modelName, token string, allowedOrigins []string, fallbacks []string, metadata []dto.AgentModelMetadata) error {
+func writeInstalledOpenclawModelConfig(agent *model.Agent, account *model.AgentAccount, modelName string, fallbacks []string, metadata []dto.AgentModelMetadata) error {
+	var version string
+	if account.Provider == "minimax" {
+		install, err := appInstallRepo.GetFirst(repo.WithByID(agent.AppInstallID))
+		if err != nil {
+			return err
+		}
+		version = install.Version
+	}
+	return writeOpenclawConfig(path.Dir(agent.ConfigPath), version, account, modelName, agent.Token, nil, fallbacks, metadata)
+}
+
+func writeOpenclawConfig(confDir, version string, account *model.AgentAccount, modelName, token string, allowedOrigins []string, fallbacks []string, metadata []dto.AgentModelMetadata) error {
 	if strings.TrimSpace(confDir) == "" {
 		return fmt.Errorf("config dir is required")
 	}
@@ -818,7 +830,7 @@ func writeOpenclawConfig(confDir string, account *model.AgentAccount, modelName,
 			return err
 		}
 	}
-	primaryModel, defaultsModels, models, err := buildOpenclawModelsFromAccount(account, modelName)
+	primaryModel, defaultsModels, models, err := buildOpenclawModelsFromAccount(account, modelName, version)
 	if err != nil {
 		return err
 	}
@@ -992,6 +1004,9 @@ func preserveOpenclawModelMetadata(conf map[string]interface{}, next *modelsConf
 				continue
 			}
 			entry := &nextProvider.Models[index]
+			if providerID == "minimax" && entry.ID == "MiniMax-M4" && (entry.Compat == nil || (currentProvider.Api != "" && currentProvider.Api != nextProvider.Api)) {
+				delete(currentEntry.Compat, "supportedReasoningEfforts")
+			}
 			if entry.Compat == nil {
 				entry.Compat = currentEntry.Compat
 			} else {
@@ -1230,14 +1245,14 @@ func prepareOpenclawInstallFiles(appInstall *model.AppInstall, account *model.Ag
 		return fmt.Errorf("app install is required")
 	}
 	confDir := path.Join(appInstall.GetPath(), "data", "conf")
-	if err := writeOpenclawConfig(confDir, account, modelName, token, allowedOrigins, nil, nil); err != nil {
+	if err := writeOpenclawConfig(confDir, appInstall.Version, account, modelName, token, allowedOrigins, nil, nil); err != nil {
 		return err
 	}
 	dataDir := path.Join(appInstall.GetPath(), "data")
 	return files.NewFileOp().ChownR(dataDir, "1000", "1000", true)
 }
 
-func buildOpenclawModelsFromAccount(account *model.AgentAccount, selectedModel string) (string, map[string]map[string]interface{}, *modelsConfig, error) {
+func buildOpenclawModelsFromAccount(account *model.AgentAccount, selectedModel, version string) (string, map[string]map[string]interface{}, *modelsConfig, error) {
 	accountModels, err := loadAgentAccountModels(account)
 	if err != nil {
 		return "", nil, nil, err
@@ -1270,6 +1285,11 @@ func buildOpenclawModelsFromAccount(account *model.AgentAccount, selectedModel s
 			providerCfg.BaseUrl = baseCfg.BaseUrl
 			providerCfg.Api = baseCfg.Api
 			providerCfg.AuthHeader = baseCfg.AuthHeader
+		}
+		if key == "minimax" && entry.ID == "MiniMax-M4" && (baseCfg.Api == "openai-completions" || baseCfg.Api == "openai-responses") && common.CompareAppVersion(version, "2026.4.26") {
+			entry.Compat = map[string]interface{}{
+				"supportedReasoningEfforts": []string{"low", "medium", "high", "xhigh", "max"},
+			}
 		}
 		entries = append(entries, entry)
 		defaultsModels[resolvedPrimary] = map[string]interface{}{}
@@ -1305,11 +1325,6 @@ func buildOpenclawAccountModelConfig(account *model.AgentAccount, model dto.Agen
 			entry.Reasoning = new(true)
 			entry.ContextWindow = 1_000_000
 			entry.MaxTokens = 262_144
-			if providerPatch.APIType == "openai-completions" || providerPatch.APIType == "openai-responses" {
-				entry.Compat = map[string]interface{}{
-					"supportedReasoningEfforts": []string{"low", "medium", "high", "xhigh", "max"},
-				}
-			}
 		case "MiniMax-M3.1-Flash":
 			entry.ContextWindow = 1_000_000
 			entry.MaxTokens = 524_288
