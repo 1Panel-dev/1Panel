@@ -213,6 +213,7 @@ export namespace Cronjob {
         status: string;
     }
     export interface Record {
+        skippedCount: number;
         id: number;
         cronjobName?: string;
         taskID: string;

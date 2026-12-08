@@ -76,24 +76,26 @@ func handleSnapStatus() {
 }
 
 func handleCronjobStatus() {
-	var jobRecords []model.JobRecords
-	_ = global.DB.Model(&model.Cronjob{}).Where("is_executing = ?", true).Updates(map[string]interface{}{"is_executing": false}).Error
-	_ = global.DB.Where("status = ?", constant.StatusWaiting).Find(&jobRecords).Error
+	cronjobRepo := repo.NewICronjobRepo()
+	jobRecords, err := cronjobRepo.ListRecord(repo.WithByStatus(constant.StatusWaiting))
+	if err != nil {
+		global.LOG.Errorf("load waiting cronjob records failed: %v", err)
+		return
+	}
 	for _, record := range jobRecords {
-		err := global.DB.Model(&model.JobRecords{}).Where("status = ?", constant.StatusWaiting).
-			Updates(map[string]interface{}{
-				"status":  constant.StatusFailed,
-				"message": constant.InterruptedMsg,
-			}).Error
-
+		interrupted, err := cronjobRepo.InterruptRecord(record)
 		if err != nil {
-			global.LOG.Errorf("Failed to update job ID: %v, Error:%v", record.ID, err)
+			global.LOG.Errorf("interrupt cronjob record %d failed: %v", record.ID, err)
+			continue
+		}
+		if !interrupted {
 			continue
 		}
 
-		var cronjob *model.Cronjob
-		_ = global.DB.Where("id = ?", record.CronjobID).First(&cronjob).Error
-		handleCronJobAlert(cronjob)
+		cronjob, err := cronjobRepo.Get(repo.WithByID(record.CronjobID))
+		if err == nil {
+			handleCronJobAlert(&cronjob)
+		}
 	}
 }
 

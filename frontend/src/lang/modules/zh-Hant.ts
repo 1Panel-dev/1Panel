@@ -2737,6 +2737,7 @@ const message = {
         exportHelper: '將選取的映像匯出為一個 tar 檔案。',
     },
     cronjob: {
+        skippedCount: '已略過的排程次數',
         websiteGroupDynamicHelper: '群組內「所有」會動態跟隨群組變化；逐一選擇網站則儲存固定名單。',
         websiteSelectionMissing: '已失效的選擇',
         importHelper:

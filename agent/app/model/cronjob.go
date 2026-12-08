@@ -40,11 +40,10 @@ type Cronjob struct {
 	RetainCopies      uint64 `json:"retainCopies"`
 	Args              string `json:"args"`
 
-	IsExecuting bool         `json:"isExecuting"`
-	Status      string       `json:"status"`
-	EntryIDs    string       `json:"entryIDs"`
-	Records     []JobRecords `json:"records"`
-	Secret      string       `json:"secret"`
+	Status   string       `json:"status"`
+	EntryIDs string       `json:"entryIDs"`
+	Records  []JobRecords `json:"records"`
+	Secret   string       `json:"secret"`
 
 	Config string `json:"config"`
 }
@@ -52,15 +51,16 @@ type Cronjob struct {
 type JobRecords struct {
 	BaseModel
 
-	CronjobID uint      `json:"cronjobID"`
-	TaskID    string    `json:"taskID"`
-	StartTime time.Time `json:"startTime"`
-	Interval  float64   `json:"interval"`
-	Records   string    `json:"records"`
-	FromLocal bool      `json:"source"`
-	File      string    `json:"file"`
-	Status    string    `json:"status"`
-	Message   string    `json:"message"`
+	CronjobID    uint      `json:"cronjobID"`
+	TaskID       string    `json:"taskID"`
+	StartTime    time.Time `json:"startTime"`
+	Interval     float64   `json:"interval"`
+	Records      string    `json:"records"`
+	FromLocal    bool      `json:"source"`
+	File         string    `json:"file"`
+	Status       string    `json:"status"`
+	Message      string    `json:"message"`
+	SkippedCount uint      `json:"skippedCount" gorm:"default:0"`
 }
 
 type ScriptLibrary struct {

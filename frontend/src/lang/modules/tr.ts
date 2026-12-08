@@ -2971,6 +2971,7 @@ const message = {
         exportHelper: 'Seçilen imajları tek bir tar dosyasına aktarır.',
     },
     cronjob: {
+        skippedCount: 'Atlanan zamanlanmış çalıştırma sayısı',
         websiteGroupDynamicHelper:
             'Bir gruptaki “Tümü” seçeneği grup üyeliğindeki değişiklikleri izler; tek tek seçilen siteler sabit bir liste olarak kaydedilir.',
         websiteSelectionMissing: 'Kullanılamayan seçim',

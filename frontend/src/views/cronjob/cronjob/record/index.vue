@@ -200,6 +200,12 @@
                                             </el-tooltip>
                                         </el-form-item>
                                     </el-row>
+                                    <el-form-item
+                                        v-if="currentRecord?.skippedCount"
+                                        :label="$t('cronjob.skippedCount')"
+                                    >
+                                        {{ currentRecord.skippedCount }}
+                                    </el-form-item>
                                     <el-row v-if="currentRecord?.taskID && currentRecord?.taskID != ''">
                                         <LogFile
                                             :defaultButton="true"
@@ -368,14 +374,11 @@ const searchInfo = reactive({
 const onHandle = async (row: Cronjob.CronjobInfo) => {
     loading.value = true;
     await handleOnce(row.id)
-        .then(() => {
-            loading.value = false;
-            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-            search(true);
-        })
-        .catch(() => {
-            loading.value = false;
-        });
+        .then(() => MsgSuccess(i18n.global.t('commons.msg.operationSuccess')))
+        .catch(() => {});
+    loading.value = false;
+    searchInfo.page = 1;
+    await search(true);
 };
 
 const onChangeStatus = async (id: number, status: string) => {

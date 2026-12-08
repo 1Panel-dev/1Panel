@@ -2757,6 +2757,7 @@ const message = {
         finishTime: '上一次停止时间',
     },
     cronjob: {
+        skippedCount: '已跳过的调度次数',
         websiteGroupDynamicHelper: '组内“所有”会动态跟随分组变化；逐个选择网站则保存固定名单。',
         websiteSelectionMissing: '已失效的选择',
         importHelper:

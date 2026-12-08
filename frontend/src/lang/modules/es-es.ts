@@ -2992,6 +2992,7 @@ const message = {
         exportHelper: 'Exporta las imágenes seleccionadas en un solo archivo tar.',
     },
     cronjob: {
+        skippedCount: 'Ejecuciones programadas omitidas',
         websiteGroupDynamicHelper:
             'La opción «Todos» de un grupo sigue los cambios de sus miembros; los sitios seleccionados individualmente se guardan como una lista fija.',
         websiteSelectionMissing: 'Selección no disponible',

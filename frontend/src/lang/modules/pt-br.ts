@@ -2987,6 +2987,7 @@ const message = {
         goSetting: 'Ir para configurações',
     },
     cronjob: {
+        skippedCount: 'Execuções agendadas ignoradas',
         websiteGroupDynamicHelper:
             'A opção “Todos” de um grupo acompanha as alterações dos seus membros; sites selecionados individualmente são salvos como uma lista fixa.',
         websiteSelectionMissing: 'Seleção indisponível',

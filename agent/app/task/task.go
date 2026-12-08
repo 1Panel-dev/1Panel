@@ -330,8 +330,7 @@ func (t *Task) ExecuteAsync(onFinish func(error)) error {
 
 func (t *Task) registerExecution() error {
 	if err := t.taskRepo.Save(context.Background(), t.Task); err != nil {
-		_ = t.logFile.Close()
-		global.RemoveTaskCancel(t.TaskID)
+		t.Close()
 		return err
 	}
 	return nil
@@ -374,6 +373,11 @@ func (t *Task) executeRegistered() error {
 	t.updateTask(t.Task)
 	_ = t.logFile.Close()
 	return err
+}
+
+func (t *Task) Close() {
+	_ = t.logFile.Close()
+	global.RemoveTaskCancel(t.TaskID)
 }
 
 func (t *Task) DeleteLogFile() {
