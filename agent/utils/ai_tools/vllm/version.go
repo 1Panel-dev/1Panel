@@ -16,6 +16,10 @@ func IsGB10Version(version string) bool {
 	return GB10NodeCount(version) > 0
 }
 
+func IsGB10RecipeVersion(version string) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(version)), "nvidia-recipe-") && IsGB10Version(version)
+}
+
 func IsQwen38GB10Version(version string) bool {
 	return IsGB10Version(version) && strings.HasSuffix(strings.ToLower(strings.TrimSpace(version)), qwen38VersionSuffix)
 }
@@ -41,6 +45,9 @@ func GB10NodeCount(version string) int {
 func ResolveImage(image, imageType, tag string) string {
 	image = strings.TrimSpace(image)
 	tag = strings.TrimSpace(tag)
+	if IsGB10RecipeVersion(imageType + "-" + tag) {
+		tag = strings.TrimPrefix(tag, "recipe-")
+	}
 	defaultImage := ""
 	switch imageType {
 	case "intel":
