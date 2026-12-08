@@ -2526,6 +2526,11 @@ const message = {
         goSettings: 'Go to settings',
     },
     benchmarkOverview: {
+        pointDifferences: 'Test point differences',
+        legacyPoints: 'This older report has no workload test points. View its results in the individual report.',
+        selectTwo: 'Select two different reports.',
+        compareReports: 'Compare reports',
+        noCommonPoint: 'Both reports need valid results for the same workload.',
         comparison: 'Scenario and concurrency comparison',
         comparisonHelp: 'Select a scenario and concurrency level to view its metrics.',
         dataComparison: 'Data comparison',

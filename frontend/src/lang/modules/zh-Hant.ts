@@ -2357,6 +2357,11 @@ const message = {
         goSettings: '前往設定',
     },
     benchmarkOverview: {
+        pointDifferences: '測點差異',
+        legacyPoints: '舊版報告缺少負載測點，可在個別報告中查看結果。',
+        selectTwo: '請選擇兩份不同的報告。',
+        compareReports: '報告比較',
+        noCommonPoint: '比較需要兩份報告在相同負載下都有有效結果。',
         comparison: '情境與並行數對照',
         comparisonHelp: '選擇情境和並行數，查看該組合的指標。',
         dataComparison: '資料比較',

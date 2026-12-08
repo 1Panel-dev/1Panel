@@ -2363,6 +2363,11 @@ const message = {
         goSettings: '前往设置',
     },
     benchmarkOverview: {
+        pointDifferences: '测点差异',
+        legacyPoints: '旧版报告缺少负载测点，可在单份报告中查看结果。',
+        selectTwo: '请选择两份不同的报告。',
+        compareReports: '报告对比',
+        noCommonPoint: '对比需要两份报告在相同负载下都有有效结果。',
         comparison: '场景与并发对照',
         comparisonHelp: '选择场景和并发数，查看该组合的指标。',
         dataComparison: '数据对比',

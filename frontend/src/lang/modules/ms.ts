@@ -2552,6 +2552,11 @@ const message = {
             'Ujian semula mengekalkan parameter tugas. Sahkan perkhidmatan model semasa; kelayakan dimuatkan daripada perkhidmatan yang dipilih.',
     },
     benchmarkOverview: {
+        pointDifferences: 'Perbezaan titik ujian',
+        legacyPoints: 'Laporan lama ini tiada titik ujian beban. Lihat hasilnya dalam laporan individu.',
+        selectTwo: 'Pilih dua laporan yang berbeza.',
+        compareReports: 'Bandingkan laporan',
+        noCommonPoint: 'Kedua-dua laporan perlu mempunyai hasil yang sah untuk beban yang sama.',
         comparison: 'Perbandingan senario dan keserentakan',
         comparisonHelp: 'Pilih senario dan tahap keserentakan untuk melihat metrik bagi gabungan tersebut.',
         dataComparison: 'Perbandingan data',
