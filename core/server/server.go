@@ -85,6 +85,7 @@ func Start() {
 	if err != nil {
 		panic(err)
 	}
+	InitOthersAfterListen(processStartedAt)
 	if err := service.NewMCPService().RecoverInterruptedInvocations(processStartedAt); err != nil {
 		global.LOG.Errorf("MCP invocation audit recovery failed; runtime bridge is unavailable: %v", err)
 	} else if err := router.StartMCPBridge(); err != nil {

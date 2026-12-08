@@ -8652,7 +8652,7 @@ const message = {
             archiveImportHint:
                 'Only .tar.gz cluster backups created by Application High Availability are supported. The archive must contain a manifest.json file.',
             archiveImportCrossServerHint:
-                'You can import backups created on other servers and restore them as new clusters on the import node. The node must be able to install the app version used by the backup.',
+                'You can import backups created on other servers and restore them as new clusters on the import node. The node must support the database type and version used by the backup.',
             archiveImportPasswordHint: 'For an encrypted backup, enter the original backup password when restoring.',
             validateArchive: 'Validate backup',
             backupDataSize: 'Data Size',
@@ -8717,6 +8717,7 @@ const message = {
             noParameters: 'This instance has no parameters to display',
             lagSeconds: 'Replication lag (seconds)',
             offsetBytes: 'Replication offset (bytes)',
+            memberOperationConfirm: 'Apply “{1}” to cluster member “{0}”?',
             taskQueued: 'Task accepted',
             removeRecord: 'Remove Record',
             removeClusterRecordNotice: 'This will remove the cluster record.',

@@ -133,6 +133,7 @@ ErrContainerMsg: 'El contenedor {{ .name }} presenta anomalías. Revise el log e
 ErrAppBackup: 'Falló el respaldo de la aplicación {{ .name }} {{ .err }}'
 ErrVersionTooLow: 'La versión actual de 1Panel es demasiado baja para actualizar la tienda de aplicaciones. Actualice primero.'
 ErrAppNameExist: 'El nombre de la aplicación ya existe'
+ErrClusterInstallNameInUse: "Este nombre ya está en uso en el servidor seleccionado. Elige otro nombre para el miembro del clúster."
 ErrAppInstallNameExist: 'El nombre de instalación de la aplicación {{ .name }} ya existe'
 AppStoreIsSyncing: 'La tienda de aplicaciones está sincronizando, inténtelo más tarde'
 ErrGetCompose: 'Fallo al obtener el archivo docker-compose.yml {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: 'Importar'
 TaskExport: 'Exportar'
 Website: 'Sitio web'
 App: 'Aplicación'
+TaskClusterMemberOperation: "{{ .operation }} miembro del clúster [{{ .name }}]"
 Runtime: 'Entorno de ejecución'
 Database: 'Base de datos'
 ConfigFTP: 'Crear usuario FTP {{ .name }}'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "La imagen está en uso. Se omitió su eliminación."
 ErrClusterUpgradeImageCleanup: "La actualización se completó, pero no se pudo eliminar la imagen anterior {{ .name }}."
 ErrClusterUpgradeImageProbe: "No se pudo verificar la versión de {{ .engine }} en la imagen de destino {{ .image }}. Revisa la imagen y la plantilla de la aplicación."
 ErrClusterUpgradeImageVersion: "La imagen de destino {{ .image }} contiene {{ .engine }} {{ .actual }}, pero la actualización requiere {{ .expected }}. Revisa la plantilla de la aplicación."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose no puede iniciar la aplicación usando solo la imagen local verificada. Actualiza Docker Compose o usa una etiqueta de imagen fija."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose no puede iniciar el miembro del clúster usando solo la imagen local verificada. Actualiza Docker Compose o usa una etiqueta de imagen fija."
 ErrClusterArchivePassphraseRequired: "Introduce la contraseña de la copia de seguridad."
 ErrClusterArchiveFormat: "El formato de este archivo de copia de seguridad del clúster no es compatible."
 ErrClusterArchiveTruncated: "El archivo de copia de seguridad del clúster está incompleto."
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "Los datos de la copia de seguridad no coinciden con l
 ErrClusterArchiveChecksum: "La suma de comprobación de los datos de la copia de seguridad del clúster no coincide."
 ErrClusterArchiveImportHeader: "El encabezado de la solicitud de importación de la copia de seguridad del clúster no es válido."
 ErrClusterBackupID: "El ID de la copia de seguridad del clúster no es válido."
-ErrClusterBackupEngineMismatch: "El motor de base de datos de la copia de seguridad no coincide con la aplicación seleccionada."
+ErrClusterBackupEngineMismatch: "El motor de base de datos de la copia no coincide con el tipo de base de datos seleccionado."
 ErrClusterBackupSelectFile: "Seleccione un archivo de copia de seguridad del clúster (.tar.gz)."
 ErrClusterBackupFileInaccessible: "No se puede acceder al archivo de copia de seguridad del clúster."
 ErrClusterBackupRegularFile: "La copia de seguridad del clúster debe ser un archivo normal."

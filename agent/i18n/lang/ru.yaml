@@ -133,6 +133,7 @@ ErrContainerMsg: 'Контейнер {{ .name }} ненормален. Подр�
 ErrAppBackup: '{{ .name }} резервное копирование приложения не удалось {{ .err }}'
 ErrVersionTooLow: 'Текущая версия 1Panel слишком низкая для обновления App Store. Пожалуйста, обновите версию перед началом работы.'
 ErrAppNameExist: 'Имя приложения уже существует'
+ErrClusterInstallNameInUse: "Это имя уже используется на выбранном сервере. Укажите другое имя участника кластера."
 ErrAppInstallNameExist: 'Имя установки приложения {{ .name }} уже существует'
 AppStoreIsSyncing: 'App Store синхронизируется, повторите попытку позже'
 ErrGetCompose: 'Не удалось получить файл docker-compose.yml {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: 'Импорт'
 TaskExport: 'Экспорт'
 Website: 'Веб-сайт'
 App: 'Приложение'
+TaskClusterMemberOperation: "{{ .operation }} участника кластера [{{ .name }}]"
 Runtime: 'Среда выполнения'
 Database: 'База данных'
 ConfigFTP: 'Создать пользователя FTP {{ .name }}'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "Образ используется. Удаление п
 ErrClusterUpgradeImageCleanup: "Обновление завершено, но удалить старый образ {{ .name }} не удалось."
 ErrClusterUpgradeImageProbe: "Не удалось проверить версию {{ .engine }} в целевом образе {{ .image }}. Проверьте образ и шаблон приложения."
 ErrClusterUpgradeImageVersion: "Целевой образ {{ .image }} содержит {{ .engine }} {{ .actual }}, а для обновления требуется {{ .expected }}. Проверьте шаблон приложения."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose не может запустить приложение только из проверенного локального образа. Обновите Docker Compose или укажите фиксированный тег образа."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose не может запустить участника кластера, используя только проверенный локальный образ. Обновите Docker Compose или укажите фиксированный тег образа."
 ErrClusterArchivePassphraseRequired: "Введите пароль резервной копии."
 ErrClusterArchiveFormat: "Этот формат файла резервной копии кластера не поддерживается."
 ErrClusterArchiveTruncated: "Файл резервной копии кластера неполный."
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "Данные резервной копии не со�
 ErrClusterArchiveChecksum: "Контрольная сумма данных резервной копии кластера не совпадает с ожидаемой."
 ErrClusterArchiveImportHeader: "Недопустимый заголовок запроса на импорт резервной копии кластера."
 ErrClusterBackupID: "Недопустимый ID резервной копии кластера."
-ErrClusterBackupEngineMismatch: "СУБД из резервной копии не соответствует выбранному приложению."
+ErrClusterBackupEngineMismatch: "Движок базы данных в резервной копии не соответствует выбранному типу базы данных."
 ErrClusterBackupSelectFile: "Выберите файл резервной копии кластера (.tar.gz)."
 ErrClusterBackupFileInaccessible: "Не удалось получить доступ к файлу резервной копии кластера."
 ErrClusterBackupRegularFile: "Резервная копия кластера должна быть обычным файлом."

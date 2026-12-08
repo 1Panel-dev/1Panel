@@ -8046,7 +8046,7 @@ const message = {
             restoreCredentialPasswordFormat: '密码最多 512 字节（UTF-8），且不能包含控制字符。',
             archiveImportHint: '仅支持应用高可用生成的 .tar.gz 集群备份，归档内必须包含 manifest.json 文件。',
             archiveImportCrossServerHint:
-                '其他服务器生成的备份可导入，并在导入节点恢复为新集群。该节点需能安装备份对应版本的应用。',
+                '其他服务器生成的备份可导入，并在导入节点恢复为新集群。该节点需支持备份对应的数据库类型和版本。',
             archiveImportPasswordHint: '加密备份请在恢复时输入原备份密码。',
             validateArchive: '校验备份',
             backupDataSize: '数据大小',
@@ -8107,6 +8107,7 @@ const message = {
             noParameters: '此实例没有可显示的参数',
             lagSeconds: '复制延迟（秒）',
             offsetBytes: '复制偏移量（字节）',
+            memberOperationConfirm: '将对集群成员「{0}」执行「{1}」操作，是否继续？',
             taskQueued: '任务已受理',
             removeRecord: '删除记录',
             removeClusterRecordNotice: '此操作将删除该集群的记录。',

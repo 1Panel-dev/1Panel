@@ -8797,7 +8797,7 @@ const message = {
             archiveImportHint:
                 'Yalnızca Uygulama Yüksek Erişilebilirliği bölümünde oluşturulan .tar.gz küme yedekleri desteklenir. Arşiv manifest.json dosyasını içermelidir.',
             archiveImportCrossServerHint:
-                'Başka sunucularda oluşturulan yedekler içe aktarılabilir ve içe aktarma düğümünde yeni kümeler olarak geri yüklenebilir. Yedeğe karşılık gelen uygulama sürümü o düğüme kurulabilmelidir.',
+                'Başka sunucularda oluşturulan yedekler içe aktarılabilir ve içe aktarma düğümünde yeni kümeler olarak geri yüklenebilir. Bu düğüm, yedeğin veritabanı türünü ve sürümünü desteklemelidir.',
             archiveImportPasswordHint: 'Şifrelenmiş yedeği geri yüklerken yedeğin orijinal parolasını girin.',
             validateArchive: 'Yedeği doğrula',
             backupDataSize: 'Veri Boyutu',
@@ -8862,6 +8862,7 @@ const message = {
             noParameters: 'Görüntülenecek parametre yok',
             lagSeconds: 'Çoğaltma gecikmesi (saniye)',
             offsetBytes: 'Çoğaltma konumu (bayt)',
+            memberOperationConfirm: '“{0}” küme üyesinde “{1}” işlemi uygulansın mı?',
             taskQueued: 'Görev kabul edildi',
             removeRecord: 'Kaydı Sil',
             removeClusterRecordNotice: 'Bu işlem küme kaydını kaldırır.',

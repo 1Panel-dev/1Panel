@@ -133,6 +133,7 @@ ErrContainerMsg: 'کانتینر {{ .name }} غیرعادی است؛ لاگ‌ه
 ErrAppBackup: 'پشتیبان‌گیری از برنامه ناموفق بود: {{ .name }} {{ .err }}'
 ErrVersionTooLow: 'نسخه 1Panel برای به‌روزرسانی فروشگاه برنامه بسیار پایین است'
 ErrAppNameExist: 'نام برنامه از قبل وجود دارد'
+ErrClusterInstallNameInUse: "این نام در سرور انتخاب‌شده استفاده می‌شود. نام دیگری برای عضو خوشه انتخاب کنید."
 ErrAppInstallNameExist: 'نام نصب برنامه {{ .name }} از قبل وجود دارد'
 AppStoreIsSyncing: 'فروشگاه برنامه در حال همگام‌سازی است؛ بعداً دوباره تلاش کنید'
 ErrGetCompose: 'خواندن docker-compose.yml ناموفق بود: {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: "واردات"
 TaskExport: "خروجی"
 Website: 'وب‌سایت'
 App: 'برنامه'
+TaskClusterMemberOperation: "{{ .operation }} عضو خوشه [{{ .name }}]"
 Runtime: 'محیط اجرا'
 Database: 'پایگاه داده'
 ConfigFTP: 'ایجاد کاربر FTP {{ .name }}'
@@ -878,7 +880,7 @@ TaskClusterImageInUse: "تصویر در حال استفاده است و حذف �
 ErrClusterUpgradeImageCleanup: "ارتقا انجام شد، اما حذف ایمیج قدیمی {{ .name }} ممکن نبود."
 ErrClusterUpgradeImageProbe: "تأیید نسخهٔ {{ .engine }} در تصویر مقصد {{ .image }} ممکن نشد. تصویر و الگوی برنامه را بررسی کنید."
 ErrClusterUpgradeImageVersion: "تصویر مقصد {{ .image }} حاوی نسخهٔ {{ .engine }} {{ .actual }} است، اما ارتقا به {{ .expected }} نیاز دارد. الگوی برنامه را بررسی کنید."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose نمی‌تواند برنامه را فقط با تصویر محلی تأییدشده راه‌اندازی کند. Docker Compose را به‌روزرسانی کنید یا از برچسب ثابت تصویر استفاده کنید."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose نمی‌تواند عضو خوشه را فقط با تصویر محلی تأییدشده راه‌اندازی کند. Docker Compose را به‌روزرسانی کنید یا از یک برچسب ثابت تصویر استفاده کنید."
 ErrClusterArchivePassphraseRequired: "گذرواژهٔ نسخهٔ پشتیبان را وارد کنید."
 ErrClusterArchiveFormat: "قالب این فایل نسخهٔ پشتیبان خوشه پشتیبانی نمی‌شود."
 ErrClusterArchiveTruncated: "فایل نسخهٔ پشتیبان خوشه ناقص است."
@@ -892,7 +894,7 @@ ErrClusterArchivePayload: "داده‌های نسخهٔ پشتیبان با فر
 ErrClusterArchiveChecksum: "مقدار چک‌سام داده‌های نسخهٔ پشتیبان خوشه مطابقت ندارد."
 ErrClusterArchiveImportHeader: "سرآیند درخواست وارد کردن نسخهٔ پشتیبان خوشه نامعتبر است."
 ErrClusterBackupID: "شناسهٔ نسخهٔ پشتیبان خوشه نامعتبر است."
-ErrClusterBackupEngineMismatch: "موتور پایگاه دادهٔ نسخهٔ پشتیبان با برنامهٔ انتخاب‌شده مطابقت ندارد."
+ErrClusterBackupEngineMismatch: "موتور پایگاه داده در نسخهٔ پشتیبان با نوع پایگاه دادهٔ انتخاب‌شده مطابقت ندارد."
 ErrClusterBackupSelectFile: "یک فایل پشتیبان خوشه با پسوند ‎.tar.gz انتخاب کنید."
 ErrClusterBackupFileInaccessible: "فایل پشتیبان خوشه در دسترس نیست."
 ErrClusterBackupRegularFile: "نسخهٔ پشتیبان خوشه باید یک فایل عادی باشد."

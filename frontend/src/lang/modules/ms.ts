@@ -8788,7 +8788,7 @@ const message = {
             archiveImportHint:
                 'Hanya sandaran kluster .tar.gz yang dihasilkan oleh ciri Ketersediaan Tinggi Aplikasi disokong. Arkib mesti mengandungi fail manifest.json.',
             archiveImportCrossServerHint:
-                'Sandaran daripada pelayan lain boleh diimport dan dipulihkan sebagai kluster baharu pada nod tempat sandaran diimport. Versi aplikasi yang sepadan dengan sandaran mesti boleh dipasang pada nod tersebut.',
+                'Sandaran daripada pelayan lain boleh diimport dan dipulihkan sebagai kluster baharu pada nod tempat sandaran diimport. Nod itu mesti menyokong jenis dan versi pangkalan data yang digunakan oleh sandaran.',
             archiveImportPasswordHint: 'Untuk sandaran yang disulitkan, masukkan kata laluan asal semasa pemulihan.',
             validateArchive: 'Sahkan sandaran',
             backupDataSize: 'Saiz Data',
@@ -8854,6 +8854,7 @@ const message = {
             noParameters: 'Tiada parameter untuk dipaparkan',
             lagSeconds: 'Kelewatan replikasi (saat)',
             offsetBytes: 'Ofset replikasi (bait)',
+            memberOperationConfirm: 'Jalankan tindakan “{1}” pada ahli kluster “{0}”?',
             taskQueued: 'Tugas diterima',
             removeRecord: 'Padam Rekod',
             removeClusterRecordNotice: 'Tindakan ini akan memadamkan rekod kluster.',

@@ -1,12 +1,14 @@
 package v2
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/1Panel-dev/1Panel/agent/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
+	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/appicon"
@@ -172,14 +174,23 @@ func HandleAppInstall(c *gin.Context, installFunc func(request.AppInstallCreate,
 	}
 	install, err := installFunc(req, true)
 	if err != nil {
-		if install != nil && install.ID > 0 && constant.IsClusterApp(install.App.Key) {
-			helper.ErrorWithDetailAndData(c, http.StatusInternalServerError, "ErrInternalServer", err, gin.H{"appInstallID": install.ID})
-			return
-		}
-		helper.InternalServer(c, err)
+		RespondAppInstallError(c, install, err)
 		return
 	}
 	helper.SuccessWithData(c, install)
+}
+
+func RespondAppInstallError(c *gin.Context, install *model.AppInstall, err error) {
+	var portConflict *service.ClusterPortConflict
+	if errors.As(err, &portConflict) {
+		helper.ErrorWithDetailAndData(c, http.StatusConflict, "ErrInternalServer", err, gin.H{"portConflict": portConflict})
+		return
+	}
+	if install != nil && install.ID > 0 && constant.IsClusterApp(install.App.Key) {
+		helper.ErrorWithDetailAndData(c, http.StatusInternalServerError, "ErrInternalServer", err, gin.H{"appInstallID": install.ID})
+		return
+	}
+	helper.InternalServer(c, err)
 }
 
 // @Tags App

@@ -8469,7 +8469,7 @@ const message = {
             archiveImportHint:
                 '애플리케이션 고가용성에서 만든 .tar.gz 클러스터 백업만 지원합니다. 아카이브에 manifest.json 파일이 있어야 합니다.',
             archiveImportCrossServerHint:
-                '다른 서버에서 만든 백업도 가져올 수 있으며, 가져온 노드에서 새 클러스터로 복원할 수 있습니다. 해당 노드에서 백업에 해당하는 애플리케이션 버전을 설치할 수 있어야 합니다.',
+                '다른 서버에서 만든 백업도 가져올 수 있으며, 가져온 노드에서 새 클러스터로 복원할 수 있습니다. 해당 노드는 백업의 데이터베이스 유형과 버전을 지원해야 합니다.',
             archiveImportPasswordHint: '암호화된 백업은 복원할 때 원래 백업 암호를 입력하세요.',
             validateArchive: '백업 검증',
             backupDataSize: '데이터 크기',
@@ -8533,6 +8533,7 @@ const message = {
             noParameters: '표시할 매개변수가 없습니다',
             lagSeconds: '복제 지연(초)',
             offsetBytes: '복제 오프셋(바이트)',
+            memberOperationConfirm: '클러스터 구성원 ‘{0}’에 ‘{1}’ 작업을 실행하시겠습니까?',
             taskQueued: '작업 접수됨',
             removeRecord: '기록 삭제',
             removeClusterRecordNotice: '이 작업은 클러스터 기록을 삭제합니다.',

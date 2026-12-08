@@ -7993,7 +7993,7 @@ const message = {
             restoreCredentialPasswordFormat: '密碼最多 512 位元組（UTF-8），且不能包含控制字元。',
             archiveImportHint: '僅支援應用高可用產生的 .tar.gz 叢集備份，封存檔內必須包含 manifest.json 檔案。',
             archiveImportCrossServerHint:
-                '其他伺服器產生的備份可匯入，並在匯入節點還原為新叢集。該節點需能安裝備份對應版本的應用。',
+                '其他伺服器產生的備份可匯入，並在匯入節點還原為新叢集。該節點需支援備份對應的資料庫類型與版本。',
             archiveImportPasswordHint: '加密備份請在還原時輸入原備份密碼。',
             validateArchive: '驗證備份',
             backupDataSize: '資料大小',
@@ -8054,6 +8054,7 @@ const message = {
             noParameters: '此執行個體沒有可顯示的參數',
             lagSeconds: '複寫延遲（秒）',
             offsetBytes: '複寫偏移量（位元組）',
+            memberOperationConfirm: '將對叢集成員「{0}」執行「{1}」操作，是否繼續？',
             taskQueued: '任務已受理',
             removeRecord: '刪除記錄',
             removeClusterRecordNotice: '此操作將刪除該叢集的記錄。',

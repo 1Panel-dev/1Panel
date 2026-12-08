@@ -133,6 +133,7 @@ ErrContainerMsg: '{{ .name }} 容器异常，具体请在容器页面查看日�
 ErrAppBackup: '{{ .name }} 应用备份失败 {{ .err }}'
 ErrVersionTooLow: '当前 1Panel 版本过低，无法更新应用商店，请升级版本之后操作'
 ErrAppNameExist: '应用名称已存在'
+ErrClusterInstallNameInUse: "该名称已在所选服务器上使用，请修改集群成员名称。"
 ErrAppInstallNameExist: '应用安装名称 {{ .name }} 已存在'
 AppStoreIsSyncing: '应用商店同步中，请稍后重试'
 ErrGetCompose: "docker-compose.yml 文件获取失败！{{ .detail }}"
@@ -513,6 +514,7 @@ TaskImport: "导入"
 TaskExport: "导出"
 Website: "网站"
 App: "应用"
+TaskClusterMemberOperation: "{{ .operation }}集群成员 [{{ .name }}]"
 Runtime: "运行环境"
 Database: "数据库"
 ConfigFTP: "创建 FTP 用户 {{ .name }}"
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "当前镜像正在使用，跳过删除。"
 ErrClusterUpgradeImageCleanup: "升级成功，但无法删除旧镜像 {{ .name }}。"
 ErrClusterUpgradeImageProbe: "无法校验目标镜像 {{ .image }} 的 {{ .engine }} 版本。请检查镜像和应用模板。"
 ErrClusterUpgradeImageVersion: "目标 {{ .engine }} 镜像 {{ .image }} 的实际版本为 {{ .actual }}，与升级目标 {{ .expected }} 不一致。请检查应用模板。"
-ErrClusterUpgradeComposePullPolicy: "当前 Docker Compose 无法仅使用已校验的本地镜像启动应用。请更新 Docker Compose，或使用固定的镜像标签。"
+ErrClusterUpgradeComposePullPolicy: "当前 Docker Compose 无法仅使用已校验的本地镜像启动集群成员。请更新 Docker Compose，或使用固定的镜像标签。"
 ErrClusterArchivePassphraseRequired: "请输入备份密码。"
 ErrClusterArchiveFormat: "不支持此集群备份文件格式。"
 ErrClusterArchiveTruncated: "集群备份文件不完整。"
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "备份数据与集群备份元数据不匹配。"
 ErrClusterArchiveChecksum: "集群备份数据校验和不匹配。"
 ErrClusterArchiveImportHeader: "集群备份导入请求头无效。"
 ErrClusterBackupID: "集群备份 ID 无效。"
-ErrClusterBackupEngineMismatch: "备份文件的数据库类型与所选应用不匹配。"
+ErrClusterBackupEngineMismatch: "备份文件的数据库类型与所选数据库类型不匹配。"
 ErrClusterBackupSelectFile: "请选择 .tar.gz 格式的集群备份文件。"
 ErrClusterBackupFileInaccessible: "无法访问集群备份文件。"
 ErrClusterBackupRegularFile: "集群备份文件必须是普通文件。"

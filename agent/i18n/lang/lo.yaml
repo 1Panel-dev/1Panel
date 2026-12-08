@@ -123,6 +123,7 @@ ErrContainerMsg: 'ຄອນເທນເນີ {{ .name }} ຜິດປົກກ�
 ErrAppBackup: 'ການສຳຮອງຂໍ້ມູນແອັບລົ້ມເຫຼວ: {{ .name }} {{ .err }}'
 ErrVersionTooLow: 'ເວີຊັນ 1Panel ຕ່ຳເກີນໄປ ບໍ່ສາມາດອັບເດດ App Store ໄດ້'
 ErrAppNameExist: 'ຊື່ແອັບພລິເຄຊັນມີຢູ່ໃນລະບົບແລ້ວ'
+ErrClusterInstallNameInUse: "ຊື່ນີ້ຖືກໃຊ້ໃນເຊີບເວີທີ່ເລືອກແລ້ວ. ກະລຸນາເລືອກຊື່ອື່ນໃຫ້ສະມາຊິກຄລັສເຕີ."
 ErrAppInstallNameExist: 'ຊື່ການຕິດຕັ້ງແອັບ {{ .name }} ມີຢູ່ໃນລະບົບແລ້ວ'
 AppStoreIsSyncing: 'App Store ກຳລັງຊິງຄ໌ຂໍ້ມູນ; ກະລຸນາລອງໃໝ່ພາຍຫຼັງ'
 ErrGetCompose: 'ອ່ານໄຟລ໌ docker-compose.yml ລົ້ມເຫຼວ: {{ .detail }}'
@@ -503,6 +504,7 @@ TaskImport: "ນຳເຂົ້າ"
 TaskExport: "ສົ່ງອອກ"
 Website: 'ເວັບໄຊ'
 App: 'ແອັບພລິເຄຊັນ'
+TaskClusterMemberOperation: "{{ .operation }} ສະມາຊິກຄລັສເຕີ [{{ .name }}]"
 Runtime: 'ສະພາບແວດລ້ອມຣັນທາມ'
 Database: 'ຖານຂໍ້ມູນ'
 ConfigFTP: 'ສ້າງຜູ້ໃຊ້ FTP {{ .name }}'
@@ -868,7 +870,7 @@ TaskClusterImageInUse: "ອິມເມຈກຳລັງຖືກໃຊ້ງ�
 ErrClusterUpgradeImageCleanup: "ອັບເກຣດສຳເລັດ ແຕ່ບໍ່ສາມາດລຶບອິມເມຈເກົ່າ {{ .name }}."
 ErrClusterUpgradeImageProbe: "ບໍ່ສາມາດກວດສອບເວີຊັນ {{ .engine }} ໃນອິມເມຈເປົ້າໝາຍ {{ .image }} ໄດ້. ກະລຸນາກວດສອບອິມເມຈແລະແມ່ແບບແອັບ."
 ErrClusterUpgradeImageVersion: "ອິມເມຈເປົ້າໝາຍ {{ .image }} ມີ {{ .engine }} {{ .actual }}, ແຕ່ການອັບເກຣດຕ້ອງການ {{ .expected }}. ກະລຸນາກວດສອບແມ່ແບບແອັບ."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose ບໍ່ສາມາດເລີ່ມແອັບໂດຍໃຊ້ສະເພາະອິມເມຈທ້ອງຖິ່ນທີ່ກວດສອບແລ້ວ. ກະລຸນາອັບເດດ Docker Compose ຫຼື ໃຊ້ແທັກອິມເມຈຄົງທີ່."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose ບໍ່ສາມາດເລີ່ມສະມາຊິກຄລັສເຕີໂດຍໃຊ້ພຽງອິມເມຈທ້ອງຖິ່ນທີ່ກວດສອບແລ້ວ. ອັບເດດ Docker Compose ຫຼືໃຊ້ແທັກອິມເມຈແບບຄົງທີ່."
 ErrClusterArchivePassphraseRequired: "ກະລຸນາປ້ອນລະຫັດຜ່ານຂອງໄຟລ໌ສຳຮອງ."
 ErrClusterArchiveFormat: "ບໍ່ຮອງຮັບຮູບແບບໄຟລ໌ສຳຮອງຂອງຄລັສເຕີນີ້."
 ErrClusterArchiveTruncated: "ໄຟລ໌ສຳຮອງຂອງຄລັສເຕີບໍ່ຄົບຖ້ວນ."
@@ -882,7 +884,7 @@ ErrClusterArchivePayload: "ຂໍ້ມູນສຳຮອງບໍ່ກົງ�
 ErrClusterArchiveChecksum: "ຄ່າກວດສອບຂອງຂໍ້ມູນສຳຮອງຂອງຄລັສເຕີບໍ່ກົງກັນ."
 ErrClusterArchiveImportHeader: "ສ່ວນຫົວຂອງຄຳຂໍນຳເຂົ້າໄຟລ໌ສຳຮອງຂອງຄລັສເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterBackupID: "ID ຂອງໄຟລ໌ສຳຮອງຄລັສເຕີບໍ່ຖືກຕ້ອງ."
-ErrClusterBackupEngineMismatch: "ກົນໄກຖານຂໍ້ມູນຂອງໄຟລ໌ສຳຮອງບໍ່ກົງກັບແອັບທີ່ເລືອກ."
+ErrClusterBackupEngineMismatch: "ເຄື່ອງຈັກຖານຂໍ້ມູນໃນໄຟລ໌ສຳຮອງບໍ່ກົງກັບປະເພດຖານຂໍ້ມູນທີ່ເລືອກ."
 ErrClusterBackupSelectFile: "ກະລຸນາເລືອກໄຟລ໌ສຳຮອງຄລັສເຕີ (.tar.gz)."
 ErrClusterBackupFileInaccessible: "ບໍ່ສາມາດເຂົ້າເຖິງໄຟລ໌ສຳຮອງຄລັສເຕີ."
 ErrClusterBackupRegularFile: "ໄຟລ໌ສຳຮອງຄລັສເຕີຕ້ອງເປັນໄຟລ໌ປົກກະຕິ."

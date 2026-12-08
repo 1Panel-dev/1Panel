@@ -4,7 +4,7 @@
             <el-col :span="20" :offset="2" v-if="open">
                 <el-alert
                     type="error"
-                    :description="$t('app.deleteHelper', [$t('app.app')])"
+                    :description="$t('app.deleteHelper', [installData.resourceName || $t('app.app')])"
                     center
                     show-icon
                     :closable="false"
@@ -59,6 +59,7 @@ interface CheckRrops {
     items: App.AppInstallResource[];
     installID: number;
     key: string;
+    resourceName?: string;
 }
 const installData = ref<CheckRrops>({
     items: [],
@@ -75,6 +76,7 @@ const acceptParams = (props: CheckRrops) => {
     forceDelete.value = false;
     installData.value.installID = props.installID;
     installData.value.key = props.key;
+    installData.value.resourceName = props.resourceName;
     installData.value.items = [];
     installData.value.items = props.items;
     installData.value.items.forEach((item) => {
