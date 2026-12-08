@@ -688,11 +688,7 @@ func (u *CronjobService) HandleOnce(id uint) error {
 	if cronjob.ID == 0 {
 		return buserr.New("ErrRecordNotFound")
 	}
-	if cronjob.IsExecuting {
-		return buserr.New("InExecuting")
-	}
-	u.HandleJob(&cronjob)
-	return nil
+	return u.handleJob(&cronjob, false)
 }
 
 func (u *CronjobService) Create(req dto.CronjobOperate, operator string) error {
@@ -1035,7 +1031,9 @@ func (u *CronjobService) UpdateGroup(req dto.ChangeGroup) error {
 func (u *CronjobService) AddCronJob(cronjob *model.Cronjob) (int, error) {
 	addFunc := func() {
 		global.LOG.Infof("trigger cronjob id=%d name=%s type=%s spec=%s", cronjob.ID, cronjob.Name, cronjob.Type, cronjob.Spec)
-		u.HandleJob(cronjob)
+		if err := u.handleJob(cronjob, true); err != nil {
+			global.LOG.Errorf("run cronjob %d failed: %v", cronjob.ID, err)
+		}
 	}
 	global.LOG.Infof("add %s job %s successful", cronjob.Type, cronjob.Name)
 	entryID, err := global.Cron.AddFunc(cronjob.Spec, addFunc)

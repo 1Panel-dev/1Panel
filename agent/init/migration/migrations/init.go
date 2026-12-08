@@ -2039,3 +2039,10 @@ var AddAppInstallRestorePending = &gormigrate.Migration{
 		return migrator.AddColumn(&model.AppInstall{}, "RestorePending")
 	},
 }
+
+var AddCronjobSkippedCount = &gormigrate.Migration{
+	ID: "20261208-add-cronjob-skipped-count",
+	Migrate: func(tx *gorm.DB) error {
+		return tx.AutoMigrate(&model.JobRecords{})
+	},
+}

@@ -540,14 +540,10 @@ const openBackupAccounts = (row: Cronjob.CronjobInfo) => {
 const onHandle = async (row: Cronjob.CronjobInfo) => {
     loading.value = true;
     await handleOnce(row.id)
-        .then(() => {
-            loading.value = false;
-            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-            search();
-        })
-        .catch(() => {
-            loading.value = false;
-        });
+        .then(() => MsgSuccess(i18n.global.t('commons.msg.operationSuccess')))
+        .catch(() => {});
+    loading.value = false;
+    await search();
 };
 
 const loadDetail = (row: any) => {

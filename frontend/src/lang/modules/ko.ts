@@ -2885,6 +2885,7 @@ const message = {
         goSetting: '설정으로 이동',
     },
     cronjob: {
+        skippedCount: '건너뛴 예약 실행 횟수',
         websiteGroupDynamicHelper:
             '그룹 내 “전체”를 선택하면 그룹 구성 변경이 자동으로 반영됩니다. 개별 사이트를 선택하면 고정 목록으로 저장됩니다.',
         websiteSelectionMissing: '유효하지 않은 선택',

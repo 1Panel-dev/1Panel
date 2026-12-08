@@ -1,6 +1,7 @@
 package repo
 
 import (
+	"sync"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/model"
@@ -29,10 +30,10 @@ type ICronjobRepo interface {
 	Update(id uint, vars map[string]interface{}) error
 	Delete(opts ...DBOption) error
 	DeleteRecord(opts ...DBOption) error
-	StartRecords(cronjobID uint) model.JobRecords
-	UpdateRecords(id uint, vars map[string]interface{}) error
-	EndRecords(record model.JobRecords, status, message, records string)
-	AddFailedRecord(cronjobID uint, message string)
+	AddUnexecutedRecord(cronjobID uint, message string) error
+	StartRecords(cronjobID uint, scheduled bool) (model.JobRecords, error)
+	InterruptRecord(record model.JobRecords) (bool, error)
+	EndRecords(record model.JobRecords, status, message string)
 	PageRecords(page, size int, opts ...DBOption) (int64, []model.JobRecords, error)
 }
 
@@ -144,40 +145,83 @@ func (c *CronjobRepo) WithByRecordDropID(id int) DBOption {
 	}
 }
 
-func (u *CronjobRepo) StartRecords(cronjobID uint) model.JobRecords {
-	var record model.JobRecords
-	record.StartTime = time.Now()
-	record.CronjobID = cronjobID
-	record.TaskID = uuid.New().String()
-	record.Status = constant.StatusWaiting
-	if err := global.DB.Create(&record).Error; err != nil {
-		global.LOG.Errorf("create record status failed, err: %v", err)
-	}
-	_ = u.Update(cronjobID, map[string]interface{}{"is_executing": true})
-	return record
+func (u *CronjobRepo) AddUnexecutedRecord(cronjobID uint, message string) error {
+	return global.DB.Create(&model.JobRecords{
+		CronjobID: cronjobID,
+		StartTime: time.Now(),
+		Status:    constant.StatusUnexecuted,
+		Message:   message,
+	}).Error
 }
-func (u *CronjobRepo) EndRecords(record model.JobRecords, status, message, records string) {
+
+type activeCronjobRun struct {
+	ready    chan struct{}
+	recordID uint
+	err      error
+}
+
+var activeCronjobRuns sync.Map
+
+func (u *CronjobRepo) StartRecords(cronjobID uint, scheduled bool) (model.JobRecords, error) {
+	run := &activeCronjobRun{ready: make(chan struct{})}
+	existing, loaded := activeCronjobRuns.LoadOrStore(cronjobID, run)
+	if loaded {
+		if !scheduled {
+			return model.JobRecords{}, nil
+		}
+		active := existing.(*activeCronjobRun)
+		<-active.ready
+		if active.err != nil {
+			return model.JobRecords{}, active.err
+		}
+		return model.JobRecords{}, u.incrementSkippedCount(active.recordID)
+	}
+	record := model.JobRecords{CronjobID: cronjobID, StartTime: time.Now(), TaskID: uuid.New().String(), Status: constant.StatusWaiting}
+	run.err = global.DB.Create(&record).Error
+	run.recordID = record.ID
+	close(run.ready)
+	if run.err != nil {
+		activeCronjobRuns.Delete(cronjobID)
+	}
+	return record, run.err
+}
+
+func (u *CronjobRepo) InterruptRecord(record model.JobRecords) (bool, error) {
+	if current, ok := activeCronjobRuns.Load(record.CronjobID); ok {
+		run := current.(*activeCronjobRun)
+		<-run.ready
+		if run.recordID == record.ID {
+			return false, nil
+		}
+	}
+	return u.updateRecord(record.ID, map[string]interface{}{
+		"status":  constant.StatusFailed,
+		"message": constant.InterruptedMsg,
+	}, WithByStatus(constant.StatusWaiting))
+}
+
+func (u *CronjobRepo) EndRecords(record model.JobRecords, status, message string) {
 	errMap := make(map[string]interface{})
-	errMap["records"] = records
+	errMap["records"] = record.Records
 	errMap["status"] = status
 	errMap["file"] = record.File
 	errMap["message"] = message
 	errMap["task_id"] = record.TaskID
 	errMap["interval"] = time.Since(record.StartTime).Milliseconds()
-	if err := global.DB.Model(&model.JobRecords{}).Where("id = ?", record.ID).Updates(errMap).Error; err != nil {
-		global.LOG.Errorf("update record status failed, err: %v", err)
+	_, err := u.updateRecord(record.ID, errMap)
+	activeCronjobRuns.Delete(record.CronjobID)
+	if err != nil {
+		global.LOG.Errorf("finish cronjob record %d failed: %v", record.ID, err)
 	}
-	_ = u.Update(record.CronjobID, map[string]interface{}{"is_executing": false})
 }
-func (u *CronjobRepo) AddFailedRecord(cronjobID uint, message string) {
-	var record model.JobRecords
-	record.StartTime = time.Now()
-	record.CronjobID = cronjobID
-	record.Status = constant.StatusUnexecuted
-	record.Message = message
-	if err := global.DB.Create(&record).Error; err != nil {
-		global.LOG.Errorf("create record status failed, err: %v", err)
-	}
+
+func (u *CronjobRepo) updateRecord(id uint, values map[string]interface{}, opts ...DBOption) (bool, error) {
+	result := getDb(opts...).Model(&model.JobRecords{}).Where("id = ?", id).Updates(values)
+	return result.RowsAffected > 0, result.Error
+}
+
+func (u *CronjobRepo) incrementSkippedCount(id uint) error {
+	return getDb(WithByID(id)).Model(&model.JobRecords{}).UpdateColumn("skipped_count", gorm.Expr("skipped_count + 1")).Error
 }
 
 func (u *CronjobRepo) Save(id uint, cronjob model.Cronjob) error {
@@ -185,10 +229,6 @@ func (u *CronjobRepo) Save(id uint, cronjob model.Cronjob) error {
 }
 func (u *CronjobRepo) Update(id uint, vars map[string]interface{}) error {
 	return global.DB.Model(&model.Cronjob{}).Where("id = ?", id).Updates(vars).Error
-}
-
-func (u *CronjobRepo) UpdateRecords(id uint, vars map[string]interface{}) error {
-	return global.DB.Model(&model.JobRecords{}).Where("id = ?", id).Updates(vars).Error
 }
 
 func (u *CronjobRepo) Delete(opts ...DBOption) error {

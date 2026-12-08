@@ -2974,6 +2974,7 @@ const message = {
         goSetting: 'Pergi ke tetapan',
     },
     cronjob: {
+        skippedCount: 'Bilangan pelaksanaan berjadual yang dilangkau',
         websiteGroupDynamicHelper:
             'Pilihan “Semua” dalam kumpulan mengikuti perubahan ahli kumpulan; laman web yang dipilih secara individu disimpan sebagai senarai tetap.',
         websiteSelectionMissing: 'Pilihan tidak tersedia',

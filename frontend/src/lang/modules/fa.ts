@@ -2913,6 +2913,7 @@ const message = {
         exportHelper: 'تصاویر انتخاب شده را در یک فایل tar صادر کنید.',
     },
     cronjob: {
+        skippedCount: 'تعداد اجراهای زمان‌بندی‌شده ردشده',
         websiteGroupDynamicHelper:
             'انتخاب «همه» در یک گروه، تغییرات اعضای گروه را دنبال می‌کند؛ انتخاب جداگانهٔ وب‌سایت‌ها یک فهرست ثابت ذخیره می‌کند.',
         websiteSelectionMissing: 'انتخاب نامعتبر',

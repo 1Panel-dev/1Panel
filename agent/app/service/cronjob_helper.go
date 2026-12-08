@@ -30,23 +30,36 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/ntp"
 )
 
-func (u *CronjobService) HandleJob(cronjob *model.Cronjob) {
-	cronjobItem, _ := cronjobRepo.Get(repo.WithByID(cronjob.ID))
-	if cronjobItem.IsExecuting {
-		cronjobRepo.AddFailedRecord(cronjob.ID, i18n.GetMsgByKey("InExecuting"))
-		return
+func (u *CronjobService) handleJob(cronjob *model.Cronjob, scheduled bool) error {
+	record, err := cronjobRepo.StartRecords(cronjob.ID, scheduled)
+	if err != nil {
+		return err
 	}
-	record := cronjobRepo.StartRecords(cronjob.ID)
+	if record.ID == 0 {
+		if scheduled {
+			return nil
+		}
+		if err := cronjobRepo.AddUnexecutedRecord(cronjob.ID, i18n.GetMsgByKey("InExecuting")); err != nil {
+			return err
+		}
+		return buserr.New("InExecuting")
+	}
 	taskItem, err := task.NewTaskWithOps(fmt.Sprintf("cronjob-%s", cronjob.Name), task.TaskHandle, task.TaskScopeCronjob, record.TaskID, cronjob.ID)
 	if err != nil {
-		global.LOG.Errorf("new task for exec shell failed, err: %v", err)
-		return
+		record.TaskID = ""
+		cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error())
+		handleCronJobAlert(cronjob, alertUtil.CronJobAlertFailed)
+		return err
 	}
 	if cronjob.Type == "snapshot" {
 		go func() {
-			_ = cronjobRepo.UpdateRecords(record.ID, map[string]interface{}{"records": record.Records})
 			if err := taskRepo.Save(context.Background(), taskItem.Task); err != nil {
 				global.LOG.Errorf("save task for snapshot cronjob failed, err: %v", err)
+				taskItem.Close()
+				taskItem.DeleteLogFile()
+				record.TaskID = ""
+				cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error())
+				handleCronJobAlert(cronjob, cronJobAlertResult(taskItem, err))
 				return
 			}
 			if err = u.handleSnapshot(*cronjob, record, taskItem); err != nil {
@@ -56,25 +69,25 @@ func (u *CronjobService) HandleJob(cronjob *model.Cronjob) {
 					taskItem.Task.ErrorMsg = err.Error()
 					taskItem.Task.EndAt = time.Now()
 					_ = taskRepo.Save(context.Background(), taskItem.Task)
+					taskItem.Close()
 				}
-				cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error(), record.Records)
+				cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error())
 				handleCronJobAlert(cronjob, cronJobAlertResult(taskItem, err))
 				return
 			}
-			cronjobRepo.EndRecords(record, constant.StatusSuccess, "", record.Records)
+			cronjobRepo.EndRecords(record, constant.StatusSuccess, "")
 			handleCronJobAlert(cronjob, cronJobAlertResult(taskItem, nil))
 		}()
-		return
+		return nil
 	}
 	if err = u.loadTask(cronjob, &record, taskItem); err != nil {
 		global.LOG.Debugf("prepare to handle cron job [%s] %s failed, err: %v", cronjob.Type, cronjob.Name, err)
-		item, _ := taskRepo.GetFirst(taskRepo.WithByID(record.TaskID))
-		if len(item.ID) == 0 {
-			record.TaskID = ""
-		}
-		cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error(), record.Records)
+		taskItem.Close()
+		taskItem.DeleteLogFile()
+		record.TaskID = ""
+		cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error())
 		handleCronJobAlert(cronjob, cronJobAlertResult(taskItem, err))
-		return
+		return err
 	}
 	go func() {
 		if err := taskItem.Execute(); err != nil {
@@ -82,13 +95,14 @@ func (u *CronjobService) HandleJob(cronjob *model.Cronjob) {
 			if len(storedTask.ID) == 0 {
 				record.TaskID = ""
 			}
-			cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error(), record.Records)
+			cronjobRepo.EndRecords(record, constant.StatusFailed, err.Error())
 			handleCronJobAlert(cronjob, cronJobAlertResult(taskItem, err))
 		} else {
-			cronjobRepo.EndRecords(record, constant.StatusSuccess, "", record.Records)
+			cronjobRepo.EndRecords(record, constant.StatusSuccess, "")
 			handleCronJobAlert(cronjob, cronJobAlertResult(taskItem, nil))
 		}
 	}()
+	return nil
 }
 
 func (u *CronjobService) loadTask(cronjob *model.Cronjob, record *model.JobRecords, taskItem *task.Task) error {
@@ -481,6 +495,9 @@ func (u *CronjobService) removeExpiredLog(cronjob model.Cronjob) {
 		return
 	}
 	for i := int(cronjob.RetainCopies); i < len(records); i++ {
+		if records[i].Status == constant.StatusWaiting || records[i].Status == constant.StatusRunning {
+			continue
+		}
 		if len(records[i].File) != 0 {
 			files := strings.Split(records[i].File, ",")
 			for _, file := range files {

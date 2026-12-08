@@ -2921,6 +2921,7 @@ const message = {
             'イメージ操作ではレジストリミラー URL を優先して使用します。空欄にするとレジストリミラーを無効にします。',
     },
     cronjob: {
+        skippedCount: 'スキップしたスケジュール実行回数',
         websiteGroupDynamicHelper:
             'グループ内の「すべて」は所属サイトの変更に追従します。個別に選択したサイトは固定リストとして保存されます。',
         websiteSelectionMissing: '無効な選択',

@@ -128,6 +128,7 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddOllamaModelDescription,
 		migrations.AddWebsiteSortOrder,
 		migrations.AddAppInstallRestorePending,
+		migrations.AddCronjobSkippedCount,
 	}
 }
 

@@ -236,16 +236,17 @@ type SearchRecord struct {
 }
 
 type Record struct {
-	ID         uint   `json:"id"`
-	CronjobID  uint   `json:"cronjobID"`
-	TaskID     string `json:"taskID"`
-	StartTime  string `json:"startTime"`
-	Records    string `json:"records"`
-	Status     string `json:"status"`
-	Message    string `json:"message"`
-	TargetPath string `json:"targetPath"`
-	Interval   int    `json:"interval"`
-	File       string `json:"file"`
+	SkippedCount uint   `json:"skippedCount"`
+	ID           uint   `json:"id"`
+	CronjobID    uint   `json:"cronjobID"`
+	TaskID       string `json:"taskID"`
+	StartTime    string `json:"startTime"`
+	Records      string `json:"records"`
+	Status       string `json:"status"`
+	Message      string `json:"message"`
+	TargetPath   string `json:"targetPath"`
+	Interval     int    `json:"interval"`
+	File         string `json:"file"`
 }
 
 // CronjobWebsiteGroup keeps a portable group name and a fallback snapshot.
