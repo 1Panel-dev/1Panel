@@ -31,6 +31,7 @@ type ITaskRepo interface {
 	WithOperate(taskOperate string) DBOption
 	WithByStatus(status string) DBOption
 	WithoutScopes(scopes ...string) DBOption
+	WithoutScopeOperation(scope, operation string) DBOption
 }
 
 func NewITaskRepo() ITaskRepo {
@@ -139,6 +140,12 @@ func (t TaskRepo) WithoutScopes(scopes ...string) DBOption {
 			return db
 		}
 		return db.Where("type IS NULL OR type NOT IN ?", excluded)
+	}
+}
+
+func (t TaskRepo) WithoutScopeOperation(scope, operation string) DBOption {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("(COALESCE(type, '') <> ? OR COALESCE(operate, '') <> ?)", scope, operation)
 	}
 }
 

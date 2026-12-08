@@ -8635,19 +8635,19 @@ const message = {
             restoreOriginalWarning:
                 'データベース接続が中断されます。元のクラスターのデータはバックアップ時点に戻り、レプリカは再同期されます。',
             restoreOriginalConfirm: '上書きを確定するにはクラスター名「{0}」を入力してください。',
-            restoreCredentials:
-                'バックアップ時の管理者およびレプリケーションの認証情報を入力してください。レプリケーションの認証情報を変更する場合は、新しいユーザーとパスワードを入力してください。',
-            restoreCredentialAtBackup: 'バックアップ時の{0}',
-            restoreSetNewAdminPassword: '新しい管理者パスワードを設定',
             restoreNewAdminPassword: '新しい管理者パスワード',
-            restoreReplaceReplicationCredentials: 'レプリケーションの認証情報を変更',
             restoreNewReplicationUser: '新しいレプリケーションユーザー',
             restoreNewReplicationPassword: '新しいレプリケーションパスワード',
-            restoreRetryCredentials: '認証情報の更新を再試行',
-            restoreRetryCredentialsHelp:
-                'データは復元済みです。復元時に更新するよう選択した認証情報を再入力してください。',
+            restoreReplicationUserFormat: '半角英数字と _ のみ。先頭は英字か _ にしてください。',
+            restoreReplicationUserReserved: 'このユーザー名は予約されています。',
+            restoreCredentialPasswordFormat: 'パスワードは UTF-8 で最大 512 バイトで、制御文字は使用できません。',
             archiveImportHint:
-                'アプリ高可用性で作成した .tar.gz バックアップを選択してください。暗号化している場合は作成時のパスワードを入力してください。',
+                'アプリケーション高可用性で作成した .tar.gz 形式のクラスターバックアップのみサポートしています。アーカイブには manifest.json ファイルが必要です。',
+            archiveImportCrossServerHint:
+                '別のサーバーで作成したバックアップもインポートでき、インポート先のノードで新しいクラスターとして復元できます。そのノードにバックアップと同じバージョンのアプリをインストールできる必要があります。',
+            archiveImportPasswordHint:
+                '暗号化されたバックアップは、復元時に元のバックアップパスワードを入力してください。',
+            validateArchive: 'バックアップを検証',
             backupDataSize: 'データサイズ',
             appStoreOnly: 'このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。',
             noMatchingReplicaVersion: 'このノードにはプライマリと同じバージョンのレプリカテンプレートがありません。',
@@ -8714,7 +8714,8 @@ const message = {
             removeRecord: '記録を削除',
             removeClusterRecordNotice: 'このクラスターの記録を削除します。',
             removeMemberRecordNotice: 'このメンバーの記録を削除します。',
-            deleteImageHelper: 'クラスターに関連するイメージを削除します。削除に失敗してもタスクは続行されます。',
+            deleteImageHelper:
+                'このクラスターメンバーのイメージを配置先ノードから削除します。コンテナが使用中のイメージはスキップされます。削除に失敗してもアンインストールは続行されます。',
             deleteClusterBackups: 'このクラスターのバックアップを削除',
             deleteClusterBackupsHelper:
                 'アンインストールの完了後、アップグレード前のバックアップを含め、このクラスターのすべてのバックアップが削除されます。',

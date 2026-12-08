@@ -14,7 +14,7 @@ import { GlobalStore } from '@/store';
 import faviconUrl from '@/assets/images/favicon.svg';
 import type { InjectionKey } from 'vue';
 
-export const masterLicenseCheckKey: InjectionKey<Promise<boolean>> = Symbol('masterLicenseCheck');
+export const masterLicenseCheckKey: InjectionKey<() => Promise<void>> = Symbol('masterLicenseCheck');
 
 let switchThemeFn: (() => void) | undefined;
 
@@ -124,30 +124,24 @@ export async function loadProductProFromDB() {
     }
 }
 
-export async function loadMasterProductProFromDB() {
+export async function loadMasterProductProFromDB({ requireStatus = false } = {}) {
     const globalStore = GlobalStore();
-    if (!globalStore.isEnterprise) {
+    const enterprise = globalStore.isEnterprise;
+    if (!enterprise && !requireStatus) {
         globalStore.isEnterpriseLicenseLoaded = true;
-        const res = await getMasterLicenseStatus();
-        if (!res || !res.data) {
-            globalStore.isMasterProductPro = false;
-        } else {
-            globalStore.isMasterProductPro = res.data.status === 'Bound';
-        }
-    } else {
-        const res = await getEnterpriseLicenseStatus();
-        globalStore.isEnterpriseLicenseLoaded = true;
-        if (!res || !res.data) {
-            globalStore.isEnterpriseLicensed = false;
-            globalStore.isMasterProductPro = false;
-            globalStore.isProductPro = false;
-            globalStore.productProExpires = 0;
-        } else {
-            globalStore.isEnterpriseLicensed = res.data.status === 'Bound';
-            globalStore.isMasterProductPro = res.data.status === 'Bound';
-            globalStore.isProductPro = res.data.status === 'Bound';
-            globalStore.productProExpires = globalStore.isProductPro ? Number(res.data.productPro) : 0;
-        }
+    }
+    const response = enterprise ? await getEnterpriseLicenseStatus() : await getMasterLicenseStatus();
+    const status = response?.data?.status;
+    if (requireStatus && typeof status !== 'string') {
+        throw new Error('Master license status is unavailable');
+    }
+    const bound = status === 'Bound';
+    globalStore.isEnterpriseLicenseLoaded = true;
+    globalStore.isMasterProductPro = bound;
+    if (enterprise) {
+        globalStore.isEnterpriseLicensed = bound;
+        globalStore.isProductPro = bound;
+        globalStore.productProExpires = bound ? Number(response?.data?.productPro) : 0;
     }
     switchTheme();
     initFavicon();

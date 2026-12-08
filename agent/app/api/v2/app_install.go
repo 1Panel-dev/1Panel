@@ -180,9 +180,12 @@ func (b *BaseApi) OperateInstalled(c *gin.Context) {
 	}
 	if err := appInstallService.Operate(req); err != nil {
 		var businessErr buserr.BusinessError
-		if req.TrackClusterLifecycle && errors.As(err, &businessErr) && businessErr.Msg == "ErrClusterUpgradeRecoveryRequired" {
-			helper.ErrorWithDetailAndData(c, http.StatusInternalServerError, businessErr.Msg, businessErr, gin.H{"reason": businessErr.Msg})
-			return
+		if req.TrackClusterLifecycle && errors.As(err, &businessErr) {
+			switch businessErr.Msg {
+			case "ErrClusterUpgradeRecoveryRequired", "ErrClusterRestoreIncomplete":
+				helper.ErrorWithDetailAndData(c, http.StatusInternalServerError, businessErr.Msg, businessErr, gin.H{"reason": businessErr.Msg})
+				return
+			}
 		}
 		helper.InternalServer(c, err)
 		return

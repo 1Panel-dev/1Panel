@@ -86,13 +86,22 @@ const {
 } = useGlobalStore();
 const { switchTheme } = useTheme();
 
-provide(
-    masterLicenseCheckKey,
-    loadMasterProductProFromDB().then(
-        () => true,
-        () => false,
-    ),
-);
+let masterLicenseVerified = false;
+let masterLicenseCheck: Promise<void> | undefined;
+const checkMasterLicense = () => {
+    const licensed = globalStore.isEnterprise ? globalStore.isEE : globalStore.isMasterProductPro;
+    if (masterLicenseVerified && licensed) return Promise.resolve();
+    masterLicenseCheck ??= loadMasterProductProFromDB({ requireStatus: true })
+        .then(() => {
+            masterLicenseVerified = true;
+        })
+        .finally(() => {
+            masterLicenseCheck = undefined;
+        });
+    return masterLicenseCheck;
+};
+provide(masterLicenseCheckKey, checkMasterLicense);
+void checkMasterLicense().catch(() => undefined);
 
 useResize();
 

@@ -127,6 +127,7 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddSSLSyncDir,
 		migrations.AddOllamaModelDescription,
 		migrations.AddWebsiteSortOrder,
+		migrations.AddAppInstallRestorePending,
 	}
 }
 

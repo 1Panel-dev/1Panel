@@ -8643,19 +8643,18 @@ const message = {
             restoreOriginalWarning:
                 'Database connections will be interrupted. The original cluster will return to the state captured in this backup, and replicas will resynchronize.',
             restoreOriginalConfirm: 'Enter the cluster name {0} to confirm the overwrite.',
-            restoreCredentials:
-                'Enter the administrator and replication credentials that were valid at backup time. To replace the replication credentials, enter a new replication user and password.',
-            restoreCredentialAtBackup: '{0} at backup time',
-            restoreSetNewAdminPassword: 'Set a new administrator password',
             restoreNewAdminPassword: 'New administrator password',
-            restoreReplaceReplicationCredentials: 'Replace replication credentials',
             restoreNewReplicationUser: 'New replication user',
             restoreNewReplicationPassword: 'New replication password',
-            restoreRetryCredentials: 'Retry credential update',
-            restoreRetryCredentialsHelp:
-                'The data has been restored. Re-enter the credentials you chose to update during restore.',
+            restoreReplicationUserFormat: 'Use ASCII letters, digits or _. Start with a letter or _.',
+            restoreReplicationUserReserved: 'This username is reserved.',
+            restoreCredentialPasswordFormat: 'Passwords may contain up to 512 UTF-8 bytes and no control characters.',
             archiveImportHint:
-                'Select a .tar.gz backup created by Application HA. For encrypted backups, enter the original password.',
+                'Only .tar.gz cluster backups created by Application High Availability are supported. The archive must contain a manifest.json file.',
+            archiveImportCrossServerHint:
+                'You can import backups created on other servers and restore them as new clusters on the import node. The node must be able to install the app version used by the backup.',
+            archiveImportPasswordHint: 'For an encrypted backup, enter the original backup password when restoring.',
+            validateArchive: 'Validate backup',
             backupDataSize: 'Data Size',
             appStoreOnly: 'Install and upgrade this application in Application High Availability.',
             noMatchingReplicaVersion: 'No replica template on this node matches the primary version.',
@@ -8723,7 +8722,7 @@ const message = {
             removeClusterRecordNotice: 'This will remove the cluster record.',
             removeMemberRecordNotice: 'This will remove the member record.',
             deleteImageHelper:
-                'Delete the images associated with this cluster. The task continues if image deletion fails.',
+                'Remove this cluster member’s images from its node. Images still used by containers are skipped. Uninstallation continues if cleanup fails.',
             deleteClusterBackups: 'Delete This Cluster’s Backups',
             deleteClusterBackupsHelper:
                 'After successful uninstallation, all backups for this cluster will be deleted, including pre-upgrade backups.',

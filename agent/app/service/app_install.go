@@ -294,7 +294,7 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 	if constant.IsClusterApp(install.App.Key) {
 		switch req.Operate {
 		case constant.Start, constant.Stop, constant.Restart, constant.Rebuild, constant.Delete:
-			unlock, err := lockClusterDataOperation(install)
+			unlock, err := LockAppOperation(install.ID)
 			if err != nil {
 				return err
 			}
@@ -304,14 +304,11 @@ func (a *AppInstallService) Operate(req request.AppInstalledOperate) error {
 					unlockClusterOperation()
 				}
 			}()
-			if err := guardClusterRestore(install); err != nil {
+			if err := GuardClusterRestore(install); err != nil {
 				return err
 			}
 			if req.Operate == constant.Start || req.Operate == constant.Restart || req.Operate == constant.Rebuild {
-				if err := guardClusterRestoreCredentials(install); err != nil {
-					return err
-				}
-				if err := guardClusterUpgradeRecovery(install); err != nil {
+				if err := guardClusterStart(install); err != nil {
 					return err
 				}
 			}
@@ -612,7 +609,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 		return err
 	}
 	if constant.IsClusterApp(installed.App.Key) {
-		unlock, err := lockClusterDataOperation(installed)
+		unlock, err := LockAppOperation(installed.ID)
 		if err != nil {
 			return err
 		}
@@ -621,13 +618,10 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 		if err != nil {
 			return err
 		}
-		if err := guardClusterRestore(installed); err != nil {
+		if err := GuardClusterRestore(installed); err != nil {
 			return err
 		}
-		if err := guardClusterRestoreCredentials(installed); err != nil {
-			return err
-		}
-		if err := guardClusterUpgradeRecovery(installed); err != nil {
+		if err := guardClusterStart(installed); err != nil {
 			return err
 		}
 	}
@@ -872,6 +866,14 @@ func (a *AppInstallService) SyncAll(systemInit bool) error {
 			continue
 		}
 		if i.Status == constant.StatusWaitingRestart {
+			if i.RestorePending {
+				i.Status = constant.StatusInstallErr
+				i.Message = buserr.New("ErrClusterRestoreIncomplete").Error()
+				if err := appInstallRepo.UpdateStatus(&i, true); err != nil {
+					return err
+				}
+				continue
+			}
 			dockerComposePath := i.GetComposePath()
 			_, _ = compose.Up(dockerComposePath)
 			i.Status = constant.StatusRunning
@@ -1564,9 +1566,8 @@ func (a *AppInstallService) GetAppInstallInfo(installID uint) (*response.AppInst
 		ComposePath: appInstall.GetComposePath(),
 	}
 	if constant.IsClusterApp(appInstall.App.Key) {
-		res.RecoveryRequired, res.RecoveryTaskID = readClusterUpgradeRecovery(appInstall)
-		_, markerErr := loadClusterRestoreCredentialMarker(appInstall)
-		res.RestoreCredentialsPending = markerErr == nil
+		res.RecoveryRequired, res.RecoveryTaskID = ReadClusterUpgradeRecovery(appInstall)
+		res.RestorePending = appInstall.RestorePending
 	}
 	for k, v := range envMap {
 		if strings.Contains(strings.ToUpper(k), "PANEL_APP_PORT") {

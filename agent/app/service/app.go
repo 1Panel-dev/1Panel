@@ -60,8 +60,10 @@ type IAppService interface {
 }
 
 type AppInstallHooks struct {
+	RestorePending bool
 	AfterCreate    func(appInstall *model.AppInstall) error
 	AfterCopyData  func(appInstall *model.AppInstall) error
+	BeforeStart    func(*model.AppInstall, *task.Task) error
 	AfterStart     func(*model.AppInstall, *task.Task) error
 	AfterFinish    func()
 	PrepareSiteDir func(model.App, model.AppDetail, request.AppInstallCreate, *task.Task) error
@@ -398,6 +400,10 @@ func (a AppService) InstallCluster(req request.AppInstallCreate, executeScript b
 	return a.installWithHooks(req, executeScript, nil, true)
 }
 
+func (a AppService) InstallClusterWithHooks(req request.AppInstallCreate, hooks *AppInstallHooks) (*model.AppInstall, error) {
+	return a.installWithHooks(req, true, hooks, true)
+}
+
 func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript bool, hooks *AppInstallHooks, cluster bool) (appInstall *model.AppInstall, err error) {
 	var (
 		httpPort  int
@@ -601,6 +607,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 		return
 	}
 	appInstall.Env = string(paramByte)
+	appInstall.RestorePending = hooks != nil && hooks.RestorePending
 
 	var maxSort int
 	global.DB.Model(&model.AppInstall{}).Where("favorite = ?", false).Select("COALESCE(MAX(sort_order),0)").Scan(&maxSort)
@@ -661,11 +668,16 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 				return err
 			}
 		}
-		if err = upApp(t, appInstall, req.PullImage, req.UseLifecycleScripts, cluster && hooks == nil); err != nil {
+		var beforeStart func(*model.AppInstall, *task.Task) error
+		if hooks != nil {
+			beforeStart = hooks.BeforeStart
+		}
+		if err = upApp(t, appInstall, req.PullImage, req.UseLifecycleScripts, cluster && hooks == nil, beforeStart); err != nil {
 			return err
 		}
-		if cluster && app.Key == constant.AppMysqlCluster && strings.HasSuffix(appInstall.Version, "-slave") {
-			if err := initializeMySQLReplicationRetries(t.TaskCtx, *appInstall); err != nil {
+		if initializeReplication := appEditionHooks.InitializeMySQLReplication; initializeReplication != nil &&
+			cluster && app.Key == constant.AppMysqlCluster && strings.HasSuffix(appInstall.Version, "-slave") {
+			if err := initializeReplication(t.TaskCtx, *appInstall); err != nil {
 				global.LOG.Warnf("configure replication reconnects for %s: %v", appInstall.Name, err)
 			}
 		}

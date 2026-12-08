@@ -7,7 +7,6 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
-	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/appicon"
@@ -163,14 +162,10 @@ func (b *BaseApi) GetAppDetailByID(c *gin.Context) {
 // @Router /apps/install [post]
 // @x-panel-log {"bodyKeys":["name"],"paramKeys":[],"BeforeFunctions":[],"formatZH":"安装应用 [name]","formatEN":"Install app [name]"}
 func (b *BaseApi) InstallApp(c *gin.Context) {
-	installApp(c, appService.Install)
+	HandleAppInstall(c, appService.Install)
 }
 
-func (b *BaseApi) InstallClusterApp(c *gin.Context) {
-	installApp(c, service.AppService{}.InstallCluster)
-}
-
-func installApp(c *gin.Context, installFunc func(request.AppInstallCreate, bool) (*model.AppInstall, error)) {
+func HandleAppInstall(c *gin.Context, installFunc func(request.AppInstallCreate, bool) (*model.AppInstall, error)) {
 	var req request.AppInstallCreate
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return

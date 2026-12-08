@@ -133,12 +133,19 @@ class RequestHttp {
                 return data;
             },
             async (error: AxiosError) => {
+                if (axios.isCancel(error)) return Promise.reject(error);
+
                 const { response } = error;
                 const manualErrorMessage =
                     ((error.config ?? response?.config) as RequestConfig | undefined)?.errorMessageMode === 'manual';
 
-                if (!manualErrorMessage && error.message.indexOf('timeout') !== -1)
-                    MsgError(i18n.global.t('commons.msg.requestTimeout'));
+                if (!manualErrorMessage) {
+                    if (error.message.includes('timeout')) {
+                        MsgError(i18n.global.t('commons.msg.requestTimeout'));
+                    } else if (!response && !window.navigator.onLine) {
+                        MsgError(i18n.global.t('commons.res.commonError'));
+                    }
+                }
                 if (response) {
                     switch (response.status) {
                         case 313:
@@ -171,7 +178,6 @@ class RequestHttp {
                             return Promise.reject(error);
                     }
                 }
-                if (!window.navigator.onLine) router.replace({ path: '/500' });
                 return Promise.reject(error);
             },
         );

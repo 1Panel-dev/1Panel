@@ -242,6 +242,10 @@ func WithOrderRuleBy(orderBy, order string) DBOption {
 	}
 }
 
+func DBWithContext(ctx context.Context) *gorm.DB {
+	return getTx(ctx).WithContext(ctx)
+}
+
 func getTx(ctx context.Context, opts ...DBOption) *gorm.DB {
 	tx, ok := ctx.Value(constant.DB).(*gorm.DB)
 	if ok {
