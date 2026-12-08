@@ -237,7 +237,7 @@ func (w WebsiteService) PageWebsite(req request.WebsiteSearch) (int64, []respons
 		opts,
 		repo.WithOrderRuleBy(req.OrderBy, req.Order),
 	)
-	if req.OrderBy != "sort_order" && req.OrderBy != "favorite" {
+	if req.OrderBy != "sort_order" {
 		opts = append(opts, repo.WithOrderRuleBy("sort_order", "ascending"))
 	}
 	opts = append(
