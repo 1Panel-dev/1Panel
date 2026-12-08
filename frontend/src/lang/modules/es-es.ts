@@ -8827,7 +8827,7 @@ const message = {
             archiveImportHint:
                 'Solo se admiten copias de seguridad de clúster en formato .tar.gz creadas en Alta disponibilidad de aplicaciones. El archivo debe contener manifest.json.',
             archiveImportCrossServerHint:
-                'Puedes importar copias de seguridad creadas en otros servidores y restaurarlas como nuevos clústeres en el nodo de importación. En ese nodo debe poder instalarse la versión de la aplicación que corresponde a la copia.',
+                'Puedes importar copias de seguridad creadas en otros servidores y restaurarlas como nuevos clústeres en el nodo de importación. Ese nodo debe admitir el tipo y la versión de la base de datos de la copia.',
             archiveImportPasswordHint: 'Si la copia está cifrada, introduce la contraseña original al restaurarla.',
             validateArchive: 'Validar copia',
             backupDataSize: 'Tamaño de los datos',
@@ -8894,6 +8894,7 @@ const message = {
             noParameters: 'Esta instancia no tiene parámetros para mostrar',
             lagSeconds: 'Retraso de replicación (segundos)',
             offsetBytes: 'Desplazamiento de replicación (bytes)',
+            memberOperationConfirm: '¿Aplicar «{1}» al miembro «{0}» del clúster?',
             taskQueued: 'Tarea aceptada',
             removeRecord: 'Eliminar registro',
             removeClusterRecordNotice: 'Se eliminará el registro del clúster.',

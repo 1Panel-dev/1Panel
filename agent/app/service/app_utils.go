@@ -61,7 +61,16 @@ var (
 	Delete DatabaseOp = "delete"
 )
 
-func checkPort(key string, params map[string]interface{}) (int, error) {
+type ClusterPortConflict struct {
+	Port          int    `json:"port"`
+	AppInstallIDs []uint `json:"appInstallIDs"`
+}
+
+func (e *ClusterPortConflict) Error() string {
+	return buserr.WithDetail("ErrPortInUsed", e.Port, nil).Error()
+}
+
+func checkPort(key string, params map[string]interface{}, cluster bool) (int, error) {
 	port, ok := params[key]
 	if ok {
 		portN := 0
@@ -80,6 +89,13 @@ func checkPort(key string, params map[string]interface{}) (int, error) {
 
 		oldInstalled, _ := appInstallRepo.ListBy(context.Background(), appInstallRepo.WithPort(portN))
 		if len(oldInstalled) > 0 {
+			if cluster && portN > 0 && portN <= 65535 {
+				conflict := &ClusterPortConflict{Port: portN, AppInstallIDs: make([]uint, 0, len(oldInstalled))}
+				for _, install := range oldInstalled {
+					conflict.AppInstallIDs = append(conflict.AppInstallIDs, install.ID)
+				}
+				return portN, conflict
+			}
 			var apps []string
 			for _, install := range oldInstalled {
 				apps = append(apps, install.App.Name)
@@ -1295,6 +1311,9 @@ func checkContainerNameIsExist(containerName, appDir string) (bool, error) {
 
 func upApp(task *task.Task, appInstall *model.AppInstall, pullImages, useLifecycleScripts, waitForCluster bool, beforeStart func(*model.AppInstall, *task.Task) error) error {
 	logStr := fmt.Sprintf("%s %s", i18n.GetMsgByKey("Run"), i18n.GetMsgByKey("App"))
+	if constant.IsClusterApp(appInstall.App.Key) {
+		logStr = appInstanceTaskName(*appInstall, "Run")
+	}
 	upProject := func(appInstall *model.AppInstall) (err error) {
 		var (
 			out    string
@@ -1404,7 +1423,7 @@ func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error
 	if err := appInstallRepo.Save(context.Background(), &appInstall); err != nil {
 		return err
 	}
-	buildTask, err := task.NewTaskWithOps(appInstall.Name, task.TaskBuild, task.TaskScopeApp, taskID, appInstall.ID)
+	buildTask, err := newAppInstanceTask(appInstall, task.TaskBuild, taskID)
 	if err != nil {
 		return handleErr(appInstall, err, "")
 	}
@@ -1427,11 +1446,11 @@ func rebuildApp(appInstall model.AppInstall, taskID string, onFailure func(error
 			}
 			return nil
 		}
-		t.Log(task.GetTaskName(appInstall.Name, "Stop", task.TaskScopeApp))
+		t.Log(appInstanceTaskName(appInstall, "Stop"))
 		if err := runCompose("down", compose.Down); err != nil {
 			return err
 		}
-		t.Log(task.GetTaskName(appInstall.Name, "Run", task.TaskScopeApp))
+		t.Log(appInstanceTaskName(appInstall, "Run"))
 		if err := runCompose("up", compose.Up); err != nil {
 			return err
 		}

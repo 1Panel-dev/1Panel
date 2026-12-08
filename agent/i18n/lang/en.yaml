@@ -133,6 +133,7 @@ ErrContainerMsg: 'Container {{ .name }} is abnormal; check logs'
 ErrAppBackup: 'App backup failed: {{ .name }} {{ .err }}'
 ErrVersionTooLow: '1Panel version too low to update App Store'
 ErrAppNameExist: 'The application name already exists'
+ErrClusterInstallNameInUse: "This name is already in use on the selected server. Choose a different name for the cluster member."
 ErrAppInstallNameExist: 'App install name {{ .name }} already exists'
 AppStoreIsSyncing: 'App Store is syncing; try again later'
 ErrGetCompose: 'Failed to read docker-compose.yml: {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: "Import"
 TaskExport: "Export"
 Website: 'Website'
 App: 'Application'
+TaskClusterMemberOperation: "{{ .operation }} cluster member [{{ .name }}]"
 Runtime: 'Runtime'
 Database: 'Database'
 ConfigFTP: 'Create FTP user {{ .name }}'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "The image is in use. Skipped deletion."
 ErrClusterUpgradeImageCleanup: "The upgrade succeeded, but old image {{ .name }} could not be removed."
 ErrClusterUpgradeImageProbe: "Unable to verify the {{ .engine }} version in target image {{ .image }}. Check the image and app template."
 ErrClusterUpgradeImageVersion: "Target {{ .engine }} image {{ .image }} contains version {{ .actual }}, but the upgrade requires {{ .expected }}. Check the app template."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose cannot start the application using only the verified local image. Update Docker Compose or use a fixed image tag."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose cannot start the cluster member using only the verified local image. Update Docker Compose or use a fixed image tag."
 ErrClusterArchivePassphraseRequired: "Enter the backup password."
 ErrClusterArchiveFormat: "This cluster backup file format is not supported."
 ErrClusterArchiveTruncated: "The cluster backup file is incomplete."
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "The backup data does not match the cluster backup met
 ErrClusterArchiveChecksum: "The cluster backup data checksum does not match."
 ErrClusterArchiveImportHeader: "The cluster backup import request header is invalid."
 ErrClusterBackupID: "Invalid cluster backup ID."
-ErrClusterBackupEngineMismatch: "The backup database engine does not match the selected application."
+ErrClusterBackupEngineMismatch: "The backup database engine does not match the selected database type."
 ErrClusterBackupSelectFile: "Select a cluster backup file (.tar.gz)."
 ErrClusterBackupFileInaccessible: "The cluster backup file cannot be accessed."
 ErrClusterBackupRegularFile: "The cluster backup must be a regular file."

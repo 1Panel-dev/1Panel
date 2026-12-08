@@ -133,6 +133,7 @@ ErrContainerMsg: '{{ .name }} コンテナが異常です。詳細について�
 ErrAppBackup: '{{ .name }} アプリケーションのバックアップに失敗しました。エラー {{ .err }}'
 ErrVersionTooLow: '現在の 1Panel のバージョンが低すぎるため、App Store を更新できません。操作する前にバージョンをアップグレードしてください。'
 ErrAppNameExist: 'アプリケーション名がすでに存在します'
+ErrClusterInstallNameInUse: "選択したサーバーではこの名前が既に使用されています。クラスターメンバーの名前を変更してください。"
 ErrAppInstallNameExist: 'アプリケーションインストール名 {{ .name }} はすでに存在します'
 AppStoreIsSyncing: 'App Store が同期中です。しばらくしてからもう一度お試しください'
 ErrGetCompose: 'docker-compose.yml ファイルの取得に失敗しました {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: 'インポート'
 TaskExport: 'エクスポート'
 Website: 'ウェブサイト'
 App: 'アプリケーション'
+TaskClusterMemberOperation: "クラスターメンバー [{{ .name }}] を{{ .operation }}"
 Runtime: 'ランタイム環境'
 Database: 'データベース'
 ConfigFTP: 'FTP ユーザー {{ .name }} を作成します'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "イメージは使用中のため、削除をスキッ�
 ErrClusterUpgradeImageCleanup: "アップグレードは完了しましたが、古いイメージ {{ .name }} を削除できませんでした。"
 ErrClusterUpgradeImageProbe: "対象イメージ {{ .image }} の {{ .engine }} バージョンを確認できませんでした。イメージとアプリのテンプレートを確認してください。"
 ErrClusterUpgradeImageVersion: "対象イメージ {{ .image }} の {{ .engine }} バージョンは {{ .actual }} ですが、アップグレードには {{ .expected }} が必要です。アプリのテンプレートを確認してください。"
-ErrClusterUpgradeComposePullPolicy: "現在の Docker Compose では、確認済みのローカルイメージだけでアプリを起動できません。Docker Compose を更新するか、固定のイメージタグを使用してください。"
+ErrClusterUpgradeComposePullPolicy: "検証済みのローカルイメージだけでは、Docker Compose でクラスターメンバーを起動できません。Docker Compose を更新するか、固定のイメージタグを使用してください。"
 ErrClusterArchivePassphraseRequired: "バックアップパスワードを入力してください。"
 ErrClusterArchiveFormat: "このクラスターバックアップのファイル形式はサポートされていません。"
 ErrClusterArchiveTruncated: "クラスターバックアップファイルが不完全です。"
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "バックアップデータがクラスターバッ�
 ErrClusterArchiveChecksum: "クラスターバックアップデータのチェックサムが一致しません。"
 ErrClusterArchiveImportHeader: "クラスターバックアップのインポートリクエストヘッダーが無効です。"
 ErrClusterBackupID: "クラスターバックアップの ID が無効です。"
-ErrClusterBackupEngineMismatch: "バックアップのデータベースエンジンが選択したアプリケーションと一致しません。"
+ErrClusterBackupEngineMismatch: "バックアップのデータベースエンジンが選択したデータベースの種類と一致しません。"
 ErrClusterBackupSelectFile: "クラスターバックアップファイル（.tar.gz）を選択してください。"
 ErrClusterBackupFileInaccessible: "クラスターバックアップファイルにアクセスできません。"
 ErrClusterBackupRegularFile: "クラスターバックアップには通常のファイルを指定してください。"

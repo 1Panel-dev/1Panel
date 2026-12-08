@@ -133,6 +133,7 @@ ErrContainerMsg: '{{ .name }} 容器異常，請在容器頁面上檢視日誌'
 ErrAppBackup: '{{ .name }} 應用備份失敗 {{ .err }}'
 ErrVersionTooLow: '目前 1Panel 版本過低，無法更新應用程式商店，請升級版本之後操作'
 ErrAppNameExist: '應用程式名稱已存在'
+ErrClusterInstallNameInUse: "所選伺服器上已使用此名稱，請修改叢集成員名稱。"
 ErrAppInstallNameExist: '應用程式安裝名稱 {{ .name }} 已存在'
 AppStoreIsSyncing: '應用程式商店正在同步中，請稍後重試'
 ErrGetCompose: 'docker-compose.yml 檔案取得失敗！{{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: '匯入'
 TaskExport: '匯出'
 Website: '網站'
 App: '應用程式'
+TaskClusterMemberOperation: "{{ .operation }}叢集成員 [{{ .name }}]"
 Runtime: '運作環境'
 Database: '資料庫'
 ConfigFTP: '建立FTP 使用者{{ .name }}'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "目前的映像正在使用，略過刪除。"
 ErrClusterUpgradeImageCleanup: "升級成功，但無法刪除舊映像檔 {{ .name }}。"
 ErrClusterUpgradeImageProbe: "無法校驗目標映像 {{ .image }} 的 {{ .engine }} 版本。請檢查映像和應用程式範本。"
 ErrClusterUpgradeImageVersion: "目標 {{ .engine }} 映像 {{ .image }} 的實際版本為 {{ .actual }}，與升級目標 {{ .expected }} 不一致。請檢查應用程式範本。"
-ErrClusterUpgradeComposePullPolicy: "目前的 Docker Compose 無法只使用已校驗的本機映像啟動應用程式。請更新 Docker Compose，或使用固定的映像標籤。"
+ErrClusterUpgradeComposePullPolicy: "目前的 Docker Compose 無法只使用已驗證的本機映像啟動叢集成員。請更新 Docker Compose，或使用固定的映像標籤。"
 ErrClusterArchivePassphraseRequired: "請輸入備份密碼。"
 ErrClusterArchiveFormat: "不支援此叢集備份檔案格式。"
 ErrClusterArchiveTruncated: "叢集備份檔案不完整。"
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "備份資料與叢集備份中繼資料不符。"
 ErrClusterArchiveChecksum: "叢集備份資料總和檢查碼不符。"
 ErrClusterArchiveImportHeader: "叢集備份匯入請求標頭無效。"
 ErrClusterBackupID: "叢集備份 ID 無效。"
-ErrClusterBackupEngineMismatch: "備份檔案的資料庫類型與所選應用程式不符。"
+ErrClusterBackupEngineMismatch: "備份檔案的資料庫類型與所選資料庫類型不符。"
 ErrClusterBackupSelectFile: "請選擇 .tar.gz 格式的叢集備份檔案。"
 ErrClusterBackupFileInaccessible: "無法存取叢集備份檔案。"
 ErrClusterBackupRegularFile: "叢集備份檔案必須是一般檔案。"

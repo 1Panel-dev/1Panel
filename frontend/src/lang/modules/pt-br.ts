@@ -8852,7 +8852,7 @@ const message = {
             archiveImportHint:
                 'Somente backups de cluster .tar.gz criados na seção Alta Disponibilidade de Aplicações são aceitos. O arquivo deve conter manifest.json.',
             archiveImportCrossServerHint:
-                'É possível importar backups de outros servidores e restaurá-los como novos clusters no nó de importação. Esse nó deve permitir a instalação da versão do aplicativo correspondente ao backup.',
+                'É possível importar backups de outros servidores e restaurá-los como novos clusters no nó de importação. Esse nó deve oferecer suporte ao tipo e à versão do banco de dados do backup.',
             archiveImportPasswordHint: 'Para backups criptografados, informe a senha original durante a restauração.',
             validateArchive: 'Verificar backup',
             backupDataSize: 'Tamanho dos dados',
@@ -8919,6 +8919,7 @@ const message = {
             noParameters: 'Esta instância não tem parâmetros para exibir',
             lagSeconds: 'Atraso de replicação (segundos)',
             offsetBytes: 'Deslocamento de replicação (bytes)',
+            memberOperationConfirm: 'Executar “{1}” no membro “{0}” do cluster?',
             taskQueued: 'Tarefa aceita',
             removeRecord: 'Remover Registro',
             removeClusterRecordNotice: 'Esta ação removerá o registro do cluster.',

@@ -133,6 +133,7 @@ ErrContainerMsg: '{{ .name }} 컨테이너가 비정상입니다. 자세한 내�
 ErrAppBackup: '{{ .name }} 애플리케이션 백업에 실패했습니다 {{ .err }}'
 ErrVersionTooLow: '현재 1Panel 버전이 너무 낮아 App Store를 업데이트할 수 없습니다. 작동하시기 전에 버전을 업그레이드하세요.'
 ErrAppNameExist: '응용 프로그램 이름이 이미 존재합니다'
+ErrClusterInstallNameInUse: "선택한 서버에서 이미 사용 중인 이름입니다. 클러스터 멤버 이름을 변경하세요."
 ErrAppInstallNameExist: '앱 설치 이름 {{ .name }} 이(가) 이미 존재합니다'
 AppStoreIsSyncing: 'App Store가 동기화 중입니다. 나중에 다시 시도하세요.'
 ErrGetCompose: 'docker-compose.yml 파일을 가져오지 못했습니다 {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: '가져오기'
 TaskExport: '내보내기'
 Website: '웹사이트'
 App: '애플리케이션'
+TaskClusterMemberOperation: "클러스터 멤버 [{{ .name }}] {{ .operation }}"
 Runtime: '런타임 환경'
 Database: '데이터베이스'
 ConfigFTP: 'FTP 사용자 {{ .name }} 생성'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "이미지가 사용 중이므로 삭제를 건너뛰었�
 ErrClusterUpgradeImageCleanup: "업그레이드는 완료되었지만 이전 이미지 {{ .name }}를 삭제할 수 없습니다."
 ErrClusterUpgradeImageProbe: "대상 이미지 {{ .image }}의 {{ .engine }} 버전을 확인할 수 없습니다. 이미지와 앱 템플릿을 확인하세요."
 ErrClusterUpgradeImageVersion: "대상 이미지 {{ .image }}의 {{ .engine }} 버전은 {{ .actual }}이지만 업그레이드에는 {{ .expected }}이 필요합니다. 앱 템플릿을 확인하세요."
-ErrClusterUpgradeComposePullPolicy: "현재 Docker Compose는 확인된 로컬 이미지만 사용하여 앱을 시작할 수 없습니다. Docker Compose를 업데이트하거나 고정된 이미지 태그를 사용하세요."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose는 검증된 로컬 이미지만으로 클러스터 멤버를 시작할 수 없습니다. Docker Compose를 업데이트하거나 고정 이미지 태그를 사용하세요."
 ErrClusterArchivePassphraseRequired: "백업 비밀번호를 입력하세요."
 ErrClusterArchiveFormat: "이 클러스터 백업 파일 형식은 지원되지 않습니다."
 ErrClusterArchiveTruncated: "클러스터 백업 파일이 불완전합니다."
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "백업 데이터가 클러스터 백업 메타데이�
 ErrClusterArchiveChecksum: "클러스터 백업 데이터의 체크섬이 일치하지 않습니다."
 ErrClusterArchiveImportHeader: "클러스터 백업 가져오기 요청 헤더가 유효하지 않습니다."
 ErrClusterBackupID: "클러스터 백업 ID가 유효하지 않습니다."
-ErrClusterBackupEngineMismatch: "백업의 데이터베이스 엔진이 선택한 애플리케이션과 일치하지 않습니다."
+ErrClusterBackupEngineMismatch: "백업의 데이터베이스 엔진이 선택한 데이터베이스 유형과 일치하지 않습니다."
 ErrClusterBackupSelectFile: "클러스터 백업 파일(.tar.gz)을 선택하세요."
 ErrClusterBackupFileInaccessible: "클러스터 백업 파일에 액세스할 수 없습니다."
 ErrClusterBackupRegularFile: "클러스터 백업은 일반 파일이어야 합니다."

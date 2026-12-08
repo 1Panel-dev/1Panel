@@ -437,7 +437,7 @@ func operateTrackedClusterLifecycle(install model.AppInstall, req request.AppIns
 	default:
 		return buserr.New("ErrInvalidParams")
 	}
-	operationTask, err := task.NewTaskWithOps(install.Name, operation, task.TaskScopeApp, req.TaskID, install.ID)
+	operationTask, err := newAppInstanceTask(install, operation, req.TaskID)
 	if err != nil {
 		return err
 	}
@@ -643,7 +643,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 	if ok {
 		portN := int(math.Ceil(port.(float64)))
 		if portN != installed.HttpPort {
-			httpPort, err := checkPort("PANEL_APP_PORT_HTTP", req.Params)
+			httpPort, err := checkPort("PANEL_APP_PORT_HTTP", req.Params, false)
 			if err != nil {
 				return err
 			}
@@ -654,7 +654,7 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 	if ok {
 		portN := int(math.Ceil(ports.(float64)))
 		if portN != installed.HttpsPort {
-			httpsPort, err := checkPort("PANEL_APP_PORT_HTTPS", req.Params)
+			httpsPort, err := checkPort("PANEL_APP_PORT_HTTPS", req.Params, false)
 			if err != nil {
 				return err
 			}

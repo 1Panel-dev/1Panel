@@ -133,6 +133,7 @@ ErrContainerMsg: 'O contêiner {{ .name }} está anormal., verifique o log na p�
 ErrAppBackup: '{{ .name }} falha no backup do aplicativo {{ .err }}'
 ErrVersionTooLow: 'A versão atual do 1Panel é muito antiga para atualizar a App Store., atualize a versão antes de operar.'
 ErrAppNameExist: 'O nome do aplicativo já existe'
+ErrClusterInstallNameInUse: "Este nome já está em uso no servidor selecionado. Escolha outro nome para o membro do cluster."
 ErrAppInstallNameExist: 'O nome de instalação do aplicativo {{ .name }} já existe'
 AppStoreIsSyncing: 'A App Store está sincronizando mais tarde'
 ErrGetCompose: 'Falha ao obter o arquivo docker-compose.yml {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: 'Importar'
 TaskExport: 'Exportar'
 Website: 'Site'
 App: 'Aplicativo'
+TaskClusterMemberOperation: "{{ .operation }} membro do cluster [{{ .name }}]"
 Runtime: 'Ambiente de tempo de execução'
 Database: 'Banco de dados'
 ConfigFTP: 'Criar usuário FTP {{ .name }}'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "A imagem está em uso. A exclusão foi ignorada."
 ErrClusterUpgradeImageCleanup: "A atualização foi concluída, mas não foi possível remover a imagem antiga {{ .name }}."
 ErrClusterUpgradeImageProbe: "Não foi possível verificar a versão do {{ .engine }} na imagem de destino {{ .image }}. Verifique a imagem e o modelo do aplicativo."
 ErrClusterUpgradeImageVersion: "A imagem de destino {{ .image }} contém o {{ .engine }} {{ .actual }}, mas a atualização exige {{ .expected }}. Verifique o modelo do aplicativo."
-ErrClusterUpgradeComposePullPolicy: "O Docker Compose não consegue iniciar o aplicativo usando apenas a imagem local verificada. Atualize o Docker Compose ou use uma tag de imagem fixa."
+ErrClusterUpgradeComposePullPolicy: "O Docker Compose não consegue iniciar o membro do cluster usando apenas a imagem local verificada. Atualize o Docker Compose ou use uma tag de imagem fixa."
 ErrClusterArchivePassphraseRequired: "Insira a senha do backup."
 ErrClusterArchiveFormat: "O formato deste arquivo de backup do cluster não é compatível."
 ErrClusterArchiveTruncated: "O arquivo de backup do cluster está incompleto."
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "Os dados do backup não correspondem aos metadados do
 ErrClusterArchiveChecksum: "A soma de verificação dos dados do backup do cluster não corresponde ao valor esperado."
 ErrClusterArchiveImportHeader: "O cabeçalho da solicitação de importação do backup do cluster é inválido."
 ErrClusterBackupID: "O ID do backup do cluster é inválido."
-ErrClusterBackupEngineMismatch: "O mecanismo de banco de dados do backup não corresponde ao aplicativo selecionado."
+ErrClusterBackupEngineMismatch: "O mecanismo do backup não corresponde ao tipo de banco de dados selecionado."
 ErrClusterBackupSelectFile: "Selecione um arquivo de backup do cluster (.tar.gz)."
 ErrClusterBackupFileInaccessible: "Não foi possível acessar o arquivo de backup do cluster."
 ErrClusterBackupRegularFile: "O backup do cluster deve ser um arquivo comum."

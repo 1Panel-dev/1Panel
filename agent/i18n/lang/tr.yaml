@@ -133,6 +133,7 @@ ErrContainerMsg: '{{ .name }} konteyneri anormal. Lütfen ayrıntılar için kon
 ErrAppBackup: '{{ .name }} uygulama yedeklemesi başarısız {{ .err }}'
 ErrVersionTooLow: 'Mevcut 1Panel sürümü Uygulama Mağazasını güncellemek için çok düşük. Lütfen işlemden önce sürümü yükseltin.'
 ErrAppNameExist: 'Uygulama adı zaten mevcut'
+ErrClusterInstallNameInUse: "Bu ad seçilen sunucuda zaten kullanılıyor. Küme üyesi için farklı bir ad seçin."
 ErrAppInstallNameExist: '{{ .name }} uygulama kurulum adı zaten mevcut'
 AppStoreIsSyncing: 'Uygulama Mağazası senkronize ediliyor, lütfen daha sonra tekrar deneyin'
 ErrGetCompose: 'docker-compose.yml dosyası alınamadı {{ .detail }}'
@@ -513,6 +514,7 @@ TaskImport: 'İçe Aktar'
 TaskExport: 'Dışa Aktar'
 Website: 'Web Sitesi'
 App: 'Uygulama'
+TaskClusterMemberOperation: "Küme üyesi [{{ .name }}]: {{ .operation }}"
 Runtime: 'Çalışma ortamı'
 Database: 'Veritabanı'
 ConfigFTP: 'FTP kullanıcısı {{ .name }} oluştur'
@@ -877,7 +879,7 @@ TaskClusterImageInUse: "İmaj kullanımda. Silme işlemi atlandı."
 ErrClusterUpgradeImageCleanup: "Yükseltme tamamlandı, ancak eski {{ .name }} imajı silinemedi."
 ErrClusterUpgradeImageProbe: "Hedef {{ .image }} imajındaki {{ .engine }} sürümü doğrulanamadı. İmajı ve uygulama şablonunu kontrol edin."
 ErrClusterUpgradeImageVersion: "Hedef {{ .image }} imajı {{ .engine }} {{ .actual }} içeriyor, ancak yükseltme için {{ .expected }} gerekiyor. Uygulama şablonunu kontrol edin."
-ErrClusterUpgradeComposePullPolicy: "Docker Compose, uygulamayı yalnızca doğrulanmış yerel imajı kullanarak başlatamıyor. Docker Compose'u güncelleyin veya sabit bir imaj etiketi kullanın."
+ErrClusterUpgradeComposePullPolicy: "Docker Compose yalnızca doğrulanmış yerel imajla küme üyesini başlatamıyor. Docker Compose’u güncelleyin veya sabit bir imaj etiketi kullanın."
 ErrClusterArchivePassphraseRequired: "Yedek parolasını girin."
 ErrClusterArchiveFormat: "Bu küme yedek dosyası biçimi desteklenmiyor."
 ErrClusterArchiveTruncated: "Küme yedek dosyası eksik."
@@ -891,7 +893,7 @@ ErrClusterArchivePayload: "Yedek verileri küme yedeğinin meta verileriyle eşl
 ErrClusterArchiveChecksum: "Küme yedeğindeki verilerin sağlama toplamı eşleşmiyor."
 ErrClusterArchiveImportHeader: "Küme yedeğini içe aktarma isteğinin başlığı geçersiz."
 ErrClusterBackupID: "Küme yedeği kimliği geçersiz."
-ErrClusterBackupEngineMismatch: "Yedekteki veritabanı motoru seçilen uygulamayla eşleşmiyor."
+ErrClusterBackupEngineMismatch: "Yedekteki veritabanı motoru seçilen veritabanı türüyle eşleşmiyor."
 ErrClusterBackupSelectFile: "Bir küme yedek dosyası (.tar.gz) seçin."
 ErrClusterBackupFileInaccessible: "Küme yedek dosyasına erişilemiyor."
 ErrClusterBackupRegularFile: "Küme yedeği normal bir dosya olmalıdır."

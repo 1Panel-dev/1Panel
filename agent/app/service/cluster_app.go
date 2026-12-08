@@ -34,6 +34,19 @@ func RegisterAppEditionHooks(hooks AppEditionHooks) {
 	appEditionHooks = hooks
 }
 
+func appInstanceTaskName(install model.AppInstall, operation string) string {
+	if constant.IsClusterApp(install.App.Key) {
+		return i18n.GetMsgWithMap("TaskClusterMemberOperation", map[string]interface{}{
+			"operation": i18n.GetMsgByKey(operation), "name": install.Name,
+		})
+	}
+	return task.GetTaskName(install.Name, operation, task.TaskScopeApp)
+}
+
+func newAppInstanceTask(install model.AppInstall, operation, taskID string) (*task.Task, error) {
+	return task.NewTask(appInstanceTaskName(install, operation), operation, task.TaskScopeApp, taskID, install.ID)
+}
+
 func validateClusterAppInstall(key, version string, cluster bool) error {
 	if !cluster {
 		if constant.IsClusterApp(key) {

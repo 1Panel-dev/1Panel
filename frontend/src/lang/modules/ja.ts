@@ -8644,7 +8644,7 @@ const message = {
             archiveImportHint:
                 'アプリケーション高可用性で作成した .tar.gz 形式のクラスターバックアップのみサポートしています。アーカイブには manifest.json ファイルが必要です。',
             archiveImportCrossServerHint:
-                '別のサーバーで作成したバックアップもインポートでき、インポート先のノードで新しいクラスターとして復元できます。そのノードにバックアップと同じバージョンのアプリをインストールできる必要があります。',
+                '別のサーバーで作成したバックアップもインポートでき、インポート先のノードで新しいクラスターとして復元できます。そのノードは、バックアップと同じデータベースの種類とバージョンに対応している必要があります。',
             archiveImportPasswordHint:
                 '暗号化されたバックアップは、復元時に元のバックアップパスワードを入力してください。',
             validateArchive: 'バックアップを検証',
@@ -8710,6 +8710,7 @@ const message = {
             noParameters: '表示できるパラメーターはありません',
             lagSeconds: 'レプリケーション遅延（秒）',
             offsetBytes: 'レプリケーションオフセット（バイト）',
+            memberOperationConfirm: 'クラスターメンバー「{0}」に「{1}」を実行しますか？',
             taskQueued: 'タスク受付済み',
             removeRecord: '記録を削除',
             removeClusterRecordNotice: 'このクラスターの記録を削除します。',

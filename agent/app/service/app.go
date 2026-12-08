@@ -427,16 +427,20 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 		return
 	}
 	if list, _ := appInstallRepo.ListBy(context.Background(), repo.WithByLowerName(req.Name)); len(list) > 0 {
-		err = buserr.New("ErrAppNameExist")
-		return
+		if cluster {
+			return nil, buserr.New("ErrClusterInstallNameInUse")
+		}
+		return nil, buserr.New("ErrAppNameExist")
 	}
 	if err = checkVllmVersionAccess(app.Key, appDetail.Version); err != nil {
 		return
 	}
 	if DatabaseKeys[app.Key] > 0 {
 		if existDatabases, _ := databaseRepo.GetList(repo.WithByName(req.Name)); len(existDatabases) > 0 {
-			err = buserr.New("ErrRemoteExist")
-			return
+			if cluster {
+				return nil, buserr.New("ErrClusterInstallNameInUse")
+			}
+			return nil, buserr.New("ErrRemoteExist")
 		}
 	}
 	if hostName, ok := req.Params["PANEL_DB_HOST"]; ok {
@@ -456,7 +460,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 			continue
 		}
 		var port int
-		port, err = checkPort(key, req.Params)
+		port, err = checkPort(key, req.Params, cluster)
 		if err != nil {
 			return
 		}
@@ -632,7 +636,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 		}
 	}
 
-	installTask, err := task.NewTaskWithOps(appInstall.Name, task.TaskInstall, task.TaskScopeApp, req.TaskID, appInstall.ID)
+	installTask, err := newAppInstanceTask(*appInstall, task.TaskInstall, req.TaskID)
 	if err != nil {
 		appInstall.Status = constant.StatusInstallErr
 		appInstall.Message = err.Error()
@@ -700,7 +704,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 	if app.Key == "ollama" || app.Key == "vllm" {
 		installTimeout = 0
 	}
-	installTask.AddSubTaskWithOps(task.GetTaskName(appInstall.Name, task.TaskInstall, task.TaskScopeApp), installApp, handleAppStatus, 0, installTimeout)
+	installTask.AddSubTaskWithOps(installTask.Name, installApp, handleAppStatus, 0, installTimeout)
 
 	go func() {
 		if hooks != nil && hooks.AfterFinish != nil {

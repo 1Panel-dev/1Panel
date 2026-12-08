@@ -204,7 +204,7 @@ func UpgradeAppWithHooks(probeCtx context.Context, req request.AppInstallUpgrade
 		return errors.New("two version is same")
 	}
 
-	upgradeTask, err := task.NewTaskWithOps(install.Name, task.TaskUpgrade, task.TaskScopeApp, req.TaskID, install.ID)
+	upgradeTask, err := newAppInstanceTask(install, task.TaskUpgrade, req.TaskID)
 	if err != nil {
 		return err
 	}
@@ -220,7 +220,7 @@ func UpgradeAppWithHooks(probeCtx context.Context, req request.AppInstallUpgrade
 	}
 	upgradeTask.AddSubTaskWithOps(i18n.GetMsgByKey("UpgradePrepare"), ctx.prepare, nil, 0, 0)
 	upgradeTask.AddSubTaskWithOps(
-		task.GetTaskName(install.Name, task.TaskUpgrade, task.TaskScopeApp),
+		upgradeTask.Name,
 		ctx.cutover,
 		func(t *task.Task) {
 			ctx.rollbackErr = ctx.rollback(t)
