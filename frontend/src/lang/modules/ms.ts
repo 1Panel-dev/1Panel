@@ -8778,19 +8778,19 @@ const message = {
             restoreOriginalWarning:
                 'Sambungan pangkalan data akan terputus. Kluster asal akan kembali ke keadaan semasa sandaran dan replika akan disegerakkan semula.',
             restoreOriginalConfirm: 'Masukkan nama kluster {0} untuk mengesahkan penimpaan.',
-            restoreCredentials:
-                'Masukkan bukti kelayakan pentadbir dan replikasi yang sah semasa sandaran dibuat. Jika anda memilih untuk menggantikan bukti kelayakan replikasi, masukkan pengguna dan kata laluan replikasi baharu.',
-            restoreCredentialAtBackup: '{0} semasa sandaran dibuat',
-            restoreSetNewAdminPassword: 'Tetapkan kata laluan pentadbir baharu',
             restoreNewAdminPassword: 'Kata laluan pentadbir baharu',
-            restoreReplaceReplicationCredentials: 'Gantikan bukti kelayakan replikasi',
             restoreNewReplicationUser: 'Pengguna replikasi baharu',
             restoreNewReplicationPassword: 'Kata laluan replikasi baharu',
-            restoreRetryCredentials: 'Cuba kemas kini bukti kelayakan semula',
-            restoreRetryCredentialsHelp:
-                'Data telah dipulihkan. Masukkan semula bukti kelayakan yang anda pilih untuk dikemas kini semasa pemulihan.',
+            restoreReplicationUserFormat: 'Guna huruf ASCII, digit atau _. Mula dengan huruf atau _.',
+            restoreReplicationUserReserved: 'Nama pengguna ini dikhaskan.',
+            restoreCredentialPasswordFormat:
+                'Kata laluan boleh mengandungi sehingga 512 bait UTF-8 dan tidak boleh mengandungi aksara kawalan.',
             archiveImportHint:
-                'Pilih sandaran kluster .tar.gz yang dihasilkan oleh HA Aplikasi. Jika disulitkan, masukkan kata laluan asal.',
+                'Hanya sandaran kluster .tar.gz yang dihasilkan oleh ciri Ketersediaan Tinggi Aplikasi disokong. Arkib mesti mengandungi fail manifest.json.',
+            archiveImportCrossServerHint:
+                'Sandaran daripada pelayan lain boleh diimport dan dipulihkan sebagai kluster baharu pada nod tempat sandaran diimport. Versi aplikasi yang sepadan dengan sandaran mesti boleh dipasang pada nod tersebut.',
+            archiveImportPasswordHint: 'Untuk sandaran yang disulitkan, masukkan kata laluan asal semasa pemulihan.',
+            validateArchive: 'Sahkan sandaran',
             backupDataSize: 'Saiz Data',
             appStoreOnly: 'Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi.',
             noMatchingReplicaVersion: 'Nod ini tidak mempunyai templat replika yang sepadan dengan versi nod utama.',
@@ -8858,7 +8858,8 @@ const message = {
             removeRecord: 'Padam Rekod',
             removeClusterRecordNotice: 'Tindakan ini akan memadamkan rekod kluster.',
             removeMemberRecordNotice: 'Tindakan ini akan memadamkan rekod ahli kluster.',
-            deleteImageHelper: 'Padam imej yang berkaitan dengan kluster. Tugas akan diteruskan jika pemadaman gagal.',
+            deleteImageHelper:
+                'Padam imej ahli kluster ini daripada nodnya. Imej yang masih digunakan oleh kontena akan dilangkau. Penyahpasangan diteruskan jika pembersihan gagal.',
             deleteClusterBackups: 'Padam Sandaran Kluster Ini',
             deleteClusterBackupsHelper:
                 'Selepas penyahpasangan berjaya, semua sandaran kluster ini akan dipadamkan, termasuk sandaran sebelum naik taraf.',

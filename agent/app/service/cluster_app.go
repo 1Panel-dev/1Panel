@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"unicode"
 
 	"github.com/1Panel-dev/1Panel/agent/app/model"
-	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/app/task"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
@@ -24,6 +22,17 @@ import (
 	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/errdefs"
 )
+
+type AppEditionHooks struct {
+	ProbeClusterDatabase       func(context.Context, model.AppInstall, string) error
+	InitializeMySQLReplication func(context.Context, model.AppInstall) error
+}
+
+var appEditionHooks AppEditionHooks
+
+func RegisterAppEditionHooks(hooks AppEditionHooks) {
+	appEditionHooks = hooks
+}
 
 func validateClusterAppInstall(key, version string, cluster bool) error {
 	if !cluster {
@@ -43,6 +52,10 @@ func validateClusterAppInstall(key, version string, cluster bool) error {
 }
 
 func waitClusterInstallReady(t *task.Task, install model.AppInstall) error {
+	probeDatabase := appEditionHooks.ProbeClusterDatabase
+	if probeDatabase == nil {
+		return buserr.New("ErrClusterAppOnly")
+	}
 	ctx, cancel := context.WithTimeout(t.TaskCtx, containerHealthCheckMaxWait+10*time.Second)
 	defer cancel()
 
@@ -66,19 +79,7 @@ func waitClusterInstallReady(t *task.Task, install model.AppInstall) error {
 	probeInstall := install
 	probeInstall.ContainerName = info.ID
 	probe := func(ctx context.Context) error {
-		db, err := repo.NewClusterDatabase(probeInstall)
-		if err != nil {
-			return clusterDatabaseError(err)
-		}
-		db = db.WithContainer(info.ID, cli.DaemonHost())
-		ready, err := db.Probe(ctx, db.AdminPassword())
-		if err != nil {
-			return clusterDatabaseError(err)
-		}
-		if !ready {
-			return buserr.New("ErrClusterInstallDatabaseNotReady")
-		}
-		return nil
+		return probeDatabase(ctx, probeInstall, cli.DaemonHost())
 	}
 	err = checkContainerRunningState(info)
 	if err == nil {
@@ -158,22 +159,6 @@ func clusterDatabaseContainerID(members []container.Summary, serviceName string)
 		id = member.ID
 	}
 	return id
-}
-
-func clusterDatabaseError(err error) error {
-	var command *repo.ClusterDatabaseCommandError
-	switch {
-	case errors.Is(err, repo.ErrClusterDatabaseContainer):
-		return buserr.WithErr("ErrClusterBackupContainerUnavailable", err)
-	case errors.Is(err, repo.ErrClusterDatabaseEnvironment):
-		return buserr.WithErr("ErrClusterDatabaseEnvironmentInvalid", err)
-	case errors.Is(err, repo.ErrClusterDatabaseEngine):
-		return buserr.WithErr("ErrClusterBackupUnsupportedEngine", err)
-	case errors.As(err, &command):
-		return fmt.Errorf("%s: %w", buserr.WithName("ErrClusterCommandFailed", command.Command), command.Err)
-	default:
-		return err
-	}
 }
 
 func clusterInstallDiagnosticRedactor(installEnv string, containerEnv []string) func(string) string {

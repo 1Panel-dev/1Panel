@@ -8787,19 +8787,19 @@ const message = {
             restoreOriginalWarning:
                 'Veritabanı bağlantıları kesilir. Özgün küme yedekteki duruma döner ve replikalar yeniden eşitlenir.',
             restoreOriginalConfirm: 'Üzerine yazmayı onaylamak için {0} küme adını girin.',
-            restoreCredentials:
-                'Yedek oluşturulduğu sırada geçerli olan yönetici ve replikasyon kimlik bilgilerini girin. Replikasyon kimlik bilgilerini değiştirmek için yeni bir replikasyon kullanıcısı ve parolası girin.',
-            restoreCredentialAtBackup: 'Yedekleme sırasındaki {0}',
-            restoreSetNewAdminPassword: 'Yeni yönetici parolası belirle',
             restoreNewAdminPassword: 'Yeni yönetici parolası',
-            restoreReplaceReplicationCredentials: 'Replikasyon kimlik bilgilerini değiştir',
             restoreNewReplicationUser: 'Yeni replikasyon kullanıcısı',
             restoreNewReplicationPassword: 'Yeni replikasyon parolası',
-            restoreRetryCredentials: 'Kimlik bilgilerini güncellemeyi yeniden dene',
-            restoreRetryCredentialsHelp:
-                'Veriler geri yüklendi. Geri yükleme sırasında güncellemeyi seçtiğiniz kimlik bilgilerini yeniden girin.',
+            restoreReplicationUserFormat: 'ASCII harfleri, rakam veya _ kullanın. İlk karakter harf veya _ olmalı.',
+            restoreReplicationUserReserved: 'Bu kullanıcı adı ayrılmıştır.',
+            restoreCredentialPasswordFormat:
+                'Parola en fazla 512 UTF-8 baytı içerebilir ve kontrol karakteri içeremez.',
             archiveImportHint:
-                'Uygulama yüksek kullanılabilirliği ile oluşturulan .tar.gz küme yedeğini seçin. Şifrelenmişse orijinal parolayı girin.',
+                'Yalnızca Uygulama Yüksek Erişilebilirliği bölümünde oluşturulan .tar.gz küme yedekleri desteklenir. Arşiv manifest.json dosyasını içermelidir.',
+            archiveImportCrossServerHint:
+                'Başka sunucularda oluşturulan yedekler içe aktarılabilir ve içe aktarma düğümünde yeni kümeler olarak geri yüklenebilir. Yedeğe karşılık gelen uygulama sürümü o düğüme kurulabilmelidir.',
+            archiveImportPasswordHint: 'Şifrelenmiş yedeği geri yüklerken yedeğin orijinal parolasını girin.',
+            validateArchive: 'Yedeği doğrula',
             backupDataSize: 'Veri Boyutu',
             appStoreOnly: 'Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin.',
             noMatchingReplicaVersion: 'Bu düğümde birincil sunucuyla aynı sürümde bir replika şablonu yok.',
@@ -8866,7 +8866,8 @@ const message = {
             removeRecord: 'Kaydı Sil',
             removeClusterRecordNotice: 'Bu işlem küme kaydını kaldırır.',
             removeMemberRecordNotice: 'Bu işlem üye kaydını kaldırır.',
-            deleteImageHelper: 'Kümeyle ilişkili imajları silin. Silme başarısız olursa görev devam eder.',
+            deleteImageHelper:
+                'Bu küme üyesinin imajlarını bulunduğu düğümden kaldırır. Konteynerlerin hâlâ kullandığı imajlar atlanır. Temizleme başarısız olursa kaldırma işlemi devam eder.',
             deleteClusterBackups: 'Bu Kümenin Yedeklerini Sil',
             deleteClusterBackupsHelper:
                 'Kaldırma başarıyla tamamlandığında, yükseltme öncesi yedekler dahil bu kümenin tüm yedekleri silinir.',

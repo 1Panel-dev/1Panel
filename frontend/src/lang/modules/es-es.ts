@@ -8817,19 +8817,19 @@ const message = {
             restoreOriginalWarning:
                 'Se interrumpirán las conexiones de la base de datos. El clúster original volverá al estado de la copia y las réplicas se sincronizarán de nuevo.',
             restoreOriginalConfirm: 'Escriba el nombre del clúster {0} para confirmar la sobrescritura.',
-            restoreCredentials:
-                'Introduce las credenciales de administrador y de replicación vigentes al crear la copia de seguridad. Si quieres sustituir las de replicación, introduce un usuario y una contraseña nuevos.',
-            restoreCredentialAtBackup: '{0} en el momento de la copia de seguridad',
-            restoreSetNewAdminPassword: 'Establecer una nueva contraseña de administrador',
             restoreNewAdminPassword: 'Nueva contraseña de administrador',
-            restoreReplaceReplicationCredentials: 'Sustituir las credenciales de replicación',
             restoreNewReplicationUser: 'Nuevo usuario de replicación',
             restoreNewReplicationPassword: 'Nueva contraseña de replicación',
-            restoreRetryCredentials: 'Reintentar la actualización de credenciales',
-            restoreRetryCredentialsHelp:
-                'Los datos se han restaurado. Vuelve a introducir las credenciales que elegiste actualizar durante la restauración.',
+            restoreReplicationUserFormat: 'Usa letras ASCII, números o _. Empieza con una letra o _.',
+            restoreReplicationUserReserved: 'Este nombre de usuario está reservado.',
+            restoreCredentialPasswordFormat:
+                'Las contraseñas admiten hasta 512 bytes UTF-8 y no pueden contener caracteres de control.',
             archiveImportHint:
-                'Selecciona una copia del clúster .tar.gz creada en Alta disponibilidad. Si está cifrada, introduce la contraseña original.',
+                'Solo se admiten copias de seguridad de clúster en formato .tar.gz creadas en Alta disponibilidad de aplicaciones. El archivo debe contener manifest.json.',
+            archiveImportCrossServerHint:
+                'Puedes importar copias de seguridad creadas en otros servidores y restaurarlas como nuevos clústeres en el nodo de importación. En ese nodo debe poder instalarse la versión de la aplicación que corresponde a la copia.',
+            archiveImportPasswordHint: 'Si la copia está cifrada, introduce la contraseña original al restaurarla.',
+            validateArchive: 'Validar copia',
             backupDataSize: 'Tamaño de los datos',
             appStoreOnly: 'Instale y actualice esta aplicación en Alta disponibilidad de aplicaciones.',
             noMatchingReplicaVersion:
@@ -8899,7 +8899,7 @@ const message = {
             removeClusterRecordNotice: 'Se eliminará el registro del clúster.',
             removeMemberRecordNotice: 'Se eliminará el registro del miembro.',
             deleteImageHelper:
-                'Eliminar las imágenes asociadas al clúster. Si la eliminación falla, la tarea continuará.',
+                'Elimina del nodo las imágenes de este miembro del clúster. Se omiten las imágenes que aún usan contenedores. Si falla la limpieza, la desinstalación continúa.',
             deleteClusterBackups: 'Eliminar las copias de seguridad de este clúster',
             deleteClusterBackupsHelper:
                 'Tras desinstalar correctamente, se eliminarán todas las copias de seguridad de este clúster, incluidas las previas a una actualización.',

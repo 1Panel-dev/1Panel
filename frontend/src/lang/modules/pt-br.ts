@@ -8842,19 +8842,19 @@ const message = {
             restoreOriginalWarning:
                 'As conexões com o banco serão interrompidas. O cluster original voltará ao estado do backup e as réplicas serão sincronizadas novamente.',
             restoreOriginalConfirm: 'Digite o nome do cluster {0} para confirmar a sobrescrita.',
-            restoreCredentials:
-                'Informe as credenciais de administrador e de replicação que eram válidas no momento do backup. Para substituir as credenciais de replicação, informe um novo usuário e uma nova senha.',
-            restoreCredentialAtBackup: '{0} no momento do backup',
-            restoreSetNewAdminPassword: 'Definir uma nova senha de administrador',
             restoreNewAdminPassword: 'Nova senha de administrador',
-            restoreReplaceReplicationCredentials: 'Substituir credenciais de replicação',
             restoreNewReplicationUser: 'Novo usuário de replicação',
             restoreNewReplicationPassword: 'Nova senha de replicação',
-            restoreRetryCredentials: 'Tentar atualizar as credenciais novamente',
-            restoreRetryCredentialsHelp:
-                'Os dados foram restaurados. Informe novamente as credenciais que você escolheu atualizar durante a restauração.',
+            restoreReplicationUserFormat: 'Use letras ASCII, números ou _. Comece com uma letra ou _.',
+            restoreReplicationUserReserved: 'Este nome de usuário é reservado.',
+            restoreCredentialPasswordFormat:
+                'A senha pode ter até 512 bytes em UTF-8 e não pode conter caracteres de controle.',
             archiveImportHint:
-                'Selecione um backup de cluster .tar.gz criado pela Alta Disponibilidade. Se estiver criptografado, insira a senha original.',
+                'Somente backups de cluster .tar.gz criados na seção Alta Disponibilidade de Aplicações são aceitos. O arquivo deve conter manifest.json.',
+            archiveImportCrossServerHint:
+                'É possível importar backups de outros servidores e restaurá-los como novos clusters no nó de importação. Esse nó deve permitir a instalação da versão do aplicativo correspondente ao backup.',
+            archiveImportPasswordHint: 'Para backups criptografados, informe a senha original durante a restauração.',
+            validateArchive: 'Verificar backup',
             backupDataSize: 'Tamanho dos dados',
             appStoreOnly: 'Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos.',
             noMatchingReplicaVersion:
@@ -8923,7 +8923,8 @@ const message = {
             removeRecord: 'Remover Registro',
             removeClusterRecordNotice: 'Esta ação removerá o registro do cluster.',
             removeMemberRecordNotice: 'Esta ação removerá o registro do membro.',
-            deleteImageHelper: 'Excluir as imagens associadas ao cluster. Se a exclusão falhar, a tarefa continuará.',
+            deleteImageHelper:
+                'Remove do nó as imagens deste membro do cluster. As imagens ainda usadas por contêineres são ignoradas. Se a limpeza falhar, a desinstalação continua.',
             deleteClusterBackups: 'Excluir backups deste cluster',
             deleteClusterBackupsHelper:
                 'Após a desinstalação bem-sucedida, todos os backups deste cluster serão excluídos, incluindo os backups anteriores à atualização.',

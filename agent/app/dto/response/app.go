@@ -154,9 +154,9 @@ type AppInstallInfo struct {
 	AppKey      string `json:"appKey"`
 	AppPorts    []int  `json:"appPorts"`
 
-	RecoveryRequired          bool   `json:"recoveryRequired,omitempty"`
-	RecoveryTaskID            string `json:"recoveryTaskID,omitempty"`
-	RestoreCredentialsPending bool   `json:"restoreCredentialsPending"`
+	RecoveryRequired bool   `json:"recoveryRequired,omitempty"`
+	RecoveryTaskID   string `json:"recoveryTaskID,omitempty"`
+	RestorePending   bool   `json:"restorePending,omitempty"`
 
 	Env map[string]interface{} `json:"env"`
 }

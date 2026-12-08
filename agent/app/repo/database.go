@@ -20,7 +20,6 @@ type IDatabaseRepo interface {
 	Create(ctx context.Context, database *model.Database) error
 	Update(id uint, vars map[string]interface{}) error
 	Delete(ctx context.Context, opts ...DBOption) error
-	DeleteMissingClusterRegistration(ctx context.Context, appInstallID uint, appKey, name string) error
 	Get(opts ...DBOption) (model.Database, error)
 	ListInstalledLocalMysql(ctx context.Context) ([]InstalledLocalMysql, error)
 	GetInstalledLocalMysql(ctx context.Context, name string) (InstalledLocalMysql, error)

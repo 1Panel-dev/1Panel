@@ -214,6 +214,10 @@ type containerOperationMutex struct {
 
 var containerOperationLock containerOperationMutex
 
+func LockAppContainerOperation(ctx context.Context, name string) (func(), error) {
+	return containerOperationLock.lockContext(ctx, name)
+}
+
 type containerOperationLockEntry struct {
 	token      chan struct{}
 	references int

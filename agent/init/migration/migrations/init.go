@@ -2028,3 +2028,14 @@ var AddWebsiteSortOrder = &gormigrate.Migration{
 		return nil
 	},
 }
+
+var AddAppInstallRestorePending = &gormigrate.Migration{
+	ID: "20261207-add-app-install-restore-pending",
+	Migrate: func(tx *gorm.DB) error {
+		migrator := tx.Migrator()
+		if migrator.HasColumn(&model.AppInstall{}, "RestorePending") {
+			return nil
+		}
+		return migrator.AddColumn(&model.AppInstall{}, "RestorePending")
+	},
+}

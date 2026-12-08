@@ -37,8 +37,7 @@
                         <el-input
                             v-if="clusterVersionLocked"
                             :model-value="formData.version?.replace(/-(master|slave)$/, '') || ''"
-                            :disabled="!restoringCluster"
-                            readonly
+                            disabled
                         />
                         <el-select
                             v-else
@@ -74,23 +73,41 @@
                         :fallback-descriptions="fallbackDescriptions"
                         :propStart="'params.'"
                     >
-                        <template v-if="restoreReplaceReplication" #REPLICATION_USER="{ form: params }">
+                        <template v-if="restoringSQLCluster" #PANEL_DB_ROOT_PASSWORD="{ form: params }">
+                            <el-form-item
+                                :label="$t('xpack.cluster.restoreNewAdminPassword')"
+                                prop="params.PANEL_DB_ROOT_PASSWORD"
+                                :rules="restorePasswordRule"
+                            >
+                                <el-input
+                                    v-model="params.PANEL_DB_ROOT_PASSWORD"
+                                    type="password"
+                                    show-password
+                                    autocomplete="new-password"
+                                    maxlength="512"
+                                />
+                            </el-form-item>
+                        </template>
+                        <template v-if="restoringSQLCluster" #REPLICATION_USER="{ form: params }">
                             <el-form-item
                                 :label="$t('xpack.cluster.restoreNewReplicationUser')"
                                 prop="params.REPLICATION_USER"
+                                :rules="restoreReplicationUserRule"
                             >
-                                <el-input v-model.trim="params.REPLICATION_USER" autocomplete="off" />
+                                <el-input v-model.trim="params.REPLICATION_USER" clearable />
                             </el-form-item>
                         </template>
-                        <template v-if="restoreReplaceReplication" #REPLICATION_PASSWORD="{ form: params }">
+                        <template v-if="restoringSQLCluster" #REPLICATION_PASSWORD="{ form: params }">
                             <el-form-item
                                 :label="$t('xpack.cluster.restoreNewReplicationPassword')"
                                 prop="params.REPLICATION_PASSWORD"
+                                :rules="restorePasswordRule"
                             >
                                 <el-input
                                     v-model.trim="params.REPLICATION_PASSWORD"
                                     type="password"
                                     show-password
+                                    clearable
                                     autocomplete="new-password"
                                 />
                             </el-form-item>
@@ -200,9 +217,15 @@
                         <span class="input-help">{{ $t('app.gpuConfigHelper') }}</span>
                     </el-form-item>
 
-                    <el-form-item pro="pullImage">
-                        <el-checkbox v-model="formData.pullImage" :label="$t('app.pullImage')" size="large" />
-                        <span class="input-help">{{ $t('app.pullImageHelper') }}</span>
+                    <el-form-item prop="pullImage">
+                        <el-checkbox
+                            v-model="formData.pullImage"
+                            :label="$t(currentApp.clusterOnly ? 'container.forcePull' : 'app.pullImage')"
+                            size="large"
+                        />
+                        <span class="input-help">
+                            {{ $t(currentApp.clusterOnly ? 'container.forcePullHelper' : 'app.pullImageHelper') }}
+                        </span>
                     </el-form-item>
 
                     <PushToNode
@@ -234,14 +257,13 @@ import { App } from '@/api/interface/app';
 import { getAppByKey, getAppDetail, getAppInstalledByID } from '@/api/modules/app';
 import { getAppStoreConfig } from '@/api/modules/setting';
 import { Rules, checkNumberRange } from '@/global/form-rules';
-import { FormInstance, FormRules } from 'element-plus';
+import { FormInstance, FormItemRule, FormRules } from 'element-plus';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Params from '../params/index.vue';
 import { Container } from '@/api/interface/container';
 import CodemirrorPro from '@/components/codemirror-pro/index.vue';
 import { computeSizeFromMB } from '@/utils/size';
-import { getLabel } from '@/utils/app-store';
 import { loadResourceLimit } from '@/api/modules/container';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 const { isMaster, isOffline, isXpackOrEE } = useGlobalStore();
@@ -275,7 +297,6 @@ interface Props {
     sectioned?: boolean;
     hideGpuConfig?: boolean;
     fallbackDescriptions?: Record<string, string>;
-    restoreReplaceReplication?: boolean;
 }
 
 const limits = ref<Container.ResourceLimit>({
@@ -308,6 +329,35 @@ const appVersions = ref<string[]>([]);
 const clusterVersionNotice = ref('');
 const clusterVersionLocked = ref(false);
 const restoringCluster = ref(false);
+const restoringSQLCluster = computed(
+    () => restoringCluster.value && ['mysql-cluster', 'postgresql-cluster'].includes(currentApp.value.key),
+);
+const restoreReplicationUserRule: FormItemRule = {
+    trigger: 'blur',
+    validator: (_rule, value: string, callback) => {
+        if (!value) return callback();
+        const maxLength = currentApp.value.key === 'mysql-cluster' ? 32 : 63;
+        if (value.length > maxLength) {
+            return callback(new Error(t('commons.rule.maxLength', [maxLength])));
+        }
+        if (!/^[a-z_][a-z0-9_]*$/i.test(value)) {
+            return callback(new Error(t('xpack.cluster.restoreReplicationUserFormat')));
+        }
+        if (/^(root$|postgres$|pg_|mysql_)/i.test(value)) {
+            return callback(new Error(t('xpack.cluster.restoreReplicationUserReserved')));
+        }
+        callback();
+    },
+};
+const restorePasswordRule: FormItemRule = {
+    trigger: 'blur',
+    validator: (_rule, value: string, callback) => {
+        if (value && (new TextEncoder().encode(value).length > 512 || /\p{Cc}/u.test(value))) {
+            return callback(new Error(t('xpack.cluster.restoreCredentialPasswordFormat')));
+        }
+        callback();
+    },
+};
 let clusterFormRequest = 0;
 const operateNode = ref();
 const env = ref();
@@ -423,39 +473,39 @@ const getVersionDetail = async (version: string) => {
 };
 
 const prepareRestoreParams = (params: App.AppParams) => {
-    if (
-        !params?.formFields ||
-        !restoringCluster.value ||
-        !['mysql-cluster', 'postgresql-cluster'].includes(currentApp.value.key)
-    ) {
+    if (!params?.formFields || !restoringCluster.value) {
         return params;
     }
-    const credentialKeys = ['PANEL_DB_ROOT_PASSWORD', 'REPLICATION_USER', 'REPLICATION_PASSWORD'];
+    const appKey = currentApp.value.key;
+    const isRedis = appKey === 'redis-cluster';
+    if (!isRedis && !['mysql-cluster', 'postgresql-cluster'].includes(appKey)) {
+        return params;
+    }
+    const credentialLabels = new Map([
+        ['PANEL_DB_ROOT_PASSWORD', 'xpack.cluster.restoreNewAdminPassword'],
+        ['REPLICATION_USER', 'xpack.cluster.restoreNewReplicationUser'],
+        ['REPLICATION_PASSWORD', 'xpack.cluster.restoreNewReplicationPassword'],
+    ]);
     const language = locale.value.toLowerCase();
     return {
         ...params,
         formFields: params.formFields.map((field) => {
-            if (!field || !credentialKeys.includes(field.envKey)) return field;
-            const label = getLabel(field) || field.label?.en || field.envKey;
+            if (isRedis) {
+                return field?.envKey === 'PANEL_REDIS_ROOT_PASSWORD' ? { ...field, default: '', random: false } : field;
+            }
+            const label = field && credentialLabels.get(field.envKey);
+            if (!label) return field;
             return {
                 ...field,
                 default: '',
                 random: false,
-                label: { ...field.label, [language]: t('xpack.cluster.restoreCredentialAtBackup', [label]) },
+                disabled: false,
+                required: true,
+                label: { ...field.label, [language]: t(label) },
             };
         }),
     };
 };
-
-watch(
-    () => props.restoreReplaceReplication,
-    () => {
-        const params = formData.value.params;
-        params.REPLICATION_USER = '';
-        params.REPLICATION_PASSWORD = '';
-        formRef.value?.clearValidate(['params.REPLICATION_USER', 'params.REPLICATION_PASSWORD']);
-    },
-);
 
 const getInstallAllowPort = async (node?: string) => {
     try {
@@ -549,6 +599,7 @@ const updateReplicaSourcePort = (params: Record<string, unknown>) => {
 const initClusterForm = async (config: ClusterProps) => {
     const request = ++clusterFormRequest;
     resetForm();
+    formData.value.pullImage = false;
     restoringCluster.value = Boolean(config.restoreVersion);
     clusterVersionLocked.value = config.role === 'slave' || restoringCluster.value;
     appVersions.value = [];

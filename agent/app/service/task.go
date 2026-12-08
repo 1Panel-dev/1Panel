@@ -128,7 +128,11 @@ func (u *TaskLogService) SyncForRestart() error {
 	if err != nil {
 		return err
 	}
-	return taskRepo.UpdateRunningTaskToFailed(taskRepo.WithoutScopes(excluded...))
+	// Core resumes cluster uninstall tasks from the shared task database.
+	return taskRepo.UpdateRunningTaskToFailed(
+		taskRepo.WithoutScopes(excluded...),
+		taskRepo.WithoutScopeOperation("Cluster", "TaskClusterUninstall"),
+	)
 }
 
 func (u *TaskLogService) CountExecutingTask() (int64, error) {
