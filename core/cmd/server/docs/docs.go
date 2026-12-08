@@ -53447,7 +53447,7 @@ const docTemplate = `{
 						"createdAt",
 						"expire_date",
 						"created_at",
-						"favorite"
+						"sort_order"
 					],
 					"type": "string"
 				},
