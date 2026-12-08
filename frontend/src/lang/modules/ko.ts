@@ -2478,6 +2478,11 @@ const message = {
         goSettings: '설정으로 이동',
     },
     benchmarkOverview: {
+        pointDifferences: '측정 지점 차이',
+        legacyPoints: '이전 형식의 보고서에는 부하 측정 지점이 없습니다. 결과는 개별 보고서에서 확인할 수 있습니다.',
+        selectTwo: '서로 다른 보고서 두 개를 선택하세요.',
+        compareReports: '보고서 비교',
+        noCommonPoint: '비교하려면 두 보고서 모두 같은 부하 조건에서 유효한 결과가 있어야 합니다.',
         comparison: '시나리오 및 동시 요청 수 비교',
         comparisonHelp: '시나리오와 동시 요청 수를 선택하면 해당 조합의 지표를 볼 수 있습니다.',
         dataComparison: '데이터 비교',

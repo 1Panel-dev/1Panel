@@ -2560,6 +2560,12 @@ const message = {
         goSettings: 'Ir a los ajustes',
     },
     benchmarkOverview: {
+        pointDifferences: 'Diferencias entre puntos de prueba',
+        legacyPoints:
+            'Este informe antiguo no contiene puntos de prueba de carga. Consulta los resultados en el informe individual.',
+        selectTwo: 'Seleccione dos informes diferentes.',
+        compareReports: 'Comparar informes',
+        noCommonPoint: 'Ambos informes deben tener resultados válidos para la misma carga.',
         comparison: 'Comparación de escenarios y concurrencia',
         comparisonHelp: 'Selecciona un escenario y un nivel de concurrencia para ver las métricas de esa combinación.',
         dataComparison: 'Comparación de datos',

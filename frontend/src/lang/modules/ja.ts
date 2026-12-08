@@ -2506,6 +2506,11 @@ const message = {
         goSettings: '設定へ',
     },
     benchmarkOverview: {
+        pointDifferences: '測定点の差異',
+        legacyPoints: '旧形式のレポートには負荷の測定点がありません。結果は個別のレポートで確認できます。',
+        selectTwo: '異なるレポートを2つ選択してください。',
+        compareReports: 'レポートを比較',
+        noCommonPoint: '比較には、同じ負荷条件で両方のレポートに有効な結果が必要です。',
         comparison: 'シナリオと同時実行数の比較',
         comparisonHelp: 'シナリオと同時実行数を選択すると、その組み合わせの指標が表示されます。',
         dataComparison: 'データ比較',

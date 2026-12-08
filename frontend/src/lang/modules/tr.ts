@@ -2547,6 +2547,11 @@ const message = {
         goSettings: 'Ayarlara git',
     },
     benchmarkOverview: {
+        pointDifferences: 'Test noktaları arasındaki farklar',
+        legacyPoints: 'Bu eski raporda yük testi noktaları bulunmuyor. Sonuçları ayrı raporda görebilirsiniz.',
+        selectTwo: 'İki farklı rapor seçin.',
+        compareReports: 'Raporları karşılaştır',
+        noCommonPoint: 'Karşılaştırma için her iki raporda da aynı yük altında geçerli sonuçlar olmalıdır.',
         comparison: 'Senaryo ve eşzamanlılık karşılaştırması',
         comparisonHelp: 'Seçtiğiniz kombinasyonun metriklerini görmek için senaryoyu ve eşzamanlılık düzeyini seçin.',
         dataComparison: 'Veri karşılaştırması',
