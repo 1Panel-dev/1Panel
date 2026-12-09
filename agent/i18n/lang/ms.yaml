@@ -192,6 +192,7 @@ ErrSensitiveFileRead: 'Membaca fail sensitif tidak dibenarkan'
 ErrFileToLarge: 'Fail lebih besar daripada 10M dan tidak boleh dibuka'
 ErrPathNotFound: 'Direktori tidak wujud'
 ErrMovePathFailed: 'Laluan sasaran tidak boleh mengandungi laluan asal'
+ErrFileSameTarget: "Sumber dan destinasi merujuk kepada fail atau folder yang sama."
 ErrLinkPathNotFound: 'Laluan sasaran tidak wujud'
 ErrFileIsExist: 'Fail atau folder sudah wujud'
 ErrFileUpload: '{{ .name }} gagal memuat naik fail {{ .detail }}'

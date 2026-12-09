@@ -3820,6 +3820,7 @@ const message = {
         existFileSize: 'File size (new -> old)',
         existFileDirHelper: 'The selected file/folder has a duplicate name. Please proceed with caution! \n',
         coverDirHelper: 'The selected folders to be replaced will be copied to the destination path!',
+        sameTarget: 'The source and destination match. Choose another folder or name.',
         noSuchFile: 'The file or directory was not found. Please check and try again.',
         setting: 'Setting',
         showHide: 'Show hidden files',

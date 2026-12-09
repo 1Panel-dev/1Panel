@@ -192,6 +192,7 @@ ErrSensitiveFileRead: 'Hassas dosyaların okunmasına izin verilmez'
 ErrFileToLarge: 'Dosya 10M dan büyük ve açılamıyor'
 ErrPathNotFound: 'Dizin mevcut değil'
 ErrMovePathFailed: 'Hedef yol orijinal yolu içeremez'
+ErrFileSameTarget: "Kaynak ve hedef aynı dosya veya klasördür."
 ErrLinkPathNotFound: 'Hedef yol mevcut değil'
 ErrFileIsExist: 'Dosya veya klasör zaten mevcut'
 ErrFileUpload: '{{ .name }} dosya yükleme başarısız {{ .detail }}'

@@ -1126,7 +1126,7 @@ func (f *FileService) StopMvFile(taskID string) error {
 }
 
 func validateFileMove(fo files.FileOp, m request.FileMove) error {
-	if err := checkFileMoveDeletePaths(m); err != nil {
+	if err := checkFileMovePaths(m); err != nil {
 		return err
 	}
 	if !fo.Stat(m.NewPath) {
@@ -1146,7 +1146,7 @@ func validateFileMove(fo files.FileOp, m request.FileMove) error {
 }
 
 func (f *FileService) moveFileWithContext(ctx context.Context, m request.FileMove) error {
-	if err := checkFileMoveDeletePaths(m); err != nil {
+	if err := checkFileMovePaths(m); err != nil {
 		return err
 	}
 	fo := files.NewFileOp()
@@ -1168,7 +1168,7 @@ func (f *FileService) moveFileWithContext(ctx context.Context, m request.FileMov
 				if err := ctx.Err(); err != nil {
 					return err
 				}
-				if err := checkFileMoveDeletePaths(request.FileMove{Type: "cut", CoverPaths: []string{src}, NewPath: m.NewPath}); err != nil {
+				if err := checkFileMovePaths(request.FileMove{Type: "cut", CoverPaths: []string{src}, NewPath: m.NewPath}); err != nil {
 					return err
 				}
 				if err := fo.CopyAndReNameWithContext(ctx, src, m.NewPath, "", true); err != nil {
@@ -1193,7 +1193,7 @@ func (f *FileService) moveFileWithContext(ctx context.Context, m request.FileMov
 		if err != nil {
 			return err
 		}
-		if err := checkFileMoveDeletePaths(request.FileMove{Type: "cut", OldPaths: cutSources, NewPath: cutDestination, Name: m.Name, Cover: m.Cover}); err != nil {
+		if err := checkFileMovePaths(request.FileMove{Type: "cut", OldPaths: cutSources, NewPath: cutDestination, Name: m.Name, Cover: m.Cover}); err != nil {
 			return err
 		}
 		if err := fo.CutWithContext(ctx, cutSources, cutDestination, m.Name, m.Cover); err != nil {
@@ -1211,7 +1211,7 @@ func (f *FileService) moveFileWithContext(ctx context.Context, m request.FileMov
 	}
 	if m.Type == "copy" {
 		for _, src := range m.OldPaths {
-			if err := checkFileMoveDeletePaths(request.FileMove{Type: "copy", OldPaths: []string{src}, NewPath: m.NewPath, Name: m.Name, Cover: m.Cover}); err != nil {
+			if err := checkFileMovePaths(request.FileMove{Type: "copy", OldPaths: []string{src}, NewPath: m.NewPath, Name: m.Name, Cover: m.Cover}); err != nil {
 				return err
 			}
 			if err := fo.CopyAndReNameWithContext(ctx, src, m.NewPath, m.Name, m.Cover); err != nil {
@@ -1221,7 +1221,7 @@ func (f *FileService) moveFileWithContext(ctx context.Context, m request.FileMov
 		}
 		if len(m.CoverPaths) > 0 {
 			for _, src := range m.CoverPaths {
-				if err := checkFileMoveDeletePaths(request.FileMove{Type: "copy", CoverPaths: []string{src}, NewPath: m.NewPath}); err != nil {
+				if err := checkFileMovePaths(request.FileMove{Type: "copy", CoverPaths: []string{src}, NewPath: m.NewPath}); err != nil {
 					return err
 				}
 				if err := fo.CopyAndReNameWithContext(ctx, src, m.NewPath, "", true); err != nil {
@@ -1253,7 +1253,7 @@ func absoluteFileCutOperands(sources []string, destination string) ([]string, st
 	return result, absolute(destination), nil
 }
 
-func checkFileMoveDeletePaths(m request.FileMove) error {
+func checkFileMovePaths(m request.FileMove) error {
 	if m.Type != "cut" && m.Type != "copy" {
 		return nil
 	}
@@ -1263,35 +1263,31 @@ func checkFileMoveDeletePaths(m request.FileMove) error {
 		}
 	}
 	var destinations []string
-	commandTarget := func(operand, source string) (string, error) {
+	addDestination := func(source, operand string, stat func(string) (os.FileInfo, error)) error {
 		info, err := os.Stat(operand)
 		if err != nil && !os.IsNotExist(err) {
-			return "", err
+			return err
 		}
+		target := operand
 		if err == nil && info.IsDir() {
-			return operand + string(filepath.Separator) + filepath.Base(filepath.Clean(source)), nil
+			target += string(filepath.Separator) + filepath.Base(filepath.Clean(source))
 		}
-		return operand, nil
+		if err := checkFileMoveIdentity(source, target, stat); err != nil {
+			return err
+		}
+		destinations = append(destinations, target)
+		return nil
 	}
-	copyTarget := func(source, name string, cover bool) (string, error) {
+	addCopyDestination := func(source, name string, cover bool) error {
 		source = path.Clean("/" + source)
-		destination := path.Clean("/" + m.NewPath)
-		info, err := os.Stat(source)
-		if err != nil {
-			return "", err
+		if _, err := os.Stat(source); err != nil {
+			return err
 		}
-		operand := destination
-		if info.IsDir() {
-			if name != "" && !cover {
-				operand = filepath.Join(destination, name)
-			}
-		} else {
-			operand = filepath.Join(destination, name)
-			if cover {
-				operand = destination
-			}
+		operand := path.Clean("/" + m.NewPath)
+		if name != "" && !cover {
+			operand = filepath.Join(operand, name)
 		}
-		return commandTarget(operand, source)
+		return addDestination(source, operand, os.Stat)
 	}
 	if m.Type == "cut" && len(m.OldPaths) > 0 {
 		operand := m.NewPath
@@ -1304,29 +1300,45 @@ func checkFileMoveDeletePaths(m request.FileMove) error {
 			}
 		}
 		for _, source := range m.OldPaths {
-			target, err := commandTarget(operand, source)
-			if err != nil {
+			// A move acts on the directory entry, including when it is a symlink.
+			if err := addDestination(source, operand, os.Lstat); err != nil {
 				return err
 			}
-			destinations = append(destinations, target)
 		}
 	} else if m.Type == "copy" {
 		for _, source := range m.OldPaths {
-			target, err := copyTarget(source, m.Name, m.Cover)
-			if err != nil {
+			if err := addCopyDestination(source, m.Name, m.Cover); err != nil {
 				return err
 			}
-			destinations = append(destinations, target)
 		}
 	}
 	for _, source := range m.CoverPaths {
-		target, err := copyTarget(source, "", true)
-		if err != nil {
+		if err := addCopyDestination(source, "", true); err != nil {
 			return err
 		}
-		destinations = append(destinations, target)
 	}
 	return files.CheckFileDeletePaths(destinations...)
+}
+
+func checkFileMoveIdentity(source, target string, stat func(string) (os.FileInfo, error)) error {
+	if source == target {
+		return buserr.New("ErrFileSameTarget")
+	}
+	targetInfo, err := stat(target)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	sourceInfo, err := stat(source)
+	if err != nil {
+		return err
+	}
+	if os.SameFile(sourceInfo, targetInfo) {
+		return buserr.New("ErrFileSameTarget")
+	}
+	return nil
 }
 
 func readEditableFileHistoryContent(filePath string) ([]byte, os.FileMode, bool) {

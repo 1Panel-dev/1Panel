@@ -3866,6 +3866,7 @@ const message = {
         existFileSize: 'Dosya boyutu (yeni -> eski)',
         existFileDirHelper: 'Seçilen dosya/klasörün adı çakışıyor. Lütfen dikkatle ilerleyin! \n',
         coverDirHelper: 'Yerine geçecek seçilen klasörler hedef yola kopyalanacak!',
+        sameTarget: 'Kaynak ve hedef aynı. Başka bir klasör veya ad seçin.',
         noSuchFile: 'Dosya veya dizin bulunamadı. Lütfen kontrol edin ve tekrar deneyin.',
         setting: 'Ayar',
         showHide: 'Gizli dosyaları göster',

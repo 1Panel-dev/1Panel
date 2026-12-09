@@ -192,6 +192,7 @@ ErrSensitiveFileRead: 'No se permite leer archivos sensibles'
 ErrFileToLarge: 'El archivo es mayor a 10M y no puede abrirse'
 ErrPathNotFound: 'El directorio no existe'
 ErrMovePathFailed: 'La ruta de destino no puede contener la ruta original'
+ErrFileSameTarget: "El origen y el destino son el mismo archivo o carpeta."
 ErrLinkPathNotFound: 'La ruta de destino no existe'
 ErrFileIsExist: 'El archivo o carpeta ya existe'
 ErrFileUpload: '{{ .name }} falló al subir archivo {{ .detail }}'

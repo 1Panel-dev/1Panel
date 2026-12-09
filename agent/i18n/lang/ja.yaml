@@ -192,6 +192,7 @@ ErrSensitiveFileRead: '機密ファイルの読み取りは許可されていま
 ErrFileToLarge: 'ファイルは 10M より大きいため開けません'
 ErrPathNotFound: 'ディレクトリが存在しません'
 ErrMovePathFailed: 'ターゲット パスに元のパスを含めることはできません'
+ErrFileSameTarget: "コピー元とコピー先が同じファイルまたはフォルダーです。"
 ErrLinkPathNotFound: 'ターゲット パスが存在しません'
 ErrFileIsExist: 'ファイルまたはフォルダーは既に存在します'
 ErrFileUpload: '{{ .name }} はファイル {{ .detail }} のアップロードに失敗しました'

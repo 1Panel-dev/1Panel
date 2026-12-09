@@ -38,7 +38,7 @@
                 v-loading="loading"
             >
                 <el-alert
-                    v-if="type == 'cut' && existFiles?.length == 0 && addForm.cover && changeName"
+                    v-if="type === 'cut' && addForm.isDir && addForm.cover && changeName"
                     show-icon
                     type="warning"
                     :closable="false"
@@ -47,8 +47,15 @@
                         <span class="whitespace-break-spaces">{{ $t('file.coverDirHelper') }}</span>
                     </template>
                 </el-alert>
+                <el-alert
+                    v-if="sameTargetPaths.size > 0 || sameTargetName"
+                    :title="$t('file.sameTarget')"
+                    type="warning"
+                    show-icon
+                    :closable="false"
+                />
                 <el-form-item :label="$t('file.path')" prop="newPath">
-                    <el-input v-model="addForm.newPath">
+                    <el-input v-model="addForm.newPath" @change="refreshConflicts">
                         <template #prepend>
                             <el-button icon="Folder" @click="fileRef.acceptParams({ dir: true })" />
                         </template>
@@ -58,12 +65,18 @@
                     <el-form-item :label="$t('commons.table.name')" prop="name">
                         <el-input v-model="addForm.name" :disabled="addForm.cover"></el-input>
                     </el-form-item>
-                    <el-radio-group v-model="addForm.cover" @change="changeType">
-                        <el-radio :value="true" size="large">{{ $t('file.replace') }}</el-radio>
+                    <el-radio-group
+                        v-if="checkedPath === addForm.newPath && existFiles.length > 0"
+                        v-model="addForm.cover"
+                        @change="changeType"
+                    >
+                        <el-radio :value="true" size="large" :disabled="sameTargetPaths.size > 0">
+                            {{ $t('file.replace') }}
+                        </el-radio>
                         <el-radio :value="false" size="large">{{ $t('file.rename') }}</el-radio>
                     </el-radio-group>
                 </div>
-                <div v-if="existFiles.length > 0 && !changeName" class="text-center">
+                <div v-if="checkedPath === addForm.newPath && transferData.length > 0" class="text-center">
                     <el-alert show-icon type="warning" :closable="false">
                         <template #title>
                             <span class="whitespace-break-spaces">
@@ -88,7 +101,7 @@
             <span class="dialog-footer">
                 <template v-if="!currentTaskID">
                     <el-button @click="handleClose" :disabled="loading">{{ $t('commons.button.cancel') }}</el-button>
-                    <el-button type="primary" @click="submit(fileForm)" :disabled="loading">
+                    <el-button type="primary" @click="submit(fileForm)" :disabled="cannotSubmit">
                         {{ $t('commons.button.confirm') }}
                     </el-button>
                 </template>
@@ -112,7 +125,7 @@
 </template>
 
 <script lang="ts" setup>
-import { batchCheckFiles, checkFile, moveFile, stopMoveFile } from '@/api/modules/files';
+import { batchCheckFiles, moveFile, stopMoveFile } from '@/api/modules/files';
 import { File } from '@/api/interface/file';
 import { Log } from '@/api/interface/log';
 import { searchTasks } from '@/api/modules/log';
@@ -122,7 +135,7 @@ import { useGlobalStore } from '@/composables/useGlobalStore';
 import { Rules } from '@/global/form-rules';
 import i18n from '@/lang';
 import { FormInstance, FormRules } from 'element-plus';
-import { ref, reactive, computed, ComputedRef, onMounted, onUnmounted } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import { getDateStr } from '@/utils/date';
 import { getErrorMessage } from '@/utils/misc';
@@ -144,8 +157,10 @@ const type = ref('cut');
 const changeName = ref(false);
 const oldName = ref('');
 const existFiles = ref<File.ExistFileInfo[]>([]);
-const skipFiles = ref([]);
-const transferData = ref([]);
+const skipFiles = ref<string[]>([]);
+const checkedPath = ref<string | null>(null);
+const checkingDestination = ref(false);
+let conflictCheckID = 0;
 const fileRef = ref();
 const taskLogRef = ref<InstanceType<typeof TaskLog> | null>(null);
 const currentTaskID = ref('');
@@ -175,7 +190,6 @@ const addForm = reactive({
     allNames: [] as string[],
     isDir: false,
     cover: false,
-    coverPaths: [] as string[],
 });
 
 const rules = reactive<FormRules>({
@@ -233,7 +247,9 @@ const resetDrawerState = () => {
     oldName.value = '';
     existFiles.value = [];
     skipFiles.value = [];
-    transferData.value = [];
+    checkedPath.value = null;
+    checkingDestination.value = false;
+    conflictCheckID++;
     addForm.oldPaths = [];
     addForm.newPath = '';
     addForm.type = '';
@@ -241,7 +257,6 @@ const resetDrawerState = () => {
     addForm.allNames = [];
     addForm.isDir = false;
     addForm.cover = false;
-    addForm.coverPaths = [];
     clearCurrentTask();
     open.value = false;
 };
@@ -349,33 +364,68 @@ const stopCurrentTask = async () => {
     }
 };
 
-const getFileName = (filePath: string) => {
-    if (filePath.endsWith('/')) {
-        filePath = filePath.slice(0, -1);
-    }
+const normalizePath = (path: string) =>
+    path
+        .replace(/\/{2,}/g, '/')
+        .replace(/\/\.(?=\/|$)/g, '')
+        .replace(/\/$/, '');
 
-    return filePath.split('/').pop();
+const getFileName = (path: string) => {
+    const normalized = normalizePath(path);
+    return normalized.slice(normalized.lastIndexOf('/') + 1);
 };
 
-const coverFiles: ComputedRef<string[]> = computed(() => {
-    const existingNames = new Set(
-        existFiles.value.filter((item) => !skipFiles.value.includes(item.name) && item.isDir).map((item) => item.name),
+const sameTargetPaths = computed(() => {
+    const directory = normalizePath(addForm.newPath);
+    return new Set(
+        addForm.oldPaths.filter((source) => normalizePath(source) === directory + '/' + getFileName(source)),
     );
-    return addForm.oldPaths.filter((path) => existingNames.has(getFileName(path)));
 });
 
-const mvFiles: ComputedRef<string[]> = computed(() => {
-    const skipSet = new Set(skipFiles.value);
-    const coverSet = new Set(coverFiles.value.map(getFileName));
+const sameTargetName = computed(
+    () =>
+        changeName.value &&
+        addForm.oldPaths.some(
+            (source) => normalizePath(source) === normalizePath(addForm.newPath + '/' + addForm.name),
+        ),
+);
 
-    return addForm.oldPaths.filter((path) => {
-        const name = getFileName(path);
-        return !skipSet.has(name) && !coverSet.has(name);
-    });
+const batchPaths = computed(() => addForm.oldPaths.filter((path) => !sameTargetPaths.value.has(path)));
+
+const batchConflicts = computed(() => {
+    if (oldName.value) return [];
+    const names = new Set(batchPaths.value.map(getFileName));
+    return existFiles.value.filter((item) => names.has(item.name));
 });
+
+const transferData = computed(() => batchConflicts.value.map((file) => ({ key: file.name, label: file.name })));
+
+const coverFiles = computed(() => {
+    const coveredDirectories = new Set(
+        batchConflicts.value
+            .filter((item) => item.isDir && !skipFiles.value.includes(item.name))
+            .map((item) => item.name),
+    );
+    return batchPaths.value.filter((path) => coveredDirectories.has(getFileName(path)));
+});
+
+const mvFiles = computed(() => {
+    if (oldName.value) return addForm.oldPaths;
+    const excluded = new Set([...skipFiles.value, ...coverFiles.value.map(getFileName)]);
+    return batchPaths.value.filter((path) => !excluded.has(getFileName(path)));
+});
+
+const cannotSubmit = computed(
+    () =>
+        loading.value ||
+        checkingDestination.value ||
+        sameTargetName.value ||
+        (mvFiles.value.length === 0 && coverFiles.value.length === 0),
+);
 
 const getPath = (path: string) => {
     addForm.newPath = path;
+    void refreshConflicts();
 };
 
 const changeType = () => {
@@ -395,7 +445,7 @@ const mvFile = () => {
     loading.value = true;
     em('loading', true);
     syncTaskStorage();
-    moveFile({ ...addForm, taskID })
+    moveFile({ ...addForm, oldPaths: mvFiles.value, coverPaths: coverFiles.value, taskID })
         .then(async () => {
             loading.value = false;
             if (canceling.value) {
@@ -421,14 +471,15 @@ const mvFile = () => {
 };
 
 const submit = async (formEl: FormInstance | undefined) => {
-    if (!formEl) return;
+    if (!formEl || cannotSubmit.value) return;
+    if (checkedPath.value !== addForm.newPath) {
+        await refreshConflicts();
+        return;
+    }
     await formEl.validate((valid) => {
-        if (!valid) {
-            return;
+        if (valid && !cannotSubmit.value && checkedPath.value === addForm.newPath) {
+            mvFile();
         }
-        addForm.coverPaths = coverFiles.value;
-        addForm.oldPaths = mvFiles.value;
-        mvFile();
     });
 };
 
@@ -466,15 +517,37 @@ const renameFileWithSuffix = (fileName: string, isDir: boolean): string => {
     }
 };
 
-const handleFilePaths = async (fileNames: string[], newPath: string) => {
-    const uniqueFiles = [...new Set(fileNames)];
-    const fileNamesWithPath = uniqueFiles.map((file) => newPath + '/' + file);
-    const existData = await batchCheckFiles(fileNamesWithPath);
-    existFiles.value = existData.data;
-    transferData.value = existData.data.map((file) => ({
-        key: file.name,
-        label: file.name,
-    }));
+const refreshConflicts = async () => {
+    const checkID = ++conflictCheckID;
+    const destination = addForm.newPath;
+    checkedPath.value = null;
+    existFiles.value = [];
+    skipFiles.value = [];
+    checkingDestination.value = !!destination.trim();
+    if (!checkingDestination.value) return false;
+    try {
+        const names = oldName.value ? [oldName.value] : [...new Set(addForm.allNames)];
+        const paths = names.map((name) => normalizePath(destination + '/' + name));
+        const conflicts = paths.length ? (await batchCheckFiles(paths)).data : [];
+        if (checkID !== conflictCheckID || destination !== addForm.newPath) return false;
+        existFiles.value = conflicts;
+        checkedPath.value = destination;
+        if (oldName.value && !changeName.value && (conflicts.length || sameTargetPaths.value.size)) {
+            changeName.value = true;
+            changeType();
+        } else if (addForm.cover && (sameTargetPaths.value.size > 0 || conflicts.length === 0)) {
+            addForm.cover = false;
+            if (sameTargetPaths.value.size > 0) changeType();
+        }
+        return true;
+    } catch (error) {
+        if (checkID === conflictCheckID && destination === addForm.newPath) {
+            MsgError(getErrorMessage(error));
+        }
+        return false;
+    } finally {
+        if (checkID === conflictCheckID) checkingDestination.value = false;
+    }
 };
 
 const acceptParams = async (props: MoveProps) => {
@@ -489,6 +562,8 @@ const acceptParams = async (props: MoveProps) => {
         resetDrawerState();
     }
     changeName.value = false;
+    oldName.value = props.name;
+    addForm.cover = false;
     addForm.oldPaths = props.oldPaths;
     addForm.type = props.type;
     addForm.newPath = props.path;
@@ -496,27 +571,9 @@ const acceptParams = async (props: MoveProps) => {
     addForm.name = '';
     addForm.allNames = props.allNames;
     type.value = props.type;
-    existFiles.value = [];
-    addForm.coverPaths = [];
-    if (props.name && props.name != '') {
-        oldName.value = props.name;
-        const res = await checkFile(props.path + '/' + props.name, false);
-        if (res.data) {
-            changeName.value = true;
-            addForm.cover = false;
-            addForm.name = renameFileWithSuffix(props.name, addForm.isDir);
-            open.value = true;
-        } else {
-            mvFile();
-        }
-    } else if (props.allNames && props.allNames.length > 0) {
-        await handleFilePaths(addForm.allNames, addForm.newPath);
-        if (existFiles.value.length > 0) {
-            changeName.value = false;
-            open.value = true;
-        } else {
-            mvFile();
-        }
+    if (!(await refreshConflicts())) return;
+    if (existFiles.value.length > 0 || sameTargetPaths.value.size > 0) {
+        open.value = true;
     } else {
         mvFile();
     }

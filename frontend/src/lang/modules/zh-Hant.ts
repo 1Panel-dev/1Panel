@@ -3556,6 +3556,7 @@ const message = {
         existFileSize: '檔案大小（新->舊）',
         existFileDirHelper: '選擇的檔案/資料夾存在同名，請謹慎操作',
         coverDirHelper: '選取要覆蓋的資料夾，將複製到目標路徑',
+        sameTarget: '來源與目標相同。請選擇其他目錄或名稱。',
         noSuchFile: '找不到該檔案或目錄，請檢查後重試。',
         setting: '設定',
         showHide: '顯示隱藏檔案',
