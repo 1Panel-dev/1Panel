@@ -143,33 +143,45 @@ func (c *tencentClient) ListZones() ([]Zone, error) {
 }
 
 func (c *tencentClient) ListRecords(zone Zone) ([]Record, error) {
+	return c.listRecords(zone, false)
+}
+
+// systemNS selects only DNSPod's default NS records, which are hidden from the panel.
+func (c *tencentClient) listRecords(zone Zone, systemNS bool) ([]Record, error) {
 	var records []Record
 	const limit = 1000
+	query := map[string]interface{}{"Domain": zone.Name, "Limit": limit, "ErrorOnEmpty": "no"}
+	if systemNS {
+		query["SubDomain"] = "@"
+		query["RecordType"] = "NS"
+	}
 	for offset := 0; ; offset += limit {
 		var resp struct {
 			RecordList []struct {
-				RecordID uint64 `json:"RecordId"`
-				Name     string `json:"Name"`
-				Type     string `json:"Type"`
-				Value    string `json:"Value"`
-				TTL      uint64 `json:"TTL"`
-				MX       uint64 `json:"MX"`
-				Remark   string `json:"Remark"`
+				RecordID  uint64 `json:"RecordId"`
+				Name      string `json:"Name"`
+				Type      string `json:"Type"`
+				Value     string `json:"Value"`
+				TTL       uint64 `json:"TTL"`
+				MX        uint64 `json:"MX"`
+				Remark    string `json:"Remark"`
+				Line      string `json:"Line"`
+				Status    string `json:"Status"`
+				DefaultNS bool   `json:"DefaultNS"`
 			} `json:"RecordList"`
 		}
-		err := c.call("DescribeRecordList", map[string]interface{}{
-			"Domain": zone.Name,
-			"Offset": offset,
-			"Limit":  limit,
-		}, &resp)
+		query["Offset"] = offset
+		err := c.call("DescribeRecordList", query, &resp)
 		if err != nil {
-			// A zone without records is reported as an error by the API.
-			if apiErr, ok := err.(*tencentAPIError); ok && strings.HasPrefix(apiErr.Code, "ResourceNotFound") {
+			if apiErr, ok := err.(*tencentAPIError); ok && apiErr.Code == "ResourceNotFound.NoDataOfRecord" {
 				break
 			}
 			return nil, err
 		}
 		for _, r := range resp.RecordList {
+			if r.DefaultNS != systemNS {
+				continue
+			}
 			records = append(records, Record{
 				ID:       strconv.FormatUint(r.RecordID, 10),
 				Name:     r.Name,
@@ -178,6 +190,8 @@ func (c *tencentClient) ListRecords(zone Zone) ([]Record, error) {
 				TTL:      int(r.TTL),
 				Priority: int(r.MX),
 				Remark:   r.Remark,
+				Line:     r.Line,
+				Status:   r.Status,
 			})
 		}
 		if len(resp.RecordList) < limit {
@@ -187,29 +201,31 @@ func (c *tencentClient) ListRecords(zone Zone) ([]Record, error) {
 	return records, nil
 }
 
+func normalizeTencentRecord(r Record) Record {
+	if r.Name == "" {
+		r.Name = "@"
+	}
+	if r.TTL <= 0 {
+		r.TTL = 600
+	}
+	if r.Priority < 0 {
+		r.Priority = 10
+	}
+	return r
+}
+
 func (c *tencentClient) recordPayload(zone Zone, r Record) map[string]interface{} {
-	ttl := r.TTL
-	if ttl <= 0 {
-		ttl = 600
-	}
-	host := r.Name
-	if host == "" {
-		host = "@"
-	}
+	r = normalizeTencentRecord(r)
 	p := map[string]interface{}{
 		"Domain":     zone.Name,
-		"SubDomain":  host,
+		"SubDomain":  r.Name,
 		"RecordType": r.Type,
 		"RecordLine": tencentLine,
 		"Value":      r.Value,
-		"TTL":        ttl,
+		"TTL":        r.TTL,
 	}
 	if r.Type == "MX" {
-		prio := r.Priority
-		if prio <= 0 {
-			prio = 10
-		}
-		p["MX"] = prio
+		p["MX"] = r.Priority
 	}
 	return p
 }
@@ -226,18 +242,51 @@ func (c *tencentClient) CreateRecord(zone Zone, r Record) error {
 	return c.call("CreateRecord", c.recordPayload(zone, r), nil)
 }
 
+func (c *tencentClient) writableRecordID(zone Zone, recordID string) (uint64, error) {
+	id, err := parseRecordID(recordID)
+	if err != nil {
+		return 0, err
+	}
+	// The caller can change the host and type. Check the stored system records by ID.
+	systemNS, err := c.listRecords(zone, true)
+	if err != nil {
+		return 0, err
+	}
+	for _, ns := range systemNS {
+		if ns.ID == strconv.FormatUint(id, 10) {
+			return 0, fmt.Errorf("tencentcloud: system NS record %d is read-only", id)
+		}
+	}
+	return id, nil
+}
+
+type tencentRecordField struct {
+	Key   string
+	Value string
+}
+
 func (c *tencentClient) UpdateRecord(zone Zone, r Record) error {
-	id, err := parseRecordID(r.ID)
+	id, err := c.writableRecordID(zone, r.ID)
 	if err != nil {
 		return err
 	}
-	p := c.recordPayload(zone, r)
-	p["RecordId"] = id
-	return c.call("ModifyRecord", p, nil)
+	r = normalizeTencentRecord(r)
+	fields := []tencentRecordField{
+		{"sub_domain", r.Name},
+		{"record_type", r.Type},
+		{"value", r.Value},
+		{"ttl", strconv.Itoa(r.TTL)},
+	}
+	if r.Type == "MX" {
+		fields = append(fields, tencentRecordField{"mx", strconv.Itoa(r.Priority)})
+	}
+	return c.call("ModifyRecordFields", map[string]interface{}{
+		"Domain": zone.Name, "RecordId": id, "FieldList": fields,
+	}, nil)
 }
 
 func (c *tencentClient) DeleteRecord(zone Zone, r Record) error {
-	id, err := parseRecordID(r.ID)
+	id, err := c.writableRecordID(zone, r.ID)
 	if err != nil {
 		return err
 	}

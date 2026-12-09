@@ -4846,6 +4846,12 @@ const message = {
         dnsRecordUseIPMismatch: 'Системный адрес "{0}" не является допустимым IP для этого типа записи.',
         dnsRecordUseIPEmpty: 'IP сервера не задан. Сначала задайте его в настройках панели.',
         dnsRecordValueHelper: 'Для Route 53 указывайте несколько значений на отдельных строках',
+        dnsRecordLine: 'Линия DNS',
+        dnsRecordSetId: 'Идентификатор набора',
+        dnsRecordReadOnly: 'Только чтение',
+        dnsRecordMxHelper:
+            'В каждой строке укажите приоритет (0–65535) и почтовый сервер, например 10 mail.example.com.',
+        dnsRecordProxyChange: 'Переход на этот тип записи отключит для неё прокси Cloudflare.',
         dnsRecordCfTTLHelper: '0 или 1 означает автоматически',
         renewSSL: 'Обновить',
         renewHelper: 'Вы уверены, что хотите обновить сертификат?',

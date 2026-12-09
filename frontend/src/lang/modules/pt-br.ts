@@ -4876,6 +4876,12 @@ const message = {
         dnsRecordUseIPMismatch: 'O endereço do sistema "{0}" não é um IP válido para este tipo de registro.',
         dnsRecordUseIPEmpty: 'O IP do servidor não está definido. Defina-o primeiro nas configurações do painel.',
         dnsRecordValueHelper: 'Para o Route 53, coloque vários valores em linhas separadas',
+        dnsRecordLine: 'Linha DNS',
+        dnsRecordSetId: 'Identificador do conjunto',
+        dnsRecordReadOnly: 'Somente leitura',
+        dnsRecordMxHelper:
+            'Informe uma prioridade (0–65535) e um servidor de e-mail por linha, por exemplo 10 mail.example.com.',
+        dnsRecordProxyChange: 'Alterar o tipo deste registro desativa o proxy da Cloudflare para ele.',
         dnsRecordCfTTLHelper: '0 ou 1 significa automático',
         renewSSL: 'Renovar',
         renewHelper: 'Tem certeza de que deseja renovar o certificado?',

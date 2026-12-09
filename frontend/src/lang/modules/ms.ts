@@ -4851,6 +4851,12 @@ const message = {
         dnsRecordUseIPMismatch: 'Alamat sistem "{0}" bukan IP yang sah untuk jenis rekod ini.',
         dnsRecordUseIPEmpty: 'IP pelayan belum ditetapkan. Tetapkan dahulu dalam Tetapan Panel.',
         dnsRecordValueHelper: 'Untuk Route 53, letakkan berbilang nilai pada baris berasingan',
+        dnsRecordLine: 'Laluan DNS',
+        dnsRecordSetId: 'Pengecam set rekod',
+        dnsRecordReadOnly: 'Baca sahaja',
+        dnsRecordMxHelper:
+            'Masukkan keutamaan (0–65535) dan pelayan mel pada setiap baris, contohnya 10 mail.example.com.',
+        dnsRecordProxyChange: 'Menukar kepada jenis rekod ini akan mematikan proksi Cloudflare untuk rekod ini.',
         dnsRecordCfTTLHelper: '0 atau 1 bermaksud automatik',
         renewSSL: 'Perbaharui',
         renewHelper: 'Adakah anda pasti mahu memperbaharui sijil?',

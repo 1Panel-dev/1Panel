@@ -53,16 +53,25 @@ func (w WebsiteDnsRecordService) ListRecords(req request.DnsRecordSearch) ([]dns
 }
 
 func toDnsRecord(req request.DnsRecordOperate) dns.Record {
-	return dns.Record{
+	// Negative values select provider defaults. Zero is a valid DNS TTL or MX priority.
+	record := dns.Record{
 		ID:       req.ID,
 		Name:     req.Name,
 		Type:     req.Type,
 		Value:    req.Value,
-		TTL:      req.TTL,
-		Priority: req.Priority,
+		TTL:      -1,
+		Priority: -1,
 		Proxied:  req.Proxied,
 		Remark:   req.Remark,
 	}
+	if req.TTL != nil {
+		record.TTL = *req.TTL
+		record.TTLSet = true
+	}
+	if req.Priority != nil {
+		record.Priority = *req.Priority
+	}
+	return record
 }
 
 func (w WebsiteDnsRecordService) CreateRecord(req request.DnsRecordOperate) error {

@@ -39,7 +39,14 @@
                     :cache-pagination="false"
                     :pagination-config="paginationConfig"
                 >
-                    <el-table-column :label="$t('commons.table.type')" prop="type" width="90" />
+                    <el-table-column :label="$t('commons.table.type')" prop="type" min-width="90">
+                        <template #default="{ row }">
+                            {{ row.type }}{{ row.alias ? ' (Alias)' : '' }}
+                            <el-tag v-if="row.readOnly" type="info" size="small">
+                                {{ $t('website.dnsRecordReadOnly') }}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
                     <el-table-column
                         :label="$t('website.dnsRecordHost')"
                         prop="name"
@@ -52,8 +59,36 @@
                         min-width="240"
                         show-overflow-tooltip
                     />
-                    <el-table-column :label="$t('website.dnsRecordTTL')" prop="ttl" width="120" />
-                    <el-table-column :label="$t('website.dnsRecordPriority')" prop="priority" width="100">
+                    <el-table-column
+                        v-if="records.some((r) => r.setIdentifier)"
+                        :label="$t('website.dnsRecordSetId')"
+                        prop="setIdentifier"
+                        min-width="120"
+                        show-overflow-tooltip
+                    />
+                    <el-table-column
+                        v-if="hasRecordLine"
+                        :label="$t('website.dnsRecordLine')"
+                        prop="line"
+                        min-width="100"
+                        show-overflow-tooltip
+                    />
+                    <el-table-column v-if="hasRecordLine" :label="$t('commons.table.status')" prop="status" width="100">
+                        <template #default="{ row }">
+                            <span v-if="row.status === 'ENABLE'">{{ $t('commons.status.enabled') }}</span>
+                            <span v-else-if="row.status === 'DISABLE'">{{ $t('commons.status.paused') }}</span>
+                            <span v-else>{{ row.status || '-' }}</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column :label="$t('website.dnsRecordTTL')" prop="ttl" width="120">
+                        <template #default="{ row }">{{ row.alias ? '-' : row.ttl }}</template>
+                    </el-table-column>
+                    <el-table-column
+                        v-if="accountType !== 'AWSRoute53'"
+                        :label="$t('website.dnsRecordPriority')"
+                        prop="priority"
+                        width="100"
+                    >
                         <template #default="{ row }">
                             <span>{{ row.type === 'MX' ? row.priority : '-' }}</span>
                         </template>
@@ -109,6 +144,7 @@ const paginationConfig = reactive({
 });
 
 const accountType = computed(() => accounts.value.find((a) => a.id === accountId.value)?.type || '');
+const hasRecordLine = computed(() => ['TencentCloud', 'AliYun'].includes(accountType.value));
 const currentZone = computed(() => zones.value.find((z) => z.id === zoneId.value));
 
 const pagedRecords = computed(() => {
@@ -120,6 +156,7 @@ const buttons = [
     {
         label: i18n.global.t('commons.button.edit'),
         permission: true,
+        show: (row: Website.DnsRecord) => !row.readOnly,
         click: function (row: Website.DnsRecord) {
             openEdit(row);
         },
@@ -127,6 +164,7 @@ const buttons = [
     {
         label: i18n.global.t('commons.button.delete'),
         permission: true,
+        show: (row: Website.DnsRecord) => !row.readOnly && !row.deleteProtected,
         click: function (row: Website.DnsRecord) {
             deleteRecord(row);
         },

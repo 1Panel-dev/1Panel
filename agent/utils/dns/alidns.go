@@ -139,6 +139,8 @@ func (c *aliDNSClient) ListRecords(zone Zone) ([]Record, error) {
 					TTL      int64  `json:"TTL"`
 					Priority int64  `json:"Priority"`
 					Remark   string `json:"Remark"`
+					Line     string `json:"Line"`
+					Status   string `json:"Status"`
 				} `json:"Record"`
 			} `json:"DomainRecords"`
 		}
@@ -159,6 +161,8 @@ func (c *aliDNSClient) ListRecords(zone Zone) ([]Record, error) {
 				TTL:      int(r.TTL),
 				Priority: int(r.Priority),
 				Remark:   r.Remark,
+				Line:     r.Line,
+				Status:   strings.ToUpper(r.Status),
 			})
 		}
 		if len(resp.DomainRecords.Record) == 0 || int64(len(records)) >= resp.TotalCount {
@@ -200,8 +204,20 @@ func (c *aliDNSClient) CreateRecord(zone Zone, r Record) error {
 }
 
 func (c *aliDNSClient) UpdateRecord(zone Zone, r Record) error {
+	// UpdateDomainRecord defaults an omitted Line to "default". Read the current
+	// line by ID since it isn't editable and the list shown to the user can be stale.
+	var current struct {
+		Line string `json:"Line"`
+	}
+	if err := c.call("DescribeDomainRecordInfo", map[string]string{"RecordId": r.ID}, &current); err != nil {
+		return err
+	}
+	if current.Line == "" {
+		return fmt.Errorf("alidns: missing line for record %s", r.ID)
+	}
 	p := c.recordParams(r)
 	p["RecordId"] = r.ID
+	p["Line"] = current.Line
 	return c.call("UpdateDomainRecord", p, nil)
 }
 

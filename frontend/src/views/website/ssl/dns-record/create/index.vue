@@ -2,12 +2,12 @@
     <DrawerPro v-model="open" :header="$t('commons.button.' + mode)" size="large" @close="handleClose">
         <el-form v-loading="loading" ref="recordForm" label-position="top" :model="record" :rules="rules">
             <el-form-item :label="$t('commons.table.type')" prop="type">
-                <el-select v-model="record.type">
+                <el-select v-model="record.type" :disabled="record.deleteProtected">
                     <el-option v-for="t in recordTypes" :key="t" :label="t" :value="t"></el-option>
                 </el-select>
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordHost')" prop="name">
-                <el-input v-model.trim="record.name" placeholder="@">
+                <el-input v-model.trim="record.name" placeholder="@" :disabled="record.deleteProtected">
                     <template #append>.{{ zoneName }}</template>
                 </el-input>
                 <span class="input-help">{{ $t('website.dnsRecordHostHelper') }}</span>
@@ -24,7 +24,7 @@
                     </el-button>
                 </div>
                 <span class="input-help" v-if="accountType === 'AWSRoute53'">
-                    {{ $t('website.dnsRecordValueHelper') }}
+                    {{ $t(route53MX ? 'website.dnsRecordMxHelper' : 'website.dnsRecordValueHelper') }}
                 </span>
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordTTL')" prop="ttl">
@@ -33,19 +33,27 @@
                     {{ $t('website.dnsRecordCfTTLHelper') }}
                 </span>
             </el-form-item>
-            <el-form-item :label="$t('website.dnsRecordPriority')" prop="priority" v-if="record.type === 'MX'">
+            <el-form-item
+                :label="$t('website.dnsRecordPriority')"
+                prop="priority"
+                v-if="record.type === 'MX' && !route53MX"
+            >
                 <el-input-number v-model="record.priority" :min="0" :max="65535" />
             </el-form-item>
-            <el-form-item
-                :label="$t('website.dnsRecordProxied')"
-                prop="proxied"
-                v-if="accountType === 'CloudFlare' && ['A', 'AAAA', 'CNAME'].includes(record.type)"
-            >
+            <el-form-item :label="$t('website.dnsRecordProxied')" prop="proxied" v-if="canProxy">
                 <el-switch v-model="record.proxied" />
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordRemark')" prop="remark" v-if="accountType === 'CloudFlare'">
-                <el-input v-model.trim="record.remark" />
+                <el-input v-model.trim="record.remark">
+                    <template #append>{{ commentLength(record.remark) }} / {{ commentLimit }}</template>
+                </el-input>
             </el-form-item>
+            <el-alert
+                v-if="wasProxied && !canProxy"
+                type="info"
+                :closable="false"
+                :title="$t('website.dnsRecordProxyChange')"
+            />
         </el-form>
         <template #footer>
             <span class="dialog-footer">
@@ -66,8 +74,9 @@ import i18n from '@/lang';
 import { MsgError, MsgSuccess } from '@/utils/message';
 import { getAgentSettingInfo } from '@/api/modules/setting';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-import { FormInstance } from 'element-plus';
-import { ref } from 'vue';
+import { FormInstance, FormRules } from 'element-plus';
+import { computed, ref } from 'vue';
+import { commentLength, validRoute53MX } from '../validation';
 
 interface RecordProps {
     mode: string;
@@ -86,11 +95,8 @@ const accountType = ref('');
 const zoneId = ref('');
 const zoneName = ref('');
 const recordForm = ref<FormInstance>();
-const rules = ref<any>({
-    type: [Rules.requiredSelect],
-    name: [Rules.requiredInput],
-    value: [Rules.requiredInput],
-});
+const wasProxied = ref(false);
+const commentLimit = ref(500);
 
 const emptyRecord = (): Website.DnsRecord => ({
     id: '',
@@ -103,6 +109,35 @@ const emptyRecord = (): Website.DnsRecord => ({
     remark: '',
 });
 const record = ref<Website.DnsRecord>(emptyRecord());
+const route53MX = computed(() => accountType.value === 'AWSRoute53' && record.value.type === 'MX');
+const canProxy = computed(
+    () => accountType.value === 'CloudFlare' && ['A', 'AAAA', 'CNAME'].includes(record.value.type),
+);
+const rules: FormRules = {
+    type: [Rules.requiredSelect],
+    name: [Rules.requiredInput],
+    value: [
+        Rules.requiredInput,
+        {
+            validator: (_rule, value, done) => {
+                if (route53MX.value && !validRoute53MX(value))
+                    return done(new Error(i18n.global.t('website.dnsRecordMxHelper')));
+                done();
+            },
+            trigger: 'blur',
+        },
+    ],
+    remark: [
+        {
+            validator: (_rule, value, done) => {
+                if (commentLength(value) > commentLimit.value)
+                    return done(new Error(i18n.global.t('commons.rule.maxLength', [commentLimit.value])));
+                done();
+            },
+            trigger: 'change',
+        },
+    ],
+};
 const em = defineEmits(['saved']);
 
 const { currentNodeAddr } = useGlobalStore();
@@ -143,6 +178,8 @@ const acceptParams = (props: RecordProps) => {
     accountType.value = props.accountType;
     zoneId.value = props.zone.id;
     zoneName.value = props.zone.name;
+    commentLimit.value = props.zone.commentLimit || 500;
+    wasProxied.value = props.accountType === 'CloudFlare' && props.mode === 'edit' && !!props.form?.proxied;
     if (props.mode === 'edit' && props.form) {
         record.value = { ...props.form };
     } else if (props.accountType === 'CloudFlare') {

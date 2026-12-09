@@ -248,6 +248,7 @@ export namespace Website {
     export interface DnsZone {
         id: string;
         name: string;
+        commentLimit?: number;
     }
 
     export interface DnsZoneSearch {
@@ -263,6 +264,12 @@ export namespace Website {
         priority: number;
         proxied: boolean;
         remark: string;
+        line?: string;
+        status?: string;
+        alias?: boolean;
+        readOnly?: boolean;
+        deleteProtected?: boolean;
+        setIdentifier?: string;
     }
 
     export interface DnsRecordSearch {
