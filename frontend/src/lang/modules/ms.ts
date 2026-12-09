@@ -1391,6 +1391,11 @@ const message = {
             imageCategory: 'Jenis imej',
             standardImage: 'Imej standard',
             customImage: 'Imej tersuai',
+            clusterHead: 'Nod utama (menjalankan perkhidmatan vLLM)',
+            clusterWorker: 'Nod pekerja {0}',
+            clusterManualIP: 'Masukkan IP secara manual',
+            clusterIP: 'Alamat IPv4 RoCE',
+            clusterIPHelp: 'Pilih alamat antara muka RoCE untuk komunikasi antara nod atau masukkan alamat IPv4.',
             vllmVersionHelper: {
                 qwen4: 'Imej rasmi komuniti vLLM untuk menjalankan model Qwen4.',
                 qwen38: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk Qwen3.8-Flash-Next-NVFP4.',

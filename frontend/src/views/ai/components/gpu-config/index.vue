@@ -321,6 +321,7 @@
     <GroupOperate
         v-if="!groupEditor && groupEditorVisible"
         v-model:visible="groupEditorVisible"
+        :node="props.node"
         :groups="groups"
         :devices="gpuDevices || []"
         :image-type="imageType"
@@ -337,14 +338,18 @@ import { loadModelGPUDevices, listGPUGroups } from '@/api/modules/ai';
 import i18n from '@/lang';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 
-const props = withDefaults(defineProps<{ imageType?: string; collapsed?: boolean; groupEditor?: boolean }>(), {
-    imageType: 'nvidia',
-    collapsed: false,
-    groupEditor: false,
-});
+const props = withDefaults(
+    defineProps<{ node?: string; imageType?: string; collapsed?: boolean; groupEditor?: boolean }>(),
+    {
+        imageType: 'nvidia',
+        collapsed: false,
+        groupEditor: false,
+    },
+);
 const GroupOperate = defineAsyncComponent(() => import('@/views/ai/gpu/groups/operate/index.vue'));
 const groupEditorVisible = ref(false);
-const { currentNode } = useGlobalStore();
+const { currentNode: pageNode } = useGlobalStore();
+const currentNode = computed(() => props.node || pageNode.value);
 const model = defineModel<AI.ModelGPUConfig>({ required: true });
 const sectionRef = ref<HTMLDetailsElement>();
 const loading = ref(false);
@@ -606,7 +611,7 @@ const init = async (create: boolean) => {
     groups.value = [];
     groupsFailed.value = false;
     try {
-        const { data } = await loadModelGPUDevices();
+        const { data } = await loadModelGPUDevices(props.node);
         if (version !== requestVersion) return;
         gpuDevices.value = data.devices || [];
         if (props.imageType === 'nvidia' && model.value.mode === 'devices') {
@@ -634,7 +639,7 @@ const init = async (create: boolean) => {
             model.value.group = undefined;
         } else if (!props.groupEditor) {
             try {
-                const { data: groupData } = await listGPUGroups();
+                const { data: groupData } = await listGPUGroups(props.node);
                 if (version !== requestVersion) return;
                 groups.value = groupData || [];
             } catch {

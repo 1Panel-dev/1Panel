@@ -2,6 +2,9 @@ import { ReqPage } from '.';
 
 export namespace AI {
     export interface ModelGPUDevice {
+        sharedMemory?: boolean;
+        memoryUsed?: string;
+        memoryTotal?: string;
         warnings?: string[];
         index?: number;
         id: string;

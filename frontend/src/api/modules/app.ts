@@ -17,8 +17,9 @@ export const searchApp = (req: App.AppReq) => {
 };
 
 export const getAppByKey = (key: string, node?: string) => {
-    const params = node ? `?operateNode=${node}` : '';
-    return http.get<App.AppDTO>('apps/' + key + `${params}`);
+    return http.get<App.AppDTO>('apps/' + key, node ? { operateNode: node } : undefined, {
+        headers: { CurrentNode: node },
+    });
 };
 
 export const getAppTags = () => {
