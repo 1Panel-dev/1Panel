@@ -4844,7 +4844,7 @@ const message = {
         dnsRecordCreate: 'Kayıt ekle',
         dnsRecordNoAccount:
             'Desteklenen bir DNS sağlayıcısı bulunamadı. Önce bir Cloudflare, AliYun, AWS Route53 veya TencentCloud sağlayıcısı ekleyin.',
-        dnsRecordHostHelper: 'Kök alan adı için @ kullanın',
+        dnsRecordHostHelper: "Kök alan adı için {'@'} kullanın",
         dnsRecordUseIP: 'IP kullan',
         dnsRecordUseIPMismatch: 'Sistem adresi "{0}" bu kayıt türü için geçerli bir IP değil.',
         dnsRecordUseIPEmpty: 'Sunucu IP adresi ayarlanmamış. Önce Panel Ayarları bölümünden ayarlayın.',

@@ -4840,7 +4840,7 @@ const message = {
         dnsRecordCreate: 'Tambah rekod',
         dnsRecordNoAccount:
             'Tiada penyedia DNS yang disokong ditemui. Tambah penyedia Cloudflare, AliYun, AWS Route53 atau TencentCloud terlebih dahulu.',
-        dnsRecordHostHelper: 'Gunakan @ untuk domain akar',
+        dnsRecordHostHelper: "Gunakan {'@'} untuk domain akar",
         dnsRecordUseIP: 'Guna IP',
         dnsRecordUseIPMismatch: 'Alamat sistem "{0}" bukan IP yang sah untuk jenis rekod ini.',
         dnsRecordUseIPEmpty: 'IP pelayan belum ditetapkan. Tetapkan dahulu dalam Tetapan Panel.',

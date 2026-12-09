@@ -4452,7 +4452,7 @@ const message = {
         dnsRecordRemark: '备注',
         dnsRecordCreate: '添加记录',
         dnsRecordNoAccount: '未找到受支持的 DNS 服务商，请先添加 Cloudflare、阿里云、AWS Route53 或腾讯云服务商。',
-        dnsRecordHostHelper: '根域名请使用 @',
+        dnsRecordHostHelper: "根域名请使用 {'@'}",
         dnsRecordUseIP: '使用 IP',
         dnsRecordUseIPMismatch: '系统地址“{0}”不是该记录类型的有效 IP。',
         dnsRecordUseIPEmpty: '未设置服务器 IP，请先在面板设置中设置。',

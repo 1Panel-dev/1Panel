@@ -4749,7 +4749,7 @@ const message = {
         dnsRecordCreate: 'レコードを追加',
         dnsRecordNoAccount:
             '対応するDNSプロバイダーが見つかりません。先に Cloudflare、AliYun、AWS Route53、TencentCloud のいずれかを追加してください。',
-        dnsRecordHostHelper: 'ルートドメインには @ を使用',
+        dnsRecordHostHelper: "ルートドメインには {'@'} を使用",
         dnsRecordUseIP: 'IPを使用',
         dnsRecordUseIPMismatch: 'システムアドレス「{0}」はこのレコードタイプの有効なIPではありません。',
         dnsRecordUseIPEmpty: 'サーバーIPが設定されていません。先にパネル設定で設定してください。',

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
+import { createI18n } from 'vue-i18n';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -48,8 +49,11 @@ test('every language defines the Manage DNS strings', () => {
         const src = readFileSync(new URL(file, dir), 'utf8');
         assert.match(src, /^ {8}dnsRecord: '/m, `${file}: menu.dnsRecord`);
         for (const key of DNS_KEYS) {
-            assert.match(src, new RegExp(`^ {8}${key}: '`, 'm'), `${file}: website.${key}`);
+            assert.match(src, new RegExp(`^ {8}${key}:\\s*['"]`, 'm'), `${file}: website.${key}`);
         }
+        const helper = src.match(/^ {8}dnsRecordHostHelper:\s*(['"])(.+)\1,/m)[2];
+        const i18n = createI18n({ legacy: false, locale: 'test', messages: { test: { helper } } });
+        assert.equal(i18n.global.t('helper'), helper.replace("{'@'}", '@'), file);
     }
 });
 
