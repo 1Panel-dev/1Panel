@@ -134,74 +134,105 @@ func (c *route53Client) ListZones() ([]Zone, error) {
 }
 
 type r53RecordSet struct {
-	Name            string   `xml:"Name"`
-	Type            string   `xml:"Type"`
-	TTL             int      `xml:"TTL"`
-	Values          []string `xml:"ResourceRecords>ResourceRecord>Value"`
-	AliasTargetName string   `xml:"AliasTarget>DNSName"`
+	r53SetToSend
+	SetIdentifier string `xml:"SetIdentifier"`
+	AliasTarget   *struct {
+		DNSName string `xml:"DNSName"`
+	} `xml:"AliasTarget"`
+	MultiValueAnswer bool `xml:"MultiValueAnswer"`
+	// Refuse edits when AWS returns attributes the change request cannot preserve.
+	Other []xml.Name `xml:",any"`
+}
+
+func (s r53RecordSet) readOnly() bool {
+	return s.AliasTarget != nil || s.SetIdentifier != "" || s.MultiValueAnswer || len(s.Other) > 0
 }
 
 type r53RecordSets struct {
-	Sets           []r53RecordSet `xml:"ResourceRecordSets>ResourceRecordSet"`
-	IsTruncated    bool           `xml:"IsTruncated"`
-	NextRecordName string         `xml:"NextRecordName"`
-	NextRecordType string         `xml:"NextRecordType"`
+	Sets                 []r53RecordSet `xml:"ResourceRecordSets>ResourceRecordSet"`
+	IsTruncated          bool           `xml:"IsTruncated"`
+	NextRecordName       string         `xml:"NextRecordName"`
+	NextRecordType       string         `xml:"NextRecordType"`
+	NextRecordIdentifier string         `xml:"NextRecordIdentifier"`
 }
 
 func r53Unescape(name string) string {
 	return strings.ReplaceAll(name, `\052`, "*")
 }
 
-func (c *route53Client) listSets(zone Zone, query map[string]string) ([]r53RecordSet, error) {
-	var sets []r53RecordSet
-	next := map[string]string{"maxitems": "300"}
-	for k, v := range query {
-		next[k] = v
-	}
-	for {
-		var resp r53RecordSets
-		path := "/" + route53Version + "/hostedzone/" + url.PathEscape(zone.ID) + "/rrset"
-		if err := c.call("GET", path, next, nil, &resp); err != nil {
-			return nil, err
-		}
-		sets = append(sets, resp.Sets...)
-		// A lookup by name only needs the first page.
-		if !resp.IsTruncated || query["name"] != "" {
-			break
-		}
-		next = map[string]string{
-			"maxitems": "300",
-			"name":     resp.NextRecordName,
-			"type":     resp.NextRecordType,
-		}
-	}
-	return sets, nil
+func (c *route53Client) recordSetsPage(zone Zone, query map[string]string) (r53RecordSets, error) {
+	var resp r53RecordSets
+	path := "/" + route53Version + "/hostedzone/" + url.PathEscape(zone.ID) + "/rrset"
+	err := c.call("GET", path, query, nil, &resp)
+	return resp, err
 }
 
 func r53ID(fqdn, recordType string) string {
 	return recordType + "|" + strings.TrimSuffix(strings.ToLower(fqdn), ".")
 }
 
-func (c *route53Client) ListRecords(zone Zone) ([]Record, error) {
-	sets, err := c.listSets(zone, nil)
-	if err != nil {
-		return nil, err
+func (s r53RecordSet) record(zone Zone) Record {
+	name := r53Unescape(s.Name)
+	r := Record{
+		ID:              r53ID(name, s.Type),
+		Name:            toRelative(name, zone.Name),
+		Type:            s.Type,
+		TTL:             s.TTL,
+		TTLSet:          s.AliasTarget == nil,
+		ReadOnly:        s.readOnly(),
+		DeleteProtected: s.isApexAuthority(zone.Name),
+		SetIdentifier:   s.SetIdentifier,
+		Alias:           s.AliasTarget != nil,
 	}
-	records := make([]Record, 0, len(sets))
-	for _, s := range sets {
-		if s.AliasTargetName != "" {
-			continue // alias records are not editable here
+	if r.ReadOnly {
+		r.ID += "|" + s.SetIdentifier
+	}
+	if s.AliasTarget != nil {
+		r.Value = s.AliasTarget.DNSName
+	} else {
+		values := make([]string, 0, len(s.Records))
+		for _, v := range s.Records {
+			values = append(values, v.Value)
 		}
-		name := r53Unescape(s.Name)
-		records = append(records, Record{
-			ID:    r53ID(name, s.Type),
-			Name:  toRelative(name, zone.Name),
-			Type:  s.Type,
-			Value: strings.Join(s.Values, "\n"),
-			TTL:   s.TTL,
-		})
+		r.Value = strings.Join(values, "\n")
+		// Each MX target carries its own priority in Value. A single target also fits Priority.
+		if s.Type == "MX" && len(values) == 1 {
+			fields := strings.Fields(values[0])
+			if len(fields) == 2 {
+				if priority, err := strconv.ParseUint(fields[0], 10, 16); err == nil {
+					r.Priority = int(priority)
+				}
+			}
+		}
 	}
-	return records, nil
+	return r
+}
+
+func (c *route53Client) ListRecords(zone Zone) ([]Record, error) {
+	records := make([]Record, 0)
+	query := map[string]string{"maxitems": "300"}
+	seen := make(map[[3]string]bool)
+	for {
+		resp, err := c.recordSetsPage(zone, query)
+		if err != nil {
+			return nil, err
+		}
+		for _, s := range resp.Sets {
+			records = append(records, s.record(zone))
+		}
+		if !resp.IsTruncated {
+			return records, nil
+		}
+		cursor := [3]string{resp.NextRecordName, resp.NextRecordType, resp.NextRecordIdentifier}
+		if resp.NextRecordName == "" || resp.NextRecordType == "" || seen[cursor] {
+			return nil, fmt.Errorf("route53: invalid record pagination cursor")
+		}
+		seen[cursor] = true
+		query = map[string]string{"maxitems": "300", "name": resp.NextRecordName, "type": resp.NextRecordType}
+		if resp.NextRecordIdentifier != "" {
+			query["identifier"] = resp.NextRecordIdentifier
+		}
+	}
 }
 
 type r53Change struct {
@@ -238,10 +269,8 @@ func r53Values(r Record) []r53Record {
 				line = `"` + strings.ReplaceAll(line, `"`, `\"`) + `"`
 			}
 		case "MX":
-			if r.Priority > 0 {
-				if _, err := strconv.Atoi(strings.Fields(line)[0]); err != nil {
-					line = strconv.Itoa(r.Priority) + " " + line
-				}
+			if len(strings.Fields(line)) == 1 {
+				line = strconv.Itoa(max(r.Priority, 0)) + " " + line
 			}
 		}
 		out = append(out, r53Record{Value: line})
@@ -251,7 +280,7 @@ func r53Values(r Record) []r53Record {
 
 func r53SetFrom(zone Zone, r Record) r53SetToSend {
 	ttl := r.TTL
-	if ttl <= 0 {
+	if ttl < 0 || (ttl == 0 && !r.TTLSet) {
 		ttl = 300
 	}
 	return r53SetToSend{
@@ -286,51 +315,86 @@ func (c *route53Client) UpdateRecord(zone Zone, r Record) error {
 		return fmt.Errorf("route53: record value is required")
 	}
 	newID := r53ID(set.Name, set.Type)
-	if r.ID == "" || r.ID == newID {
-		return c.change(zone, []r53Change{{Action: "UPSERT", RecordSet: set}})
+	oldID := r.ID
+	if oldID == "" {
+		oldID = newID
 	}
-	// Name or type changed: delete the old record set and create the new one atomically.
-	parts := strings.SplitN(r.ID, "|", 2)
-	if len(parts) != 2 {
-		return fmt.Errorf("route53: invalid record id %q", r.ID)
-	}
-	old, err := c.findSet(zone, parts[1], parts[0])
+	old, err := c.findEditableSet(zone, oldID)
 	if err != nil {
 		return err
 	}
+	protected, err := c.deleteProtected(zone, old)
+	if err != nil {
+		return err
+	}
+	if protected {
+		if r53ID(r53Unescape(old.Name), old.Type) != newID {
+			return fmt.Errorf("route53: cannot rename or change the type of an apex %s record", old.Type)
+		}
+		// The zone's own NS and SOA cannot be deleted, even in a change batch.
+		return c.change(zone, []r53Change{{Action: "UPSERT", RecordSet: set}})
+	}
+	// Matching the old set exactly also protects against concurrent changes to its routing policy.
 	return c.change(zone, []r53Change{
-		{Action: "DELETE", RecordSet: old},
+		{Action: "DELETE", RecordSet: old.r53SetToSend},
 		{Action: "CREATE", RecordSet: set},
 	})
 }
 
-// findSet fetches an existing record set (route53 requires an exact match to delete it).
-func (c *route53Client) findSet(zone Zone, fqdn, recordType string) (r53SetToSend, error) {
-	sets, err := c.listSets(zone, map[string]string{"name": fqdn, "type": recordType, "maxitems": "10"})
-	if err != nil {
-		return r53SetToSend{}, err
+func (c *route53Client) findEditableSet(zone Zone, id string) (r53RecordSet, error) {
+	recordType, name, ok := strings.Cut(id, "|")
+	if !ok || recordType == "" || name == "" {
+		return r53RecordSet{}, fmt.Errorf("route53: invalid record id %q", id)
 	}
-	want := strings.TrimSuffix(strings.ToLower(fqdn), ".")
-	for _, s := range sets {
-		if s.Type == recordType && strings.TrimSuffix(strings.ToLower(r53Unescape(s.Name)), ".") == want {
-			out := r53SetToSend{Name: s.Name, Type: s.Type, TTL: s.TTL}
-			for _, v := range s.Values {
-				out.Records = append(out.Records, r53Record{Value: v})
+	if strings.Contains(name, "|") {
+		return r53RecordSet{}, fmt.Errorf("route53: record is read-only")
+	}
+	resp, err := c.recordSetsPage(zone, map[string]string{"name": name, "type": recordType, "maxitems": "1"})
+	if err != nil {
+		return r53RecordSet{}, err
+	}
+	if len(resp.Sets) > 0 {
+		s := resp.Sets[0]
+		if r53ID(r53Unescape(s.Name), s.Type) == r53ID(name, recordType) {
+			if s.readOnly() {
+				return r53RecordSet{}, fmt.Errorf("route53: record is read-only")
 			}
-			return out, nil
+			return s, nil
 		}
 	}
-	return r53SetToSend{}, fmt.Errorf("route53: record %s %s not found", recordType, fqdn)
+	return r53RecordSet{}, fmt.Errorf("route53: record %s %s not found", recordType, name)
+}
+
+func (s r53RecordSet) isApexAuthority(zoneName string) bool {
+	return (s.Type == "NS" || s.Type == "SOA") && strings.EqualFold(strings.TrimSuffix(s.Name, "."), strings.TrimSuffix(zoneName, "."))
+}
+
+func (c *route53Client) deleteProtected(zone Zone, s r53RecordSet) (bool, error) {
+	if s.Type != "NS" && s.Type != "SOA" {
+		return false, nil
+	}
+	// Route 53 lists the apex first. Check the actual zone instead of the caller's zone name.
+	resp, err := c.recordSetsPage(zone, map[string]string{"maxitems": "1"})
+	if err != nil {
+		return false, err
+	}
+	if len(resp.Sets) == 0 || resp.Sets[0].Name == "" {
+		return false, fmt.Errorf("route53: missing zone apex")
+	}
+	return s.isApexAuthority(resp.Sets[0].Name), nil
 }
 
 func (c *route53Client) DeleteRecord(zone Zone, r Record) error {
-	parts := strings.SplitN(r.ID, "|", 2)
-	if len(parts) != 2 {
-		return fmt.Errorf("route53: invalid record id %q", r.ID)
-	}
-	old, err := c.findSet(zone, parts[1], parts[0])
+	old, err := c.findEditableSet(zone, r.ID)
 	if err != nil {
 		return err
 	}
-	return c.change(zone, []r53Change{{Action: "DELETE", RecordSet: old}})
+	protected, err := c.deleteProtected(zone, old)
+	if err != nil {
+		return err
+	}
+	if protected {
+		return fmt.Errorf("route53: cannot delete the apex %s record", old.Type)
+	}
+	return c.change(zone, []r53Change{{Action: "DELETE", RecordSet: old.r53SetToSend}})
 }

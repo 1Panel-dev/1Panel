@@ -18,8 +18,8 @@ type DnsRecordOperate struct {
 	Name      string `json:"name"`
 	Type      string `json:"type" validate:"required"`
 	Value     string `json:"value" validate:"required"`
-	TTL       int    `json:"ttl"`
-	Priority  int    `json:"priority"`
+	TTL       *int   `json:"ttl"`
+	Priority  *int   `json:"priority"`
 	Proxied   bool   `json:"proxied"`
 	Remark    string `json:"remark"`
 }

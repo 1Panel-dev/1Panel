@@ -4,9 +4,14 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 )
 
-const cloudflareAPI = "https://api.cloudflare.com/client/v4"
+const (
+	cloudflareAPI      = "https://api.cloudflare.com/client/v4"
+	cfFreeCommentLimit = 100
+	cfMaxCommentLimit  = 500
+)
 
 type cloudflareClient struct {
 	token string
@@ -29,6 +34,25 @@ type cfError struct {
 type cfZone struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	Plan struct {
+		LegacyID string `json:"legacy_id"`
+		Name     string `json:"name"`
+	} `json:"plan"`
+}
+
+func (z cfZone) commentLimit() int {
+	plan := z.Plan.LegacyID
+	if plan == "" {
+		plan, _, _ = strings.Cut(z.Plan.Name, " ")
+	}
+	switch strings.ToLower(plan) {
+	case "free":
+		return cfFreeCommentLimit
+	case "pro", "professional", "business", "enterprise":
+		return cfMaxCommentLimit
+	default:
+		return 0
+	}
 }
 
 type cfRecord struct {
@@ -85,7 +109,7 @@ func (c *cloudflareClient) ListZones() ([]Zone, error) {
 			return nil, cfErrors(resp.Errors)
 		}
 		for _, z := range resp.Result {
-			zones = append(zones, Zone{ID: z.ID, Name: z.Name})
+			zones = append(zones, Zone{ID: z.ID, Name: z.Name, CommentLimit: z.commentLimit()})
 		}
 		if page >= resp.ResultInfo.TotalPages {
 			break
@@ -140,27 +164,29 @@ func (c *cloudflareClient) payload(zone Zone, r Record) map[string]interface{} {
 	case "A", "AAAA", "CNAME":
 		body["proxied"] = r.Proxied
 	case "MX":
-		body["priority"] = r.Priority
+		body["priority"] = max(r.Priority, 0)
 	}
 	return body
 }
 
 func (c *cloudflareClient) CreateRecord(zone Zone, r Record) error {
-	var resp cfBaseResp
-	u := fmt.Sprintf("%s/zones/%s/dns_records", cloudflareAPI, url.PathEscape(zone.ID))
-	if err := doJSON("POST", u, c.headers(), c.payload(zone, r), &resp); err != nil {
-		return err
-	}
-	if !resp.Success {
-		return cfErrors(resp.Errors)
-	}
-	return nil
+	return c.writeRecord("POST", zone, r)
 }
 
 func (c *cloudflareClient) UpdateRecord(zone Zone, r Record) error {
+	return c.writeRecord("PUT", zone, r)
+}
+
+func (c *cloudflareClient) writeRecord(method string, zone Zone, r Record) error {
+	if utf8.RuneCountInString(r.Remark) > cfMaxCommentLimit {
+		return fmt.Errorf("cloudflare: record comment exceeds %d characters", cfMaxCommentLimit)
+	}
+	u := fmt.Sprintf("%s/zones/%s/dns_records", cloudflareAPI, url.PathEscape(zone.ID))
+	if method == "PUT" {
+		u += "/" + url.PathEscape(r.ID)
+	}
 	var resp cfBaseResp
-	u := fmt.Sprintf("%s/zones/%s/dns_records/%s", cloudflareAPI, url.PathEscape(zone.ID), url.PathEscape(r.ID))
-	if err := doJSON("PUT", u, c.headers(), c.payload(zone, r), &resp); err != nil {
+	if err := doJSON(method, u, c.headers(), c.payload(zone, r), &resp); err != nil {
 		return err
 	}
 	if !resp.Success {

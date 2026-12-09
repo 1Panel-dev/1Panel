@@ -16,19 +16,27 @@ import (
 )
 
 type Zone struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	CommentLimit int    `json:"commentLimit,omitempty"`
 }
 
 type Record struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"` // host relative to the zone, "@" for the apex
-	Type     string `json:"type"`
-	Value    string `json:"value"`
-	TTL      int    `json:"ttl"`
-	Priority int    `json:"priority"`
-	Proxied  bool   `json:"proxied"`
-	Remark   string `json:"remark"`
+	ID              string `json:"id"`
+	Name            string `json:"name"` // host relative to the zone, "@" for the apex
+	Type            string `json:"type"`
+	Value           string `json:"value"`
+	TTL             int    `json:"ttl"`
+	TTLSet          bool   `json:"-"` // distinguishes an explicit zero from the provider default
+	Priority        int    `json:"priority"`
+	Proxied         bool   `json:"proxied"`
+	Remark          string `json:"remark"`
+	Line            string `json:"line,omitempty"`
+	Status          string `json:"status,omitempty"`
+	Alias           bool   `json:"alias,omitempty"`
+	SetIdentifier   string `json:"setIdentifier,omitempty"`
+	ReadOnly        bool   `json:"readOnly,omitempty"`
+	DeleteProtected bool   `json:"deleteProtected,omitempty"`
 }
 
 type Client interface {
