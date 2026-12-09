@@ -1388,9 +1388,10 @@ const message = {
             customImage: 'Imagem personalizada',
             clusterHead: 'Nó principal (executa o serviço vLLM)',
             clusterWorker: 'Nó de trabalho {0}',
-            clusterManualIP: 'Inserir IP manualmente',
+            clusterManualIP: 'Inserir manualmente',
             clusterIP: 'Endereço IPv4 da RoCE',
-            clusterIPHelp: 'Selecione o endereço da interface RoCE usada entre os nós ou digite um endereço IPv4.',
+            clusterIPHelp:
+                'Use o IPv4 RoCE de cada nó e habilite o SSH sem senha do nó principal para os nós de trabalho.',
             vllmVersionHelper: {
                 qwen4: 'Imagem oficial da comunidade vLLM para executar modelos Qwen4.',
                 qwen38: 'Versão personalizada para dois dispositivos NVIDIA GB10, otimizada para Qwen3.8-Flash-Next-NVFP4.',

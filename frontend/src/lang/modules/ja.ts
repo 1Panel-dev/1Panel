@@ -1359,10 +1359,9 @@ const message = {
             customImage: 'カスタムイメージ',
             clusterHead: 'ヘッドノード（vLLM サービスの実行先）',
             clusterWorker: 'ワーカーノード {0}',
-            clusterManualIP: 'IP を手動入力',
+            clusterManualIP: '手動入力',
             clusterIP: 'RoCE 通信用 IPv4 アドレス',
-            clusterIPHelp:
-                'ノード間通信に使う RoCE インターフェースのアドレスを選ぶか、IPv4 アドレスを直接入力してください。',
+            clusterIPHelp: '各ノードの RoCE IPv4 アドレスを指定し、ヘッドから各ワーカーへパスワードなしで SSH 接続できるようにしてください。',
             vllmVersionHelper: {
                 qwen4: 'Qwen4 シリーズのモデルを実行するための vLLM 公式コミュニティイメージです。',
                 qwen38: 'NVIDIA GB10 2台向けのカスタム版で、Qwen3.8-Flash-Next-NVFP4 向けに最適化されています。',

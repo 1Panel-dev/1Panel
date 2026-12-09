@@ -1380,9 +1380,10 @@ const message = {
             customImage: 'Настроенный образ',
             clusterHead: 'Главный узел (запускает сервис vLLM)',
             clusterWorker: 'Рабочий узел {0}',
-            clusterManualIP: 'Ввести IP вручную',
+            clusterManualIP: 'Ввести вручную',
             clusterIP: 'IPv4-адрес RoCE',
-            clusterIPHelp: 'Выберите адрес интерфейса RoCE для связи между узлами или введите IPv4-адрес вручную.',
+            clusterIPHelp:
+                'Укажите IPv4-адрес RoCE каждого узла и настройте SSH без пароля с главного узла на рабочие.',
             vllmVersionHelper: {
                 qwen4: 'Официальный образ сообщества vLLM для запуска моделей Qwen4.',
                 qwen38: 'Специальная версия для двух устройств NVIDIA GB10, оптимизированная для Qwen3.8-Flash-Next-NVFP4.',
