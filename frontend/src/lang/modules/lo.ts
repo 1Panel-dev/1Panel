@@ -4634,7 +4634,6 @@ const message = {
         dnsRecordCreate: 'ເພີ່ມບັນທຶກ',
         dnsRecordNoAccount:
             'ບໍ່ພົບຜູ້ໃຫ້ບໍລິການ DNS ທີ່ຮອງຮັບ. ກະລຸນາເພີ່ມຜູ້ໃຫ້ບໍລິການ Cloudflare, AliYun, AWS Route53 ຫຼື TencentCloud ກ່ອນ.',
-        dnsRecordHostHelper: "ໃຊ້ {'@'} ສຳລັບໂດເມນຫຼັກ",
         dnsRecordUseIP: 'ໃຊ້ IP',
         dnsRecordUseIPMismatch: 'ທີ່ຢູ່ລະບົບ "{0}" ບໍ່ແມ່ນ IP ທີ່ຖືກຕ້ອງສຳລັບປະເພດບັນທຶກນີ້.',
         dnsRecordUseIPEmpty: 'ຍັງບໍ່ໄດ້ຕັ້ງຄ່າ IP ຂອງເຊີບເວີ. ກະລຸນາຕັ້ງຄ່າໃນການຕັ້ງຄ່າແຜງຄວບຄຸມກ່ອນ.',

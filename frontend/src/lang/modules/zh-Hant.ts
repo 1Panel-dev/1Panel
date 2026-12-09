@@ -4423,7 +4423,6 @@ const message = {
         dnsRecordRemark: '備註',
         dnsRecordCreate: '新增記錄',
         dnsRecordNoAccount: '未找到受支援的 DNS 服務商，請先新增 Cloudflare、阿里雲、AWS Route53 或騰訊雲服務商。',
-        dnsRecordHostHelper: "根網域請使用 {'@'}",
         dnsRecordUseIP: '使用 IP',
         dnsRecordUseIPMismatch: '系統位址「{0}」不是此記錄類型的有效 IP。',
         dnsRecordUseIPEmpty: '未設定伺服器 IP，請先在面板設定中設定。',
