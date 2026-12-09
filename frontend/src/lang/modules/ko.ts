@@ -4665,7 +4665,7 @@ const message = {
         dnsRecordCreate: '레코드 추가',
         dnsRecordNoAccount:
             '지원되는 DNS 제공자를 찾을 수 없습니다. 먼저 Cloudflare, AliYun, AWS Route53 또는 TencentCloud 제공자를 추가하세요.',
-        dnsRecordHostHelper: '루트 도메인에는 @ 사용',
+        dnsRecordHostHelper: "루트 도메인에는 {'@'} 사용",
         dnsRecordUseIP: 'IP 사용',
         dnsRecordUseIPMismatch: '시스템 주소 "{0}"은(는) 이 레코드 유형에 유효한 IP가 아닙니다.',
         dnsRecordUseIPEmpty: '서버 IP가 설정되지 않았습니다. 먼저 패널 설정에서 설정하세요.',
