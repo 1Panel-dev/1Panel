@@ -1385,6 +1385,11 @@ const message = {
             imageCategory: 'İmaj türü',
             standardImage: 'Standart imaj',
             customImage: 'Özelleştirilmiş imaj',
+            clusterHead: 'Ana düğüm (vLLM hizmetini çalıştırır)',
+            clusterWorker: 'Çalışan düğüm {0}',
+            clusterManualIP: 'IP adresini elle gir',
+            clusterIP: 'RoCE IPv4 adresi',
+            clusterIPHelp: 'Düğümler arası iletişim için RoCE arayüz adresini seçin veya bir IPv4 adresi girin.',
             vllmVersionHelper: {
                 qwen4: 'Qwen4 modellerini çalıştırmak için resmi vLLM topluluk imajı.',
                 qwen38: 'İki NVIDIA GB10 cihazı için Qwen3.8-Flash-Next-NVFP4 modeline göre optimize edilmiş özel sürüm.',

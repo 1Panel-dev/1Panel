@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,39 @@ import (
 	"github.com/compose-spec/compose-go/v2/interpolation"
 	"github.com/compose-spec/compose-go/v2/template"
 )
+
+func LoadRoCEAddresses() []dto.RoCEAddress {
+	ports, _ := filepath.Glob("/sys/class/infiniband/*/ports/*/gid_attrs/ndevs/*")
+	interfaces := map[string]bool{}
+	var result []dto.RoCEAddress
+	for _, port := range ports {
+		name, err := os.ReadFile(port)
+		if err != nil {
+			continue
+		}
+		device := strings.TrimSpace(string(name))
+		if device == "" || interfaces[device] {
+			continue
+		}
+		gidType, err := os.ReadFile(filepath.Join(filepath.Dir(filepath.Dir(port)), "types", filepath.Base(port)))
+		if err != nil || !strings.Contains(string(gidType), "RoCE") {
+			continue
+		}
+		interfaces[device] = true
+		iface, err := net.InterfaceByName(device)
+		if err != nil || iface.Flags&net.FlagUp == 0 {
+			continue
+		}
+		addresses, _ := iface.Addrs()
+		for _, addr := range addresses {
+			ip, _, err := net.ParseCIDR(addr.String())
+			if err == nil && ip.To4() != nil && ip.IsGlobalUnicast() {
+				result = append(result, dto.RoCEAddress{Interface: device, IP: ip.String()})
+			}
+		}
+	}
+	return result
+}
 
 func LoadModelGPUDevices() dto.ModelGPUDevices {
 	result := dto.ModelGPUDevices{Devices: []dto.ModelGPUDevice{}, Warnings: []string{}}
@@ -47,6 +81,7 @@ func LoadModelGPUDevices() dto.ModelGPUDevices {
 		devicePath := ""
 		switch {
 		case monitored.GPU != nil:
+			device.SharedMemory = monitored.GPU.SharedMemory
 			device.Warnings = append(device.Warnings, monitored.GPU.Warnings...)
 			if monitored.Vendor == "nvidia" && !re.GetRegex(re.NvidiaGPUUUIDPattern).MatchString(monitored.GPU.UUID) {
 				device.Available = false

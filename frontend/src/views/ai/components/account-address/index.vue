@@ -48,6 +48,7 @@ const props = defineProps<{
         modelAccountBaseURLType: string;
         modelAccountBaseURL: string;
     };
+    node?: string;
     hostPort: number;
     containerPort: string;
     hostMode?: boolean;
@@ -74,7 +75,7 @@ const baseURL = computed(() => {
 });
 onMounted(async () => {
     try {
-        const { data } = await getAgentSettingInfo();
+        const { data } = await getAgentSettingInfo(props.node);
         systemIP.value = data.systemIP || '';
     } catch {
         systemIP.value = '';

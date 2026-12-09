@@ -1331,6 +1331,11 @@ const message = {
             imageCategory: 'ປະເພດອິມເມຈ',
             standardImage: 'ອິມເມຈມາດຕະຖານ',
             customImage: 'ອິມເມຈປັບແຕ່ງ',
+            clusterHead: 'ໂນດຫຼັກ (ແລ່ນບໍລິການ vLLM)',
+            clusterWorker: 'ໂນດເຮັດວຽກ {0}',
+            clusterManualIP: 'ປ້ອນ IP ດ້ວຍຕົນເອງ',
+            clusterIP: 'ທີ່ຢູ່ IPv4 ຂອງ RoCE',
+            clusterIPHelp: 'ເລືອກທີ່ຢູ່ຂອງອິນເຕີເຟດ RoCE ສຳລັບການສື່ສານລະຫວ່າງໂນດ ຫຼື ປ້ອນທີ່ຢູ່ IPv4 ໂດຍກົງ.',
             vllmVersionHelper: {
                 qwen4: 'ອິມເມຈທາງການຂອງຊຸມຊົນ vLLM ສຳລັບແລ່ນໂມເດວ Qwen4.',
                 qwen38: 'ເວີຊັນກຳນົດເອງສຳລັບ NVIDIA GB10 ສອງເຄື່ອງ, ປັບແຕ່ງສຳລັບ Qwen3.8-Flash-Next-NVFP4.',

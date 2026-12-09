@@ -150,7 +150,7 @@ func (b *BaseApi) LoadDashboardBaseInfo(c *gin.Context) {
 // @Security Timestamp
 // @Router /dashboard/current/node [get]
 func (b *BaseApi) LoadCurrentInfoForNode(c *gin.Context) {
-	data := dashboardService.LoadCurrentInfoForNode()
+	data := dashboardService.LoadCurrentInfoForNode(c.Request.Context(), c.Query("gpu") == "true")
 	helper.SuccessWithData(c, data)
 }
 

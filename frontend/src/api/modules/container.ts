@@ -56,8 +56,8 @@ export const loadContainerStatus = (currentNode?: string, containersOnly = false
         signal,
     });
 };
-export const loadResourceLimit = () => {
-    return http.get<Container.ResourceLimit>(`/containers/limit`);
+export const loadResourceLimit = (node?: string) => {
+    return http.get<Container.ResourceLimit>(`/containers/limit`, undefined, { headers: { CurrentNode: node } });
 };
 export const createContainer = (params: Container.ContainerHelper) => {
     return http.post(`/containers`, params, TimeoutEnum.T_10M);
@@ -272,8 +272,8 @@ export const loadDaemonJson = () => {
 export const loadDaemonJsonFile = () => {
     return http.get<string>(`/containers/daemonjson/file`);
 };
-export const loadDockerStatus = () => {
-    return http.get<Container.DockerStatus>(`/containers/docker/status`);
+export const loadDockerStatus = (node?: string) => {
+    return http.get<Container.DockerStatus>(`/containers/docker/status`, undefined, { headers: { CurrentNode: node } });
 };
 export const updateDaemonJson = (key: string, value: string) => {
     return http.post(`/containers/daemonjson/update`, { key: key, value: value }, TimeoutEnum.T_3M);

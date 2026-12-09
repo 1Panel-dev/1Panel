@@ -1378,6 +1378,11 @@ const message = {
             imageCategory: 'Тип образа',
             standardImage: 'Стандартный образ',
             customImage: 'Настроенный образ',
+            clusterHead: 'Главный узел (запускает сервис vLLM)',
+            clusterWorker: 'Рабочий узел {0}',
+            clusterManualIP: 'Ввести IP вручную',
+            clusterIP: 'IPv4-адрес RoCE',
+            clusterIPHelp: 'Выберите адрес интерфейса RoCE для связи между узлами или введите IPv4-адрес вручную.',
             vllmVersionHelper: {
                 qwen4: 'Официальный образ сообщества vLLM для запуска моделей Qwen4.',
                 qwen38: 'Специальная версия для двух устройств NVIDIA GB10, оптимизированная для Qwen3.8-Flash-Next-NVFP4.',

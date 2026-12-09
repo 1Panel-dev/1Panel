@@ -71,6 +71,7 @@ import { Container } from '@/api/interface/container';
 
 const props = withDefaults(
     defineProps<{
+        node?: string;
         form: {
             advanced: boolean;
             containerName: string;
@@ -123,7 +124,7 @@ const changeUnit = () => {
 };
 
 const loadLimit = async () => {
-    const res = await loadResourceLimit();
+    const res = await loadResourceLimit(props.node);
     limits.value = res.data;
     limits.value.memory = Number((limits.value.memory / 1024 / 1024).toFixed(2));
     oldMemory.value = limits.value.memory;

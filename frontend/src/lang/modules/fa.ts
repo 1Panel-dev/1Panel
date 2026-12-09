@@ -1357,6 +1357,12 @@ const message = {
             imageCategory: 'نوع ایمیج',
             standardImage: 'ایمیج استاندارد',
             customImage: 'ایمیج سفارشی',
+            clusterHead: 'گره اصلی (محل اجرای سرویس vLLM)',
+            clusterWorker: 'گره کاری {0}',
+            clusterManualIP: 'ورود دستی IP',
+            clusterIP: 'نشانی IPv4 رابط RoCE',
+            clusterIPHelp:
+                'نشانی رابط RoCE برای ارتباط بین گره\u200cها را انتخاب کنید یا نشانی IPv4 را دستی وارد کنید.',
             vllmVersionHelper: {
                 qwen4: 'ایمیج رسمی جامعهٔ vLLM برای اجرای مدل‌های Qwen4.',
                 qwen38: 'نسخه سفارشی برای دو دستگاه NVIDIA GB10، بهینه‌شده برای Qwen3.8-Flash-Next-NVFP4.',

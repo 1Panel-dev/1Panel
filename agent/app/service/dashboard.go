@@ -36,7 +36,7 @@ type DashboardService struct{}
 type IDashboardService interface {
 	LoadOsInfo() (*dto.OsInfo, error)
 	LoadBaseInfo(ioOption string, netOption string) (*dto.DashboardBase, error)
-	LoadCurrentInfoForNode() *dto.NodeCurrent
+	LoadCurrentInfoForNode(ctx context.Context, includeGPU bool) *dto.NodeCurrent
 	LoadCurrentInfo(ioOption string, netOption string) *dto.DashboardCurrent
 	LoadTopCPU() []dto.Process
 	LoadTopMem() []dto.Process
@@ -109,7 +109,7 @@ func (u *DashboardService) LoadOsInfo() (*dto.OsInfo, error) {
 	return &baseInfo, nil
 }
 
-func (u *DashboardService) LoadCurrentInfoForNode() *dto.NodeCurrent {
+func (u *DashboardService) LoadCurrentInfoForNode(ctx context.Context, includeGPU bool) *dto.NodeCurrent {
 	var currentInfo dto.NodeCurrent
 
 	currentInfo.CPUTotal, _ = psutil.CPUInfo.GetLogicalCores(false)
@@ -142,6 +142,14 @@ func (u *DashboardService) LoadCurrentInfoForNode() *dto.NodeCurrent {
 	currentInfo.SwapMemoryUsed = swapInfo.Used
 	currentInfo.SwapMemoryUsedPercent = swapInfo.UsedPercent
 
+	if includeGPU {
+		devices, err := loadNodeGPUs(ctx)
+		currentInfo.GPUs = devices
+		if err != nil {
+			currentInfo.GPUUnavailable = true
+			global.LOG.Debugf("load node GPU metrics failed: %v", err)
+		}
+	}
 	return &currentInfo
 }
 
@@ -595,6 +603,36 @@ func loadDiskUsageWithTimeout(path string, forceRefresh bool) (*disk.UsageStat, 
 	case result := <-resultCh:
 		return result.state, result.err
 	}
+}
+
+func loadNodeGPUs(ctx context.Context) ([]dto.NodeGPU, error) {
+	available, client := accelerator.New()
+	if !available {
+		return nil, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	snapshot, err := client.Collect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var devices []dto.NodeGPU
+	for _, device := range snapshot.Devices {
+		if device.ParentID != "" || device.Kind == accelerator.KindNPU {
+			continue
+		}
+		devices = append(devices, dto.NodeGPU{
+			ID:             device.ID,
+			Name:           device.Name,
+			Index:          device.Index,
+			Utilization:    device.Metrics.Utilization.Value,
+			Temperature:    device.Metrics.Temperature.Value,
+			MemoryUsedMiB:  device.Metrics.MemoryUsed.Value,
+			MemoryTotalMiB: device.Metrics.MemoryTotal.Value,
+			SharedMemory:   device.GPU != nil && device.GPU.SharedMemory,
+		})
+	}
+	return devices, nil
 }
 
 func loadAcceleratorInfo() ([]dto.GPUInfo, []dto.NPUInfo, []dto.XPUInfo) {

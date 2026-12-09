@@ -94,10 +94,12 @@ func (c *ReusableClient) OpenWithContext(requestContext context.Context, reqUrl,
 	if err != nil {
 		return nil, fmt.Errorf("handle url Parse failed, err: %v \n", err)
 	}
+	reqPath, reqQuery, _ := strings.Cut(reqUrl, "?")
 	rURL := &url.URL{
-		Scheme: "http",
-		Path:   reqUrl,
-		Host:   parsedURL.Host,
+		Scheme:   "http",
+		Path:     reqPath,
+		RawQuery: reqQuery,
+		Host:     parsedURL.Host,
 	}
 
 	req, err := http.NewRequestWithContext(requestContext, reqMethod, rURL.String(), body)

@@ -3,19 +3,26 @@ package dto
 import "time"
 
 type ModelGPUDevice struct {
-	Warnings    []string `json:"warnings,omitempty"`
-	Index       int      `json:"index"`
-	MemoryUsed  string   `json:"memoryUsed"`
-	MemoryTotal string   `json:"memoryTotal"`
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Type        string   `json:"type"`
-	UUID        string   `json:"uuid,omitempty"`
-	Available   bool     `json:"available"`
-	NUMANode    *int     `json:"numaNode,omitempty"`
+	SharedMemory bool     `json:"sharedMemory,omitempty"`
+	Warnings     []string `json:"warnings,omitempty"`
+	Index        int      `json:"index"`
+	MemoryUsed   string   `json:"memoryUsed"`
+	MemoryTotal  string   `json:"memoryTotal"`
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Type         string   `json:"type"`
+	UUID         string   `json:"uuid,omitempty"`
+	Available    bool     `json:"available"`
+	NUMANode     *int     `json:"numaNode,omitempty"`
+}
+
+type RoCEAddress struct {
+	Interface string `json:"interface"`
+	IP        string `json:"ip"`
 }
 
 type ModelGPUDevices struct {
+	RoCEAddresses  []RoCEAddress       `json:"roceAddresses,omitempty"`
 	VendorWarnings map[string][]string `json:"vendorWarnings,omitempty"`
 	Devices        []ModelGPUDevice    `json:"devices"`
 	Warnings       []string            `json:"warnings"`

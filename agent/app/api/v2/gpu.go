@@ -8,7 +8,11 @@ import (
 )
 
 func (b *BaseApi) LoadModelGPUDevices(c *gin.Context) {
-	helper.SuccessWithData(c, service.LoadModelGPUDevices())
+	devices := service.LoadModelGPUDevices()
+	if c.Query("roce") == "true" {
+		devices.RoCEAddresses = service.LoadRoCEAddresses()
+	}
+	helper.SuccessWithData(c, devices)
 }
 
 // @Tags AI

@@ -1344,6 +1344,11 @@ const message = {
             imageCategory: '이미지 유형',
             standardImage: '표준 이미지',
             customImage: '맞춤 이미지',
+            clusterHead: '헤드 노드(vLLM 서비스 실행)',
+            clusterWorker: '워커 노드 {0}',
+            clusterManualIP: 'IP 직접 입력',
+            clusterIP: 'RoCE 통신용 IPv4 주소',
+            clusterIPHelp: '노드 간 통신에 사용할 RoCE 인터페이스 주소를 선택하거나 IPv4 주소를 직접 입력하세요.',
             vllmVersionHelper: {
                 qwen4: 'Qwen4 모델 실행을 위한 vLLM 공식 커뮤니티 이미지입니다.',
                 qwen38: 'NVIDIA GB10 두 대용 사용자 지정 버전으로, Qwen3.8-Flash-Next-NVFP4에 최적화되어 있습니다.',

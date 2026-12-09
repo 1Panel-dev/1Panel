@@ -32,7 +32,7 @@
                     />
                 </el-select>
             </el-form-item>
-            <GPUConfig ref="gpuRef" v-model="form.gpu" :image-type="form.imageType" group-editor>
+            <GPUConfig :node="props.node" ref="gpuRef" v-model="form.gpu" :image-type="form.imageType" group-editor>
                 <template #device-meta="{ device }">
                     <span
                         v-if="groups.some((group) => group.id !== form.id && group.gpu.deviceIDs.includes(device.id))"
@@ -75,6 +75,7 @@ import { MsgSuccess } from '@/utils/message';
 import i18n from '@/lang';
 
 const props = defineProps<{
+    node?: string;
     group?: AI.GPUGroup;
     groups: AI.GPUGroup[];
     devices: AI.ModelGPUDevice[];
@@ -82,7 +83,8 @@ const props = defineProps<{
 }>();
 const visible = defineModel<boolean>('visible', { required: true });
 const emit = defineEmits<{ saved: [name: string] }>();
-const { currentNode } = useGlobalStore();
+const { currentNode: pageNode } = useGlobalStore();
+const currentNode = computed(() => props.node || pageNode.value);
 const initializing = ref(true);
 const vendorOptions = computed(() =>
     [
@@ -154,7 +156,7 @@ const save = async () => {
     saving.value = true;
     try {
         const name = form.value.name.trim();
-        await saveGPUGroup(form.value);
+        await saveGPUGroup(form.value, props.node);
         if (node !== currentNode.value) return;
         visible.value = false;
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
