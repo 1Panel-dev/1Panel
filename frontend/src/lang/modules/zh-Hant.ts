@@ -1277,9 +1277,9 @@ const message = {
             customImage: '客製映像檔',
             clusterHead: '主節點（執行 vLLM 服務）',
             clusterWorker: '工作節點 {0}',
-            clusterManualIP: '手動輸入 IP',
+            clusterManualIP: '手動輸入',
             clusterIP: 'RoCE 通訊 IPv4',
-            clusterIPHelp: '請選擇用於節點間通訊的 RoCE 網卡位址，也可以直接輸入 IPv4。',
+            clusterIPHelp: '填寫各節點的 RoCE IPv4 位址，確保主節點能以 SSH 免密碼登入工作節點。',
             vllmVersionHelper: {
                 qwen4: 'vLLM 官方社群映像檔，用於執行 Qwen4 系列模型。',
                 qwen38: 'NVIDIA GB10 雙裝置客製版，針對 Qwen3.8-Flash-Next-NVFP4 最佳化。',
