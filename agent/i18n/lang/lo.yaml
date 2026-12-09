@@ -182,6 +182,7 @@ ErrSensitiveFileRead: 'ບໍ່ອະນຸຍາດໃຫ້ອ່ານໄຟ
 ErrFileToLarge: 'ໄຟລ໌ມີຂະໜາດໃຫຍ່ກວ່າ 10 MB'
 ErrPathNotFound: 'ບໍ່ມີໂຟນເດີນີ້ຢູ່'
 ErrMovePathFailed: 'ເສັ້ນທາງປາຍທາງບໍ່ສາມາດລວມເອົາເສັ້ນທາງຕົ້ນທາງໄດ້'
+ErrFileSameTarget: "ແຫຼ່ງຕົ້ນທາງ ແລະ ປາຍທາງເປັນໄຟລ໌ ຫຼື ໂຟນເດີດຽວກັນ."
 ErrLinkPathNotFound: 'ເສັ້ນທາງປາຍທາງບໍ່ມີຢູ່!'
 ErrFileIsExist: 'ໄຟລ໌ ຫຼື ໂຟນເດີມີຢູ່ໃນລະບົບແລ້ວ!'
 ErrFileUpload: 'ອັບໂຫຼດລົ້ມເຫຼວ: {{ .name }} {{ .detail }}'

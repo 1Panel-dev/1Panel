@@ -192,6 +192,7 @@ ErrSensitiveFileRead: '不允許讀取敏感檔案'
 ErrFileToLarge: '檔案超過10M，無法開啟'
 ErrPathNotFound: '目錄不存在'
 ErrMovePathFailed: '目標路徑不可包含原路徑！'
+ErrFileSameTarget: "來源檔案或目錄與目標相同。"
 ErrLinkPathNotFound: '目標路徑不存在!'
 ErrFileIsExist: '檔案或資料夾已存在！'
 ErrFileUpload: '{{ .name }} 上傳檔案失敗{{ .detail }}'

@@ -192,6 +192,7 @@ ErrSensitiveFileRead: 'Чтение конфиденциальных файло�
 ErrFileToLarge: 'Файл больше 10 МБ и не может быть открыт'
 ErrPathNotFound: 'Каталог не существует'
 ErrMovePathFailed: 'Целевой путь не может содержать исходный путь'
+ErrFileSameTarget: "Источник и назначение указывают на один и тот же файл или каталог."
 ErrLinkPathNotFound: 'Целевой путь не существует'
 ErrFileIsExist: 'Файл или папка уже существует'
 ErrFileUpload: '{{ .name }} не удалось загрузить файл {{ .detail }}'

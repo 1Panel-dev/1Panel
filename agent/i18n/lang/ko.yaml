@@ -192,6 +192,7 @@ ErrSensitiveFileRead: '민감한 파일을 읽을 수 없습니다'
 ErrFileToLarge: '파일이 10M보다 커서 열 수 없습니다'
 ErrPathNotFound: '디렉토리가 존재하지 않습니다'
 ErrMovePathFailed: '대상 경로에는 원래 경로가 포함될 수 없습니다'
+ErrFileSameTarget: "원본과 대상이 같은 파일 또는 폴더입니다."
 ErrLinkPathNotFound: '대상 경로가 존재하지 않습니다'
 ErrFileIsExist: '파일이나 폴더가 이미 존재합니다'
 ErrFileUpload: '{{ .name }}이 파일 {{ .detail }}을 업로드하지 못했습니다.'

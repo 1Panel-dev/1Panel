@@ -192,6 +192,7 @@ ErrSensitiveFileRead: 'خواندن فایل‌های حساس مجاز نیست
 ErrFileToLarge: 'فایل بزرگتر از ۱۰ مگابایت است'
 ErrPathNotFound: 'دایرکتوری وجود ندارد'
 ErrMovePathFailed: 'مسیر هدف نمی‌تواند شامل مسیر منبع باشد'
+ErrFileSameTarget: "مبدأ و مقصد به همان فایل یا پوشه اشاره می‌کنند."
 ErrLinkPathNotFound: 'مسیر هدف وجود ندارد!'
 ErrFileIsExist: 'فایل یا پوشه از قبل وجود دارد!'
 ErrFileUpload: 'بارگذاری ناموفق بود: {{ .name }} {{ .detail }}'

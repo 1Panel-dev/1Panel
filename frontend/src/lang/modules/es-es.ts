@@ -3890,6 +3890,7 @@ const message = {
         existFileSize: 'Tamaño del archivo (nuevo -> viejo)',
         existFileDirHelper: 'El archivo o carpeta seleccionado tiene nombre duplicado. ¡Proceda con precaución!\n',
         coverDirHelper: '¡Las carpetas seleccionadas para reemplazo se copiarán en la ruta de destino!',
+        sameTarget: 'El origen y el destino coinciden. Elige otra carpeta u otro nombre.',
         noSuchFile: 'No se encontró el archivo o directorio. Por favor verifique e intente de nuevo.',
         setting: 'Configuración',
         showHide: 'Mostrar archivos ocultos',

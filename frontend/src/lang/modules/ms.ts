@@ -3877,6 +3877,7 @@ const message = {
         existFileSize: 'Saiz fail (baru -> lama)',
         existFileDirHelper: 'Fail/folder yang dipilih mempunyai nama yang sama. Sila berhati-hati!\n',
         coverDirHelper: 'Folder yang dipilih untuk ditimpa akan disalin ke laluan destinasi!',
+        sameTarget: 'Sumber dan destinasi adalah sama. Pilih folder atau nama lain.',
         noSuchFile: 'Fail atau direktori tidak ditemui. Sila periksa dan cuba lagi.',
         setting: 'tetapan',
         showHide: 'Tunjukkan fail tersembunyi',
