@@ -198,6 +198,8 @@ ErrFileIsExist: 'Fail atau folder sudah wujud'
 ErrFileUpload: '{{ .name }} gagal memuat naik fail {{ .detail }}'
 ErrFileDownloadDir: 'Folder muat turun tidak disokong'
 ErrFileSharePath: 'Laluan fail tidak sah atau sasaran bukan fail'
+ErrFileShareTargetConfirmation: "Sahkan fail sasaran sebelum membuat pautan perkongsian"
+ErrFileShareUnavailable: "Fail yang dikongsi tidak tersedia"
 ErrFileShareInvalid: 'Pautan kongsi tidak sah atau telah tamat tempoh'
 ErrFileShareExpired: 'Pautan kongsi telah tamat tempoh'
 ErrFileSharePassword: 'Kata laluan kongsi tidak betul'

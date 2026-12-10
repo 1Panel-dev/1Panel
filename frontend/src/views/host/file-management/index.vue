@@ -2232,7 +2232,7 @@ const afterButtons: FileOperationButton[] = [
             removeShareByPath(row.path);
         },
         show: (row: File.File) => {
-            return !row?.isDir && !!row?.shareCode;
+            return !!row?.shareCode;
         },
     },
     {

@@ -49,6 +49,7 @@ func (f *FileRouter) InitRouter(Router *gin.RouterGroup) {
 		fileRouter.GET("/download", baseApi.Download)
 		fileRouter.POST("/share/search", baseApi.SearchFileShare)
 		fileRouter.POST("/share/detail", baseApi.GetFileShareDetail)
+		fileRouter.POST("/share/resolve", baseApi.ResolveFileShareTarget)
 		fileRouter.POST("/share/create", baseApi.CreateFileShare)
 		fileRouter.POST("/share/del", baseApi.DeleteFileShare)
 		fileRouter.GET("/share/qrcode", baseApi.GetFileShareQRCode)

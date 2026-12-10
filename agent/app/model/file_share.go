@@ -3,6 +3,7 @@ package model
 type FileShare struct {
 	BaseModel
 	Path          string `gorm:"not null;uniqueIndex" json:"path"`
+	TargetPath    string `json:"targetPath,omitempty"`
 	Token         string `gorm:"not null;uniqueIndex" json:"token"`
 	FileName      string `gorm:"not null" json:"fileName"`
 	ExpiresUnix   int64  `json:"expiresUnix"`

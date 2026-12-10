@@ -198,6 +198,8 @@ ErrFileIsExist: 'The file or folder already exists!'
 ErrFileUpload: 'Upload failed: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'Directory download is not supported'
 ErrFileSharePath: 'Invalid file path or target is not a file'
+ErrFileShareTargetConfirmation: "Confirm the current share target before creating a link"
+ErrFileShareUnavailable: "Shared file is unavailable"
 ErrFileShareInvalid: 'Invalid or expired share link'
 ErrFileShareExpired: 'Share link has expired'
 ErrFileSharePassword: 'Incorrect share password'

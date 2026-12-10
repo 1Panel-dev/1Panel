@@ -198,6 +198,8 @@ ErrFileIsExist: 'El archivo o carpeta ya existe'
 ErrFileUpload: '{{ .name }} falló al subir archivo {{ .detail }}'
 ErrFileDownloadDir: 'No se admite la descarga de carpetas'
 ErrFileSharePath: 'Ruta no válida o el destino no es un archivo'
+ErrFileShareTargetConfirmation: "Confirma el archivo de destino antes de crear el enlace"
+ErrFileShareUnavailable: "El archivo compartido no está disponible"
 ErrFileShareInvalid: 'Enlace de uso compartido no válido o caducado'
 ErrFileShareExpired: 'El enlace de uso compartido ha caducado'
 ErrFileSharePassword: 'Contraseña de uso compartido incorrecta'

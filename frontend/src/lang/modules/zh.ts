@@ -3474,6 +3474,9 @@ const message = {
         shareMaxDownloadsHint: '0 表示不限制',
         shareGenerate: '生成链接',
         shareRegenerate: '再次分享',
+        shareTargetPath: '实际目标路径',
+        shareTargetConfirm:
+            '请确认以下目标。即使软链接后来指向其他位置，分享也会继续读取这个路径。要分享新的目标，请先取消当前分享，再创建新分享。',
         shareClose: '关闭',
         shareCancel: '取消分享',
         shareCancelConfirm: '确定取消该文件的分享？',

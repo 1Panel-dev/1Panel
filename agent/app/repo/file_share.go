@@ -13,7 +13,7 @@ type FileShareRepo struct{}
 type IFileShareRepo interface {
 	Page(page, size int, opts ...DBOption) (int64, []model.FileShare, error)
 	Create(fileShare *model.FileShare) error
-	Save(fileShare *model.FileShare) error
+	Update(fileShare *model.FileShare, previousCode string) error
 	Delete(opts ...DBOption) error
 	GetFirst(opts ...DBOption) (model.FileShare, error)
 	All() ([]model.FileShare, error)
@@ -53,8 +53,16 @@ func (r *FileShareRepo) Create(fileShare *model.FileShare) error {
 	return global.DB.Create(fileShare).Error
 }
 
-func (r *FileShareRepo) Save(fileShare *model.FileShare) error {
-	return global.DB.Save(fileShare).Error
+func (r *FileShareRepo) Update(fileShare *model.FileShare, previousCode string) error {
+	result := global.DB.Model(fileShare).Where("token = ?", previousCode).
+		Select("*").Omit("ID", "Path", "CreatedAt").Updates(fileShare)
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 func (r *FileShareRepo) GetFirst(opts ...DBOption) (model.FileShare, error) {

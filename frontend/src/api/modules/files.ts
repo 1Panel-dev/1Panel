@@ -200,6 +200,10 @@ export const downloadFile = (params: File.FileDownload) => {
     return http.download<BlobPart>('files/download', params, { responseType: 'blob', timeout: TimeoutEnum.T_40S });
 };
 
+export const resolveFileShare = (path: string) => {
+    return http.post<{ targetPath: string }>('files/share/resolve', { path });
+};
+
 export const createFileShare = (params: File.FileShareCreate) => {
     return http.post<File.FileShareInfo>('files/share/create', params);
 };

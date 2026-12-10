@@ -3450,6 +3450,9 @@ const message = {
         shareMaxDownloadsHint: '0 表示不限制',
         shareGenerate: '產生連結',
         shareRegenerate: '再次分享',
+        shareTargetPath: '實際目標路徑',
+        shareTargetConfirm:
+            '請確認以下目標。即使符號連結之後指向其他位置，共用也會繼續讀取這個路徑。要共用新的目標，請先取消目前的共用，再建立新的共用。',
         shareClose: '關閉',
         shareCancel: '取消分享',
         shareCancelConfirm: '確定取消該檔案的分享？',

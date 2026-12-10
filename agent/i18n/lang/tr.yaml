@@ -198,6 +198,8 @@ ErrFileIsExist: 'Dosya veya klasör zaten mevcut'
 ErrFileUpload: '{{ .name }} dosya yükleme başarısız {{ .detail }}'
 ErrFileDownloadDir: 'Klasör indirme desteklenmiyor'
 ErrFileSharePath: 'Geçersiz dosya yolu veya hedef bir dosya değil'
+ErrFileShareTargetConfirmation: "Bağlantıyı oluşturmadan önce paylaşılacak hedef dosyayı onaylayın"
+ErrFileShareUnavailable: "Paylaşılan dosya kullanılamıyor"
 ErrFileShareInvalid: 'Geçersiz veya süresi dolmuş paylaşım bağlantısı'
 ErrFileShareExpired: 'Paylaşım bağlantısının süresi doldu'
 ErrFileSharePassword: 'Yanlış paylaşım parolası'

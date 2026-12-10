@@ -365,6 +365,7 @@ export namespace File {
 
     export interface FileShareCreate {
         path: string;
+        confirmedTargetPath?: string;
         expireMinutes: number;
         password?: string;
     }
@@ -378,6 +379,7 @@ export namespace File {
     export interface FileShareInfo {
         code: string;
         path: string;
+        targetPath?: string;
         fileName: string;
         expiresAt: number;
         permanent: boolean;

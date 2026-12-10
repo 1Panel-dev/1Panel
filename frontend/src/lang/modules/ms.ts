@@ -3759,6 +3759,9 @@ const message = {
         shareMaxDownloadsHint: '0 bermakna tanpa had',
         shareGenerate: 'Cipta pautan',
         shareRegenerate: 'Kongsi semula',
+        shareTargetPath: 'Laluan sasaran sebenar',
+        shareTargetConfirm:
+            'Sahkan laluan di bawah. Perkongsian akan terus menggunakan laluan ini walaupun pautan simbolik menunjuk ke lokasi lain. Untuk berkongsi sasaran lain, batalkan perkongsian ini dan buat perkongsian baharu.',
         shareClose: 'Tutup',
         shareCancel: 'Batalkan perkongsian',
         shareCancelConfirm: 'Adakah anda pasti mahu membatalkan perkongsian fail ini?',

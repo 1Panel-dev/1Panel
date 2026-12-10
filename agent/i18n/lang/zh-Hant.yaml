@@ -198,6 +198,8 @@ ErrFileIsExist: '檔案或資料夾已存在！'
 ErrFileUpload: '{{ .name }} 上傳檔案失敗{{ .detail }}'
 ErrFileDownloadDir: '不支援下載資料夾'
 ErrFileSharePath: '無效的分享路徑或目標不是檔案'
+ErrFileShareTargetConfirmation: "請確認目前的分享目標後再產生連結"
+ErrFileShareUnavailable: "分享檔案無法使用"
 ErrFileShareInvalid: '分享連結無效或已失效'
 ErrFileShareExpired: '分享連結已過期'
 ErrFileSharePassword: '存取密碼錯誤'

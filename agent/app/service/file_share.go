@@ -38,6 +38,7 @@ var fileShareCodeRegexp = regexp.MustCompile(`^[A-Za-z0-9]{10,16}$`)
 
 type IFileShareService interface {
 	Create(req request.FileShareCreate) (*response.FileShareInfo, error)
+	ResolveTarget(path string) (string, error)
 	Page(req dto.PageInfo) (int64, []response.FileShareInfo, error)
 	GetByPath(path string) (*response.FileShareInfo, error)
 	GetByCode(code string) (*response.FileShareInfo, error)
@@ -46,7 +47,7 @@ type IFileShareService interface {
 	SharePathCodeMap() (map[string]string, error)
 	SharePathCodeMapForPaths(ctx context.Context, paths []string) (map[string]string, error)
 	Check(code, password string) error
-	PrepareDownload(code, password string) (filePath, fileName string, err error)
+	PrepareDownload(code, password string) (file *os.File, info os.FileInfo, fileName string, err error)
 }
 
 func NewIFileShareService() IFileShareService {
@@ -85,6 +86,7 @@ func shareModelToInfo(item model.FileShare) response.FileShareInfo {
 	return response.FileShareInfo{
 		Code:        item.Token,
 		Path:        item.Path,
+		TargetPath:  item.TargetPath,
 		FileName:    item.FileName,
 		ExpiresAt:   item.ExpiresUnix,
 		Permanent:   item.ExpiresUnix == 0,
@@ -129,36 +131,77 @@ func (s *FileShareService) generateUniqueCode() (string, error) {
 	return "", errors.New("failed to generate unique file share code")
 }
 
-func (s *FileShareService) Create(req request.FileShareCreate) (*response.FileShareInfo, error) {
-	path := strings.TrimSpace(req.Path)
+func fileShareSourcePath(path string) (string, error) {
+	path = strings.TrimSpace(path)
 	if path == "" || strings.Contains(path, "..") {
-		return nil, buserr.New("ErrFileSharePath")
+		return "", buserr.New("ErrFileSharePath")
 	}
-	if files.ShouldDenySensitiveFileRead(path) {
-		return nil, buserr.New("ErrSensitiveFileRead")
-	}
-	info, err := os.Stat(path)
-	if err != nil || info.IsDir() {
-		return nil, buserr.New("ErrFileSharePath")
-	}
+	return path, nil
+}
 
+func (s *FileShareService) ResolveTarget(path string) (string, error) {
+	path, err := fileShareSourcePath(path)
+	if err != nil {
+		return "", err
+	}
+	item, err := fileShareRepo.GetFirst(fileShareRepo.WithByPath(path))
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", err
+	}
+	if item.TargetPath != "" {
+		return item.TargetPath, nil
+	}
+	target, err := files.ResolveShareFileTarget(path)
+	if err != nil || target == "" {
+		return target, err
+	}
+	file, _, err := openFileShare(path, target)
+	if err != nil {
+		return "", err
+	}
+	_ = file.Close()
+	return target, nil
+}
+
+func openFileShare(path, targetPath string) (*os.File, os.FileInfo, error) {
+	if targetPath == "" {
+		return files.OpenShareFile(path)
+	}
+	file, info, err := files.OpenShareFile(targetPath)
+	if err != nil {
+		return nil, nil, buserr.New("ErrFileShareUnavailable")
+	}
+	return file, info, nil
+}
+
+func (s *FileShareService) Create(req request.FileShareCreate) (*response.FileShareInfo, error) {
+	path, err := fileShareSourcePath(req.Path)
+	if err != nil {
+		return nil, err
+	}
 	item, err := fileShareRepo.GetFirst(fileShareRepo.WithByPath(path))
 	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
-
 	isNew := errors.Is(err, gorm.ErrRecordNotFound)
-	if isNew {
-		code, err := s.generateUniqueCode()
+	previousCode := item.Token
+	target := item.TargetPath
+	if target == "" {
+		target, err = files.ResolveShareFileTarget(path)
 		if err != nil {
 			return nil, err
 		}
-		item = model.FileShare{
-			Path:     path,
-			Token:    code,
-			FileName: filepath.Base(path),
-		}
-	} else if !fileShareCodeRegexp.MatchString(item.Token) {
+	}
+	if req.ConfirmedTargetPath != target {
+		return nil, buserr.New("ErrFileShareTargetConfirmation")
+	}
+	file, _, err := openFileShare(path, target)
+	if err != nil {
+		return nil, err
+	}
+	_ = file.Close()
+
+	if isNew || target != item.TargetPath || !fileShareCodeRegexp.MatchString(item.Token) {
 		code, err := s.generateUniqueCode()
 		if err != nil {
 			return nil, err
@@ -166,6 +209,8 @@ func (s *FileShareService) Create(req request.FileShareCreate) (*response.FileSh
 		item.Token = code
 	}
 
+	item.Path = path
+	item.TargetPath = target
 	item.FileName = filepath.Base(path)
 	item.MaxDownloads = 0
 	item.DownloadCount = 0
@@ -204,7 +249,10 @@ func (s *FileShareService) Create(req request.FileShareCreate) (*response.FileSh
 			return nil, err
 		}
 	} else {
-		if err := fileShareRepo.Save(&item); err != nil {
+		if err := fileShareRepo.Update(&item, previousCode); err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, buserr.New("ErrFileShareInvalid")
+			}
 			return nil, err
 		}
 	}
@@ -286,10 +334,10 @@ func (s *FileShareService) GetPublicByCode(code string) (*response.FileSharePubl
 		}
 		return nil, err
 	}
-	if err := s.pruneInvalidShare(item); err != nil {
-		return nil, err
-	}
 	if item.ExpiresUnix > 0 && time.Now().Unix() > item.ExpiresUnix {
+		if err := fileShareRepo.Delete(repo.WithByID(item.ID), fileShareRepo.WithByCode(item.Token)); err != nil {
+			return nil, err
+		}
 		return nil, buserr.New("ErrFileShareExpired")
 	}
 	info := shareModelToPublicInfo(item)
@@ -318,8 +366,10 @@ func (s *FileShareService) SharePathCodeMap() (map[string]string, error) {
 		if item.ExpiresUnix > 0 && now > item.ExpiresUnix {
 			continue
 		}
-		if _, err := os.Stat(item.Path); err != nil {
-			continue
+		if item.TargetPath == "" {
+			if _, err := os.Stat(item.Path); err != nil {
+				continue
+			}
 		}
 		result[item.Path] = item.Token
 	}
@@ -340,8 +390,10 @@ func (s *FileShareService) SharePathCodeMapForPaths(ctx context.Context, paths [
 		if item.ExpiresUnix > 0 && now > item.ExpiresUnix {
 			continue
 		}
-		if _, err := os.Stat(item.Path); err != nil {
-			continue
+		if item.TargetPath == "" {
+			if _, err := os.Stat(item.Path); err != nil {
+				continue
+			}
 		}
 		result[item.Path] = item.Token
 	}
@@ -349,26 +401,37 @@ func (s *FileShareService) SharePathCodeMapForPaths(ctx context.Context, paths [
 }
 
 func (s *FileShareService) Check(code, password string) error {
-	_, err := s.check(code, password)
-	return err
+	file, _, _, err := s.PrepareDownload(code, password)
+	if err != nil {
+		return err
+	}
+	_ = file.Close()
+	return nil
 }
 
-func (s *FileShareService) PrepareDownload(code, password string) (string, string, error) {
+func (s *FileShareService) PrepareDownload(code, password string) (*os.File, os.FileInfo, string, error) {
 	item, err := s.check(code, password)
 	if err != nil {
-		return "", "", err
+		return nil, nil, "", err
 	}
-	return item.Path, item.FileName, nil
+	file, info, err := openFileShare(item.Path, item.TargetPath)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	return file, info, item.FileName, nil
 }
 
 func (s *FileShareService) pruneInvalidShare(item model.FileShare) error {
 	now := time.Now().Unix()
 	if item.ExpiresUnix > 0 && now > item.ExpiresUnix {
-		return fileShareRepo.Delete(repo.WithByID(item.ID))
+		return fileShareRepo.Delete(repo.WithByID(item.ID), fileShareRepo.WithByCode(item.Token))
+	}
+	if item.TargetPath != "" {
+		return nil
 	}
 	info, err := os.Stat(item.Path)
 	if err != nil || info.IsDir() {
-		return fileShareRepo.Delete(repo.WithByID(item.ID))
+		return fileShareRepo.Delete(repo.WithByID(item.ID), fileShareRepo.WithByCode(item.Token))
 	}
 	return nil
 }
@@ -390,22 +453,13 @@ func (s *FileShareService) check(code, password string) (*model.FileShare, error
 
 	now := time.Now().Unix()
 	if item.ExpiresUnix > 0 && now > item.ExpiresUnix {
-		_ = fileShareRepo.Delete(repo.WithByID(item.ID))
+		_ = fileShareRepo.Delete(repo.WithByID(item.ID), fileShareRepo.WithByCode(item.Token))
 		return nil, buserr.New("ErrFileShareExpired")
 	}
 	if item.PasswordHash != "" {
 		if subtle.ConstantTimeCompare([]byte(hashPassword(item.PasswordSalt, password)), []byte(item.PasswordHash)) != 1 {
 			return nil, buserr.New("ErrFileSharePassword")
 		}
-	}
-
-	info, err := os.Stat(item.Path)
-	if err != nil || info.IsDir() {
-		_ = fileShareRepo.Delete(repo.WithByID(item.ID))
-		return nil, buserr.New("ErrFileSharePath")
-	}
-	if files.ShouldDenySensitiveFileRead(item.Path) {
-		return nil, buserr.New("ErrSensitiveFileRead")
 	}
 
 	return &item, nil

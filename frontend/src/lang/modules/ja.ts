@@ -3675,6 +3675,9 @@ const message = {
         shareMaxDownloadsHint: '0 は無制限',
         shareGenerate: 'リンクを作成',
         shareRegenerate: '再共有',
+        shareTargetPath: '実際の参照先パス',
+        shareTargetConfirm:
+            '以下のパスを確認してください。後からシンボリックリンクの参照先が変わっても、共有にはこのパスが使われます。別の参照先を共有するには、現在の共有を取り消して新しい共有を作成してください。',
         shareClose: '閉じる',
         shareCancel: '共有を取り消す',
         shareCancelConfirm: 'このファイル共有を取り消してもよろしいですか？',
