@@ -1316,7 +1316,8 @@ const message = {
             shmSize: 'Tamaño de la memoria compartida',
             shmSizeHelper:
                 'Limita el tamaño de /dev/shm, donde los procesos de vLLM comparten datos. Deje el campo vacío para usar el valor predeterminado de Docker.',
-            shmSizeUnavailable: 'El modo IPC actual no permite configurar por separado el tamaño de la memoria compartida.',
+            shmSizeUnavailable:
+                'El modo IPC actual no permite configurar por separado el tamaño de la memoria compartida.',
             shmSizeInvalid: 'Introduzca un tamaño positivo válido.',
             hostSharedMemory: 'Se usa la memoria compartida del host',
             deploymentAlias: 'Alias de la instancia',
@@ -2566,6 +2567,40 @@ const message = {
         goSettings: 'Ir a los ajustes',
     },
     benchmarkOverview: {
+        singleLevel: 'Solo se configuró la concurrencia {concurrency}. Pruebe otro nivel para comparar el rendimiento.',
+        tooFewRequests:
+            'En algunos niveles hay menos solicitudes por prueba que el nivel de concurrencia. Use al menos tantas solicitudes como la concurrencia y compare dos niveles válidos.',
+        tooFewResults:
+            'Se necesitan al menos dos niveles con recuentos completos, sin solicitudes fallidas y con rendimiento de salida medido para dar una recomendación.',
+        showLevels: 'Ver resultados por nivel de concurrencia',
+        taskStatus: 'Estado de la tarea',
+        scenarioRecommendation: 'Recomendaciones por escenario',
+        recommendedConcurrency: 'Concurrencia recomendada',
+        peakShare: 'Porcentaje del rendimiento máximo',
+        overallConclusion: 'Conclusión general',
+        recommendationRule:
+            'Se comparan niveles con recuentos completos y sin fallos en todas las pruebas. Con al menos dos niveles comparables, se elige la menor concurrencia que alcanza el {share} del rendimiento máximo válido del escenario.',
+        recommendationResult: {
+            common: 'Se recomienda una concurrencia común de {concurrency}. Cumple el objetivo en todos los escenarios probados.',
+            tradeoff:
+                'Los escenarios alcanzan el objetivo en niveles distintos. Compare el rendimiento y el tiempo hasta el primer token.',
+            insufficient: 'No hay suficientes niveles válidos comparables para recomendar una configuración común.',
+        },
+        outputUp: 'Aumentó el rendimiento de salida',
+        outputDown: 'Disminuyó el rendimiento de salida',
+        ttftUp: 'Aumentó el P99 del tiempo al primer token',
+        ttftDown: 'Disminuyó el P99 del tiempo al primer token',
+        tradeoff: 'Ganancia de rendimiento limitada con mayor latencia P99 del primer token',
+        reportTab: 'Resumen del informe',
+        elapsed: 'Duración de la tarea',
+        successRate: 'Tasa de solicitudes exitosas',
+        coverage: 'Puntos con recuento de solicitudes / total',
+        findings: 'Conclusiones',
+        pending: 'Las conclusiones estarán disponibles al terminar la tarea.',
+        noDifference:
+            'Entre niveles de concurrencia adyacentes comparables, los cambios en {metrics} no alcanzaron el umbral del informe.',
+        insufficient: 'Faltan niveles de concurrencia comparables o métricas válidas.',
+        failureDistribution: 'Solicitudes fallidas por carga',
         pointDifferences: 'Diferencias entre puntos de prueba',
         legacyPoints:
             'Este informe antiguo no contiene puntos de prueba de carga. Consulta los resultados en el informe individual.',

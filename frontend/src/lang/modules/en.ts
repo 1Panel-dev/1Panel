@@ -2532,6 +2532,40 @@ const message = {
         goSettings: 'Go to settings',
     },
     benchmarkOverview: {
+        singleLevel: 'Only concurrency {concurrency} was configured. Test a second level to compare performance.',
+        tooFewRequests:
+            'Some levels have fewer requests per trial than their concurrency. Use at least as many requests as the concurrency at each level and compare two or more valid levels.',
+        tooFewResults:
+            'Too few levels qualify for a recommendation. At least two need complete counts, zero failed requests and measured output throughput.',
+        showLevels: 'Show results by concurrency',
+        taskStatus: 'Task status',
+        scenarioRecommendation: 'Recommendations by scenario',
+        recommendedConcurrency: 'Recommended concurrency',
+        peakShare: 'Share of peak throughput',
+        overallConclusion: 'Overall conclusion',
+        recommendationRule:
+            'Compare levels with complete request counts and zero failures in every trial. With at least two comparable levels, choose the lowest concurrency reaching {share} of the scenario’s valid peak output throughput.',
+        recommendationResult: {
+            common: 'Use concurrency {concurrency} for a shared configuration. It meets the target in every tested scenario.',
+            tradeoff:
+                'Scenarios meet the target at different levels. Open the data comparison to weigh throughput against time to first token.',
+            insufficient: 'There are too few comparable valid levels to recommend a shared configuration.',
+        },
+        outputUp: 'Output throughput increased',
+        outputDown: 'Output throughput decreased',
+        ttftUp: 'P99 time to first token increased',
+        ttftDown: 'P99 time to first token decreased',
+        tradeoff: 'Limited throughput gain with higher P99 time to first token',
+        reportTab: 'Report overview',
+        elapsed: 'Task duration',
+        successRate: 'Request success rate',
+        coverage: 'Points with request counts / total',
+        findings: 'Findings',
+        pending: 'Findings are available when the task finishes.',
+        noDifference:
+            'Across comparable adjacent concurrency levels, changes in {metrics} stayed below the reporting threshold.',
+        insufficient: 'Too few comparable concurrency levels or valid metrics.',
+        failureDistribution: 'Failed requests by load',
         pointDifferences: 'Test point differences',
         legacyPoints: 'This older report has no workload test points. View its results in the individual report.',
         selectTwo: 'Select two different reports.',

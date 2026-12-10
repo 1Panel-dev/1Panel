@@ -1292,7 +1292,8 @@ const message = {
             deploymentNameHelper:
                 'アプリのインスタンス名です。インストール先ディレクトリに使用され、作成後は変更できません。表示名を変更するには別名を設定してください。',
             shmSize: '共有メモリサイズ',
-            shmSizeHelper: 'vLLM のワーカープロセスがデータを共有する /dev/shm の容量上限を設定します。空欄にすると Docker の既定値を使用します。',
+            shmSizeHelper:
+                'vLLM のワーカープロセスがデータを共有する /dev/shm の容量上限を設定します。空欄にすると Docker の既定値を使用します。',
             shmSizeUnavailable: 'この IPC モードでは共有メモリサイズを個別に設定できません。',
             shmSizeInvalid: '有効な正のサイズを入力してください。',
             hostSharedMemory: 'ホストの共有メモリを使用',
@@ -1361,7 +1362,8 @@ const message = {
             clusterWorker: 'ワーカーノード {0}',
             clusterManualIP: '手動入力',
             clusterIP: 'RoCE 通信用 IPv4 アドレス',
-            clusterIPHelp: '各ノードの RoCE IPv4 アドレスを指定し、ヘッドから各ワーカーへパスワードなしで SSH 接続できるようにしてください。',
+            clusterIPHelp:
+                '各ノードの RoCE IPv4 アドレスを指定し、ヘッドから各ワーカーへパスワードなしで SSH 接続できるようにしてください。',
             vllmVersionHelper: {
                 qwen4: 'Qwen4 シリーズのモデルを実行するための vLLM 公式コミュニティイメージです。',
                 qwen38: 'NVIDIA GB10 2台向けのカスタム版で、Qwen3.8-Flash-Next-NVFP4 向けに最適化されています。',
@@ -2511,6 +2513,39 @@ const message = {
         goSettings: '設定へ',
     },
     benchmarkOverview: {
+        singleLevel: '設定された同時実行数は {concurrency} のみです。別の同時実行数でも測定すると比較できます。',
+        tooFewRequests:
+            '一部の設定で試行ごとのリクエスト数が同時実行数を下回っています。各試行のリクエスト数を同時実行数以上にして、二つ以上の有効な設定を比較してください。',
+        tooFewResults:
+            '推奨に必要な設定が二つ未満です。リクエストがすべて成功し、件数と出力スループットを確認できる設定が二つ以上必要です。',
+        showLevels: '同時実行数別の測定値を表示',
+        taskStatus: 'タスクの状態',
+        scenarioRecommendation: 'シナリオ別の推奨値',
+        recommendedConcurrency: '推奨同時実行数',
+        peakShare: 'ピークスループット比',
+        overallConclusion: '総合結果',
+        recommendationRule:
+            '全試行でリクエスト数を集計でき、失敗がなかった設定を比較します。比較可能な設定が二つ以上ある場合、シナリオの有効な最大出力スループットの {share} に達する最小の同時実行数を選びます。',
+        recommendationResult: {
+            common: '共通設定の推奨同時実行数は {concurrency} です。今回の全シナリオで基準を満たしています。',
+            tradeoff:
+                '基準を満たす同時実行数はシナリオによって異なります。データ比較でスループットと最初のトークンまでの時間を確認できます。',
+            insufficient: '比較可能な有効設定が不足しているため、共通設定は推奨できません。',
+        },
+        outputUp: '出力スループットが向上',
+        outputDown: '出力スループットが低下',
+        ttftUp: '最初のトークンまでの時間の P99 が増加',
+        ttftDown: '最初のトークンまでの時間の P99 が減少',
+        tradeoff: 'スループットの伸びが小さく、最初のトークンまでの時間の P99 が増加',
+        reportTab: 'レポート概要',
+        elapsed: 'タスク所要時間',
+        successRate: 'リクエスト成功率',
+        coverage: 'リクエストを集計できた測定点 / 全測定点',
+        findings: '測定結果の考察',
+        pending: 'タスクの完了後に考察を表示します。',
+        noDifference: '比較可能な隣接する同時実行数の間で、{metrics} の変化は報告基準に達しませんでした。',
+        insufficient: '比較可能な同時実行数または有効な指標が不足しています。',
+        failureDistribution: '負荷別の失敗リクエスト数',
         pointDifferences: '測定点の差異',
         legacyPoints: '旧形式のレポートには負荷の測定点がありません。結果は個別のレポートで確認できます。',
         selectTwo: '異なるレポートを2つ選択してください。',
@@ -3186,7 +3221,8 @@ const message = {
     terminal: {
         passwordless: 'パスワードレス',
         bootstrapAuth: '初回認証（任意）',
-        passwordlessSetupHelper: '接続テストでは SSH 認証を確認します。保存時に既存の SSH 鍵を使用するか、新しい鍵を生成してパスワードレス接続を設定します。',
+        passwordlessSetupHelper:
+            '接続テストでは SSH 認証を確認します。保存時に既存の SSH 鍵を使用するか、新しい鍵を生成してパスワードレス接続を設定します。',
 
         showTerminalButton: 'ターミナルへのショートカット',
         showTerminalButtonHelper: '有効にすると、ページの右下にターミナルへのショートカットボタンが表示されます。',
