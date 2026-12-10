@@ -106,6 +106,7 @@ ErrBackupCheck: '연결 테스트 실패: {{ .err }}'
 ErrBackupLocalDelete: '로컬 백업은 삭제할 수 없습니다'
 ErrBackupLocalCreate: '로컬 백업은 만들 수 없습니다'
 ErrAlertConfigInUse: '경고 설정이 사용 중이므로 삭제할 수 없습니다'
+ErrClusterBackupPlanAlertUnavailable: "패널 주 노드의 알림 채널에 접근할 수 없습니다. Agent 버전과 상태를 확인하세요."
 ErrAlertConfigPhoneExist: '전화번호가 이미 존재합니다'
 
 # 앱
@@ -505,6 +506,9 @@ AgentPluginUninstall: '플러그인 제거'
 TaskRestart: '다시 시작'
 TaskProtect: '보호'
 TaskBackup: '백업'
+ClusterBackupPlanAlertType: "클러스터 백업"
+ClusterBackupPlanWarningTitle: "{{ .name }} 작업이 경고와 함께 완료되었습니다"
+ClusterBackupPlanWarningAlert: "클러스터 백업 계획 {{ .name }}이(가) {{ .node }} ({{ .ip }})에서 경고와 함께 완료되었습니다. 계획 보고서를 확인하세요."
 TaskRecover: '복구'
 TaskRollback: '롤백'
 TaskPull: '당기기'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL 복제 자격 증명
 ErrClusterBackupRedisNotPrimary: "Redis 인스턴스가 주 인스턴스가 아닙니다."
 ErrClusterBackupRedisVersion: "Redis 버전을 확인할 수 없습니다."
 ErrClusterBackupUnsupportedEngine: "이 데이터베이스 엔진은 클러스터 백업을 지원하지 않습니다."
+ErrClusterBackupStorageAccount: "공유 백업 계정을 사용할 수 없거나 클러스터 백업을 지원하지 않습니다."
+ErrClusterBackupStorageLocation: "클러스터 백업 위치가 잘못되었거나 변경되었습니다."
+ErrClusterBackupStorageUpload: "클러스터 백업을 업로드하지 못했습니다."
+ErrClusterBackupStorageDownload: "저장소에서 클러스터 백업을 다운로드하지 못했습니다."
+ErrClusterBackupStorageDelete: "저장소에서 클러스터 백업을 삭제하지 못했습니다."
 ErrClusterCommandFailed: "{{ .name }} 실행 실패"
 ErrClusterPasswordRequestInvalid: "클러스터 비밀번호 변경 요청이 올바르지 않습니다."
 ErrClusterPasswordMemberUnavailable: "데이터베이스 멤버가 변경되었거나 컨테이너가 실행 중이 아닙니다."

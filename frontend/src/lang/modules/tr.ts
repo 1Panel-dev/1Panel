@@ -2992,6 +2992,11 @@ const message = {
         disableMsg: 'Bu, zamanlanmış görevin otomatik olarak yürütülmesini durduracaktır. Devam etmek istiyor musunuz?',
         enableMsg:
             'Bu, zamanlanmış görevin otomatik olarak yürütülmesine izin verecektir. Devam etmek istiyor musunuz?',
+        clusterBackup: 'Kümeyi yedekle',
+        clusterBackupImportHelper:
+            'Hedef, veritabanı türü ve küme adına göre eşleştirilir. İçe aktarılan görevler devre dışıdır. Gerekirse arşiv parolasını ve uyarıları yeniden ayarlayın.',
+        batchOperationFailed: 'İşlem başarısız: {0}',
+        batchPartialFailure: 'Bazı görevlerde işlem başarısız: {0}',
         taskType: 'Tür',
         nextTime: 'Sonraki 5 yürütme',
         record: 'Kayıtlar',
@@ -3095,6 +3100,7 @@ const message = {
         cleanData: 'Veriyi temizle',
         cleanRemoteData: 'Uzak veriyi sil',
         cleanDataHelper: 'Bu görev sırasında oluşturulan yedekleme dosyasını sil.',
+        cleanClusterBackupRuns: 'Bu planın çalışma geçmişi temizlensin mi? Yedekleme dosyaları korunur.',
         noLogs: 'Henüz görev çıktısı yok...',
         errPath: 'Yedek yolu [{0}] hatası, indirilemez!',
         websiteStartStop: 'Web sitesini başlat/durdur',
@@ -8761,6 +8767,19 @@ const message = {
             dir: 'Yerel Dizin',
         },
         cluster: {
+            planNextRun: 'Sonraki çalıştırma',
+            planScheduleCustomHelp:
+                '{0} gibi beş alanlı bir cron ifadesi ya da {1} veya {2} gibi bir çalışma aralığı kullanın.',
+            planAlertNoTargets: 'Yeni bir uyarı eklenebilecek küme yedekleme planı yok.',
+            planAlertNoChannels: 'Kullanılabilir bir uyarı bildirim kanalı yok.',
+            planAlertUpgradeRequired:
+                'Bu sayfadan küme yedekleme uyarıları oluşturmak için Core bileşenini güncelleyin.',
+            planAlertUnavailable: 'Ana panel düğümünün uyarı kanalları şu anda yüklenemiyor.',
+            planPasswordKeep: 'Kayıtlı parolayı korumak için boş bırakın.',
+            planPasswordClear: 'Kayıtlı parolayı temizle',
+            planUploadWarning: 'Uyarılarla tamamlandı',
+            planBackupResponseInvalid:
+                'Bu planın yedekleri yüklenemedi. Panel Core sürümünün güncel olduğunu kontrol edip tekrar deneyin.',
             cluster: 'Uygulama yüksek kullanılabilirliği',
             name: 'Küme adı',
             addCluster: 'Küme ekle',

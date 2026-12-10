@@ -1280,7 +1280,8 @@ const message = {
             deploymentNameHelper:
                 '앱 인스턴스 이름으로, 설치 디렉터리에 사용되며 생성 후 변경할 수 없습니다. 표시 이름을 바꾸려면 별칭을 설정하세요.',
             shmSize: '공유 메모리 크기',
-            shmSizeHelper: 'vLLM 작업 프로세스가 데이터를 공유하는 /dev/shm의 용량 상한을 설정합니다. 비워 두면 Docker 기본값을 사용합니다.',
+            shmSizeHelper:
+                'vLLM 작업 프로세스가 데이터를 공유하는 /dev/shm의 용량 상한을 설정합니다. 비워 두면 Docker 기본값을 사용합니다.',
             shmSizeUnavailable: '현재 IPC 모드에서는 공유 메모리 크기를 별도로 설정할 수 없습니다.',
             shmSizeInvalid: '유효한 양수 크기를 입력하세요.',
             hostSharedMemory: '호스트 공유 메모리 사용',
@@ -2904,6 +2905,11 @@ const message = {
         changeStatus: '상태 변경',
         disableMsg: '이 작업은 예약된 작업이 자동으로 실행되지 않도록 멈춥니다. 계속하시겠습니까?',
         enableMsg: '이 작업은 예약된 작업이 자동으로 실행되도록 허용합니다. 계속하시겠습니까?',
+        clusterBackup: '클러스터 백업',
+        clusterBackupImportHelper:
+            '데이터베이스 유형과 클러스터 이름으로 대상을 찾습니다. 가져온 클러스터 작업은 비활성화됩니다. 필요한 경우 압축 암호와 알림을 다시 설정하세요.',
+        batchOperationFailed: '작업을 처리하지 못했습니다: {0}',
+        batchPartialFailure: '일부 작업을 처리하지 못했습니다: {0}',
         taskType: '작업 유형',
         record: '레코드',
         viewRecords: '레코드 보기',
@@ -3001,6 +3007,7 @@ const message = {
         cleanData: '데이터 정리',
         cleanRemoteData: '원격 데이터 삭제',
         cleanDataHelper: '이 작업에서 생성된 백업 파일을 삭제합니다.',
+        cleanClusterBackupRuns: '이 계획의 실행 기록을 지울까요? 백업 파일은 유지됩니다.',
         noLogs: '작업 출력이 아직 없습니다...',
         errPath: '백업 경로 [{0}] 오류, 다운로드할 수 없습니다!',
         websiteStartStop: '웹사이트 시작/중지',
@@ -3145,7 +3152,8 @@ const message = {
     terminal: {
         passwordless: '비밀번호 없이 연결',
         bootstrapAuth: '최초 인증 (선택 사항)',
-        passwordlessSetupHelper: '연결 테스트는 SSH 인증을 확인합니다. 저장할 때 기존 SSH 키를 사용하거나 새 키를 생성하여 비밀번호 없는 로그인을 설정합니다.',
+        passwordlessSetupHelper:
+            '연결 테스트는 SSH 인증을 확인합니다. 저장할 때 기존 SSH 키를 사용하거나 새 키를 생성하여 비밀번호 없는 로그인을 설정합니다.',
 
         showTerminalButton: '터미널 바로가기',
         showTerminalButtonHelper: '활성화하면 페이지 오른쪽 하단에 터미널 바로가기 버튼이 표시됩니다.',
@@ -8435,6 +8443,17 @@ const message = {
             dir: '로컬 디렉터리',
         },
         cluster: {
+            planNextRun: '다음 실행',
+            planScheduleCustomHelp: '{0} 같은 5필드 cron 표현식이나 {1}, {2} 같은 실행 간격을 입력하세요.',
+            planAlertNoTargets: '새 알림을 추가할 수 있는 클러스터 백업 계획이 없습니다.',
+            planAlertNoChannels: '사용할 수 있는 알림 채널이 없습니다.',
+            planAlertUpgradeRequired: '이 페이지에서 클러스터 백업 알림을 만들려면 Core를 업데이트하세요.',
+            planAlertUnavailable: '현재 패널 주 노드의 알림 채널을 불러올 수 없습니다.',
+            planPasswordKeep: '저장된 비밀번호를 유지하려면 비워 두세요.',
+            planPasswordClear: '저장된 비밀번호 지우기',
+            planUploadWarning: '경고와 함께 완료됨',
+            planBackupResponseInvalid:
+                '이 계획의 백업을 불러올 수 없습니다. 패널 Core가 최신 상태인지 확인한 후 다시 시도하세요.',
             cluster: '애플리케이션 고가용성',
             name: '클러스터 이름',
             addCluster: '클러스터 추가',

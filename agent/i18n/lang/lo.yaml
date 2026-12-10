@@ -91,6 +91,7 @@ ErrBackupCheck: 'ການທົດສອບການເຊື່ອມຕໍ່
 ErrBackupLocalDelete: 'ບໍ່ສາມາດລຶບບັນຊີສຳຮອງພາຍໃນເຄື່ອງໄດ້'
 ErrBackupLocalCreate: 'ບໍ່ສາມາດສ້າງບັນຊີສຳຮອງພາຍໃນເຄື່ອງໄດ້'
 ErrAlertConfigInUse: 'ການຕັ້ງຄ່າການແຈ້ງເຕືອນກຳລັງຖືກໃຊ້ງານ ແລະ ບໍ່ສາມາດລຶບໄດ້'
+ErrClusterBackupPlanAlertUnavailable: "ບໍ່ສາມາດເຂົ້າເຖິງຊ່ອງທາງແຈ້ງເຕືອນໃນໂນດຫຼັກ. ກວດເບິ່ງເວີຊັນແລະສະຖານະຂອງ Agent."
 ErrAlertConfigPhoneExist: 'ເບີໂທລະສັບມີຢູ່ໃນລະບົບແລ້ວ'
 
 #app
@@ -495,6 +496,9 @@ AgentPluginUninstall: 'ຖອນການຕິດຕັ້ງປລັກອິ
 TaskRestart: 'ເລີ່ມໃໝ່'
 TaskProtect: "ປ້ອງກັນ"
 TaskBackup: 'ສຳຮອງຂໍ້ມູນ'
+ClusterBackupPlanAlertType: "ສຳຮອງຄລັດສະເຕີ"
+ClusterBackupPlanWarningTitle: "{{ .name }} ສຳເລັດແຕ່ມີຄຳເຕືອນ"
+ClusterBackupPlanWarningAlert: "ແຜນສຳຮອງ {{ .name }} ສຳເລັດແຕ່ມີຄຳເຕືອນໃນ {{ .node }} ({{ .ip }}). ເບິ່ງລາຍງານແຜນ."
 TaskRecover: 'ກູ້ຄືນ'
 TaskRollback: 'ຍ້ອນກັບ'
 TaskPull: 'ດຶງຂໍ້ມູນ (Pull)'
@@ -901,6 +905,11 @@ ErrClusterBackupPostgresReplicationCredentials: "ຂໍ້ມູນຢືນຢ�
 ErrClusterBackupRedisNotPrimary: "ອິນສະແຕນ Redis ບໍ່ແມ່ນອິນສະແຕນຫຼັກ."
 ErrClusterBackupRedisVersion: "ບໍ່ສາມາດລະບຸເວີຊັນ Redis."
 ErrClusterBackupUnsupportedEngine: "ກົນໄກຖານຂໍ້ມູນນີ້ບໍ່ຮອງຮັບການສຳຮອງຄລັສເຕີ."
+ErrClusterBackupStorageAccount: "ບັນຊີສຳຮອງທີ່ແບ່ງປັນໃຊ້ງານບໍ່ໄດ້ ຫຼື ບໍ່ຮອງຮັບການສຳຮອງຄລັສເຕີ."
+ErrClusterBackupStorageLocation: "ຕຳແໜ່ງສຳຮອງຄລັສເຕີບໍ່ຖືກຕ້ອງ ຫຼື ຖືກປ່ຽນແລ້ວ."
+ErrClusterBackupStorageUpload: "ບໍ່ສາມາດອັບໂຫຼດໄຟລ໌ສຳຮອງຄລັສເຕີໄດ້."
+ErrClusterBackupStorageDownload: "ບໍ່ສາມາດດາວໂຫຼດໄຟລ໌ສຳຮອງຄລັສເຕີຈາກບ່ອນເກັບໄດ້."
+ErrClusterBackupStorageDelete: "ບໍ່ສາມາດລຶບໄຟລ໌ສຳຮອງຄລັສເຕີຈາກບ່ອນເກັບໄດ້."
 ErrClusterCommandFailed: "ບໍ່ສາມາດເອີ້ນໃຊ້ {{ .name }}"
 ErrClusterPasswordRequestInvalid: "ຄຳຂໍປ່ຽນລະຫັດຜ່ານຄລັດສະເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterPasswordMemberUnavailable: "ສະມາຊິກຖານຂໍ້ມູນປ່ຽນແລ້ວ ຫຼືຄອນເທນເນີບໍ່ໄດ້ເຮັດວຽກ."

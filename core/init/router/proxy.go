@@ -121,6 +121,10 @@ func Proxy(policies ...agentProxyPolicy) gin.HandlerFunc {
 			helper.ErrorWithDetail(c, http.StatusForbidden, "ErrProxy", errInternalOnlyAgentEndpoint)
 			return
 		}
+		if useLocalAgent && rou.InterceptClusterBackupAlertLogs(c) {
+			c.Abort()
+			return
+		}
 		for _, policy := range policies {
 			if policy.grant != nil {
 				policy.grant(c, useLocalAgent)

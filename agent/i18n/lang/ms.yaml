@@ -106,6 +106,7 @@ ErrBackupCheck: 'Ujian sambungan gagal: {{ .err }}'
 ErrBackupLocalDelete: 'Tidak boleh padam sandaran tempatan'
 ErrBackupLocalCreate: 'Tidak boleh buat sandaran tempatan'
 ErrAlertConfigInUse: 'Konfigurasi amaran sedang digunakan dan tidak boleh dipadamkan'
+ErrClusterBackupPlanAlertUnavailable: "Saluran makluman pada nod utama tidak dapat diakses. Semak versi dan status Agent."
 ErrAlertConfigPhoneExist: 'Nombor telefon sudah wujud'
 
 # aplikasi
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'Nyahpasang pemalam'
 TaskRestart: 'Mulakan semula'
 TaskProtect: 'Lindungi'
 TaskBackup: 'Sandaran'
+ClusterBackupPlanAlertType: "Sandaran kluster"
+ClusterBackupPlanWarningTitle: "{{ .name }} selesai dengan amaran"
+ClusterBackupPlanWarningAlert: "Pelan sandaran kluster {{ .name }} selesai dengan amaran pada {{ .node }} ({{ .ip }}). Lihat laporan pelan."
 TaskRecover: 'Pulihkan'
 TaskRollback: 'Pulangkan semula'
 TaskPull: 'Tarik'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "Kelayakan replikasi PostgreSQL 
 ErrClusterBackupRedisNotPrimary: "Tika Redis bukan tika utama."
 ErrClusterBackupRedisVersion: "Versi Redis tidak dapat dikenal pasti."
 ErrClusterBackupUnsupportedEngine: "Enjin pangkalan data ini tidak menyokong sandaran kluster."
+ErrClusterBackupStorageAccount: "Akaun sandaran dikongsi tidak tersedia atau tidak menyokong sandaran kluster."
+ErrClusterBackupStorageLocation: "Lokasi sandaran kluster tidak sah atau telah berubah."
+ErrClusterBackupStorageUpload: "Sandaran kluster tidak dapat dimuat naik."
+ErrClusterBackupStorageDownload: "Sandaran kluster tidak dapat dimuat turun daripada storan."
+ErrClusterBackupStorageDelete: "Sandaran kluster tidak dapat dipadamkan daripada storan."
 ErrClusterCommandFailed: "Gagal menjalankan {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Permintaan penukaran kata laluan kluster tidak sah."
 ErrClusterPasswordMemberUnavailable: "Ahli pangkalan data telah berubah atau bekasnya tidak berjalan."

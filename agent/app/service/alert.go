@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"mime"
 	"strconv"
@@ -361,11 +362,23 @@ func (a AlertService) GetDisks() ([]dto.DiskDTO, error) {
 	return disks, nil
 }
 
+var defaultAlertLogOptions []repo.DBOption
+
+func RegisterDefaultAlertLogFilter(filter repo.DBOption) {
+	if filter == nil {
+		defaultAlertLogOptions = nil
+		return
+	}
+	defaultAlertLogOptions = []repo.DBOption{filter}
+}
+
 func (a AlertService) PageAlertLogs(search dto.AlertLogSearch) (int64, []dto.AlertLogDTO, error) {
-	var (
-		opts   []repo.DBOption
-		result []dto.AlertLogDTO
-	)
+	return a.PageAlertLogsWithOptions(search, defaultAlertLogOptions...)
+}
+
+// PageAlertLogsWithOptions uses the log scope supplied by an authorized caller.
+func (a AlertService) PageAlertLogsWithOptions(search dto.AlertLogSearch, opts ...repo.DBOption) (int64, []dto.AlertLogDTO, error) {
+	var result []dto.AlertLogDTO
 	if search.Status != "" {
 		opts = append(opts, repo.WithByStatus(search.Status))
 	}
@@ -427,7 +440,12 @@ func unmarshalAlertInfo(data string, v interface{}) error {
 }
 
 func (a AlertService) CleanAlertLogs() error {
-	return alertRepo.CleanAlertLogs()
+	return a.CleanAlertLogsWithOptions(defaultAlertLogOptions...)
+}
+
+// CleanAlertLogsWithOptions uses the log scope supplied by an authorized caller.
+func (a AlertService) CleanAlertLogsWithOptions(opts ...repo.DBOption) error {
+	return alertRepo.CleanAlertLogs(opts...)
 }
 
 func (a AlertService) GetClams() ([]dto.ClamDTO, error) {
@@ -827,7 +845,11 @@ func (a AlertService) DeleteAlertConfig(id uint) (string, error) {
 	if len(usedAlerts) > 0 {
 		return name, buserr.New("ErrAlertConfigInUse")
 	}
-	return name, alertRepo.DeleteAlertConfig(repo.WithByID(id))
+	err = alertRepo.DeleteAlertConfig(repo.WithByID(id))
+	if errors.Is(err, repo.ErrAlertConfigReferenced) {
+		return name, buserr.New("ErrAlertConfigInUse")
+	}
+	return name, err
 }
 
 func (a AlertService) TestAlertConfig(req dto.AlertConfigTest) (bool, error) {

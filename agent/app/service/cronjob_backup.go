@@ -7,6 +7,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,7 +26,9 @@ import (
 )
 
 func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, taskItem *task.Task) error {
-	apps := loadAppsForJob(cronjob)
+	apps := slices.DeleteFunc(loadAppsForJob(cronjob), func(app model.AppInstall) bool {
+		return constant.IsClusterApp(app.App.Key)
+	})
 	if len(apps) == 0 {
 		addSkipTask("App", taskItem)
 		return nil

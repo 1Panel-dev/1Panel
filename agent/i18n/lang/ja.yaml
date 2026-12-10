@@ -106,6 +106,7 @@ ErrBackupCheck: '接続テストに失敗しました: {{ .err }}'
 ErrBackupLocalDelete: 'ローカルバックアップは削除できません'
 ErrBackupLocalCreate: 'ローカルバックアップは作成できません'
 ErrAlertConfigInUse: 'アラート設定は使用中のため削除できません'
+ErrClusterBackupPlanAlertUnavailable: "マスターノードの通知チャネルにアクセスできません。Agent のバージョンと状態を確認してください。"
 ErrAlertConfigPhoneExist: '電話番号はすでに存在します'
 
 # アプリ
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'プラグインをアンインストール'
 TaskRestart: '再起動'
 TaskProtect: '保護'
 TaskBackup: 'バックアップ'
+ClusterBackupPlanAlertType: "クラスターのバックアップ"
+ClusterBackupPlanWarningTitle: "{{ .name }} は警告付きで完了しました"
+ClusterBackupPlanWarningAlert: "クラスターのバックアップ計画 {{ .name }} は {{ .node }} ({{ .ip }}) で警告付きで完了しました。計画のレポートを確認してください。"
 TaskRecover: '回復'
 TaskRollback: 'ロールバック'
 TaskPull: 'プル'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL のレプリケー�
 ErrClusterBackupRedisNotPrimary: "Redis インスタンスはプライマリインスタンスではありません。"
 ErrClusterBackupRedisVersion: "Redis のバージョンを取得できません。"
 ErrClusterBackupUnsupportedEngine: "このデータベースエンジンはクラスターバックアップに対応していません。"
+ErrClusterBackupStorageAccount: "共有バックアップアカウントが利用できないか、クラスターバックアップに対応していません。"
+ErrClusterBackupStorageLocation: "クラスターバックアップの保存先が無効か、変更されています。"
+ErrClusterBackupStorageUpload: "クラスターバックアップをアップロードできませんでした。"
+ErrClusterBackupStorageDownload: "ストレージからクラスターバックアップをダウンロードできませんでした。"
+ErrClusterBackupStorageDelete: "ストレージからクラスターバックアップを削除できませんでした。"
 ErrClusterCommandFailed: "{{ .name }} の実行に失敗しました"
 ErrClusterPasswordRequestInvalid: "クラスターパスワード変更リクエストが無効です。"
 ErrClusterPasswordMemberUnavailable: "データベースメンバーが変更されたか、コンテナーが実行されていません。"

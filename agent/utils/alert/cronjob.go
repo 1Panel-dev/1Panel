@@ -12,7 +12,21 @@ const (
 	CronJobAlertFailed  = "failed"
 	CronJobAlertSuccess = "success"
 	CronJobAlertBoth    = "both"
+
+	ClusterBackupPlanAlertType    = "clusterBackup"
+	ClusterBackupPlanAlertWarning = "warning"
 )
+
+func CronJobAlertAdvancedParams(mode string) (string, error) {
+	if mode == "" {
+		return "", nil
+	}
+	if err := validateCronJobAlertTriggerMode(mode); err != nil {
+		return "", err
+	}
+	data, err := json.Marshal(map[string]string{"alertTriggerMode": mode})
+	return string(data), err
+}
 
 func cronJobAlertParams(advanced string) (map[string]json.RawMessage, error) {
 	params := make(map[string]json.RawMessage)
@@ -38,11 +52,18 @@ func CronJobAlertTriggerMode(advanced string) (string, error) {
 			return CronJobAlertFailed, fmt.Errorf("invalid cronjob alert trigger mode: %w", err)
 		}
 	}
+	if err := validateCronJobAlertTriggerMode(mode); err != nil {
+		return CronJobAlertFailed, err
+	}
+	return mode, nil
+}
+
+func validateCronJobAlertTriggerMode(mode string) error {
 	switch mode {
 	case CronJobAlertFailed, CronJobAlertSuccess, CronJobAlertBoth:
-		return mode, nil
+		return nil
 	default:
-		return CronJobAlertFailed, fmt.Errorf("invalid cronjob alert trigger mode %q", mode)
+		return fmt.Errorf("invalid cronjob alert trigger mode %q", mode)
 	}
 }
 
@@ -91,7 +112,14 @@ func CreateTaskAlertParams(pushAlert dto.PushAlert) []dto.Param {
 		return params
 	}
 	params = append(params, CreateCronJobResultParam(pushAlert.Result))
-	return params
+	return append(params, TaskAlertOutcomeDetails(pushAlert)...)
+}
+
+func TaskAlertOutcomeDetails(pushAlert dto.PushAlert) []dto.Param {
+	if pushAlert.AlertType == ClusterBackupPlanAlertType && pushAlert.Result == ClusterBackupPlanAlertWarning {
+		return []dto.Param{{Index: "outcome", Key: "outcome", Value: ClusterBackupPlanAlertWarning}}
+	}
+	return nil
 }
 
 func cronJobTaskName(project string, params []dto.Param) string {

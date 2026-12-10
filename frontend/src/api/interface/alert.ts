@@ -36,6 +36,30 @@ export namespace Alert {
         status: string;
     }
 
+    export interface ClusterBackupAlert {
+        planID: number;
+        planName: string;
+        alertCount: number;
+        alertMethod: string;
+        alertTriggerMode: CronjobAlertTriggerMode;
+        enabled: boolean;
+        canManage: boolean;
+        canDelete?: boolean;
+        createdAt: string;
+        updatedAt?: string;
+        createUser?: string;
+        updateUser?: string;
+    }
+
+    export interface ClusterBackupAlertUpdate {
+        create?: boolean;
+        enabled?: boolean;
+        updatedAt?: string;
+        alertCount?: number;
+        alertMethod?: string;
+        alertTriggerMode?: CronjobAlertTriggerMode;
+    }
+
     export interface AlertLog extends CommonModel {
         alertId: number;
         alertDetail: AlertDetail;

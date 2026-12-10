@@ -1320,7 +1320,8 @@ const message = {
             shmSize: 'Tamanho da memória compartilhada',
             shmSizeHelper:
                 'Define o limite de tamanho de /dev/shm, onde os processos do vLLM compartilham dados. Deixe em branco para usar o padrão do Docker.',
-            shmSizeUnavailable: 'O modo IPC atual não permite definir separadamente o tamanho da memória compartilhada.',
+            shmSizeUnavailable:
+                'O modo IPC atual não permite definir separadamente o tamanho da memória compartilhada.',
             shmSizeInvalid: 'Informe um tamanho positivo válido.',
             hostSharedMemory: 'Usa a memória compartilhada do host',
             deploymentAlias: 'Alias da instância',
@@ -3008,6 +3009,11 @@ const message = {
         changeStatus: 'Alterar status',
         disableMsg: 'Isso irá parar a execução automática da tarefa agendada. Você deseja continuar?',
         enableMsg: 'Isso permitirá que a tarefa agendada seja executada automaticamente. Você deseja continuar?',
+        clusterBackup: 'Backup de cluster',
+        clusterBackupImportHelper:
+            'O destino é identificado pelo tipo de banco de dados e pelo nome do cluster. As tarefas importadas ficam desativadas. Reconfigure a senha do arquivo e os alertas, se necessário.',
+        batchOperationFailed: 'A operação falhou para: {0}',
+        batchPartialFailure: 'A operação falhou para algumas tarefas: {0}',
         taskType: 'Tipo',
         record: 'Registros',
         viewRecords: 'Visualizar registros',
@@ -3099,6 +3105,7 @@ const message = {
         cleanData: 'Limpar dados',
         cleanRemoteData: 'Excluir dados remotos',
         cleanDataHelper: 'Excluir o arquivo de backup gerado durante esta tarefa.',
+        cleanClusterBackupRuns: 'Limpar o histórico de execução deste plano? Os arquivos de backup serão mantidos.',
         noLogs: 'Ainda não há saída de tarefa...',
         errPath: 'Caminho de backup [{0}] com erro, não é possível fazer o download!',
         websiteStartStop: 'Iniciar/parar site',
@@ -8816,6 +8823,18 @@ const message = {
             dir: 'Diretório Local',
         },
         cluster: {
+            planNextRun: 'Próxima execução',
+            planScheduleCustomHelp:
+                'Use uma expressão cron de cinco campos, como {0}, ou um intervalo, como {1} ou {2}.',
+            planAlertNoTargets: 'Não há planos de backup de cluster disponíveis para criar um alerta.',
+            planAlertNoChannels: 'Nenhum canal de notificação de alertas está disponível.',
+            planAlertUpgradeRequired: 'Atualize o Core para criar alertas de backup de cluster nesta página.',
+            planAlertUnavailable: 'Não foi possível carregar os canais de alerta do nó principal no momento.',
+            planPasswordKeep: 'Deixe em branco para manter a senha salva.',
+            planPasswordClear: 'Limpar senha salva',
+            planUploadWarning: 'Concluído com avisos',
+            planBackupResponseInvalid:
+                'Não foi possível carregar os backups deste plano. Verifique se o Core do painel está atualizado e tente novamente.',
             cluster: 'Alta Disponibilidade de Aplicações',
             name: 'Nome do Cluster',
             addCluster: 'Adicionar Cluster',

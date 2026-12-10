@@ -106,6 +106,7 @@ ErrBackupCheck: 'Bağlantı testi başarısız: {{ .err }}'
 ErrBackupLocalDelete: 'Yerel yedek silme yok'
 ErrBackupLocalCreate: 'Yerel yedek oluşturma yok'
 ErrAlertConfigInUse: 'Uyarı yapılandırması kullanımda ve silinemez'
+ErrClusterBackupPlanAlertUnavailable: "Ana düğümdeki uyarı kanallarına erişilemedi. Agent sürümünü ve durumunu kontrol edin."
 ErrAlertConfigPhoneExist: 'Telefon numarasi zaten mevcut'
 
 # uygulama
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'Eklentiyi kaldır'
 TaskRestart: 'Yeniden Başlat'
 TaskProtect: 'Koru'
 TaskBackup: 'Yedekle'
+ClusterBackupPlanAlertType: "Küme yedeklemesi"
+ClusterBackupPlanWarningTitle: "{{ .name }} uyarılarla tamamlandı"
+ClusterBackupPlanWarningAlert: "Küme yedekleme planı {{ .name }}, {{ .node }} ({{ .ip }}) üzerinde uyarılarla tamamlandı. Plan raporuna bakın."
 TaskRecover: 'Kurtar'
 TaskRollback: 'Geri Al'
 TaskPull: 'Çek'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL çoğaltma kimlik bi
 ErrClusterBackupRedisNotPrimary: "Redis örneği birincil değil."
 ErrClusterBackupRedisVersion: "Redis sürümü belirlenemedi."
 ErrClusterBackupUnsupportedEngine: "Bu veritabanı motoru küme yedeklemesini desteklemiyor."
+ErrClusterBackupStorageAccount: "Paylaşılan yedekleme hesabı kullanılamıyor veya küme yedeklerini desteklemiyor."
+ErrClusterBackupStorageLocation: "Küme yedeğinin konumu geçersiz veya değişmiş."
+ErrClusterBackupStorageUpload: "Küme yedeği karşıya yüklenemedi."
+ErrClusterBackupStorageDownload: "Küme yedeği depolama alanından indirilemedi."
+ErrClusterBackupStorageDelete: "Küme yedeği depolama alanından silinemedi."
 ErrClusterCommandFailed: "{{ .name }} çalıştırılamadı"
 ErrClusterPasswordRequestInvalid: "Küme parolasını değiştirme isteği geçersiz."
 ErrClusterPasswordMemberUnavailable: "Veritabanı üyesi değişti veya kapsayıcısı çalışmıyor."

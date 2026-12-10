@@ -23,6 +23,7 @@ type AlertRepo struct{}
 var (
 	ErrAlertConfigRevisionConflict = errors.New("alert config revision conflict")
 	ErrAlertConfigRevisionRequired = errors.New("alert config revision is required")
+	ErrAlertConfigReferenced       = errors.New("alert config is referenced by an edition feature")
 )
 
 type IAlertRepo interface {
@@ -53,7 +54,7 @@ type IAlertRepo interface {
 	UpdateLog(id uint, maps map[string]interface{}) error
 	BatchUpdateLogBy(maps map[string]interface{}, opts ...DBOption) error
 	DeleteLog(opts ...DBOption) error
-	CleanAlertLogs() error
+	CleanAlertLogs(opts ...DBOption) error
 
 	CreateAlertTask(alertTaskBase *model.AlertTask) error
 	CreatePendingAlertTask(logID, alertID uint, alertTask *model.AlertTask) (bool, error)
@@ -236,8 +237,10 @@ func (a *AlertRepo) DeleteLog(opts ...DBOption) error {
 	return db.Delete(&model.AlertLog{}).Error
 }
 
-func (a *AlertRepo) CleanAlertLogs() error {
-	return global.AlertDB.Where("status <> ?", constant.AlertPushing).Delete(&model.AlertLog{}).Error
+func (a *AlertRepo) CleanAlertLogs(opts ...DBOption) error {
+	return a.DeleteLog(append(opts, func(db *gorm.DB) *gorm.DB {
+		return db.Where("status <> ?", constant.AlertPushing)
+	})...)
 }
 
 func (a *AlertRepo) CreateAlertTask(alertTaskBase *model.AlertTask) error {
@@ -409,9 +412,35 @@ func (a *AlertRepo) CreateAlertConfig(config *model.AlertConfig) error {
 	return global.AlertDB.Model(&model.AlertConfig{}).Create(config).Error
 }
 
+var alertConfigReferenceGuard func(func(map[uint]struct{}) error) error
+
+func RegisterAlertConfigReferenceGuard(guard func(func(map[uint]struct{}) error) error) {
+	alertConfigReferenceGuard = guard
+}
+
+func withAlertConfigReferences(mutate func(map[uint]struct{}) error) error {
+	if alertConfigReferenceGuard == nil {
+		return mutate(nil)
+	}
+	return alertConfigReferenceGuard(mutate)
+}
+
 func (a *AlertRepo) DeleteAlertConfig(opts ...DBOption) error {
-	db, _ := getAlertDB(opts...)
-	return db.Delete(&model.AlertConfig{}).Error
+	return withAlertConfigReferences(func(references map[uint]struct{}) error {
+		db, _ := getAlertDB(opts...)
+		if len(references) != 0 && len(opts) != 0 {
+			var ids []uint
+			if err := db.Session(&gorm.Session{}).Model(&model.AlertConfig{}).Pluck("id", &ids).Error; err != nil {
+				return err
+			}
+			for _, id := range ids {
+				if _, used := references[id]; used {
+					return ErrAlertConfigReferenced
+				}
+			}
+		}
+		return db.Delete(&model.AlertConfig{}).Error
+	})
 }
 
 func (a *AlertRepo) GetConfig(opts ...DBOption) (model.AlertConfig, error) {
@@ -456,6 +485,12 @@ var singletonTypes = map[string]bool{
 }
 
 func (a *AlertRepo) SyncAll(data []model.AlertConfig) error {
+	return withAlertConfigReferences(func(references map[uint]struct{}) error {
+		return syncAlertConfigs(data, references)
+	})
+}
+
+func syncAlertConfigs(data []model.AlertConfig, references map[uint]struct{}) error {
 	tx := global.AlertDB.Begin()
 	if tx.Error != nil {
 		return tx.Error
@@ -477,6 +512,9 @@ func (a *AlertRepo) SyncAll(data []model.AlertConfig) error {
 	if err != nil {
 		tx.Rollback()
 		return err
+	}
+	for id := range references {
+		usedConfigIDs[id] = struct{}{}
 	}
 
 	oldConfigMap := make(map[string]model.AlertConfig)

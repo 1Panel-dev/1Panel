@@ -1,75 +1,48 @@
 <template>
-    <div v-if="recordShow" v-loading="loading">
+    <div v-if="source" v-loading="loading">
         <div class="app-status card-interval">
             <el-card>
                 <div class="flex w-full flex-col gap-4 md:flex-row">
                     <div class="flex flex-wrap gap-4 ml-3">
                         <el-popover
-                            v-if="dialogData.rowData.name.length >= 15"
+                            v-if="source.task.name.length >= 15"
                             placement="top-start"
                             :trigger="hasFinePointer ? 'hover' : 'click'"
                             width="250"
-                            :content="$t('cronjob.' + dialogData.rowData.type) + ' - ' + dialogData.rowData.name"
+                            :content="taskLabel"
                         >
                             <template #reference>
                                 <el-tag style="float: left" effect="dark" type="success">
-                                    {{ $t('cronjob.' + dialogData.rowData.type) }} -
-                                    {{ dialogData.rowData.name.substring(0, 12) }}...
+                                    {{ taskTypeLabel }} - {{ source.task.name.substring(0, 12) }}...
                                 </el-tag>
                             </template>
                         </el-popover>
-                        <el-tag
-                            v-if="dialogData.rowData.name.length < 15"
-                            class="float-left"
-                            effect="dark"
-                            type="success"
-                        >
-                            {{ $t('cronjob.' + dialogData.rowData.type) }} - {{ dialogData.rowData.name }}
+                        <el-tag v-else class="float-left" effect="dark" type="success">
+                            {{ taskLabel }}
                         </el-tag>
 
-                        <Status class="mt-0.5" :status="dialogData.rowData.status" />
+                        <Status class="mt-0.5" :status="taskStatus" />
                     </div>
-                    <div class="mt-0.5">
-                        <el-button
-                            type="primary"
-                            v-permission
-                            v-node-admin
-                            :disabled="dialogData.rowData.status === 'Pending'"
-                            @click="onHandle(dialogData.rowData)"
-                            link
-                        >
+                    <div v-if="!clusterSource || canManageReport" class="mt-0.5">
+                        <el-button type="primary" :disabled="!canRun" :loading="submitting" link @click="onHandle">
                             {{ $t('commons.button.handle') }}
                         </el-button>
-                        <el-divider direction="vertical" v-if="dialogData.rowData.status !== 'Pending'" />
-                        <el-button
-                            type="primary"
-                            v-if="dialogData.rowData.status === 'Enable'"
-                            v-permission
-                            v-node-admin
-                            @click="onChangeStatus(dialogData.rowData.id, 'disable')"
-                            link
-                        >
-                            {{ $t('commons.button.disable') }}
-                        </el-button>
-                        <el-button
-                            type="primary"
-                            v-if="dialogData.rowData.status === 'Disable'"
-                            v-permission
-                            v-node-admin
-                            @click="onChangeStatus(dialogData.rowData.id, 'enable')"
-                            link
-                        >
-                            {{ $t('commons.button.enable') }}
-                        </el-button>
+                        <template v-if="nextTaskStatus">
+                            <el-divider direction="vertical" />
+                            <el-button
+                                type="primary"
+                                :disabled="!canUseReportActions"
+                                :loading="changingStatus"
+                                link
+                                @click="onChangeStatus"
+                            >
+                                {{
+                                    $t(nextTaskStatus === 'enable' ? 'commons.button.enable' : 'commons.button.disable')
+                                }}
+                            </el-button>
+                        </template>
                         <el-divider direction="vertical" />
-                        <el-button
-                            v-permission
-                            v-node-admin
-                            :disabled="!hasRecords"
-                            type="primary"
-                            @click="onClean"
-                            link
-                        >
+                        <el-button type="primary" :disabled="!canClean" :loading="delLoading" link @click="onClean">
                             {{ $t('commons.button.clean') }}
                         </el-button>
                     </div>
@@ -77,63 +50,73 @@
             </el-card>
         </div>
 
-        <LayoutContent :title="$t('cronjob.record')" :reload="true">
-            <template #rightToolBar>
-                <el-date-picker
-                    class="mr-2.5 record-time-range"
-                    @change="search(true)"
-                    v-model="timeRangeLoad"
-                    type="datetimerange"
-                    range-separator="-"
-                    :start-placeholder="$t('commons.search.timeStart')"
-                    :end-placeholder="$t('commons.search.timeEnd')"
-                    :shortcuts="shortcuts"
-                ></el-date-picker>
-                <el-select @change="search(true)" v-model="searchInfo.status" class="p-w-200">
-                    <template #prefix>{{ $t('commons.table.status') }}</template>
-                    <el-option :label="$t('commons.table.all')" value="" />
-                    <el-option :label="$t('commons.status.success')" value="Success" />
-                    <el-option :label="$t('commons.status.waiting')" value="Waiting" />
-                    <el-option :label="$t('commons.status.unexecuted')" value="Unexecuted" />
-                    <el-option :label="$t('commons.status.failed')" value="Failed" />
-                </el-select>
-                <TableRefresh @search="search(false)" />
+        <LayoutContent>
+            <template #title>
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <el-page-header :content="$t('cronjob.record')" @back="close" />
+                    <ReportFilters
+                        v-model:time-range="timeRangeLoad"
+                        v-model:status="searchInfo.status"
+                        :additional-statuses="additionalStatuses"
+                        :refresh-disabled="fetching || actionsBusy"
+                        @change="onFiltersChange"
+                        @refresh="refresh"
+                    />
+                </div>
             </template>
             <template #main>
+                <el-alert
+                    v-if="loadFailed"
+                    class="mb-4"
+                    :title="$t('commons.msg.operationFailed')"
+                    type="error"
+                    :closable="false"
+                    show-icon
+                >
+                    <el-button type="primary" link :disabled="fetching || actionsBusy" @click="refresh">
+                        {{ $t('commons.button.retry') }}
+                    </el-button>
+                </el-alert>
                 <div class="mainClass">
-                    <el-row :gutter="20" v-show="hasRecords" class="mainRowClass row-box">
+                    <el-row v-if="currentRecord" :gutter="20" class="mainRowClass row-box">
                         <el-col :span="7">
                             <el-card class="el-card">
                                 <div class="infinite-list" style="overflow: auto">
                                     <ComplexTable
                                         style="cursor: pointer"
-                                        :data="records"
+                                        :data="visibleRecords"
                                         :show-header="false"
                                         @row-click="forDetail"
                                     >
                                         <el-table-column min-width="230px">
                                             <template #default="{ row }">
-                                                <span v-if="row.id === currentRecord.id" class="select-sign"></span>
-                                                <Status class="mr-2 mt-1 ml-1 float-left w-20" :status="row.status" />
-                                                <div class="mt-0.5">
-                                                    <span>
-                                                        {{ row.startTime }}
+                                                <button
+                                                    type="button"
+                                                    class="record-row flow-root w-full text-left"
+                                                    :aria-current="row.id === currentRecord.id ? 'true' : undefined"
+                                                    @click.stop="forDetail(row)"
+                                                >
+                                                    <span v-if="row.id === currentRecord.id" class="select-sign"></span>
+                                                    <component
+                                                        :is="runStatusComponent"
+                                                        class="mr-2 mt-1 ml-1 float-left w-20"
+                                                        :status="row.status"
+                                                    />
+                                                    <span class="mt-0.5 block">
+                                                        {{ row.startTime || row.scheduledTime }}
                                                     </span>
-                                                </div>
+                                                </button>
                                             </template>
                                         </el-table-column>
-                                        <el-table-column min-width="30px">
+                                        <el-table-column v-if="ordinarySource?.task.type === 'shell'" min-width="30px">
                                             <template #default="{ row }">
                                                 <el-tooltip :content="$t('cronjob.stop')">
                                                     <el-button
-                                                        v-if="
-                                                            dialogData.rowData.type === 'shell' &&
-                                                            row.status === 'Waiting'
-                                                        "
+                                                        v-if="row.status === 'Waiting'"
                                                         class="float-right"
                                                         link
                                                         type="primary"
-                                                        @click="onStop(row.id)"
+                                                        @click.stop="onStop(row.id)"
                                                         icon="SwitchButton"
                                                     />
                                                 </el-tooltip>
@@ -159,65 +142,67 @@
                         <el-col :span="17">
                             <el-card class="el-card">
                                 <el-form label-position="top">
-                                    <el-row type="flex" justify="center">
+                                    <el-row type="flex">
                                         <el-form-item class="descriptionWide">
                                             <template #label>
                                                 <span class="status-label">{{ $t('commons.search.timeStart') }}</span>
                                             </template>
-                                            <span class="status-count">
-                                                {{ dateFormat(0, 0, currentRecord?.startTime) }}
-                                            </span>
+                                            <span class="status-count">{{ currentRecord.startTime || '-' }}</span>
                                         </el-form-item>
                                         <el-form-item class="description">
                                             <template #label>
                                                 <span class="status-label">{{ $t('commons.table.interval') }}</span>
                                             </template>
-                                            <el-button
-                                                link
-                                                v-if="currentRecord?.status === 'Waiting' && !currentRecord?.interval"
-                                                :loading="true"
-                                            />
+                                            <el-button v-if="intervalPending" link :loading="true" />
                                             <span v-else class="status-count">
-                                                {{ formatInterval(currentRecord?.interval) }}
+                                                {{ formatInterval(currentRecord.interval) }}
                                             </span>
                                         </el-form-item>
                                         <el-form-item class="description">
                                             <template #label>
                                                 <span class="status-label">{{ $t('commons.table.status') }}</span>
                                             </template>
-                                            <Status :status="currentRecord?.status" />
-                                            <el-tooltip :content="currentRecord?.message">
+                                            <component :is="runStatusComponent" :status="currentRecord.status" />
+                                            <el-tooltip
+                                                v-if="recordMessage && recordMessageType"
+                                                :content="recordMessage"
+                                                :trigger="['hover', 'focus', 'click']"
+                                            >
                                                 <el-button
                                                     class="mt-0.5"
-                                                    type="danger"
-                                                    v-if="
-                                                        currentRecord?.status === 'Failed' ||
-                                                        currentRecord?.status === 'Unexecuted'
-                                                    "
+                                                    :aria-label="$t('commons.table.message')"
+                                                    :type="recordMessageType"
                                                     icon="Warning"
                                                     link
                                                 />
                                             </el-tooltip>
                                         </el-form-item>
+                                        <el-form-item
+                                            v-if="ordinarySource && currentRecord.skippedCount"
+                                            class="description"
+                                        >
+                                            <template #label>
+                                                <span class="status-label">{{ $t('cronjob.skippedCount') }}</span>
+                                            </template>
+                                            <span class="status-count">{{ currentRecord.skippedCount }}</span>
+                                        </el-form-item>
                                     </el-row>
-                                    <el-form-item
-                                        v-if="currentRecord?.skippedCount"
-                                        :label="$t('cronjob.skippedCount')"
-                                    >
-                                        {{ currentRecord.skippedCount }}
-                                    </el-form-item>
-                                    <el-row v-if="currentRecord?.taskID && currentRecord?.taskID != ''">
+                                    <p v-if="recordMessage && !recordMessageType" class="mb-3 break-words">
+                                        {{ recordMessage }}
+                                    </p>
+                                    <el-row v-if="showLog">
                                         <LogFile
                                             :defaultButton="true"
                                             class="w-full"
-                                            :key="currentRecord?.taskID"
-                                            @stop-reading="search(false)"
+                                            :key="currentRecord.taskID"
+                                            @stop-reading="refresh"
                                             :heightDiff="420"
                                             :config="{
                                                 type: 'task',
                                                 colorMode: 'task',
-                                                taskID: currentRecord?.taskID,
+                                                taskID: currentRecord.taskID,
                                                 tail: true,
+                                                operateNode: clusterSource ? 'local' : undefined,
                                             }"
                                         />
                                     </el-row>
@@ -226,7 +211,7 @@
                         </el-col>
                     </el-row>
                 </div>
-                <div class="app-warn" v-show="!hasRecords">
+                <div v-if="loaded && !loading && !currentRecord && !loadFailed" class="app-warn">
                     <div>
                         <span>{{ $t('cronjob.noRecord') }}</span>
                         <div>
@@ -252,7 +237,7 @@
                     <el-button @click="open = false" :disabled="delLoading">
                         {{ $t('commons.button.cancel') }}
                     </el-button>
-                    <el-button type="primary" @click="cleanRecord">
+                    <el-button type="primary" :loading="delLoading" :disabled="!canClean" @click="cleanRecord">
                         {{ $t('commons.button.confirm') }}
                     </el-button>
                 </span>
@@ -263,42 +248,148 @@
 
 <script lang="ts" setup>
 import { panelCacheKey, writePanelCache, readCachedPageSize } from '@/utils/panel-cache';
-import { reactive, ref } from 'vue';
-import { useMediaQuery } from '@vueuse/core';
-import { Cronjob } from '@/api/interface/cronjob';
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue';
+import { useDocumentVisibility, useIntervalFn, useMediaQuery } from '@vueuse/core';
+import type { Cronjob } from '@/api/interface/cronjob';
 import { searchRecords, handleOnce, updateStatus, cleanRecords, stopCronjob } from '@/api/modules/cronjob';
-import { dateFormat } from '@/utils/date';
 import LogFile from '@/components/log/file/index.vue';
+import Status from '@/components/status/index.vue';
 import i18n from '@/lang';
 import { ElMessageBox } from 'element-plus';
 import { MsgSuccess } from '@/utils/message';
-import { listDbItems } from '@/api/modules/database';
-import { listAppInstalled } from '@/api/modules/app';
-import { shortcuts } from '@/utils/shortcuts';
-import { hasBackup } from '../helper';
+import { hasManagePermissionAccess } from '@/utils/permission';
+import {
+    clusterBackupTaskType,
+    type ClusterBackupCronjobExtension,
+    type ClusterBackupPlan,
+} from '@/extensions/cronjob';
+import { hasBackup, runningRecordStatuses } from '../helper';
+import ReportFilters from './report-filters.vue';
 
+type OrdinaryTask = Pick<Cronjob.CronjobInfo, 'id' | 'name' | 'type' | 'status'>;
+
+type ReportSource =
+    | { kind: 'ordinary'; task: OrdinaryTask }
+    | {
+          kind: 'cluster';
+          task: ClusterBackupPlan;
+          extension: ClusterBackupCronjobExtension;
+      };
+
+type ReportRecord = Pick<Cronjob.Record, 'id' | 'status'> & {
+    startTime?: string;
+    scheduledTime?: string;
+    taskID?: string;
+    message?: string;
+    interval?: number;
+    skippedCount?: number;
+};
+
+const props = defineProps<{ canManageCluster?: boolean }>();
+const emit = defineEmits<{ close: [] }>();
+const source = shallowRef<ReportSource>();
+const ordinarySource = computed(() => (source.value?.kind === 'ordinary' ? source.value : undefined));
+const clusterSource = computed(() => (source.value?.kind === 'cluster' ? source.value : undefined));
+const taskStatus = ref('');
+const taskTypeLabel = computed(() => {
+    const type = ordinarySource.value?.task.type || clusterBackupTaskType;
+    return i18n.global.t(type === 'clean' ? 'setting.diskClean' : 'cronjob.' + type);
+});
+const taskLabel = computed(() => taskTypeLabel.value + ' - ' + source.value?.task.name);
+const runStatusComponent = computed(() => clusterSource.value?.extension.ClusterBackupRunStatus ?? Status);
+const additionalStatuses = computed(() =>
+    clusterSource.value
+        ? [
+              { value: 'Running', label: i18n.global.t('commons.status.running') },
+              {
+                  value: 'Warning',
+                  label: i18n.global.t('xpack.cluster.planUploadWarning'),
+              },
+          ]
+        : undefined,
+);
 const hasFinePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
+const loading = ref(false);
+const loaded = ref(false);
+const loadFailed = ref(false);
+const fetching = ref(false);
+const submitting = ref(false);
+const changingStatus = ref(false);
+const delLoading = ref(false);
+const actionsBusy = computed(() => submitting.value || changingStatus.value || delLoading.value);
+const hasActiveRun = ref(false);
+let requestVersion = 0;
 
-const loading = ref();
-const hasRecords = ref();
+const records = ref<ReportRecord[]>([]);
+const selectedRecordID = ref<number>();
+const visibleRecords = computed(() => {
+    if (!clusterSource.value) return records.value;
+    const start = (searchInfo.page - 1) * searchInfo.pageSize;
+    return records.value.slice(start, start + searchInfo.pageSize);
+});
+const currentRecord = computed(
+    () => visibleRecords.value.find(({ id }) => id === selectedRecordID.value) ?? visibleRecords.value[0],
+);
+const recordMessage = computed(() => currentRecord.value?.message?.trim());
+const recordMessageType = computed(() => {
+    const status = currentRecord.value?.status;
+    if (status === 'Warning') return 'warning';
+    if (status === 'Failed' || status === 'Unexecuted') return 'danger';
+    return undefined;
+});
+const intervalPending = computed(() => {
+    const item = currentRecord.value;
+    if (!item) return false;
+    return clusterSource.value
+        ? item.interval == null && runningRecordStatuses.includes(item.status)
+        : !item.interval && item.status === 'Waiting';
+});
+const showLog = computed(() => {
+    const item = currentRecord.value;
+    return !!item?.taskID && (!clusterSource.value || !['Waiting', 'Unexecuted'].includes(item.status));
+});
+const canManageReport = computed(() =>
+    clusterSource.value
+        ? props.canManageCluster === true
+        : hasManagePermissionAccess('cronjob_view', { nodeAdmin: true }),
+);
+const canUseReportActions = computed(() => canManageReport.value && !actionsBusy.value);
+const clusterRecordsReady = computed(() => loaded.value && !loadFailed.value && !fetching.value);
+const nextTaskStatus = computed(() => {
+    if (taskStatus.value === 'Enable') return 'disable';
+    if (taskStatus.value === 'Disable') return 'enable';
+    return undefined;
+});
+const canRun = computed(
+    () =>
+        canUseReportActions.value &&
+        taskStatus.value !== 'Pending' &&
+        (!clusterSource.value || (clusterRecordsReady.value && !hasActiveRun.value)),
+);
+const canClean = computed(
+    () =>
+        canUseReportActions.value &&
+        (clusterSource.value
+            ? clusterRecordsReady.value && records.value.some(({ status }) => !runningRecordStatuses.includes(status))
+            : records.value.length > 0),
+);
 
-interface DialogProps {
-    rowData: Cronjob.CronjobInfo;
-}
-const recordShow = ref(false);
-const dialogData = ref();
-const records = ref<Array<Cronjob.Record>>([]);
-const currentRecord = ref<Cronjob.Record>();
+const open = ref(false);
+const cleanData = ref(false);
+const cleanRemoteData = ref(false);
 
-const open = ref();
-const delLoading = ref();
-const cleanData = ref();
-const cleanRemoteData = ref();
+const timeRangeLoad = ref<[Date, Date] | null>(null);
+const searchInfo = reactive({
+    cacheSizeKey: 'cronjob-record-page-size',
+    page: 1,
+    pageSize: 10,
+    recordTotal: 0,
+    status: '',
+});
 
 const formatInterval = (interval?: number) => {
-    if (!interval || interval < 0) {
-        return '-';
-    }
+    if (interval === 0 && clusterSource.value) return '0ms';
+    if (!interval || interval < 0) return '-';
 
     const totalMilliseconds = Math.floor(interval);
     const hours = Math.floor(totalMilliseconds / 3600000);
@@ -315,176 +406,273 @@ const formatInterval = (interval?: number) => {
         .join(' ');
 };
 
-const acceptParams = async (params: DialogProps): Promise<void> => {
-    let itemSize = readCachedPageSize(searchInfo.cacheSizeKey);
-    if (itemSize) {
-        searchInfo.pageSize = itemSize;
-    }
-
-    recordShow.value = true;
-    dialogData.value = params;
-    if (dialogData.value.rowData.type === 'database') {
-        const data = await listDbItems('mysql,mariadb,mysql-cluster,postgresql,postgresql-cluster,mongodb');
-        let itemDBs = data.data || [];
-        for (const item of itemDBs) {
-            if (item.id == dialogData.value.rowData.dbName) {
-                dialogData.value.rowData.dbName = item.database + ' [' + item.name + ']';
-                break;
-            }
+const search = async (background = false) => {
+    const currentSource = source.value;
+    if (!currentSource || (background && fetching.value)) return;
+    const version = ++requestVersion;
+    const now = new Date();
+    const [startTime, endTime] = timeRangeLoad.value ?? [new Date(new Date(now).setHours(0, 0, 0, 0)), now];
+    const { page, pageSize, status } = searchInfo;
+    fetching.value = true;
+    loading.value = !background;
+    try {
+        if (currentSource.kind === 'ordinary') {
+            const { data } = await searchRecords({
+                page,
+                pageSize,
+                cronjobID: currentSource.task.id,
+                startTime,
+                endTime,
+                status,
+            });
+            if (version !== requestVersion) return;
+            records.value = data.items ?? [];
+            searchInfo.recordTotal = data.total;
+        } else {
+            const { extension, task } = currentSource;
+            const { data } = await extension.listClusterBackupRuns(task.id, {
+                startTime: startTime.toISOString(),
+                endTime: endTime.toISOString(),
+                status: status || undefined,
+            });
+            if (version !== requestVersion) return;
+            const items = data.items ?? [];
+            hasActiveRun.value =
+                data.active === true || items.some((run) => runningRecordStatuses.includes(run.status));
+            records.value = items
+                .filter((run) => {
+                    const scheduledAt = Date.parse(run.scheduledAt);
+                    return (
+                        scheduledAt >= startTime.getTime() &&
+                        scheduledAt <= endTime.getTime() &&
+                        (!status || run.status === status)
+                    );
+                })
+                .map((run) => ({
+                    ...run,
+                    startTime: run.startedAt ? extension.planTime(run.startedAt) : undefined,
+                    scheduledTime: extension.planTime(run.scheduledAt),
+                }));
+            searchInfo.recordTotal = records.value.length;
+            searchInfo.page = Math.min(
+                searchInfo.page,
+                Math.max(1, Math.ceil(searchInfo.recordTotal / searchInfo.pageSize)),
+            );
+        }
+        loaded.value = true;
+        loadFailed.value = false;
+    } catch {
+        if (version === requestVersion) loadFailed.value = true;
+    } finally {
+        if (version === requestVersion) {
+            fetching.value = false;
+            loading.value = false;
         }
     }
-    if (dialogData.value.rowData.type === 'app') {
-        const res = await listAppInstalled();
-        let itemApps = res.data || [];
-        for (const item of itemApps) {
-            if (item.id == dialogData.value.rowData.appID) {
-                dialogData.value.rowData.appID = item.key + ' [' + item.name + ']';
-                break;
-            }
-        }
-    }
-    search(true);
 };
 
-const handleSizeChange = (val: number) => {
-    searchInfo.pageSize = val;
-    writePanelCache('pagination', panelCacheKey(`size:${searchInfo.cacheSizeKey}`), val);
-    search(true);
-};
-const handleCurrentChange = (val: number) => {
-    searchInfo.page = val;
-    search(false);
-};
-
-const timeRangeLoad = ref<[Date, Date]>([
-    new Date(new Date(new Date().getTime() - 3600 * 1000 * 24 * 7).setHours(0, 0, 0, 0)),
-    new Date(new Date().setHours(23, 59, 59, 999)),
-]);
-const searchInfo = reactive({
-    cacheSizeKey: 'cronjob-record-page-size',
-    page: 1,
-    pageSize: 10,
-    recordTotal: 0,
-    cronjobID: 0,
-    startTime: new Date(),
-    endTime: new Date(),
-    status: '',
-});
-
-const onHandle = async (row: Cronjob.CronjobInfo) => {
-    loading.value = true;
-    await handleOnce(row.id)
-        .then(() => MsgSuccess(i18n.global.t('commons.msg.operationSuccess')))
-        .catch(() => {});
-    loading.value = false;
+const onFiltersChange = () => {
     searchInfo.page = 1;
-    await search(true);
+    selectedRecordID.value = undefined;
+    records.value = [];
+    void search();
 };
 
-const onChangeStatus = async (id: number, status: string) => {
-    ElMessageBox.confirm(i18n.global.t('cronjob.' + status + 'Msg'), i18n.global.t('cronjob.changeStatus'), {
+const refresh = () => {
+    if (!fetching.value && !actionsBusy.value) void search(true);
+};
+
+const handleSizeChange = (value: number) => {
+    searchInfo.pageSize = value;
+    searchInfo.page = 1;
+    selectedRecordID.value = undefined;
+    writePanelCache('pagination', panelCacheKey(`size:${searchInfo.cacheSizeKey}`), value);
+    if (ordinarySource.value) void search();
+};
+
+const handleCurrentChange = (value: number) => {
+    searchInfo.page = value;
+    selectedRecordID.value = undefined;
+    if (ordinarySource.value) void search();
+};
+
+const forDetail = (row: ReportRecord) => {
+    selectedRecordID.value = row.id;
+};
+
+const onHandle = async () => {
+    const currentSource = source.value;
+    if (!currentSource || !canRun.value) return;
+    submitting.value = true;
+    try {
+        const execute =
+            currentSource.kind === 'cluster'
+                ? currentSource.extension.runClusterBackupPlan(currentSource.task.id)
+                : handleOnce(currentSource.task.id);
+        await execute.then(
+            () => MsgSuccess(i18n.global.t('commons.msg.operationSuccess')),
+            (error) => {
+                if (currentSource.kind === 'cluster') throw error;
+            },
+        );
+        if (source.value !== currentSource) return;
+        selectedRecordID.value = undefined;
+        searchInfo.page = 1;
+        await search();
+    } finally {
+        if (source.value === currentSource) submitting.value = false;
+    }
+};
+
+const onChangeStatus = async () => {
+    const currentSource = source.value;
+    const status = nextTaskStatus.value;
+    if (!currentSource || !status || !canUseReportActions.value) return;
+    const confirmed = await confirmReportAction(`cronjob.${status}Msg`, 'cronjob.changeStatus');
+    if (!confirmed || source.value !== currentSource || status !== nextTaskStatus.value || !canUseReportActions.value) {
+        return;
+    }
+    const enabled = status === 'enable';
+    const itemStatus = enabled ? 'Enable' : 'Disable';
+    changingStatus.value = true;
+    try {
+        if (currentSource.kind === 'cluster') {
+            await currentSource.extension.setClusterBackupPlanEnabled(currentSource.task.id, enabled);
+        } else {
+            await updateStatus({ id: currentSource.task.id, status: itemStatus });
+        }
+        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+        if (source.value === currentSource) taskStatus.value = itemStatus;
+    } finally {
+        if (source.value === currentSource) changingStatus.value = false;
+    }
+};
+
+const confirmReportAction = (messageKey: string, titleKey: string, type?: 'warning') =>
+    ElMessageBox.confirm(i18n.global.t(messageKey), i18n.global.t(titleKey), {
         confirmButtonText: i18n.global.t('commons.button.confirm'),
         cancelButtonText: i18n.global.t('commons.button.cancel'),
-    }).then(async () => {
-        let itemStatus = status === 'enable' ? 'Enable' : 'Disable';
-        await updateStatus({ id: id, status: itemStatus });
-        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        dialogData.value.rowData.status = itemStatus;
-    });
-};
-
-const search = async (changeToLatest: boolean) => {
-    if (timeRangeLoad.value && timeRangeLoad.value.length === 2) {
-        searchInfo.startTime = timeRangeLoad.value[0];
-        searchInfo.endTime = timeRangeLoad.value[1];
-    } else {
-        searchInfo.startTime = new Date(new Date().setHours(0, 0, 0, 0));
-        searchInfo.endTime = new Date();
-    }
-    let params = {
-        page: searchInfo.page,
-        pageSize: searchInfo.pageSize,
-        cronjobID: dialogData.value.rowData!.id,
-        startTime: searchInfo.startTime,
-        endTime: searchInfo.endTime,
-        status: searchInfo.status,
-    };
-    const res = await searchRecords(params);
-    records.value = res.data.items;
-    searchInfo.recordTotal = res.data.total;
-    hasRecords.value = searchInfo.recordTotal !== 0;
-    if (!hasRecords.value) {
-        return;
-    }
-    if (changeToLatest || !currentRecord.value) {
-        currentRecord.value = records.value[0];
-        return;
-    }
-    for (const item of records.value) {
-        if (item.id === currentRecord.value.id) {
-            currentRecord.value = item;
-            break;
-        }
-    }
-};
-
-const forDetail = (row: Cronjob.Record) => {
-    currentRecord.value = row;
-};
+        type,
+    }).then(
+        () => true,
+        () => false,
+    );
 
 const onClean = async () => {
-    if (!hasBackup(dialogData.value.rowData.type)) {
-        ElMessageBox.confirm(i18n.global.t('commons.msg.clean'), i18n.global.t('commons.button.clean'), {
-            confirmButtonText: i18n.global.t('commons.button.confirm'),
-            cancelButtonText: i18n.global.t('commons.button.cancel'),
-            type: 'warning',
-        }).then(async () => {
-            await cleanRecords(dialogData.value.rowData.id, cleanData.value, cleanRemoteData.value)
-                .then(() => {
-                    delLoading.value = false;
-                    MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-                    search(true);
-                })
-                .catch(() => {
-                    delLoading.value = false;
-                });
-        });
-    } else {
+    const currentSource = source.value;
+    if (!currentSource || !canClean.value) return;
+    if (currentSource.kind === 'ordinary' && hasBackup(currentSource.task.type)) {
         open.value = true;
+        return;
     }
+    const messageKey = currentSource.kind === 'cluster' ? 'cronjob.cleanClusterBackupRuns' : 'commons.msg.clean';
+    const confirmed = await confirmReportAction(messageKey, 'commons.button.clean', 'warning');
+    if (confirmed && source.value === currentSource) await cleanRecord();
 };
 
 const onStop = async (id: number) => {
-    ElMessageBox.confirm(i18n.global.t('cronjob.stopHelper'), i18n.global.t('cronjob.stop'), {
+    const currentSource = ordinarySource.value;
+    if (!currentSource) return;
+    await ElMessageBox.confirm(i18n.global.t('cronjob.stopHelper'), i18n.global.t('cronjob.stop'), {
         confirmButtonText: i18n.global.t('commons.button.confirm'),
         cancelButtonText: i18n.global.t('commons.button.cancel'),
         type: 'warning',
     }).then(async () => {
+        if (ordinarySource.value !== currentSource) return;
         await stopCronjob(id);
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
     });
 };
 
 const cleanRecord = async () => {
+    const currentSource = source.value;
+    if (!currentSource || !canClean.value) return;
     delLoading.value = true;
-    await cleanRecords(dialogData.value.rowData.id, cleanData.value, cleanRemoteData.value)
-        .then(() => {
-            delLoading.value = false;
-            open.value = false;
-            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-            search(true);
-        })
-        .catch(() => {
-            delLoading.value = false;
-        });
+    try {
+        if (currentSource.kind === 'cluster') {
+            await currentSource.extension.cleanClusterBackupRuns(currentSource.task.id);
+        } else {
+            await cleanRecords(currentSource.task.id, cleanData.value, cleanRemoteData.value);
+        }
+        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+        if (source.value !== currentSource) return;
+        open.value = false;
+        onFiltersChange();
+    } finally {
+        if (source.value === currentSource) delLoading.value = false;
+    }
 };
 
-defineExpose({
-    acceptParams,
+const visibility = useDocumentVisibility();
+const { pause, resume } = useIntervalFn(refresh, 5000, { immediate: false });
+watch([source, hasActiveRun, visibility, loadFailed], ([currentSource, active, pageVisibility, failed]) => {
+    if (currentSource?.kind === 'cluster' && pageVisibility === 'visible' && active && !failed) {
+        resume();
+    } else {
+        pause();
+    }
 });
+
+const startReport = (nextSource: ReportSource) => {
+    source.value = nextSource;
+    taskStatus.value =
+        nextSource.kind === 'ordinary' ? nextSource.task.status : nextSource.task.enabled ? 'Enable' : 'Disable';
+    loaded.value = false;
+    loadFailed.value = false;
+    hasActiveRun.value = false;
+    submitting.value = false;
+    changingStatus.value = false;
+    records.value = [];
+    selectedRecordID.value = undefined;
+    open.value = false;
+    delLoading.value = false;
+    cleanData.value = false;
+    cleanRemoteData.value = false;
+    searchInfo.page = 1;
+    searchInfo.pageSize = readCachedPageSize(searchInfo.cacheSizeKey) || 10;
+    searchInfo.recordTotal = 0;
+    searchInfo.status = '';
+    const start = new Date();
+    start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    timeRangeLoad.value = [start, end];
+    void search();
+};
+
+const acceptParams = ({ rowData }: { rowData: OrdinaryTask }) => startReport({ kind: 'ordinary', task: rowData });
+
+const acceptClusterPlan = (plan: ClusterBackupPlan, extension: ClusterBackupCronjobExtension) =>
+    startReport({ kind: 'cluster', task: plan, extension });
+
+const resetSource = () => {
+    requestVersion++;
+    pause();
+    source.value = undefined;
+};
+
+const close = () => {
+    if (!source.value) return;
+    resetSource();
+    emit('close');
+};
+
+onBeforeUnmount(resetSource);
+
+defineExpose({ acceptParams, acceptClusterPlan, close });
 </script>
 
 <style lang="scss" scoped>
+.record-row {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
 .infinite-list {
     height: calc(100vh - 320px);
     height: calc(100dvh - 320px);
@@ -560,12 +748,6 @@ defineExpose({
         float: none;
         max-width: 100%;
         overflow-x: auto;
-    }
-
-    :global(.record-time-range.el-date-editor) {
-        width: 100%;
-        max-width: 100%;
-        margin-right: 0;
     }
 }
 </style>

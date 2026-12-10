@@ -106,6 +106,7 @@ ErrBackupCheck: 'Проверка подключения не удалась: {{
 ErrBackupLocalDelete: 'Нельзя удалить локальные бэкапы'
 ErrBackupLocalCreate: 'Нельзя создать локальные бэкапы'
 ErrAlertConfigInUse: 'Конфигурация оповещений используется и не может быть удалена'
+ErrClusterBackupPlanAlertUnavailable: "Не удалось получить доступ к каналам оповещений на основном узле. Проверьте версию и состояние Agent."
 ErrAlertConfigPhoneExist: 'Номер телефона уже существует'
 
 # приложение
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'Удалить плагин'
 TaskRestart: 'Перезапуск'
 TaskProtect: 'Защита'
 TaskBackup: 'Резервное копирование'
+ClusterBackupPlanAlertType: "Резервное копирование кластера"
+ClusterBackupPlanWarningTitle: "{{ .name }} завершено с предупреждениями"
+ClusterBackupPlanWarningAlert: "План резервного копирования {{ .name }} завершён с предупреждениями на {{ .node }} ({{ .ip }}). См. отчёт плана."
 TaskRecover: 'Восстановить'
 TaskRollback: 'Откат'
 TaskPull: 'Вытянуть'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "Учётные данные д�
 ErrClusterBackupRedisNotPrimary: "Экземпляр Redis не является первичным."
 ErrClusterBackupRedisVersion: "Не удалось определить версию Redis."
 ErrClusterBackupUnsupportedEngine: "Эта СУБД не поддерживает резервное копирование кластера."
+ErrClusterBackupStorageAccount: "Общая учётная запись резервного копирования недоступна или не поддерживает резервное копирование кластера."
+ErrClusterBackupStorageLocation: "Место хранения резервной копии кластера недействительно или изменилось."
+ErrClusterBackupStorageUpload: "Не удалось отправить резервную копию кластера."
+ErrClusterBackupStorageDownload: "Не удалось загрузить резервную копию кластера из хранилища."
+ErrClusterBackupStorageDelete: "Не удалось удалить резервную копию кластера из хранилища."
 ErrClusterCommandFailed: "Не удалось выполнить {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Недопустимый запрос на смену пароля кластера."
 ErrClusterPasswordMemberUnavailable: "Участник кластера изменился или его контейнер не запущен."
