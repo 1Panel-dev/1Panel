@@ -338,30 +338,7 @@ func (u *ContainerService) ContainerListStats(ctx context.Context, ids []string)
 	if err != nil {
 		return nil, err
 	}
-	datas := make([]dto.ContainerListStats, len(list))
-	jobs := make(chan int)
-	var wg sync.WaitGroup
-	for worker := 0; worker < min(8, len(list)); worker++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for index := range jobs {
-				datas[index].ContainerID = list[index].ID
-				if ctx.Err() == nil && list[index].State == "running" {
-					datas[index] = loadCpuAndMem(ctx, client, list[index].ID)
-				}
-				if len(list[index].Names) > 0 {
-					datas[index].ContainerName = strings.TrimPrefix(list[index].Names[0], "/")
-				}
-			}
-		}()
-	}
-	for index := range list {
-		jobs <- index
-	}
-	close(jobs)
-	wg.Wait()
-	return datas, nil
+	return collectContainerListStats(ctx, client, list), nil
 }
 
 func (u *ContainerService) Inspect(req dto.InspectReq) (string, error) {
@@ -1789,38 +1766,85 @@ func selectImageRepo(imageName string, repos []model.ImageRepo) *model.ImageRepo
 	return selected
 }
 
-func loadCpuAndMem(ctx context.Context, client *client.Client, containerItem string) dto.ContainerListStats {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	data := dto.ContainerListStats{
-		ContainerID: containerItem,
-	}
-	res, err := client.ContainerStats(ctx, containerItem, false)
-	if err != nil {
-		return data
-	}
-
-	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		return data
-	}
-	var stats *container.StatsResponse
-	if err := json.Unmarshal(body, &stats); err != nil {
-		return data
+func collectContainerListStats(ctx context.Context, cli *client.Client, list []container.Summary) []dto.ContainerListStats {
+	data := make([]dto.ContainerListStats, len(list))
+	running := make([]int, 0, len(list))
+	for i, item := range list {
+		data[i].ContainerID = item.ID
+		if len(item.Names) > 0 {
+			data[i].ContainerName = strings.TrimPrefix(item.Names[0], "/")
+		}
+		if item.State == "running" {
+			running = append(running, i)
+		}
 	}
 
-	data.CPUTotalUsage = stats.CPUStats.CPUUsage.TotalUsage - stats.PreCPUStats.CPUUsage.TotalUsage
-	data.SystemUsage = stats.CPUStats.SystemUsage - stats.PreCPUStats.SystemUsage
-	data.CPUPercent = calculateCPUPercentUnix(stats)
-	data.PercpuUsage = len(stats.CPUStats.CPUUsage.PercpuUsage)
+	previous := make([]*container.CPUStats, len(list))
+	sample := func(indices []int) {
+		jobs := make(chan int)
+		var wg sync.WaitGroup
+		for range min(8, len(indices)) {
+			wg.Go(func() {
+				for i := range jobs {
+					stats := readContainerStats(ctx, cli, list[i].ID)
+					if stats == nil {
+						continue
+					}
+					row := &data[i]
+					row.MemoryCache = stats.MemoryStats.Stats["cache"]
+					row.MemoryUsage = calculateMemUsageUnixNoCache(stats.MemoryStats)
+					row.MemoryLimit = stats.MemoryStats.Limit
+					row.MemoryPercent = calculateMemPercentUnix(stats.MemoryStats)
+					row.PercpuUsage = len(stats.CPUStats.CPUUsage.PercpuUsage)
+					if previous[i] == nil {
+						cpu := stats.CPUStats
+						previous[i] = &cpu
+						continue
+					}
+					stats.PreCPUStats = *previous[i]
+					if stats.CPUStats.SystemUsage > stats.PreCPUStats.SystemUsage && stats.CPUStats.CPUUsage.TotalUsage >= stats.PreCPUStats.CPUUsage.TotalUsage {
+						row.CPUTotalUsage = stats.CPUStats.CPUUsage.TotalUsage - stats.PreCPUStats.CPUUsage.TotalUsage
+						row.SystemUsage = stats.CPUStats.SystemUsage - stats.PreCPUStats.SystemUsage
+						row.CPUPercent = calculateCPUPercentUnix(stats)
+					}
+				}
+			})
+		}
+		for _, i := range indices {
+			if ctx.Err() != nil {
+				break
+			}
+			jobs <- i
+		}
+		close(jobs)
+		wg.Wait()
+	}
 
-	data.MemoryCache = stats.MemoryStats.Stats["cache"]
-	data.MemoryUsage = calculateMemUsageUnixNoCache(stats.MemoryStats)
-	data.MemoryLimit = stats.MemoryStats.Limit
-
-	data.MemoryPercent = calculateMemPercentUnix(stats.MemoryStats)
+	sample(running)
+	running = slices.DeleteFunc(running, func(i int) bool { return previous[i] == nil })
+	if len(running) > 0 {
+		select {
+		case <-ctx.Done():
+		case <-time.After(500 * time.Millisecond):
+			sample(running)
+		}
+	}
 	return data
+}
+
+func readContainerStats(ctx context.Context, cli *client.Client, id string) *container.StatsResponse {
+	ctx, cancel := context.WithTimeout(ctx, time.Second)
+	defer cancel()
+	res, err := cli.ContainerStatsOneShot(ctx, id)
+	if err != nil {
+		return nil
+	}
+	defer res.Body.Close()
+	var stats container.StatsResponse
+	if err := json.NewDecoder(res.Body).Decode(&stats); err != nil {
+		return nil
+	}
+	return &stats
 }
 
 func checkPortStats(ports []dto.PortHelper, checkInUse bool) (nat.PortMap, error) {
