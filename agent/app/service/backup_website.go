@@ -342,7 +342,7 @@ func checkValidOfWebsite(oldWebsite, website *model.Website) error {
 
 func recoverWebsiteDatabase(t *task.Task, dbID uint, dbType, tmpPath, websiteKey string) error {
 	switch dbType {
-	case constant.AppPostgresql:
+	case constant.AppPostgresql, constant.AppPgvector:
 		db, err := postgresqlRepo.Get(repo.WithByID(dbID))
 		if err != nil {
 			return err

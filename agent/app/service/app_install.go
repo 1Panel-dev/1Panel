@@ -900,7 +900,7 @@ func (a *AppInstallService) GetServices(key string) ([]response.AppService, erro
 		case constant.AppMysql:
 			types = []string{constant.AppMysql, constant.AppMysqlCluster}
 		case constant.AppPostgresql:
-			types = []string{constant.AppPostgresql, constant.AppPostgresqlCluster}
+			types = []string{constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster}
 		case constant.AppRedis:
 			types = []string{constant.AppRedis, constant.AppRedisCluster}
 		}
@@ -1457,7 +1457,7 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 	envKey := ""
 	switch param {
 	case "password":
-		if appKey == "mysql" || appKey == "mariadb" || appKey == "postgresql" || appKey == "mongodb" {
+		if appKey == "mysql" || appKey == "mariadb" || appKey == "postgresql" || appKey == constant.AppPgvector || appKey == "mongodb" {
 			envKey = "PANEL_DB_ROOT_PASSWORD="
 		} else {
 			envKey = "PANEL_REDIS_ROOT_PASSWORD="
@@ -1498,7 +1498,7 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 			"param": strings.ReplaceAll(appInstall.Param, oldVal, newVal),
 			"env":   strings.ReplaceAll(appInstall.Env, oldVal, newVal),
 		}, repo.WithByID(appInstall.ID))
-		if appKey == "mysql" || appKey == "postgresql" || appKey == "mongodb" {
+		if appKey == "mysql" || appKey == "postgresql" || appKey == constant.AppPgvector || appKey == "mongodb" {
 			return nil
 		}
 	}

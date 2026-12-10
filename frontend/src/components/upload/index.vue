@@ -196,6 +196,7 @@ const acceptParams = async (params: DialogProps): Promise<void> => {
         case 'mysql':
         case 'mariadb':
         case 'postgresql':
+        case 'pgvector':
         case 'mysql-cluster':
         case 'postgresql-cluster':
         case 'mongodb':
@@ -349,6 +350,7 @@ const isDb = () => {
         type.value === 'mysql' ||
         type.value === 'mariadb' ||
         type.value === 'postgresql' ||
+        type.value === 'pgvector' ||
         type.value === 'mysql-cluster' ||
         type.value === 'postgresql-cluster'
     );

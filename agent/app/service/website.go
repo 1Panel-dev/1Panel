@@ -504,7 +504,7 @@ func (w WebsiteService) CreateWebsite(create request.WebsiteCreate) (err error) 
 			}
 			dbConfig := create.DataBaseConfig
 			switch database.Type {
-			case constant.AppPostgresql, constant.AppPostgres:
+			case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgres:
 				oldPostgresqlDb, _ := postgresqlRepo.Get(repo.WithByName(create.DbName), repo.WithByFrom(constant.ResourceLocal))
 				if oldPostgresqlDb.ID > 0 {
 					return buserr.New("ErrDbUserNotValid")
@@ -953,7 +953,7 @@ func (w WebsiteService) DeleteWebsite(req request.WebsiteDelete) error {
 					}
 				}
 			}
-		case constant.AppPostgresql, constant.AppPostgres:
+		case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgres:
 			pgDB, _ := postgresqlRepo.Get(repo.WithByID(website.DbID))
 			if pgDB.ID > 0 {
 				deleteReq := dto.PostgresqlDBDelete{
@@ -2622,7 +2622,7 @@ func (w WebsiteService) GetWebsiteResource(websiteID uint) ([]response.Resource,
 					Detail:     db,
 				})
 			}
-		case constant.AppPostgresql, constant.AppPostgres:
+		case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgres:
 			db, _ := postgresqlRepo.Get(repo.WithByID(databaseID))
 			if db.ID > 0 {
 				res = append(res, response.Resource{
