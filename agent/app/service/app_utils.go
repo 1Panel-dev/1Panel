@@ -824,7 +824,7 @@ func deleteLink(del dto.DelAppLink) error {
 	return appInstallResourceRepo.DeleteBy(del.Ctx, appInstallResourceRepo.WithAppInstallId(install.ID))
 }
 
-func handleUpgradeCompose(install model.AppInstall, detail model.AppDetail) (map[string]interface{}, error) {
+func handleUpgradeCompose(install model.AppInstall, detail model.AppDetail, params map[string]interface{}) (map[string]interface{}, error) {
 	composeMap := make(map[string]interface{})
 	if err := yaml.Unmarshal([]byte(detail.DockerCompose), &composeMap); err != nil {
 		return nil, err
@@ -877,11 +877,17 @@ func handleUpgradeCompose(install model.AppInstall, detail model.AppDetail) (map
 	if !ok {
 		return nil, buserr.New("ErrFileParse")
 	}
-	if oldServiceValue["deploy"] != nil {
-		serviceValue["deploy"] = oldServiceValue["deploy"]
-	}
 	if oldServiceValue["restart"] != nil {
 		serviceValue["restart"] = oldServiceValue["restart"]
+	}
+	if install.App.Key == vllmAppKeyForUpgrade {
+		if err := applyVllmUpgradeSettings(serviceValue, oldServiceValue, detail.Version, params); err != nil {
+			return nil, err
+		}
+		return composeMap, nil
+	}
+	if oldServiceValue["deploy"] != nil {
+		serviceValue["deploy"] = oldServiceValue["deploy"]
 	}
 	if install.App.Key == constant.AppOpenresty {
 		mergeOpenrestyModuleVolumes(serviceValue, oldServiceValue)
@@ -945,13 +951,17 @@ func getUpgradeCompose(install *model.AppInstall, detail model.AppDetail) (strin
 	if err := repairLegacyComposePrimary(install); err != nil {
 		return "", err
 	}
-	composeMap, err := handleUpgradeCompose(*install, detail)
-	if err != nil {
-		return "", err
-	}
 	envs, err := parseAppInstallEnv(install.Env)
 	if err != nil {
 		return "", err
+	}
+	composeMap, err := handleUpgradeCompose(*install, detail, envs)
+	if err != nil {
+		return "", err
+	}
+	if install.App.Key == vllmAppKeyForUpgrade && vllmTools.IsGB10Version(detail.Version) {
+		content, err := yaml.Marshal(composeMap)
+		return string(content), err
 	}
 	config := getAppCommonConfig(envs)
 	if config.ContainerName == "" {
@@ -1917,6 +1927,20 @@ func handleInstalledWithContext(ctx context.Context, appInstallList []model.AppI
 		installDTO.DockerCompose = installed.DockerCompose
 		installDTO.IsEdit = isEditCompose(installed)
 
+		if installed.App.Key == vllmAppKeyForUpgrade {
+			versions, err := getAppUpdateVersions(installed.App, installed, request.AppUpdateVersion{LoadCompose: new(false)})
+			if err != nil {
+				return nil, err
+			}
+			installDTO.CanUpdate = len(versions) > 0
+			if updated && !installDTO.CanUpdate {
+				continue
+			}
+			installDTO.LinkDB = !updated && hasLinkDBFromKeys(resourceKeys)
+			res = append(res, installDTO)
+			continue
+		}
+
 		details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID), repo.WithAvailableAppStatus())
 		if err != nil {
 			return nil, err
@@ -2059,10 +2083,13 @@ func AddDockerComposeCommonParam(composeMap map[string]interface{}, serviceName 
 	}
 	imagePreFix := xpack.MultiNodeProvider.GetImagePrefix()
 	if imagePreFix != "" {
-		for _, service := range services {
+		for name, service := range services {
 			serviceValue := service.(map[string]interface{})
 			if image, ok := serviceValue["image"]; ok {
 				imageStr := image.(string)
+				if appKey == vllmAppKeyForUpgrade && name == serviceName && imageStr == "${IMAGE}" {
+					continue
+				}
 				lastSlashIndex := strings.LastIndex(imageStr, "/")
 				if lastSlashIndex != -1 {
 					imageStr = imageStr[lastSlashIndex+1:]
