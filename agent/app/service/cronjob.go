@@ -311,7 +311,7 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 				return nil, err
 			}
 		}
-		advanced, err := cronJobAlertAdvancedParams(item.AlertTriggerMode)
+		advanced, err := alertUtil.CronJobAlertAdvancedParams(item.AlertTriggerMode)
 		if err != nil {
 			return nil, err
 		}
@@ -523,7 +523,7 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 			global.LOG.Warnf("import cronjob id=%d name=%q operator=%q: %q", cronjob.ID, cronjob.Name, operator, warning)
 		}
 		if item.AlertTitle != "" && item.AlertMethod != "" {
-			advanced, _ := cronJobAlertAdvancedParams(item.AlertTriggerMode)
+			advanced, _ := alertUtil.CronJobAlertAdvancedParams(item.AlertTriggerMode)
 			status := constant.AlertEnable
 			if item.AlertCount == 0 {
 				status = constant.AlertDisable
@@ -706,7 +706,7 @@ func (u *CronjobService) Create(req dto.CronjobOperate, operator string) error {
 		}
 		req.Website = normalized
 	}
-	advanced, err := cronJobAlertAdvancedParams(req.AlertTriggerMode)
+	advanced, err := alertUtil.CronJobAlertAdvancedParams(req.AlertTriggerMode)
 	if err != nil {
 		return err
 	}
@@ -876,7 +876,7 @@ func (u *CronjobService) Update(id uint, req dto.CronjobOperate, operator string
 		}
 		req.Website = normalized
 	}
-	advanced, err := cronJobAlertAdvancedParams(req.AlertTriggerMode)
+	advanced, err := alertUtil.CronJobAlertAdvancedParams(req.AlertTriggerMode)
 	if err != nil {
 		return err
 	}
@@ -981,17 +981,6 @@ func (u *CronjobService) Update(id uint, req dto.CronjobOperate, operator string
 		return err
 	}
 	return nil
-}
-
-func cronJobAlertAdvancedParams(mode string) (string, error) {
-	if mode == "" {
-		return "", nil
-	}
-	data, err := json.Marshal(map[string]string{"alertTriggerMode": mode})
-	if err != nil {
-		return "", err
-	}
-	return alertUtil.MergeCronJobAlertParams("", string(data))
 }
 
 func (u *CronjobService) UpdateStatus(id uint, status string) error {

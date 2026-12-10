@@ -52,24 +52,31 @@ func pushByConfigId(alertRepo repo.IAlertRepo, alert dto.AlertDTO, pushAlert dto
 }
 
 func pushByLegacyMethod(alertRepo repo.IAlertRepo, alert dto.AlertDTO, pushAlert dto.PushAlert, method string) {
-	typeMap := map[string]string{
-		"mail":          constant.Email,
-		constant.Bark:   constant.Bark,
-		constant.SMS:    constant.SMS,
-		constant.Custom: constant.Custom,
+	if method == "mail" {
+		method = constant.Email
 	}
-	configType := method
-	if mapped, ok := typeMap[method]; ok {
-		configType = mapped
-	}
-	config, err := alertRepo.GetConfig(alertRepo.WithByType(configType))
+	config, err := alertRepo.GetConfig(alertRepo.WithByType(method))
 	if err != nil {
 		return
 	}
 	sendAlert(alertRepo, alert, pushAlert, config)
 }
 
+func DeliverConfiguredTaskAlert(configs []model.AlertConfig, alert dto.AlertDTO, push dto.PushAlert) {
+	if len(configs) == 0 || !alertUtil.CheckSendTimeRange(alertUtil.GetCronJobType(alert.Type)) {
+		return
+	}
+	alertRepo := repo.NewIAlertRepo()
+	for _, config := range configs {
+		sendAlertWithQuota(alertRepo, alert, push, config, alert.Project)
+	}
+}
+
 func sendAlert(alertRepo repo.IAlertRepo, alert dto.AlertDTO, pushAlert dto.PushAlert, config model.AlertConfig) {
+	sendAlertWithQuota(alertRepo, alert, pushAlert, config, strconv.Itoa(int(pushAlert.EntryID)))
+}
+
+func sendAlertWithQuota(alertRepo repo.IAlertRepo, alert dto.AlertDTO, pushAlert dto.PushAlert, config model.AlertConfig, quota string) {
 	if !alertUtil.IsAlertConfigEnabled(config) {
 		return
 	}
@@ -79,104 +86,62 @@ func sendAlert(alertRepo repo.IAlertRepo, alert dto.AlertDTO, pushAlert dto.Push
 		if !alertUtil.CheckSMSSendLimit(config, methodStr) {
 			return
 		}
-		todayCount, _, err := alertRepo.LoadTaskCount(alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-		if err != nil || alert.SendCount <= todayCount {
-			return
-		}
-		create := dto.AlertLogCreate{
-			Type:    alertUtil.GetCronJobType(alert.Type),
-			AlertId: alert.ID,
-			Count:   todayCount + 1,
-			Method:  methodStr,
-		}
+	case constant.Email, constant.Bark, constant.WeCom, constant.DingTalk, constant.FeiShu, constant.Custom:
+	default:
+		return
+	}
+	alertType := alertUtil.GetCronJobType(alert.Type)
+	todayCount, _, err := alertRepo.LoadTaskCount(alertType, quota, methodStr)
+	if err != nil || alert.SendCount <= todayCount {
+		return
+	}
+	create := dto.AlertLogCreate{
+		Type:    alertType,
+		AlertId: alert.ID,
+		Count:   todayCount + 1,
+		Method:  methodStr,
+	}
+
+	queued := false
+	channel := config.Type
+	if config.Type == constant.SMS {
 		err = xpack.AlertProvider.CreateTaskScanSMSAlertLog(alert, alert.Type, create, pushAlert, config, methodStr)
-		if err != nil {
-			global.LOG.Errorf("%s alert sms push failed: %v", alert.Type, err)
-			return
-		}
-		alertUtil.CreateNewAlertTask(strconv.Itoa(int(pushAlert.EntryID)), alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-
-	case constant.Email:
-		todayCount, _, err := alertRepo.LoadTaskCount(alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-		if err != nil || alert.SendCount <= todayCount {
-			return
-		}
-		create := dto.AlertLogCreate{
-			Type:    alertUtil.GetCronJobType(alert.Type),
-			AlertId: alert.ID,
-			Count:   todayCount + 1,
-			Method:  methodStr,
-		}
+	} else {
 		transport := xpack.MultiNodeProvider.LoadRequestTransport()
 		agentInfo, _ := xpack.MultiNodeProvider.GetAgentInfo()
-		err = alertUtil.CreateTaskScanEmailAlertLog(alert, create, pushAlert, constant.Email, transport, agentInfo, config)
-		if err != nil {
-			global.LOG.Errorf("%s alert email push failed: %v", alert.Type, err)
-			return
-		}
-		alertUtil.CreateNewAlertTask(strconv.Itoa(int(pushAlert.EntryID)), alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-
-	case constant.Bark:
-		todayCount, _, err := alertRepo.LoadTaskCount(alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-		if err != nil || alert.SendCount <= todayCount {
-			return
-		}
-		create := dto.AlertLogCreate{
-			Type:    alertUtil.GetCronJobType(alert.Type),
-			AlertId: alert.ID,
-			Count:   todayCount + 1,
-			Method:  methodStr,
-		}
-		transport := xpack.MultiNodeProvider.LoadRequestTransport()
-		agentInfo, _ := xpack.MultiNodeProvider.GetAgentInfo()
-		params := alertUtil.CreateTaskAlertParams(pushAlert)
-		alertDetail := alertUtil.ProcessAlertDetail(alert, pushAlert.TaskName, params, constant.Bark)
-		alertRule := alertUtil.ProcessAlertRule(alert)
-		create.AlertRule = alertRule
-		create.AlertDetail = alertDetail
-		err = alertUtil.CreateBarkAlertLog(create, alert, params, transport, agentInfo, config)
-		if err != nil {
-			global.LOG.Errorf("%s alert bark push failed: %v", alert.Type, err)
-			return
-		}
-		alertUtil.CreateNewAlertTask(strconv.Itoa(int(pushAlert.EntryID)), alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-
-	case constant.WeCom, constant.DingTalk, constant.FeiShu, constant.Custom:
-		todayCount, _, err := alertRepo.LoadTaskCount(alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-		if err != nil || alert.SendCount <= todayCount {
-			return
-		}
-		create := dto.AlertLogCreate{
-			Type:    alertUtil.GetCronJobType(alert.Type),
-			AlertId: alert.ID,
-			Count:   todayCount + 1,
-			Method:  methodStr,
-		}
-		transport := xpack.MultiNodeProvider.LoadRequestTransport()
-		agentInfo, _ := xpack.MultiNodeProvider.GetAgentInfo()
-		queued := false
-		if config.Type == constant.Custom {
-			task := dto.AlertTaskMetadata{
-				AlertID:   alert.ID,
-				Type:      alertUtil.GetCronJobType(alert.Type),
-				Quota:     strconv.Itoa(int(pushAlert.EntryID)),
-				QuotaType: strconv.Itoa(int(pushAlert.EntryID)),
-				Method:    methodStr,
+		switch config.Type {
+		case constant.Email:
+			err = alertUtil.CreateTaskScanEmailAlertLog(alert, create, pushAlert, constant.Email, transport, agentInfo, config)
+		case constant.Bark:
+			params := alertUtil.CreateTaskAlertParams(pushAlert)
+			create.AlertDetail = alertUtil.ProcessAlertDetail(alert, pushAlert.TaskName, params, constant.Bark)
+			create.AlertRule = alertUtil.ProcessAlertRule(alert)
+			err = alertUtil.CreateBarkAlertLog(create, alert, params, transport, agentInfo, config)
+		default:
+			channel = methodStr + " webhook"
+			if config.Type == constant.Custom {
+				task := dto.AlertTaskMetadata{
+					AlertID:   alert.ID,
+					Type:      alertType,
+					Quota:     quota,
+					QuotaType: quota,
+					Method:    methodStr,
+				}
+				result, deliveryErr := xpack.DeliverTaskScanCustomWebhookAlertLog(alert, alert.Type, create, pushAlert, config, transport, agentInfo, task)
+				queued, err = result.Queued, deliveryErr
+				if err == nil && queued {
+					_, err = alertUtil.RecordQueuedAlertTask(result.LogID, task)
+				}
+			} else {
+				err = xpack.AlertProvider.CreateTaskScanWebhookAlertLog(alert, alert.Type, create, pushAlert, config, transport, agentInfo)
 			}
-			result, deliveryErr := xpack.DeliverTaskScanCustomWebhookAlertLog(alert, alert.Type, create, pushAlert, config, transport, agentInfo, task)
-			queued, err = result.Queued, deliveryErr
-			if err == nil && result.Queued {
-				_, err = alertUtil.RecordQueuedAlertTask(result.LogID, task)
-			}
-		} else {
-			err = xpack.AlertProvider.CreateTaskScanWebhookAlertLog(alert, alert.Type, create, pushAlert, config, transport, agentInfo)
 		}
-		if err != nil {
-			global.LOG.Errorf("%s alert %s webhook push failed: %v", alert.Type, methodStr, err)
-			return
-		}
-		if !queued {
-			alertUtil.CreateNewAlertTask(strconv.Itoa(int(pushAlert.EntryID)), alertUtil.GetCronJobType(alert.Type), strconv.Itoa(int(pushAlert.EntryID)), methodStr)
-		}
+	}
+	if err != nil {
+		global.LOG.Errorf("%s alert %s push failed: %v", alert.Type, channel, err)
+		return
+	}
+	if !queued {
+		alertUtil.CreateNewAlertTask(quota, alertType, quota, methodStr)
 	}
 }

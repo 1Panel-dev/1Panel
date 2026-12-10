@@ -1292,7 +1292,8 @@ const message = {
             deploymentNameHelper:
                 'アプリのインスタンス名です。インストール先ディレクトリに使用され、作成後は変更できません。表示名を変更するには別名を設定してください。',
             shmSize: '共有メモリサイズ',
-            shmSizeHelper: 'vLLM のワーカープロセスがデータを共有する /dev/shm の容量上限を設定します。空欄にすると Docker の既定値を使用します。',
+            shmSizeHelper:
+                'vLLM のワーカープロセスがデータを共有する /dev/shm の容量上限を設定します。空欄にすると Docker の既定値を使用します。',
             shmSizeUnavailable: 'この IPC モードでは共有メモリサイズを個別に設定できません。',
             shmSizeInvalid: '有効な正のサイズを入力してください。',
             hostSharedMemory: 'ホストの共有メモリを使用',
@@ -2940,6 +2941,11 @@ const message = {
         changeStatus: 'ステータスを変更します',
         disableMsg: 'これにより、スケジュールされたタスクが自動的に実行されなくなります。続けたいですか？',
         enableMsg: 'これにより、スケジュールされたタスクが自動的に実行されます。続けたいですか？',
+        clusterBackup: 'クラスターをバックアップ',
+        clusterBackupImportHelper:
+            'データベースの種類とクラスター名で対象を照合します。インポートしたタスクは無効になります。必要に応じてアーカイブのパスワードとアラートを設定し直してください。',
+        batchOperationFailed: '操作に失敗しました：{0}',
+        batchPartialFailure: '一部のタスクで操作に失敗しました：{0}',
         taskType: 'タイプ',
         record: '記録',
         viewRecords: '記録',
@@ -3033,6 +3039,7 @@ const message = {
         cleanData: 'クリーンデータ',
         cleanRemoteData: 'リモートデータを削除',
         cleanDataHelper: 'このタスク中に生成されたバックアップファイルを削除します。',
+        cleanClusterBackupRuns: 'このスケジュールの実行履歴を消去しますか？バックアップファイルは保持されます。',
         noLogs: 'タスク出力はまだありません...',
         errPath: 'バックアップパス[{0}]エラー、ダウンロードできません！',
         websiteStartStop: 'ウェブサイトの起動・停止',
@@ -3186,7 +3193,8 @@ const message = {
     terminal: {
         passwordless: 'パスワードレス',
         bootstrapAuth: '初回認証（任意）',
-        passwordlessSetupHelper: '接続テストでは SSH 認証を確認します。保存時に既存の SSH 鍵を使用するか、新しい鍵を生成してパスワードレス接続を設定します。',
+        passwordlessSetupHelper:
+            '接続テストでは SSH 認証を確認します。保存時に既存の SSH 鍵を使用するか、新しい鍵を生成してパスワードレス接続を設定します。',
 
         showTerminalButton: 'ターミナルへのショートカット',
         showTerminalButtonHelper: '有効にすると、ページの右下にターミナルへのショートカットボタンが表示されます。',
@@ -8607,6 +8615,18 @@ const message = {
             dir: 'ローカルディレクトリ',
         },
         cluster: {
+            planNextRun: '次回実行',
+            planScheduleCustomHelp:
+                '{0} のような5フィールドの cron 式、または {1} や {2} のような間隔を入力してください。',
+            planAlertNoTargets: '新しいアラートを追加できるクラスターバックアップ計画がありません。',
+            planAlertNoChannels: '利用できるアラート通知チャネルがありません。',
+            planAlertUpgradeRequired: 'この画面からクラスターバックアップのアラートを作成するには、Core を更新してください。',
+            planAlertUnavailable: '現在、マスターノードの通知チャネルを取得できません。',
+            planPasswordKeep: '空欄のままにすると保存済みのパスワードを保持します。',
+            planPasswordClear: '保存済みのパスワードを消去',
+            planUploadWarning: '警告付きで完了',
+            planBackupResponseInvalid:
+                'この計画のバックアップを取得できません。パネルの Core が最新であることを確認してから再試行してください。',
             cluster: 'アプリケーションの高可用性',
             name: 'クラスタ名',
             addCluster: 'クラスタを追加',

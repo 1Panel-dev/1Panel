@@ -106,6 +106,7 @@ ErrBackupCheck: 'تست اتصال حساب پشتیبان ناموفق بود: 
 ErrBackupLocalDelete: 'حساب‌های پشتیبان محلی قابل حذف نیستند'
 ErrBackupLocalCreate: 'حساب‌های پشتیبان محلی قابل ایجاد نیستند'
 ErrAlertConfigInUse: 'پیکربندی هشدار در حال استفاده است و قابل حذف نیست'
+ErrClusterBackupPlanAlertUnavailable: "دسترسی به کانال‌های هشدار گره اصلی ممکن نیست. نسخه و وضعیت Agent را بررسی کنید."
 ErrAlertConfigPhoneExist: 'شماره تلفن از قبل وجود دارد'
 
 # برنامه
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'حذف افزونه'
 TaskRestart: 'راه‌اندازی مجدد'
 TaskProtect: "محافظت"
 TaskBackup: 'پشتیبان‌گیری'
+ClusterBackupPlanAlertType: "پشتیبان‌گیری خوشه"
+ClusterBackupPlanWarningTitle: "{{ .name }} با هشدار تکمیل شد"
+ClusterBackupPlanWarningAlert: "برنامه پشتیبان‌گیری {{ .name }} در {{ .node }} ({{ .ip }}) با هشدار تکمیل شد. گزارش برنامه را بررسی کنید."
 TaskRecover: 'بازیابی'
 TaskRollback: 'بازگشت'
 TaskPull: 'دریافت'
@@ -911,6 +915,11 @@ ErrClusterBackupPostgresReplicationCredentials: "اطلاعات احراز هو�
 ErrClusterBackupRedisNotPrimary: "نمونهٔ Redis اصلی نیست."
 ErrClusterBackupRedisVersion: "نسخهٔ Redis قابل تشخیص نیست."
 ErrClusterBackupUnsupportedEngine: "این موتور پایگاه داده از پشتیبان‌گیری خوشه پشتیبانی نمی‌کند."
+ErrClusterBackupStorageAccount: "حساب پشتیبان مشترک در دسترس نیست یا از پشتیبان‌گیری خوشه پشتیبانی نمی‌کند."
+ErrClusterBackupStorageLocation: "محل نسخهٔ پشتیبان خوشه نامعتبر است یا تغییر کرده است."
+ErrClusterBackupStorageUpload: "بارگذاری نسخهٔ پشتیبان خوشه ممکن نبود."
+ErrClusterBackupStorageDownload: "دریافت نسخهٔ پشتیبان خوشه از فضای ذخیره‌سازی ممکن نبود."
+ErrClusterBackupStorageDelete: "حذف نسخهٔ پشتیبان خوشه از فضای ذخیره‌سازی ممکن نبود."
 ErrClusterCommandFailed: "اجرای {{ .name }} ناموفق بود"
 ErrClusterPasswordRequestInvalid: "درخواست تغییر رمز عبور خوشه نامعتبر است."
 ErrClusterPasswordMemberUnavailable: "عضو پایگاه داده تغییر کرده یا کانتینر آن در حال اجرا نیست."

@@ -216,11 +216,13 @@ const syncAlert = (row: Alert.AlertLog) => {
 
 const formatMessage = (row: Alert.AlertDetail) => {
     const type = row.type === 'cronJob' ? row.subType : row.type;
-    if (cronjobAlertTypes.includes(type)) {
-        const title =
-            getCronjobAlertResult(row.params) === 'success'
-                ? 'xpack.alert.notificationSuccessTitle'
-                : 'cronjob.alertTitle';
+    if (type === 'clusterBackup' || cronjobAlertTypes.includes(type)) {
+        const result = getCronjobAlertResult(row.params);
+        if (result === 'warning' && type === 'clusterBackup') {
+            const title = t('xpack.alert.notificationTitle', [t('cronjob.clusterBackup'), row.project]);
+            return `${title} · ${t('xpack.cluster.planUploadWarning')}`;
+        }
+        const title = result === 'success' ? 'xpack.alert.notificationSuccessTitle' : 'cronjob.alertTitle';
         return t(title, [t('cronjob.' + type), row.project]);
     }
     const messageTemplates = {

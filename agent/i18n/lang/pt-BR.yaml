@@ -106,6 +106,7 @@ ErrBackupCheck: 'Teste de conexão falhou: {{ .err }}'
 ErrBackupLocalDelete: 'Não é permitido excluir contas locais'
 ErrBackupLocalCreate: 'Não é permitido criar contas locais'
 ErrAlertConfigInUse: 'A configuração de alerta está em uso e não pode ser excluída'
+ErrClusterBackupPlanAlertUnavailable: "Não foi possível acessar os canais de alerta no nó principal. Verifique a versão e o estado do Agent."
 ErrAlertConfigPhoneExist: 'O numero de telefone ja existe'
 
 # aplicativo
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'Desinstalar plugin'
 TaskRestart: 'Reiniciar'
 TaskProtect: 'Proteger'
 TaskBackup: 'Fazer cópia de segurança'
+ClusterBackupPlanAlertType: "Backup de cluster"
+ClusterBackupPlanWarningTitle: "{{ .name }} foi concluído com avisos"
+ClusterBackupPlanWarningAlert: "O plano de backup de cluster {{ .name }} foi concluído com avisos em {{ .node }} ({{ .ip }}). Consulte o relatório do plano."
 TaskRecover: 'Recuperar'
 TaskRollback: 'Reverter'
 TaskPull: 'Puxar'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "As credenciais de replicação 
 ErrClusterBackupRedisNotPrimary: "A instância do Redis não é a instância principal."
 ErrClusterBackupRedisVersion: "Não foi possível determinar a versão do Redis."
 ErrClusterBackupUnsupportedEngine: "Este mecanismo de banco de dados não é compatível com o backup do cluster."
+ErrClusterBackupStorageAccount: "A conta de backup compartilhada está indisponível ou não é compatível com backups de cluster."
+ErrClusterBackupStorageLocation: "O local do backup do cluster é inválido ou foi alterado."
+ErrClusterBackupStorageUpload: "Não foi possível enviar o backup do cluster."
+ErrClusterBackupStorageDownload: "Não foi possível baixar o backup do cluster do armazenamento."
+ErrClusterBackupStorageDelete: "Não foi possível excluir o backup do cluster do armazenamento."
 ErrClusterCommandFailed: "Falha ao executar {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Solicitação inválida de alteração de senha do cluster."
 ErrClusterPasswordMemberUnavailable: "O membro do banco de dados mudou ou seu contêiner não está em execução."

@@ -106,6 +106,7 @@ ErrBackupCheck: 'Backup account connectivity test failed: {{ .err }}'
 ErrBackupLocalDelete: 'Local backup accounts cannot be deleted'
 ErrBackupLocalCreate: 'Local backup accounts cannot be created'
 ErrAlertConfigInUse: 'Alert configuration is in use and cannot be deleted'
+ErrClusterBackupPlanAlertUnavailable: "Could not access alert channels on the primary panel node. Verify the Agent version and status."
 ErrAlertConfigPhoneExist: 'Phone number already exists'
 
 # app
@@ -505,6 +506,9 @@ AgentPluginUninstall: 'Uninstall plugin'
 TaskRestart: 'Restart'
 TaskProtect: "Protect"
 TaskBackup: 'Backup'
+ClusterBackupPlanAlertType: "Cluster backup"
+ClusterBackupPlanWarningTitle: "{{ .name }} completed with warnings"
+ClusterBackupPlanWarningAlert: "Cluster backup plan {{ .name }} completed with warnings on {{ .node }} ({{ .ip }}). See the plan report."
 TaskRecover: 'Recover'
 TaskRollback: 'Rollback'
 TaskPull: 'Pull'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL replication credenti
 ErrClusterBackupRedisNotPrimary: "The Redis instance is not a primary."
 ErrClusterBackupRedisVersion: "Unable to determine the Redis version."
 ErrClusterBackupUnsupportedEngine: "This database engine does not support cluster backup."
+ErrClusterBackupStorageAccount: "The shared backup account is unavailable or is unsupported for cluster backups."
+ErrClusterBackupStorageLocation: "The cluster backup location is invalid or has changed."
+ErrClusterBackupStorageUpload: "The cluster backup could not be uploaded."
+ErrClusterBackupStorageDownload: "The cluster backup could not be downloaded from storage."
+ErrClusterBackupStorageDelete: "The cluster backup could not be deleted from storage."
 ErrClusterCommandFailed: "Failed to execute {{ .name }}"
 ErrClusterPasswordRequestInvalid: "Invalid cluster password change request."
 ErrClusterPasswordMemberUnavailable: "The database member has changed or its container is not running."

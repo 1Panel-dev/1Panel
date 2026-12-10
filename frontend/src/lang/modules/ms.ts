@@ -2995,6 +2995,11 @@ const message = {
         disableMsg:
             'Ini akan menghentikan tugas berjadual daripada dilaksanakan secara automatik. Adakah anda mahu meneruskan?',
         enableMsg: 'Ini akan membenarkan tugas berjadual dilaksanakan secara automatik. Adakah anda mahu meneruskan?',
+        clusterBackup: 'Sandarkan kluster',
+        clusterBackupImportHelper:
+            'Sasaran dipadankan mengikut jenis pangkalan data dan nama kluster. Tugas yang diimport dinyahdayakan. Tetapkan semula kata laluan arkib dan amaran jika diperlukan.',
+        batchOperationFailed: 'Operasi gagal: {0}',
+        batchPartialFailure: 'Operasi gagal untuk beberapa tugas: {0}',
         taskType: 'Jenis',
         record: 'Rekod',
         viewRecords: 'Rekod',
@@ -3095,6 +3100,7 @@ const message = {
         cleanData: 'Bersihkan data',
         cleanRemoteData: 'Padam data jarak jauh',
         cleanDataHelper: 'Padam fail sandaran yang dijana semasa tugas ini.',
+        cleanClusterBackupRuns: 'Kosongkan sejarah pelaksanaan pelan ini? Fail sandaran akan disimpan.',
         noLogs: 'Tiada keluaran tugas lagi...',
         errPath: 'Laluan sandaran [{0}] salah, tidak boleh dimuat turun!',
         websiteStartStop: 'Mula/hentikan laman web',
@@ -8752,6 +8758,18 @@ const message = {
             dir: 'Direktori Setempat',
         },
         cluster: {
+            planNextRun: 'Pelaksanaan seterusnya',
+            planScheduleCustomHelp:
+                'Gunakan ungkapan cron lima medan seperti {0} atau selang masa seperti {1} atau {2}.',
+            planAlertNoTargets: 'Tiada pelan sandaran kluster yang tersedia untuk menambah makluman baharu.',
+            planAlertNoChannels: 'Tiada saluran pemberitahuan yang tersedia.',
+            planAlertUpgradeRequired: 'Kemas kini Core untuk mencipta makluman sandaran kluster dari halaman ini.',
+            planAlertUnavailable: 'Saluran makluman daripada nod utama tidak dapat dimuatkan buat masa ini.',
+            planPasswordKeep: 'Biarkan kosong untuk mengekalkan kata laluan yang disimpan.',
+            planPasswordClear: 'Kosongkan kata laluan yang disimpan',
+            planUploadWarning: 'Selesai dengan amaran',
+            planBackupResponseInvalid:
+                'Sandaran untuk pelan ini gagal dimuatkan. Pastikan Core panel telah dikemas kini dan cuba lagi.',
             cluster: 'Aplikasi Tinggi Ketersediaan',
             name: 'Nama Kluster',
             addCluster: 'Tambah Kluster',

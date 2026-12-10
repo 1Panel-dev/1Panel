@@ -1,49 +1,48 @@
 <template>
     <div>
-        <LayoutContent v-loading="loading" v-if="!isRecordShow" :title="$t('menu.cronjob')">
+        <LayoutContent v-loading="loading || batchPending" v-if="!reportRow" :title="$t('menu.cronjob')">
             <template #leftToolBar>
-                <el-button v-permission v-node-admin type="primary" @click="onOpenDialog('')">
+                <el-button type="primary" :disabled="!canCreateTask" @click="onOpenDialog('')">
                     {{ $t('commons.button.create') }}
                 </el-button>
                 <el-button v-permission v-node-admin @click="onOpenGroupDialog()">
                     {{ $t('commons.table.group') }}
                 </el-button>
                 <el-button-group>
-                    <el-button
-                        v-permission
-                        v-node-admin
-                        plain
-                        :disabled="selects.length === 0"
-                        @click="onBatchChangeStatus('enable')"
-                    >
+                    <el-button plain :disabled="!canOperateSelection" @click="onBatchChangeStatus('enable')">
                         {{ $t('commons.button.enable') }}
                     </el-button>
-                    <el-button
-                        v-permission
-                        v-node-admin
-                        plain
-                        :disabled="selects.length === 0"
-                        @click="onBatchChangeStatus('disable')"
-                    >
+                    <el-button plain :disabled="!canOperateSelection" @click="onBatchChangeStatus('disable')">
                         {{ $t('commons.button.disable') }}
                     </el-button>
-                    <el-button v-permission v-node-admin plain :disabled="selects.length === 0" @click="onDelete(null)">
-                        {{ $t('commons.button.delete') }}
-                    </el-button>
+                    <el-tooltip :disabled="!selectionHasRunningPlan" :content="$t('xpack.cluster.taskRunning')">
+                        <el-button
+                            plain
+                            :disabled="!canOperateSelection || selectionHasRunningPlan"
+                            @click="onDelete()"
+                        >
+                            {{ $t('commons.button.delete') }}
+                        </el-button>
+                    </el-tooltip>
                 </el-button-group>
 
                 <el-button-group>
-                    <el-button v-permission v-node-admin @click="onImport">
+                    <el-button :disabled="!canCreateTask" @click="onImport">
                         {{ $t('commons.button.import') }}
                     </el-button>
-                    <el-button v-permission v-node-admin :disabled="selects.length === 0" @click="onExport">
+                    <el-button :disabled="!canOperateSelection" @click="onExport">
                         {{ $t('commons.button.export') }}
                     </el-button>
                 </el-button-group>
             </template>
             <template #rightToolBar>
                 <TableViewSwitch v-model="viewMode" storage-key="cronjob" />
-                <el-select v-model="searchGroupID" @change="search()" clearable class="p-w-200">
+                <el-select v-if="canViewClusterPlans" v-model="searchType" @change="resetPageAndSearch" class="p-w-200">
+                    <template #prefix>{{ $t('cronjob.taskType') }}</template>
+                    <el-option :label="$t('cronjob.all')" value="all" />
+                    <el-option :label="$t('cronjob.clusterBackup')" :value="clusterBackupTaskType" />
+                </el-select>
+                <el-select v-model="searchGroupID" @change="resetPageAndSearch" clearable class="p-w-200">
                     <template #prefix>{{ $t('commons.table.group') }}</template>
                     <el-option v-for="item in groupOptions" :key="item.id" :label="item.name" :value="item.id" />
                 </el-select>
@@ -53,8 +52,8 @@
             </template>
             <template #main>
                 <ComplexTable
-                    :selection-context="() => [searchName, searchGroupID]"
-                    row-key="id"
+                    :selection-context="() => [searchName, searchGroupID, searchType, currentNode]"
+                    :row-key="cronjobRowKey"
                     :cache-pagination="false"
                     :pagination-config="paginationConfig"
                     :default-sort="
@@ -69,10 +68,10 @@
                     :data="data"
                     :heightDiff="300"
                 >
-                    <el-table-column type="selection" :selectable="selectable" fix />
+                    <el-table-column type="selection" :selectable="canSelectRow" fix />
                     <el-table-column
                         :label="$t('cronjob.taskName')"
-                        :min-width="120"
+                        :min-width="180"
                         prop="name"
                         sortable
                         card-type="name"
@@ -84,6 +83,19 @@
                             </el-text>
                         </template>
                     </el-table-column>
+                    <el-table-column :label="$t('cronjob.taskType')" prop="type" min-width="130" card-type="content">
+                        <template #default="{ row }">
+                            <el-tooltip
+                                v-if="row.clusterPlan"
+                                :content="`${row.clusterPlan.clusterName} · ${clusterExtension?.appName(row.clusterPlan.app)}`"
+                                :trigger="['hover', 'focus', 'click']"
+                                placement="top"
+                            >
+                                <span class="cursor-help" tabindex="0">{{ taskTypeLabel(row.type) }}</span>
+                            </el-tooltip>
+                            <span v-else>{{ taskTypeLabel(row.type) }}</span>
+                        </template>
+                    </el-table-column>
                     <el-table-column
                         :label="$t('commons.table.group')"
                         min-width="120"
@@ -92,13 +104,12 @@
                     >
                         <template #default="{ row }">
                             <fu-select-rw-switch
-                                v-permission
-                                v-node-admin
-                                v-model="row.groupID"
-                                @change="updateGroup(row)"
+                                :model-value="rowGroupID(row)"
+                                :write-trigger="canEditRowGroup(row) ? 'onClick' : 'disabled'"
+                                @change="updateGroup(row, $event)"
                             >
                                 <template #read>
-                                    {{ row.groupBelong }}
+                                    {{ rowGroupName(row) }}
                                 </template>
                                 <el-option
                                     v-for="item in groupOptions"
@@ -118,22 +129,12 @@
                     >
                         <template #default="{ row }">
                             <Status
-                                v-permission
-                                v-node-admin
-                                v-if="row.status === 'Enable'"
-                                @click="onChangeStatus(row.id, 'disable')"
+                                v-if="['Enable', 'Disable', 'Pending'].includes(row.status)"
                                 :status="row.status"
-                                :operate="true"
+                                :operate="canManageRow(row) && row.status !== 'Pending'"
+                                :disabled="listMutationPending"
+                                @click="onChangeStatus(row)"
                             />
-                            <Status
-                                v-permission
-                                v-node-admin
-                                v-if="row.status === 'Disable'"
-                                @click="onChangeStatus(row.id, 'enable')"
-                                :status="row.status"
-                                :operate="true"
-                            />
-                            <Status v-if="row.status === 'Pending'" :status="row.status" />
                         </template>
                     </el-table-column>
                     <el-table-column
@@ -146,7 +147,7 @@
                             <div v-for="(item, index) of row.spec.split('&&')" :key="index">
                                 <div v-if="row.expand || (!row.expand && index < 3)">
                                     <span>
-                                        {{ row.specCustom ? item : transSpecToStr(item) }}
+                                        {{ scheduleLabel(row, item) }}
                                     </span>
                                 </div>
                             </div>
@@ -170,9 +171,8 @@
                     >
                         <template #default="{ row }">
                             <el-button
-                                v-permission
-                                v-node-admin
-                                v-if="hasBackup(row.type)"
+                                v-if="row.clusterPlan || hasBackup(row.type)"
+                                :disabled="!canViewBackups(row)"
                                 @click="loadBackups(row)"
                                 plain
                                 size="small"
@@ -190,16 +190,44 @@
                         card-type="description"
                     >
                         <template #default="{ row }">
-                            <el-button v-if="row.lastRecordStatus === 'Success'" icon="Select" link type="success" />
-                            <el-button v-if="row.lastRecordStatus === 'Failed'" icon="CloseBold" link type="danger" />
-                            <el-button v-if="row.lastRecordStatus === 'Waiting'" :loading="true" link type="info" />
-                            <el-button v-if="row.lastRecordStatus === 'Unexecuted'" icon="Minus" link type="info" />
-                            {{ row.lastRecordTime }}
+                            <span :title="row.clusterPlan?.latestMessage || undefined">
+                                <el-button
+                                    v-if="row.lastRecordStatus === 'Success'"
+                                    icon="Select"
+                                    link
+                                    type="success"
+                                />
+                                <el-button
+                                    v-else-if="row.lastRecordStatus === 'Failed' || row.lastRecordStatus === 'Canceled'"
+                                    icon="CloseBold"
+                                    link
+                                    :type="row.lastRecordStatus === 'Failed' ? 'danger' : 'info'"
+                                />
+                                <el-button
+                                    v-else-if="runningRecordStatuses.includes(row.lastRecordStatus ?? '')"
+                                    :loading="true"
+                                    link
+                                    type="info"
+                                />
+                                <el-button
+                                    v-else-if="row.lastRecordStatus === 'Warning'"
+                                    icon="Warning"
+                                    link
+                                    type="warning"
+                                />
+                                <el-button
+                                    v-else-if="row.lastRecordStatus === 'Unexecuted'"
+                                    icon="Minus"
+                                    link
+                                    type="info"
+                                />
+                                {{ row.lastRecordTime }}
+                            </span>
                         </template>
                     </el-table-column>
                     <el-table-column :min-width="120" :label="$t('setting.backupAccount')" card-type="content-full">
                         <template #default="{ row }">
-                            <span v-if="!hasBackup(row.type)">-</span>
+                            <span v-if="!row.clusterPlan && !hasBackup(row.type)">-</span>
                             <div v-else>
                                 <el-button plain size="small" v-if="row.downloadAccount">
                                     {{
@@ -232,7 +260,7 @@
             </template>
         </LayoutContent>
 
-        <OpDialog ref="opRef" @search="search" @submit="onSubmitDelete()">
+        <OpDialog ref="opRef">
             <template #content>
                 <el-form class="mt-4 mb-1" v-if="showClean" ref="deleteForm" label-position="left">
                     <el-form-item>
@@ -249,11 +277,28 @@
                 </el-form>
             </template>
         </OpDialog>
-        <OpDialog ref="opExportRef" @search="search" @submit="onSubmitExport()" />
-        <GroupDialog @search="loadGroups" ref="dialogGroupRef" />
-        <Records @search="search" ref="dialogRecordRef" />
-        <Import @search="search" ref="dialogImportRef" />
+        <OpDialog ref="opExportRef" />
+        <GroupDialog @search="search()" ref="dialogGroupRef" />
+        <Records
+            v-if="reportRow"
+            ref="dialogRecordRef"
+            :can-manage-cluster="reportRow.clusterPlan ? canManagePlan(reportRow.clusterPlan) : false"
+            @close="onReportClosed"
+        />
+        <Import
+            :can-import-ordinary="canManageAgentCronjobs"
+            :can-import-cluster="canManageClusterPlans"
+            @search="search"
+            ref="dialogImportRef"
+        />
         <Backups @search="search" ref="dialogBackupRef" />
+        <component
+            :is="clusterExtension?.ClusterBackupPlanDrawer"
+            v-if="backupClusterPlan"
+            :key="backupClusterPlan.id"
+            :plan="backupClusterPlan"
+            ref="clusterBackupPlanDrawerRef"
+        />
         <el-dialog v-model="backupAccountsVisible" :title="$t('setting.backupAccount')" width="400px">
             <div v-for="account in backupAccounts" :key="account" class="mb-2">
                 {{ account === 'localhost' ? $t('setting.LOCAL') : account }}
@@ -268,7 +313,21 @@ import { useSearchState } from '@/utils/search-reset';
 import Records from '@/views/cronjob/cronjob/record/index.vue';
 import Backups from '@/views/cronjob/cronjob/backup/index.vue';
 import Import from '@/views/cronjob/cronjob/import/index.vue';
-import { toRef, onMounted, ref, toRefs } from 'vue';
+import { serializeCronjobBundle } from '@/views/cronjob/cronjob/import/transfer';
+import {
+    computed,
+    nextTick,
+    onActivated,
+    onDeactivated,
+    onMounted,
+    onUnmounted,
+    ref,
+    shallowRef,
+    toRef,
+    toRefs,
+    watch,
+} from 'vue';
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import {
     deleteCronjob,
     editCronjobGroup,
@@ -281,23 +340,73 @@ import i18n from '@/lang';
 import { Cronjob } from '@/api/interface/cronjob';
 import GroupDialog from '@/components/group/index.vue';
 import { ElMessageBox } from 'element-plus';
-import { MsgSuccess } from '@/utils/message';
-import { hasBackup, transSpecToStr } from './helper';
+import { MsgError, MsgSuccess, MsgWarning } from '@/utils/message';
+import { hasBackup, runningRecordStatuses, transSpecToStr } from './helper';
+import { cronjobRowKey, isCronjobSelectable, loadCronjobListPage, splitCronjobSelection } from './list-pagination';
 import { getCurrentDateFormatted } from '@/utils/date';
+import { downloadBlob } from '@/utils/file';
 import { getGroupList } from '@/api/modules/group';
+import type { Group } from '@/api/interface/group';
 import { routerToNameWithQuery } from '@/utils/router';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { useOperateNodeContext } from '@/composables/useOperateNodeContext';
 import { usePageState } from '@/composables/usePageState';
+import { hasManagePermissionAccess } from '@/utils/permission';
+import {
+    clusterBackupTaskType,
+    loadClusterBackupCronjobExtension,
+    useClusterBackupCronjob,
+    type ClusterBackupPlan,
+    type ClusterBackupPlanTransfer,
+} from '@/extensions/cronjob';
+
+type AgentCronjobRow = Cronjob.CronjobInfo & { clusterPlan?: never };
+type ClusterCronjobRow = Pick<
+    Cronjob.CronjobInfo,
+    | 'id'
+    | 'name'
+    | 'type'
+    | 'groupID'
+    | 'spec'
+    | 'specCustom'
+    | 'status'
+    | 'retainCopies'
+    | 'sourceAccounts'
+    | 'downloadAccount'
+    | 'lastRecordStatus'
+    | 'lastRecordTime'
+> & {
+    clusterPlan: ClusterBackupPlan;
+};
+type CronjobRow = AgentCronjobRow | ClusterCronjobRow;
+
+const taskTypeLabel = (type: string) => {
+    const key = type === 'clean' ? 'setting.diskClean' : `cronjob.${type}`;
+    const label = i18n.global.t(key);
+    return label === key ? type || '-' : label;
+};
+
+const scheduleLabel = (row: CronjobRow, expression: string): string => {
+    if (row.clusterPlan) return clusterExtension.value?.formatSchedule(expression) ?? expression;
+    return row.specCustom ? expression : transSpecToStr(expression);
+};
 
 const { currentNode, isMobile } = useGlobalStore();
 useOperateNodeContext(currentNode);
+const { canView: canViewClusterPlans, canManage: canManageClusterPlans } = useClusterBackupCronjob();
+const canManageAgentCronjobs = computed(() => hasManagePermissionAccess('cronjob_view', { nodeAdmin: true }));
+const canCreateTask = computed(() => canManageClusterPlans.value || canManageAgentCronjobs.value);
+const clusterExtension = shallowRef<Awaited<ReturnType<typeof loadClusterBackupCronjobExtension>>>(null);
+const backupClusterPlan = shallowRef<ClusterBackupPlan>();
+const clusterBackupPlanDrawerRef = ref<{ open: () => void }>();
 
-const loading = ref();
+const loading = ref(false);
 const viewMode = ref<'table' | 'card'>('table');
-const selects = ref<any>([]);
-const isRecordShow = ref();
-const operateIDs = ref();
+const selects = ref<CronjobRow[]>([]);
+const reportRow = shallowRef<CronjobRow>();
+const batchPending = ref(false);
+const rowMutationPending = ref(false);
+const listMutationPending = computed(() => batchPending.value || rowMutationPending.value);
 
 const opRef = ref();
 const showClean = ref();
@@ -306,9 +415,41 @@ const cleanRemoteData = ref();
 const opExportRef = ref();
 const dialogImportRef = ref();
 
-const data = ref();
-const groupOptions = ref();
+const data = ref<CronjobRow[]>([]);
+const groupOptions = ref<Group.GroupInfo[]>([]);
+const groupsByID = computed(() => new Map(groupOptions.value.map((group) => [group.id, group])));
+const defaultGroupID = computed(() => groupOptions.value.find((group) => group.isDefault)?.id);
 const dialogGroupRef = ref();
+const canManagePlan = (plan: ClusterBackupPlan) =>
+    canViewClusterPlans.value && (plan.canManage ?? canManageClusterPlans.value);
+
+const isClusterPlanRunning = (plan: ClusterBackupPlan) => runningRecordStatuses.includes(plan.latestStatus ?? '');
+
+const canManageRow = (row: CronjobRow) =>
+    row.clusterPlan ? canManagePlan(row.clusterPlan) : canManageAgentCronjobs.value;
+const canEditRowGroup = (row: CronjobRow) =>
+    canManageRow(row) &&
+    !listMutationPending.value &&
+    groupOptions.value.length > 0 &&
+    (!row.clusterPlan || !!clusterExtension.value);
+const rowGroupID = (row: CronjobRow) => row.groupID || defaultGroupID.value;
+const rowGroupName = (row: CronjobRow) => {
+    const group = groupsByID.value.get(rowGroupID(row));
+    if (group) return group.name;
+    if (row.clusterPlan?.groupName) return row.clusterPlan.groupName;
+    return row.clusterPlan && !row.clusterPlan.groupID ? i18n.global.t('commons.table.default') : '-';
+};
+const canViewBackups = (row: CronjobRow) =>
+    row.clusterPlan ? canViewClusterPlans.value : canManageAgentCronjobs.value;
+const rowHasRunningPlan = (row: CronjobRow) => !!row.clusterPlan && isClusterPlanRunning(row.clusterPlan);
+
+const canSelectRow = (row: CronjobRow) =>
+    isCronjobSelectable(row, canManageAgentCronjobs.value, !!row.clusterPlan && canManagePlan(row.clusterPlan));
+
+const canOperateSelection = computed(
+    () => !listMutationPending.value && selects.value.length > 0 && selects.value.every(canSelectRow),
+);
+const selectionHasRunningPlan = computed(() => selects.value.some(rowHasRunningPlan));
 const pageState = usePageState(() => ({
     paginationConfig: {
         currentPage: 1,
@@ -317,280 +458,511 @@ const pageState = usePageState(() => ({
         orderBy: 'createdAt',
         order: 'null',
     },
-    defaultGroupID: undefined as number | undefined,
     searchName: undefined as string | undefined,
     searchGroupID: undefined as number | undefined,
 }));
 const paginationConfig = pageState.paginationConfig;
-const { defaultGroupID, searchName, searchGroupID } = toRefs(pageState);
+const { searchName, searchGroupID } = toRefs(pageState);
+const searchType = ref<'all' | typeof clusterBackupTaskType>('all');
+const clusterPlansOnly = computed(() => canViewClusterPlans.value && searchType.value === clusterBackupTaskType);
+let searchVersion = 0;
+let fetching = false;
+const listActive = ref(true);
 useSearchState(
     'cronjob/cronjob/index',
     { search: searchName, page: toRef(paginationConfig, 'currentPage'), pageSize: toRef(paginationConfig, 'pageSize') },
     { onRevisit: () => search() },
 );
 
-const search = async (column?: any) => {
+const resetPageAndSearch = () => {
+    paginationConfig.currentPage = 1;
+    void search();
+};
+
+const loadClusterPlans = async (
+    query: string,
+    groupIDs: number[],
+    orderBy: string,
+    order: string,
+    background: boolean,
+): Promise<ClusterCronjobRow[]> => {
+    clusterExtension.value ??= await loadClusterBackupCronjobExtension();
+    const extension = clusterExtension.value;
+    if (!extension) return [];
+    const { data } = await extension.listClusterBackupPlans(background);
+    return (data.items ?? [])
+        .filter((plan) => !groupIDs.length || groupIDs.includes(plan.groupID ?? 0))
+        .filter((plan) => [plan.name, plan.clusterName].some((value) => value?.toLowerCase().includes(query)))
+        .map((plan): ClusterCronjobRow => ({
+            id: plan.id,
+            name: plan.name,
+            type: clusterBackupTaskType,
+            groupID: plan.groupID ?? 0,
+            spec: plan.spec,
+            specCustom: true,
+            status: plan.enabled ? 'Enable' : 'Disable',
+            retainCopies: plan.retainCopies,
+            lastRecordStatus: plan.latestStatus ?? '',
+            lastRecordTime: plan.latestRunAt ? extension.planTime(plan.latestRunAt) : '-',
+            sourceAccounts: (plan.accounts ?? []).map((account) => (account === 'local' ? 'localhost' : account)),
+            downloadAccount: plan.defaultAccount === 'local' ? 'localhost' : plan.defaultAccount,
+            clusterPlan: plan,
+        }))
+        .sort((left, right) => {
+            if (order === 'null' || (orderBy !== 'name' && orderBy !== 'status')) return 0;
+            const comparison = left[orderBy].localeCompare(right[orderBy]);
+            return order === 'ascending' ? comparison : -comparison;
+        });
+};
+
+const search = async (column?: any, background = false) => {
+    if (!listActive.value) return;
     if (column) {
         paginationConfig.orderBy = column.order ? column.prop : 'createdAt';
         paginationConfig.order = column.order || 'null';
     }
-    let groupIDs;
-    if (searchGroupID.value) {
-        groupIDs = searchGroupID.value === defaultGroupID.value ? [searchGroupID.value, 0] : [searchGroupID.value];
-    }
-    let params = {
-        info: searchName.value,
-        groupIDs: groupIDs,
+    const group = searchGroupID.value;
+    const params = {
+        info: searchName.value ?? '',
+        groupIDs: group ? (group === defaultGroupID.value ? [group, 0] : [group]) : [],
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
         orderBy: paginationConfig.orderBy,
         order: paginationConfig.order,
-    };
-    loading.value = true;
-    await searchCronjobPage(params)
-        .then((res) => {
+    } satisfies Cronjob.Search;
+    const clusterOnly = clusterPlansOnly.value;
+    const node = currentNode.value;
+    const version = ++searchVersion;
+    const isCurrent = () => version === searchVersion && node === currentNode.value;
+    let sourceFailed = false;
+    fetching = true;
+    loading.value = !background;
+    try {
+        const clusterRows = canViewClusterPlans.value
+            ? await loadClusterPlans(
+                  params.info.trim().toLowerCase(),
+                  params.groupIDs,
+                  params.orderBy,
+                  params.order,
+                  background,
+              ).catch(() => {
+                  sourceFailed = true;
+                  return [];
+              })
+            : [];
+        if (!isCurrent()) return;
+        const loadAgentPage = async (page: number) => {
+            if (!isCurrent()) return;
+            return searchCronjobPage({ ...params, page }, undefined, background)
+                .then(({ data }) => data)
+                .catch(() => {
+                    sourceFailed = true;
+                    return undefined;
+                });
+        };
+        const { items, total } = await loadCronjobListPage<ClusterCronjobRow, AgentCronjobRow>(
+            params.page,
+            params.pageSize,
+            clusterRows,
+            clusterOnly ? undefined : loadAgentPage,
+        );
+        if (!isCurrent()) return;
+        if (background && sourceFailed) {
+            // A failed source can change the combined pagination. Refresh only rows we can match.
+            const latestRows = new Map([...clusterRows, ...items].map((row) => [cronjobRowKey(row), row]));
+            data.value = data.value.map((row) => latestRows.get(cronjobRowKey(row)) ?? row);
+            return;
+        }
+        const lastPage = Math.max(1, Math.ceil(total / params.pageSize));
+        if (params.page > lastPage) {
+            paginationConfig.currentPage = lastPage;
+            void search(undefined, background);
+            return;
+        }
+        data.value = items;
+        paginationConfig.total = total;
+        if (!background) void loadGroups(isCurrent).catch(() => {});
+    } finally {
+        if (version === searchVersion) {
+            fetching = false;
             loading.value = false;
-            data.value = res.data.items || [];
-            loadGroups();
-            paginationConfig.total = res.data.total;
-        })
-        .catch(() => {
-            loading.value = false;
-        });
+        }
+    }
 };
 
-const dialogRecordRef = ref();
+const visibility = useDocumentVisibility();
+const shouldRefreshRunningRows = computed(
+    () =>
+        listActive.value &&
+        !reportRow.value &&
+        visibility.value === 'visible' &&
+        data.value.some((row) => runningRecordStatuses.includes(row.lastRecordStatus ?? '')),
+);
+const { pause: pauseRunningRowsRefresh, resume: resumeRunningRowsRefresh } = useIntervalFn(
+    () => {
+        if (shouldRefreshRunningRows.value && !fetching && !listMutationPending.value) void search(undefined, true);
+    },
+    5000,
+    { immediate: false },
+);
+watch(shouldRefreshRunningRows, (refresh) => {
+    if (refresh) resumeRunningRowsRefresh();
+    else pauseRunningRowsRefresh();
+});
+
+const dialogRecordRef = ref<InstanceType<typeof Records>>();
 const dialogBackupRef = ref();
 const backupAccountsVisible = ref(false);
 const backupAccounts = ref<string[]>([]);
 const downloadAccount = ref('');
 
-const onOpenDialog = async (id: string) => {
-    routerToNameWithQuery('CronjobOperate', { id: id });
+const onOpenDialog = (id: string, type?: typeof clusterBackupTaskType) => {
+    routerToNameWithQuery('CronjobOperate', type ? { id, type } : { id });
 };
 
-function selectable(row) {
-    return row.status !== 'Pending';
-}
+const resolveBatchRows = (rows: CronjobRow[], node: string, singleAgentDelete = false) => {
+    const currentRows = new Map(data.value.map((row) => [cronjobRowKey(row), row]));
+    const resolved: CronjobRow[] = [];
+    if (!listActive.value || node !== currentNode.value || listMutationPending.value) return resolved;
+    for (const row of rows) {
+        const current = currentRows.get(cronjobRowKey(row));
+        const allowed = current && (singleAgentDelete ? canManageAgentCronjobs.value : canSelectRow(current));
+        if (!allowed) return [];
+        resolved.push(current);
+    }
+    return resolved;
+};
 
-const onDelete = async (row: Cronjob.CronjobInfo | null) => {
-    let names = [];
-    let ids = [];
-    showClean.value = false;
-    cleanData.value = false;
-    cleanRemoteData.value = true;
-    if (row) {
-        ids = [row.id];
-        names = [row.name];
-        if (hasBackup(row.type)) {
-            showClean.value = true;
-        }
-    } else {
-        for (const item of selects.value) {
-            names.push(item.name);
-            ids.push(item.id);
-            if (hasBackup(item.type)) {
-                showClean.value = true;
+const showBatchResult = (requested: number, failed: CronjobRow[], successMessage?: string) => {
+    const names = failed.map((row) => `${row.name} (${taskTypeLabel(row.type)})`).join(', ');
+    if (failed.length === requested) {
+        MsgError(i18n.global.t('cronjob.batchOperationFailed', [names]));
+    } else if (failed.length > 0) {
+        MsgWarning(i18n.global.t('cronjob.batchPartialFailure', [names]));
+    } else if (successMessage) {
+        MsgSuccess(i18n.global.t(successMessage));
+    }
+};
+
+const runMutationBatch = async (
+    rows: CronjobRow[],
+    operation: (row: CronjobRow) => Promise<unknown>,
+    successMessage: string,
+) => {
+    batchPending.value = true;
+    const failed: CronjobRow[] = [];
+    try {
+        for (const row of rows) {
+            try {
+                await operation(row);
+            } catch {
+                failed.push(row);
             }
         }
+        showBatchResult(rows.length, failed, successMessage);
+        if (listActive.value) await search();
+    } finally {
+        batchPending.value = false;
     }
-    operateIDs.value = ids;
+};
+
+const onDelete = (row?: CronjobRow) => {
+    if (listMutationPending.value) return;
+    if (
+        row ? !canManageRow(row) || rowHasRunningPlan(row) : !canOperateSelection.value || selectionHasRunningPlan.value
+    )
+        return;
+    const rows = row ? [row] : [...selects.value];
+    const node = currentNode.value;
+    const hasClusterPlan = rows.some((item) => item.clusterPlan);
+    showClean.value = hasClusterPlan || rows.some((item) => hasBackup(item.type));
+    cleanData.value = false;
+    cleanRemoteData.value = !hasClusterPlan;
     opRef.value.acceptParams({
         title: i18n.global.t('commons.button.delete'),
-        names: names,
+        names: rows.map((item) => item.name),
         msg: i18n.global.t('commons.msg.operatorHelper', [
             i18n.global.t('menu.cronjob'),
             i18n.global.t('commons.button.delete'),
         ]),
-        api: null,
-        params: null,
+        api: async () => {
+            const currentRows = resolveBatchRows(rows, node, !!row && !row.clusterPlan);
+            const extension = clusterExtension.value;
+            if (!currentRows.length || (hasClusterPlan && !extension)) {
+                showBatchResult(rows.length, rows);
+                return;
+            }
+            if (currentRows.some((item) => item.clusterPlan && isClusterPlanRunning(item.clusterPlan))) {
+                MsgWarning(i18n.global.t('xpack.cluster.taskRunning'));
+                return;
+            }
+            const deleteBackups = cleanData.value;
+            const deleteRemote = deleteBackups && cleanRemoteData.value;
+            await runMutationBatch(
+                currentRows,
+                (item) =>
+                    item.clusterPlan
+                        ? extension.deleteClusterBackupPlan(item.id, deleteBackups, deleteRemote)
+                        : deleteCronjob(
+                              { ids: [item.id], cleanData: deleteBackups, cleanRemoteData: deleteRemote },
+                              node,
+                          ),
+                'commons.msg.deleteSuccess',
+            );
+        },
+        noMsg: true,
     });
 };
 
-const onSubmitDelete = async () => {
-    loading.value = true;
-    await deleteCronjob({ ids: operateIDs.value, cleanData: cleanData.value, cleanRemoteData: cleanRemoteData.value })
-        .then(() => {
-            loading.value = false;
-            MsgSuccess(i18n.global.t('commons.msg.deleteSuccess'));
-            search();
-        })
-        .catch(() => {
-            loading.value = false;
-        });
-};
-
 const onImport = () => {
-    dialogImportRef.value.acceptParams();
+    if (canCreateTask.value) dialogImportRef.value?.acceptParams();
 };
 
-const onExport = async () => {
-    let names = [];
-    let ids = [];
-    for (const item of selects.value) {
-        names.push(item.name);
-        ids.push(item.id);
-    }
-    operateIDs.value = ids;
+const onExport = () => {
+    if (!canOperateSelection.value) return;
+    const rows = [...selects.value];
+    const node = currentNode.value;
     opExportRef.value.acceptParams({
         title: i18n.global.t('commons.button.export'),
-        names: names,
+        names: rows.map((item) => item.name),
         msg: i18n.global.t('commons.msg.operatorHelper', [
             i18n.global.t('menu.cronjob'),
             i18n.global.t('commons.button.export'),
         ]),
-        api: null,
-        params: null,
+        api: () => exportSelection(rows, node),
+        noMsg: true,
     });
 };
 
-const onSubmitExport = async () => {
-    loading.value = true;
-    await exportCronjob({ ids: operateIDs.value })
-        .then((res) => {
-            const downloadUrl = window.URL.createObjectURL(new Blob([res]));
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = downloadUrl;
-            a.download = '1panel-cronjob-' + getCurrentDateFormatted() + '.json';
-            const event = new MouseEvent('click');
-            a.dispatchEvent(event);
-        })
-        .finally(() => {
-            loading.value = false;
-        });
-};
-
-const loadGroups = async () => {
-    const res = await getGroupList('cronjob');
-    groupOptions.value = res.data || [];
-    const invalidGroup = searchGroupID.value && !groupOptions.value.some((group) => group.id === searchGroupID.value);
-    if (invalidGroup) {
-        searchGroupID.value = undefined;
-        paginationConfig.currentPage = 1;
+const exportSelection = async (rows: CronjobRow[], node: string) => {
+    const currentRows = resolveBatchRows(rows, node);
+    const extension = clusterExtension.value;
+    const { ordinary, cluster } = splitCronjobSelection(currentRows);
+    if (!currentRows.length || (cluster.length && !extension)) {
+        showBatchResult(rows.length, rows);
+        return;
     }
-    defaultGroupID.value = groupOptions.value.find((group) => group.isDefault)?.id;
-    for (const item of data.value) {
-        if (item.groupID === 0) {
-            item.groupID = defaultGroupID.value;
-        }
-        let hasGroup = false;
-        for (const group of groupOptions.value) {
-            if (item.groupID === group.id) {
-                hasGroup = true;
-                item.groupBelong = group.name;
+    batchPending.value = true;
+    try {
+        const date = getCurrentDateFormatted();
+        const failed: CronjobRow[] = [];
+        let ordinaryFile: Blob | undefined;
+        let plans: ClusterBackupPlanTransfer[] | undefined;
+        if (ordinary.length) {
+            try {
+                ordinaryFile = await exportCronjob({ ids: ordinary.map((item) => item.id) }, node);
+            } catch {
+                failed.push(...ordinary);
             }
         }
-        if (!hasGroup) {
-            item.groupID = null;
-            item.groupBelong = '-';
+        if (cluster.length) {
+            try {
+                plans = await extension.exportClusterBackupPlans(cluster.map((item) => item.id));
+            } catch {
+                failed.push(...cluster);
+            }
         }
-    }
-    if (invalidGroup) {
-        search();
+        if (ordinaryFile && plans) {
+            const content = serializeCronjobBundle(JSON.parse(await ordinaryFile.text()), plans);
+            downloadBlob(new Blob([content], { type: 'application/json' }), `1panel-cronjob-${date}.json`);
+        } else if (ordinaryFile) {
+            downloadBlob(ordinaryFile, `1panel-cronjob-${date}.json`);
+        } else if (plans) {
+            const content = JSON.stringify({ version: 1, type: clusterBackupTaskType, plans }, null, 4);
+            downloadBlob(new Blob([content], { type: 'application/json' }), `1panel-cluster-backup-plans-${date}.json`);
+        }
+        showBatchResult(rows.length, failed);
+    } catch {
+        showBatchResult(rows.length, rows);
+    } finally {
+        batchPending.value = false;
     }
 };
 
-const updateGroup = async (row: any) => {
-    await editCronjobGroup(row.id, row.groupID);
-    search();
-    MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+const loadGroups = async (isCurrent: () => boolean) => {
+    const res = await getGroupList('cronjob');
+    if (!listActive.value || !isCurrent()) return;
+    const selected = searchGroupID.value;
+    const wasDefault = selected === defaultGroupID.value;
+    groupOptions.value = res.data || [];
+    if (!selected) return;
+    if (!groupsByID.value.has(selected)) {
+        searchGroupID.value = undefined;
+        resetPageAndSearch();
+    } else if (wasDefault !== (selected === defaultGroupID.value)) {
+        void search();
+    }
+};
+
+const updateGroup = async (row: CronjobRow, groupID: number) => {
+    if (!canEditRowGroup(row) || !groupsByID.value.has(groupID)) return;
+    const node = currentNode.value;
+    rowMutationPending.value = true;
+    try {
+        if (row.clusterPlan) {
+            await clusterExtension.value.setClusterBackupPlanGroup(row.id, groupID);
+        } else {
+            await editCronjobGroup(row.id, groupID, node);
+        }
+        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+        if (listActive.value && node === currentNode.value) await search();
+    } finally {
+        rowMutationPending.value = false;
+    }
 };
 
 const onOpenGroupDialog = () => {
     dialogGroupRef.value!.acceptParams({ type: 'cronjob', hideDefaultButton: true });
 };
 
-const onChangeStatus = async (id: number, status: string) => {
-    ElMessageBox.confirm(i18n.global.t('cronjob.' + status + 'Msg'), i18n.global.t('cronjob.changeStatus'), {
-        confirmButtonText: i18n.global.t('commons.button.confirm'),
-        cancelButtonText: i18n.global.t('commons.button.cancel'),
-    }).then(async () => {
-        let itemStatus = status === 'enable' ? 'Enable' : 'Disable';
-        await updateStatus({ id: id, status: itemStatus });
-        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        search();
-    });
+const onChangeStatus = (row: CronjobRow) => {
+    if (!canManageRow(row) || listMutationPending.value || row.status === 'Pending') return;
+    return changeSelectionStatus([row], row.status === 'Enable' ? 'disable' : 'enable');
 };
 
-const onBatchChangeStatus = async (status: string) => {
-    ElMessageBox.confirm(i18n.global.t('cronjob.' + status + 'Msg'), i18n.global.t('cronjob.changeStatus'), {
-        confirmButtonText: i18n.global.t('commons.button.confirm'),
-        cancelButtonText: i18n.global.t('commons.button.cancel'),
-    }).then(async () => {
-        let itemStatus = status === 'enable' ? 'Enable' : 'Disable';
-        for (const item of selects.value) {
-            await updateStatus({ id: item.id, status: itemStatus });
-        }
-        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        search();
-    });
+const onBatchChangeStatus = (status: 'enable' | 'disable') => {
+    if (canOperateSelection.value) return changeSelectionStatus([...selects.value], status);
 };
 
-const loadBackups = async (row: any) => {
-    dialogBackupRef.value!.acceptParams({ cronjobID: row.id, cronjob: row.name });
+const changeSelectionStatus = async (rows: CronjobRow[], status: 'enable' | 'disable') => {
+    const node = currentNode.value;
+    const confirmed = await ElMessageBox.confirm(
+        i18n.global.t('cronjob.' + status + 'Msg'),
+        i18n.global.t('cronjob.changeStatus'),
+        {
+            confirmButtonText: i18n.global.t('commons.button.confirm'),
+            cancelButtonText: i18n.global.t('commons.button.cancel'),
+        },
+    ).then(
+        () => true,
+        () => false,
+    );
+    if (!confirmed) return;
+    const currentRows = resolveBatchRows(rows, node);
+    const extension = clusterExtension.value;
+    if (!currentRows.length || (currentRows.some((item) => item.clusterPlan) && !extension)) {
+        showBatchResult(rows.length, rows);
+        return;
+    }
+    const enabled = status === 'enable';
+    await runMutationBatch(
+        currentRows,
+        (item) =>
+            item.clusterPlan
+                ? extension.setClusterBackupPlanEnabled(item.id, enabled)
+                : updateStatus({ id: item.id, status: enabled ? 'Enable' : 'Disable' }, node),
+        'commons.msg.operationSuccess',
+    );
 };
 
-const openBackupAccounts = (row: Cronjob.CronjobInfo) => {
+const loadBackups = async (row: CronjobRow) => {
+    if (!canViewBackups(row)) return;
+    const plan = row.clusterPlan;
+    if (plan) {
+        backupClusterPlan.value = plan;
+        await nextTick();
+        if (backupClusterPlan.value === plan) clusterBackupPlanDrawerRef.value?.open();
+        return;
+    }
+    dialogBackupRef.value?.acceptParams({ cronjobID: row.id, cronjob: row.name });
+};
+
+const openBackupAccounts = (row: CronjobRow) => {
     backupAccounts.value = row.sourceAccounts || [];
     downloadAccount.value = row.downloadAccount;
     backupAccountsVisible.value = true;
 };
 
-const onHandle = async (row: Cronjob.CronjobInfo) => {
-    loading.value = true;
-    await handleOnce(row.id)
-        .then(() => MsgSuccess(i18n.global.t('commons.msg.operationSuccess')))
-        .catch(() => {});
-    loading.value = false;
-    await search();
+const onHandle = async (row: CronjobRow) => {
+    const node = currentNode.value;
+    const [current] = resolveBatchRows([row], node);
+    const extension = clusterExtension.value;
+    if (!current || rowHasRunningPlan(current) || (current.clusterPlan && !extension)) return;
+    rowMutationPending.value = true;
+    try {
+        const execute = current.clusterPlan ? extension.runClusterBackupPlan(current.id) : handleOnce(current.id, node);
+        await execute.then(() => MsgSuccess(i18n.global.t('commons.msg.operationSuccess'))).catch(() => {});
+        if (listActive.value && node === currentNode.value) await search();
+    } finally {
+        rowMutationPending.value = false;
+    }
 };
 
-const loadDetail = (row: any) => {
-    isRecordShow.value = true;
-    let params = {
-        rowData: { ...row },
-    };
-    dialogRecordRef.value!.acceptParams(params);
+const loadDetail = async (row: CronjobRow) => {
+    const extension = clusterExtension.value;
+    if (row.clusterPlan && (!canViewClusterPlans.value || !extension)) return;
+    reportRow.value = row;
+    await nextTick();
+    if (reportRow.value !== row) return;
+    if (row.clusterPlan) {
+        if (extension) await dialogRecordRef.value?.acceptClusterPlan(row.clusterPlan, extension);
+        return;
+    }
+    await dialogRecordRef.value?.acceptParams({ rowData: { ...row } });
+};
+
+const onReportClosed = () => {
+    reportRow.value = undefined;
+    void search();
 };
 
 const buttons = [
     {
         label: i18n.global.t('commons.button.handle'),
-        permission: true,
-        nodeAdmin: true,
-        click: (row: Cronjob.CronjobInfo) => {
-            onHandle(row);
-        },
-        disabled: (row: any) => {
-            return row.status === 'Pending';
-        },
+        show: canManageRow,
+        click: onHandle,
+        disabled: (row: CronjobRow) => listMutationPending.value || row.status === 'Pending' || rowHasRunningPlan(row),
     },
     {
         label: i18n.global.t('cronjob.record'),
-        click: (row: Cronjob.CronjobInfo) => {
-            loadDetail(row);
-        },
+        click: loadDetail,
     },
     {
         label: i18n.global.t('commons.button.edit'),
-        permission: true,
-        nodeAdmin: true,
-        click: (row: Cronjob.CronjobInfo) => {
-            onOpenDialog(row.id + '');
-        },
+        show: canManageRow,
+        click: (row: CronjobRow) => onOpenDialog(String(row.id), row.clusterPlan ? clusterBackupTaskType : undefined),
+        disabled: () => listMutationPending.value,
     },
     {
         label: i18n.global.t('commons.button.delete'),
-        permission: true,
-        nodeAdmin: true,
-        click: (row: Cronjob.CronjobInfo) => {
-            onDelete(row);
-        },
+        show: canManageRow,
+        click: onDelete,
+        disabled: (row: CronjobRow) => listMutationPending.value || rowHasRunningPlan(row),
     },
 ];
 
 onMounted(() => {
     search();
+});
+
+const closeClusterViews = () => {
+    if (reportRow.value?.clusterPlan) reportRow.value = undefined;
+    backupClusterPlan.value = undefined;
+};
+
+watch([currentNode, canViewClusterPlans], ([node, canView], [previousNode, couldView]) => {
+    if (node !== previousNode) {
+        reportRow.value = undefined;
+        searchGroupID.value = undefined;
+        data.value = [];
+        closeClusterViews();
+    } else if (!canView && couldView) {
+        data.value = data.value.filter((row) => !row.clusterPlan);
+        closeClusterViews();
+    }
+    if (listActive.value) void search();
+});
+onActivated(() => (listActive.value = true));
+onDeactivated(() => {
+    listActive.value = false;
+    ++searchVersion;
+    fetching = false;
+    loading.value = false;
+    reportRow.value = undefined;
+    closeClusterViews();
+});
+onUnmounted(() => {
+    listActive.value = false;
+    ++searchVersion;
 });
 </script>

@@ -64,6 +64,8 @@ export namespace Cronjob {
         timeoutItem: number;
         timeoutUnit: string;
         status: string;
+        lastRecordStatus?: string;
+        lastRecordTime?: string;
         secret: string;
         hasAlert: boolean;
         alertCount: number;

@@ -59,7 +59,7 @@ export const getCronjobAlertTitle = (
     return row.title;
 };
 
-export const getCronjobAlertResult = (params: unknown): 'success' | 'failed' => {
+export const getCronjobAlertResult = (params: unknown): 'success' | 'failed' | 'warning' => {
     if (typeof params === 'string') {
         try {
             params = JSON.parse(params);
@@ -68,6 +68,9 @@ export const getCronjobAlertResult = (params: unknown): 'success' | 'failed' => 
         }
     }
     if (!Array.isArray(params)) return 'failed';
+    if (params.some((item) => item?.index === 'outcome' && item?.key === 'outcome' && item?.value === 'warning')) {
+        return 'warning';
+    }
     const result = params.find((item) => item?.index === 'result');
     if (result) return result.value === 'success' ? 'success' : 'failed';
     const numberedResult = params.find((item) => item?.index === '2' && item?.key === 'result');

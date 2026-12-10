@@ -106,6 +106,7 @@ ErrBackupCheck: '備份帳號測試連線失敗{{ .err }}'
 ErrBackupLocalDelete: '暫時不支援刪除本機伺服器備份帳號'
 ErrBackupLocalCreate: '暫時不支援建立本機伺服器備份帳號'
 ErrAlertConfigInUse: '告警配置正在使用中，無法刪除'
+ErrClusterBackupPlanAlertUnavailable: "無法存取主節點的告警管道，請檢查 Agent 版本和狀態。"
 ErrAlertConfigPhoneExist: '手機號碼已存在'
 
 # 應用
@@ -505,6 +506,9 @@ AgentPluginUninstall: '解除安裝外掛程式'
 TaskRestart: '重新啟動'
 TaskProtect: '防護'
 TaskBackup: '備份'
+ClusterBackupPlanAlertType: "備份叢集"
+ClusterBackupPlanWarningTitle: "{{ .name }} 已完成，有警告"
+ClusterBackupPlanWarningAlert: "叢集備份計畫 {{ .name }} 在 {{ .node }}（{{ .ip }}）上完成，有警告。請查看計畫報告。"
 TaskRecover: '復原'
 TaskRollback: '回滾'
 TaskPull: '拉取'
@@ -910,6 +914,11 @@ ErrClusterBackupPostgresReplicationCredentials: "PostgreSQL 複寫認證無法�
 ErrClusterBackupRedisNotPrimary: "Redis 執行個體不是主執行個體。"
 ErrClusterBackupRedisVersion: "無法取得 Redis 版本。"
 ErrClusterBackupUnsupportedEngine: "此資料庫引擎不支援叢集備份。"
+ErrClusterBackupStorageAccount: "共用備份帳號無法使用或不支援叢集備份。"
+ErrClusterBackupStorageLocation: "叢集備份的儲存位置無效或已變更。"
+ErrClusterBackupStorageUpload: "無法上傳叢集備份檔案。"
+ErrClusterBackupStorageDownload: "無法從儲存空間下載叢集備份檔案。"
+ErrClusterBackupStorageDelete: "無法從儲存空間刪除叢集備份檔案。"
 ErrClusterCommandFailed: "執行 {{ .name }} 失敗"
 ErrClusterPasswordRequestInvalid: "叢集密碼變更請求無效。"
 ErrClusterPasswordMemberUnavailable: "資料庫成員已變更，或其容器未執行。"

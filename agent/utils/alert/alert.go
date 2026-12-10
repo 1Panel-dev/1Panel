@@ -24,7 +24,7 @@ import (
 	"github.com/jinzhu/copier"
 )
 
-var cronJobAlertTypes = []string{"shell", "app", "website", "database", "directory", "log", "snapshot", "curl", "cutWebsiteLog", "websiteStartStop", "clean", "ntp", "syncIpGroup", "cleanLog"}
+var cronJobAlertTypes = []string{"shell", "app", "website", "database", "directory", "log", "snapshot", "curl", "cutWebsiteLog", "websiteStartStop", "clean", "ntp", "syncIpGroup", "cleanLog", ClusterBackupPlanAlertType}
 
 func CreateTaskScanEmailAlertLog(alert dto.AlertDTO, create dto.AlertLogCreate, pushAlert dto.PushAlert, method string, transport *http.Transport, agentInfo *dto.AgentInfo, emailConfig model.AlertConfig) error {
 	params := CreateTaskAlertParams(pushAlert)
@@ -282,11 +282,17 @@ func ProcessAlertDetail(alert dto.AlertDTO, project string, params []dto.Param, 
 }
 
 func TaskAlertTitle(alertType, title, project string, params []dto.Param) string {
-	if GetCronJobType(alertType) != "cronJob" || CronJobAlertResultFromParams(params) != CronJobAlertSuccess {
+	if GetCronJobType(alertType) != "cronJob" {
 		return title
 	}
 	name := cronJobTaskName(project, params)
-	return i18n.GetMsgWithMap("TaskSuccess", map[string]interface{}{"name": name})
+	if alertType == ClusterBackupPlanAlertType && getValueByIndex(params, "outcome") == ClusterBackupPlanAlertWarning {
+		return i18n.GetMsgWithMap("ClusterBackupPlanWarningTitle", map[string]interface{}{"name": name})
+	}
+	if CronJobAlertResultFromParams(params) == CronJobAlertSuccess {
+		return i18n.GetMsgWithMap("TaskSuccess", map[string]interface{}{"name": name})
+	}
+	return title
 }
 
 func ProcessAlertRule(alert dto.AlertDTO) string {
@@ -314,6 +320,8 @@ func GetCronJobTypeName(cronJobType string) string {
 		module = "Shell 脚本"
 	case "app":
 		module = "备份应用"
+	case ClusterBackupPlanAlertType:
+		module = i18n.GetMsgByKey("ClusterBackupPlanAlertType")
 	case "website":
 		module = "备份网站"
 	case "database":
@@ -505,6 +513,8 @@ func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo) str
 		messageKey := "CronJobFailedAlert"
 		if CronJobAlertResultFromParams(params) == CronJobAlertSuccess {
 			messageKey = "CronJobSuccessAlert"
+		} else if alertType == ClusterBackupPlanAlertType && getValueByIndex(params, "outcome") == ClusterBackupPlanAlertWarning {
+			messageKey = "ClusterBackupPlanWarningAlert"
 		}
 		name := cronJobTaskName(detail.Project, params)
 		return i18n.GetMsgWithMap(messageKey, map[string]interface{}{"name": name, "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})

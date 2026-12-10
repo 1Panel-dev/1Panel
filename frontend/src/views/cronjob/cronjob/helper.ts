@@ -1,6 +1,9 @@
 import { Cronjob } from '@/api/interface/cronjob';
 import i18n from '@/lang';
 import { loadZero } from '@/utils/date';
+
+export const runningRecordStatuses = ['Waiting', 'Running', 'Executing'];
+
 export const specOptions = [
     { label: i18n.global.t('cronjob.perMonth'), value: 'perMonth' },
     { label: i18n.global.t('cronjob.perWeek'), value: 'perWeek' },
