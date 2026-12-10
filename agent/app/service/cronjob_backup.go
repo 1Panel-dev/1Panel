@@ -423,6 +423,36 @@ func addSkipTask(source string, taskItem *task.Task) {
 
 func loadDbsForJob(cronjob model.Cronjob) []DatabaseHelper {
 	var dbs []DatabaseHelper
+	args := strings.Split(cronjob.Args, ",")
+	if cronjob.DBType == constant.AppPostgresql || cronjob.DBType == constant.AppPgvector || cronjob.DBType == constant.AppPostgresqlCluster {
+		instances, err := databaseRepo.GetList(databaseRepo.WithTypeList(cronjob.DBType))
+		if err != nil {
+			return dbs
+		}
+		selected := make(map[string]bool)
+		for _, id := range strings.Split(cronjob.DBName, ",") {
+			selected[id] = true
+		}
+		for _, instance := range instances {
+			items, err := postgresqlRepo.List(postgresqlRepo.WithByPostgresqlName(instance.Name))
+			if err != nil {
+				continue
+			}
+			for _, item := range items {
+				if cronjob.DBName != "all" && !selected[strconv.FormatUint(uint64(item.ID), 10)] {
+					continue
+				}
+				dbs = append(dbs, DatabaseHelper{
+					ID:       item.ID,
+					DBType:   instance.Type,
+					Database: instance.Name,
+					Name:     item.Name,
+					Args:     args,
+				})
+			}
+		}
+		return dbs
+	}
 	if cronjob.DBName == "all" {
 		if cronjob.DBType == "mysql" || cronjob.DBType == "mariadb" || cronjob.DBType == "mysql-cluster" {
 			databaseService := NewIDatabaseService()
@@ -433,7 +463,7 @@ func loadDbsForJob(cronjob model.Cronjob) []DatabaseHelper {
 					DBType:   cronjob.DBType,
 					Database: mysql.Database,
 					Name:     mysql.Name,
-					Args:     strings.Split(cronjob.Args, ","),
+					Args:     args,
 				})
 			}
 		} else if cronjob.DBType == constant.AppMongodb {
@@ -445,18 +475,7 @@ func loadDbsForJob(cronjob model.Cronjob) []DatabaseHelper {
 					DBType:   cronjob.DBType,
 					Database: mongodb.Database,
 					Name:     mongodb.Name,
-					Args:     strings.Split(cronjob.Args, ","),
-				})
-			}
-		} else {
-			pgItems, _ := postgresqlRepo.List()
-			for _, pg := range pgItems {
-				dbs = append(dbs, DatabaseHelper{
-					ID:       pg.ID,
-					DBType:   cronjob.DBType,
-					Database: pg.PostgresqlName,
-					Name:     pg.Name,
-					Args:     strings.Split(cronjob.Args, ","),
+					Args:     args,
 				})
 			}
 		}
@@ -472,7 +491,7 @@ func loadDbsForJob(cronjob model.Cronjob) []DatabaseHelper {
 				DBType:   cronjob.DBType,
 				Database: mysqlItem.MysqlName,
 				Name:     mysqlItem.Name,
-				Args:     strings.Split(cronjob.Args, ","),
+				Args:     args,
 			})
 		} else if cronjob.DBType == constant.AppMongodb {
 			mongodbItem, _ := mongodbRepo.Get(repo.WithByID(uint(itemID)))
@@ -481,16 +500,7 @@ func loadDbsForJob(cronjob model.Cronjob) []DatabaseHelper {
 				DBType:   cronjob.DBType,
 				Database: mongodbItem.MongodbName,
 				Name:     mongodbItem.Name,
-				Args:     strings.Split(cronjob.Args, ","),
-			})
-		} else {
-			pgItem, _ := postgresqlRepo.Get(repo.WithByID(uint(itemID)))
-			dbs = append(dbs, DatabaseHelper{
-				ID:       pgItem.ID,
-				DBType:   cronjob.DBType,
-				Database: pgItem.PostgresqlName,
-				Name:     pgItem.Name,
-				Args:     strings.Split(cronjob.Args, ","),
+				Args:     args,
 			})
 		}
 	}

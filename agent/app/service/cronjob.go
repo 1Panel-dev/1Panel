@@ -406,7 +406,7 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 				break
 			}
 			var dbIDs []string
-			if strings.Contains(cronjob.DBType, "postgresql") {
+			if strings.Contains(cronjob.DBType, "postgresql") || cronjob.DBType == constant.AppPgvector {
 				for _, db := range item.DBNames {
 					dbItem, err := postgresqlRepo.Get(postgresqlRepo.WithByPostgresqlName(db.Name), repo.WithByName(db.DetailName))
 					if err != nil {

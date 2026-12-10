@@ -15,6 +15,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	providercatalog "github.com/1Panel-dev/1Panel/agent/app/provider"
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
@@ -1024,6 +1025,11 @@ var AddCommonDescription = &gormigrate.Migration{
 	Migrate: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.CommonDescription{})
 	},
+}
+
+var RegisterPgvectorDatabases = &gormigrate.Migration{
+	ID:      "20261210-register-pgvector-databases",
+	Migrate: repo.RegisterPgvectorDatabases,
 }
 
 var UpdateDatabase = &gormigrate.Migration{

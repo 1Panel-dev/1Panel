@@ -214,6 +214,7 @@
                                             <el-option label="MySQL-Cluster" value="mysql-cluster" />
                                             <el-option label="Mariadb" value="mariadb" />
                                             <el-option label="PostgreSQL" value="postgresql" />
+                                            <el-option label="pgvector" value="pgvector" />
                                             <el-option label="PostgreSQL-Cluster" value="postgresql-cluster" />
                                             <el-option label="MongoDB" value="mongodb" />
                                         </el-select>

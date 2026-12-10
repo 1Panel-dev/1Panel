@@ -150,6 +150,7 @@ var DatabaseKeys = map[string]uint{
 	constant.AppMysql:             3306,
 	constant.AppMariaDB:           3306,
 	constant.AppPostgresql:        5432,
+	constant.AppPgvector:          5432,
 	constant.AppPostgres:          5432,
 	constant.AppMongodb:           27017,
 	constant.AppRedis:             6379,
@@ -192,7 +193,7 @@ func CreateDB(ctx context.Context, app model.App, appInstall *model.AppInstall, 
 	}
 
 	switch app.Key {
-	case constant.AppMysql, constant.AppMariaDB, constant.AppPostgresql, constant.AppMongodb, constant.AppMysqlCluster, constant.AppPostgresqlCluster:
+	case constant.AppMysql, constant.AppMariaDB, constant.AppPostgresql, constant.AppPgvector, constant.AppMongodb, constant.AppMysqlCluster, constant.AppPostgresqlCluster:
 		if password, ok := params["PANEL_DB_ROOT_PASSWORD"]; ok {
 			if password != "" {
 				database.Password = password.(string)
@@ -289,7 +290,7 @@ func createLink(ctx context.Context, installTask *task.Task, app model.App, appI
 			var resourceId uint
 			if dbConfig.DbName != "" && dbConfig.DbUser != "" && dbConfig.Password != "" {
 				switch database.Type {
-				case constant.AppPostgresql, constant.AppPostgres, constant.AppPostgresqlCluster:
+				case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgres, constant.AppPostgresqlCluster:
 					oldPostgresqlDb, err := postgresqlRepo.Get(repo.WithByName(dbConfig.DbName), postgresqlRepo.WithByPostgresqlName(database.Name), repo.WithByFrom(database.From))
 					if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 						return err
@@ -494,7 +495,7 @@ func deleteAppInstall(deleteReq request.AppInstallDelete) error {
 			_ = mysqlRepo.Delete(ctx, mysqlRepo.WithByMysqlName(install.Name))
 		case constant.AppMongodb:
 			_ = mongodbRepo.Delete(ctx, mongodbRepo.WithByMongodbName(install.Name))
-		case constant.AppPostgresql, constant.AppPostgresqlCluster:
+		case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
 			if err := databaseUserRepo.DeleteBy(ctx, repo.WithByType("postgresql"), databaseUserRepo.WithByDatabase(install.Name)); err != nil {
 				return err
 			}
@@ -804,7 +805,7 @@ func deleteLink(del dto.DelAppLink) error {
 					return err
 				}
 			}
-		case constant.AppPostgresql:
+		case constant.AppPostgresql, constant.AppPgvector:
 			pgsqlService := NewIPostgresqlService()
 			database, _ := postgresqlRepo.Get(repo.WithByID(re.ResourceId))
 			if reflect.DeepEqual(database, model.DatabasePostgresql{}) {
@@ -2874,7 +2875,7 @@ func hasLinkDBFromKeys(resourceKeys []string) bool {
 		for _, resourceKey := range resourceKeys {
 			if resourceKey == constant.AppPostgres || resourceKey == constant.AppMysql ||
 				resourceKey == constant.AppMariaDB || resourceKey == constant.AppMysqlCluster ||
-				resourceKey == constant.AppPostgresql || resourceKey == constant.AppPostgresqlCluster {
+				resourceKey == constant.AppPostgresql || resourceKey == constant.AppPgvector || resourceKey == constant.AppPostgresqlCluster {
 				hasDB = true
 				break
 			}

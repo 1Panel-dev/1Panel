@@ -17,6 +17,7 @@ const (
 	AppMysql             = "mysql"
 	AppMariaDB           = "mariadb"
 	AppPostgresql        = "postgresql"
+	AppPgvector          = "pgvector"
 	AppRedis             = "redis"
 	AppPostgres          = "postgres"
 	AppMongodb           = "mongodb"
