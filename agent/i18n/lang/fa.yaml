@@ -198,6 +198,8 @@ ErrFileIsExist: 'فایل یا پوشه از قبل وجود دارد!'
 ErrFileUpload: 'بارگذاری ناموفق بود: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'دانلود دایرکتوری پشتیبانی نمی‌شود'
 ErrFileSharePath: 'مسیر فایل نامعتبر است یا هدف یک فایل نیست'
+ErrFileShareTargetConfirmation: "پیش از ساخت پیوند، فایل مقصد اشتراک‌گذاری را تأیید کنید"
+ErrFileShareUnavailable: "فایل اشتراک‌گذاری‌شده در دسترس نیست"
 ErrFileShareInvalid: 'لینک اشتراک نامعتبر یا منقضی شده است'
 ErrFileShareExpired: 'لینک اشتراک منقضی شده است'
 ErrFileSharePassword: 'رمز عبور اشتراک اشتباه است'

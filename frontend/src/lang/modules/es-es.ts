@@ -3771,6 +3771,9 @@ const message = {
         shareMaxDownloadsHint: '0 significa sin límite',
         shareGenerate: 'Crear enlace',
         shareRegenerate: 'Volver a compartir',
+        shareTargetPath: 'Ruta real de destino',
+        shareTargetConfirm:
+            'Confirma la ruta indicada. El enlace compartido seguirá usando esta ruta aunque cambie el destino del enlace simbólico. Para compartir otro destino, cancela el enlace actual y crea uno nuevo.',
         shareClose: 'Cerrar',
         shareCancel: 'Cancelar uso compartido',
         shareCancelConfirm: '¿Seguro que quieres cancelar este uso compartido de archivo?',

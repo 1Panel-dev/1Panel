@@ -3765,6 +3765,9 @@ const message = {
         shareMaxDownloadsHint: '0 significa ilimitado',
         shareGenerate: 'Criar link',
         shareRegenerate: 'Compartilhar novamente',
+        shareTargetPath: 'Caminho real do destino',
+        shareTargetConfirm:
+            'Confirme o caminho abaixo. O compartilhamento continuará usando esse caminho mesmo se o link simbólico apontar para outro local. Para compartilhar outro destino, cancele o compartilhamento atual e crie um novo.',
         shareClose: 'Fechar',
         shareCancel: 'Cancelar compartilhamento',
         shareCancelConfirm: 'Tem certeza de que deseja cancelar este compartilhamento de arquivo?',

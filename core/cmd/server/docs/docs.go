@@ -19084,6 +19084,44 @@ const docTemplate = `{
 				]
 			}
 		},
+		"/files/share/resolve": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/dto.FilePath"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"schema": {
+							"$ref": "#/definitions/response.FileShareTarget"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Preview the target path for a file share",
+				"tags": [
+					"File"
+				]
+			}
+		},
 		"/files/share/search": {
 			"post": {
 				"consumes": [
@@ -50609,6 +50647,10 @@ const docTemplate = `{
 		},
 		"request.FileShareCreate": {
 			"properties": {
+				"confirmedTargetPath": {
+					"description": "Required when the target preview returns a nonempty target path.",
+					"type": "string"
+				},
 				"expireMinutes": {
 					"maximum": 10080,
 					"minimum": 0,
@@ -54632,6 +54674,9 @@ const docTemplate = `{
 				},
 				"permanent": {
 					"type": "boolean"
+				},
+				"targetPath": {
+					"type": "string"
 				}
 			},
 			"type": "object"
@@ -54649,6 +54694,14 @@ const docTemplate = `{
 				},
 				"permanent": {
 					"type": "boolean"
+				}
+			},
+			"type": "object"
+		},
+		"response.FileShareTarget": {
+			"properties": {
+				"targetPath": {
+					"type": "string"
 				}
 			},
 			"type": "object"

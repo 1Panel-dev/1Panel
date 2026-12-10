@@ -3748,6 +3748,9 @@ const message = {
         shareMaxDownloadsHint: '0 sınırsız anlamına gelir',
         shareGenerate: 'Bağlantı oluştur',
         shareRegenerate: 'Yeniden paylaş',
+        shareTargetPath: 'Gerçek hedef yolu',
+        shareTargetConfirm:
+            'Aşağıdaki yolu onaylayın. Sembolik bağlantı daha sonra başka bir yeri gösterse bile paylaşım bu yolu kullanmaya devam eder. Başka bir hedefi paylaşmak için mevcut paylaşımı iptal edin ve yeni bir paylaşım oluşturun.',
         shareClose: 'Kapat',
         shareCancel: 'Paylaşımı iptal et',
         shareCancelConfirm: 'Bu dosya paylaşımını iptal etmek istediğinize emin misiniz?',

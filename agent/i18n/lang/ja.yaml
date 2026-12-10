@@ -198,6 +198,8 @@ ErrFileIsExist: 'ファイルまたはフォルダーは既に存在します'
 ErrFileUpload: '{{ .name }} はファイル {{ .detail }} のアップロードに失敗しました'
 ErrFileDownloadDir: 'ダウンロード フォルダーはサポートされていません'
 ErrFileSharePath: '無効なパスか、対象がファイルではありません'
+ErrFileShareTargetConfirmation: "リンクを作成する前に現在の共有先ファイルを確認してください"
+ErrFileShareUnavailable: "共有ファイルは利用できません"
 ErrFileShareInvalid: '共有リンクが無効か期限切れです'
 ErrFileShareExpired: '共有リンクの有効期限が切れました'
 ErrFileSharePassword: '共有パスワードが正しくありません'

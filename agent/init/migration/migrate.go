@@ -129,6 +129,7 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddWebsiteSortOrder,
 		migrations.AddAppInstallRestorePending,
 		migrations.AddCronjobSkippedCount,
+		migrations.AddFileShareTargetPath,
 	}
 }
 

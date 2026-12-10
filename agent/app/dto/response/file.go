@@ -89,11 +89,16 @@ type FileRemarksRes struct {
 type FileShareInfo struct {
 	Code        string `json:"code"`
 	Path        string `json:"path"`
+	TargetPath  string `json:"targetPath,omitempty"`
 	FileName    string `json:"fileName"`
 	ExpiresAt   int64  `json:"expiresAt"`
 	Permanent   bool   `json:"permanent"`
 	HasPassword bool   `json:"hasPassword"`
 	Password    string `json:"password,omitempty"`
+}
+
+type FileShareTarget struct {
+	TargetPath string `json:"targetPath"`
 }
 
 type FileSharePublicInfo struct {

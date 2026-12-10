@@ -226,7 +226,8 @@ type FileRemarkUpdate struct {
 }
 
 type FileShareCreate struct {
-	Path          string  `json:"path" validate:"required"`
-	ExpireMinutes int     `json:"expireMinutes" validate:"min=0,max=10080"`
-	Password      *string `json:"password"`
+	Path                string  `json:"path" validate:"required"`
+	ConfirmedTargetPath string  `json:"confirmedTargetPath"`
+	ExpireMinutes       int     `json:"expireMinutes" validate:"min=0,max=10080"`
+	Password            *string `json:"password"`
 }

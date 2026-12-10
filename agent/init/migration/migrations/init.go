@@ -2046,3 +2046,14 @@ var AddCronjobSkippedCount = &gormigrate.Migration{
 		return tx.AutoMigrate(&model.JobRecords{})
 	},
 }
+
+var AddFileShareTargetPath = &gormigrate.Migration{
+	ID: "20261209-add-file-share-target-path",
+	Migrate: func(tx *gorm.DB) error {
+		migrator := tx.Migrator()
+		if migrator.HasColumn(&model.FileShare{}, "TargetPath") {
+			return nil
+		}
+		return migrator.AddColumn(&model.FileShare{}, "TargetPath")
+	},
+}

@@ -3623,6 +3623,9 @@ const message = {
         shareMaxDownloadsHint: '0은 무제한',
         shareGenerate: '링크 만들기',
         shareRegenerate: '다시 공유',
+        shareTargetPath: '실제 대상 경로',
+        shareTargetConfirm:
+            '아래 경로를 확인하세요. 나중에 심볼릭 링크의 대상이 바뀌어도 공유에는 이 경로가 사용됩니다.새 대상을 공유하려면 기존 공유를 취소하고 새 공유를 만드세요.',
         shareClose: '닫기',
         shareCancel: '공유 취소',
         shareCancelConfirm: '이 파일 공유를 취소하시겠습니까?',

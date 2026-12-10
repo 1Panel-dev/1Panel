@@ -1691,6 +1691,31 @@ func (b *BaseApi) GetFileShareDetail(c *gin.Context) {
 }
 
 // @Tags File
+// @Summary Preview the target path for a file share
+// @Accept json
+// @Param request body dto.FilePath true "request"
+// @Success 200 {object} response.FileShareTarget
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /files/share/resolve [post]
+func (b *BaseApi) ResolveFileShareTarget(c *gin.Context) {
+	var req dto.FilePath
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	target, err := fileShareService.ResolveTarget(req.Path)
+	if err != nil {
+		if be, ok := err.(buserr.BusinessError); ok {
+			helper.ErrorWithDetail(c, http.StatusBadRequest, be.Msg, be)
+			return
+		}
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, response.FileShareTarget{TargetPath: target})
+}
+
+// @Tags File
 // @Summary Get file share detail by code (no login)
 // @Param code query string true "share code"
 // @Success 200 {object} response.FileSharePublicInfo
@@ -1861,7 +1886,7 @@ func (b *BaseApi) DownloadFileShare(c *gin.Context) {
 		helper.BadRequest(c, errors.New("code is required"))
 		return
 	}
-	filePath, displayName, err := fileShareService.PrepareDownload(code, password)
+	file, info, displayName, err := fileShareService.PrepareDownload(code, password)
 	if err != nil {
 		if be, ok := err.(buserr.BusinessError); ok {
 			helper.ErrorWithDetail(c, http.StatusBadRequest, be.Msg, be)
@@ -1870,18 +1895,7 @@ func (b *BaseApi) DownloadFileShare(c *gin.Context) {
 		helper.InternalServer(c, err)
 		return
 	}
-	file, err := os.Open(filePath)
-	if err != nil {
-		helper.InternalServer(c, err)
-		return
-	}
 	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		helper.InternalServer(c, err)
-		return
-	}
-	c.Header("Content-Length", strconv.FormatInt(info.Size(), 10))
 	c.Header("Content-Disposition", "attachment; filename*=utf-8''"+url.PathEscape(displayName))
 	http.ServeContent(c.Writer, c.Request, displayName, info.ModTime(), file)
 }

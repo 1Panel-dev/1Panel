@@ -198,6 +198,8 @@ ErrFileIsExist: 'O arquivo ou pasta já existe'
 ErrFileUpload: '{{ .name }} falhou ao carregar o arquivo {{ .detail }}'
 ErrFileDownloadDir: 'A pasta de download não é suportada'
 ErrFileSharePath: 'Caminho inválido ou o destino não é um arquivo'
+ErrFileShareTargetConfirmation: "Confirme o arquivo de destino antes de criar o link"
+ErrFileShareUnavailable: "O arquivo compartilhado está indisponível"
 ErrFileShareInvalid: 'Link de compartilhamento inválido ou expirado'
 ErrFileShareExpired: 'O link de compartilhamento expirou'
 ErrFileSharePassword: 'Senha de compartilhamento incorreta'

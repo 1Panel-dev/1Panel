@@ -3704,6 +3704,9 @@ const message = {
         shareMaxDownloadsHint: '0 means unlimited',
         shareGenerate: 'Create link',
         shareRegenerate: 'Share again',
+        shareTargetPath: 'Actual target path',
+        shareTargetConfirm:
+            'Confirm the path below. The share will keep using this path even if the symbolic link later points elsewhere. To share a different target, cancel this share and create a new one.',
         shareClose: 'Close',
         shareCancel: 'Cancel share',
         shareCancelConfirm: 'Are you sure you want to cancel this file share?',

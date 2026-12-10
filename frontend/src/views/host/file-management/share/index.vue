@@ -18,6 +18,9 @@
             <el-form-item :label="$t('file.path')">
                 <el-input :model-value="filePath" type="textarea" :rows="2" readonly />
             </el-form-item>
+            <el-form-item v-if="shareInfo?.targetPath" :label="$t('file.shareTargetPath')">
+                <el-input :model-value="shareInfo.targetPath" type="textarea" :rows="2" readonly dir="ltr" />
+            </el-form-item>
             <el-form-item :label="$t('file.shareExpire')">
                 <el-select v-model="form.expireMinutes" class="w-full">
                     <el-option v-for="opt in expireOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
@@ -95,7 +98,7 @@
 </template>
 
 <script lang="ts" setup>
-import { createFileShare, getFileShareDetail, removeFileShare } from '@/api/modules/files';
+import { createFileShare, getFileShareDetail, removeFileShare, resolveFileShare } from '@/api/modules/files';
 import { File } from '@/api/interface/file';
 import { CopyDocument, Download, Picture } from '@element-plus/icons-vue';
 import i18n from '@/lang';
@@ -103,8 +106,8 @@ import { useGlobalStore } from '@/composables/useGlobalStore';
 import { buildFileSharePageUrl, buildFileShareQrCodeUrl, withFileSharePassword } from '@/utils/file';
 import { copyText } from '@/utils/clipboard';
 import { dateFormat as formatDateTime } from '@/utils/date';
-import type { FormInstance, FormRules } from 'element-plus';
-import { computed, reactive, ref, watch } from 'vue';
+import { ElMessageBox, type FormInstance, type FormRules } from 'element-plus';
+import { computed, h, reactive, ref, watch } from 'vue';
 
 interface ShareProps {
     path: string;
@@ -227,17 +230,56 @@ const handleClose = () => {
 };
 
 const generate = async () => {
-    const valid = await shareFormRef.value?.validate().catch(() => false);
-    if (valid === false) {
+    if (loading.value) {
         return;
     }
+    const path = filePath.value;
+    const node = currentNode.value;
+    const isCurrentShare = () => open.value && filePath.value === path && currentNode.value === node;
     loading.value = true;
     try {
+        const valid = await shareFormRef.value?.validate().catch(() => false);
+        if (valid === false || !isCurrentShare()) {
+            return;
+        }
+        const { data } = await resolveFileShare(path);
+        const targetPath = data.targetPath;
+        if (!isCurrentShare()) {
+            return;
+        }
+        if (targetPath) {
+            try {
+                await ElMessageBox.confirm(
+                    h('div', [
+                        h('p', i18n.global.t('file.shareTargetConfirm')),
+                        h('p', { class: 'mt-2 whitespace-pre-wrap break-all font-mono', dir: 'ltr' }, targetPath),
+                    ]),
+                    i18n.global.t('file.shareTargetPath'),
+                    {
+                        type: 'warning',
+                        confirmButtonText: i18n.global.t('commons.button.confirm'),
+                        cancelButtonText: i18n.global.t('commons.button.cancel'),
+                    },
+                );
+            } catch (action) {
+                if (action === 'cancel' || action === 'close') {
+                    return;
+                }
+                throw action;
+            }
+            if (!isCurrentShare()) {
+                return;
+            }
+        }
+
         const pw = form.sharePassword.trim();
         const payload: File.FileShareCreate = {
-            path: filePath.value,
+            path,
             expireMinutes: form.expireMinutes,
         };
+        if (targetPath) {
+            payload.confirmedTargetPath = targetPath;
+        }
 
         if (passwordTouched.value) {
             payload.password = pw;
