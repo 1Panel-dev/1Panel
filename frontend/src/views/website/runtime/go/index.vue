@@ -55,7 +55,7 @@
                     </el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status">
                         <template #default="{ row }">
-                            <RuntimeStatus :row="row" />
+                            <RuntimeStatus :row="row" @open-log="openLog(row)" />
                         </template>
                     </el-table-column>
                     <el-table-column :label="$t('commons.button.log')" prop="path" min-width="90px">
@@ -126,7 +126,7 @@ import PortJump from '@/views/website/runtime/components/port-jump.vue';
 import TaskLog from '@/components/log/task/index.vue';
 import Terminal from '@/views/website/runtime/components/terminal.vue';
 import DockerStatus from '@/views/container/docker-status/index.vue';
-import { disabledButton } from '@/utils/runtime';
+import { disabledButton, findExecutingRuntimeTask } from '@/utils/runtime';
 import { operateRuntime, updateRuntimeRemark } from '../common/utils';
 import { routerToFileWithPath } from '@/utils/router';
 import { useGlobalStore } from '@/composables/useGlobalStore';
@@ -265,7 +265,14 @@ const openDelete = async (row: Runtime.Runtime) => {
     });
 };
 
-const openLog = (row: any) => {
+const openLog = async (row: any) => {
+    if (['Creating', 'Building', 'ReCreating'].includes(row.status)) {
+        const taskID = await findExecutingRuntimeTask(row.id);
+        if (taskID) {
+            taskLogRef.value.openWithTaskID(taskID);
+            return;
+        }
+    }
     composeLogRef.value.acceptParams({
         compose: row.path + '/docker-compose.yml',
         resource: row.name,

@@ -1,4 +1,5 @@
 import { Runtime } from '@/api/interface/runtime';
+import { searchTasks } from '@/api/modules/log';
 
 export function disabledButton(row: Runtime.Runtime, type: string): boolean {
     switch (type) {
@@ -28,3 +29,19 @@ export function disabledButton(row: Runtime.Runtime, type: string): boolean {
             return false;
     }
 }
+
+// Building and ReCreating can also belong to updates without a task record.
+export const findExecutingRuntimeTask = async (resourceID: number): Promise<string | undefined> => {
+    const pageSize = 100;
+    for (let page = 1; ; page++) {
+        const { data } = await searchTasks({ page, pageSize, type: 'Runtime', status: 'Executing' });
+        const items = data.items || [];
+        const task = items.find((item) => item.resourceID === resourceID);
+        if (task) {
+            return task.id;
+        }
+        if (items.length === 0 || page * pageSize >= data.total) {
+            return undefined;
+        }
+    }
+};

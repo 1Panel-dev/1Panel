@@ -5,6 +5,10 @@
         </template>
     </el-popover>
 
+    <el-button v-else-if="showTaskLog" link @click="$emit('open-log')">
+        <Status :key="row.status" :status="row.status" />
+    </el-button>
+
     <div v-else>
         <Status :key="row.status" :status="row.status" />
     </div>
@@ -21,6 +25,10 @@ const props = defineProps({
         required: true,
     },
 });
+
+defineEmits(['open-log']);
+
+const showTaskLog = computed(() => ['Creating', 'Building', 'ReCreating'].includes(props.row.status));
 
 const message = computed(() => props.row.message?.trim() || i18n.global.t('runtime.statusMessageUnavailable'));
 
