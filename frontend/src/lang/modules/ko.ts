@@ -4584,7 +4584,8 @@ const message = {
         webUIConfig:
             '현재 노드에 기본 접근 주소가 설정되지 않았습니다. 애플리케이션 매개변수에서 설정하거나 패널 설정으로 이동하여 설정하세요!',
         toLink: '이동',
-        customAppHelper: '사용자 정의 앱 스토어 패키지를 설치하기 전에 설치된 앱이 없는지 확인하십시오.',
+        customAppHelper:
+            '사용자 지정 저장소를 활성화 또는 비활성화하거나 소스를 변경하기 전에 이 노드의 런타임과 설치된 비로컬 앱을 제거하세요.',
         forceUninstall: '강제 제거',
         syncCustomApp: '사용자 정의 앱 동기화',
         ignoreAll: '후속 모든 버전 무시',
@@ -4592,6 +4593,22 @@ const message = {
         specifyIP: '호스트 IP 바인딩',
         specifyIPHelper:
             '포트 바인딩을 위한 호스트 주소/네트워크 인터페이스를 설정합니다 (이 기능을 잘 모를 경우, 입력하지 마십시오)',
+        storeSettings: {
+            title: '앱 스토어 설정',
+            enabled: '{1}개 중 {0}개 켜짐',
+            upgrade: '업그레이드',
+            uninstall: '제거 시 정리',
+            install: '설치 및 동기화',
+            repository: '저장소 및 이미지',
+            upgradeBackup: '업그레이드 후 앱을 복원할 수 있도록 백업 옵션을 기본으로 선택합니다.',
+            upgradeDeleteImage: '업그레이드 시 이전 이미지 삭제를 기본으로 선택해 디스크 공간을 확보합니다.',
+            uninstallDeleteBackup: '앱 제거 시 백업 파일 삭제를 기본으로 선택합니다.',
+            uninstallDeleteImage: '앱 제거 시 컨테이너 이미지 삭제를 기본으로 선택합니다.',
+            installAllowPort: '설치 시 앱 포트에 대한 외부 접근을 기본으로 허용합니다.',
+            localSync: '주 노드에서 로컬 앱을 동기화하면 각 하위 노드도 자체 로컬 앱을 동기화합니다.',
+            customStore: '지정한 로컬 또는 원격 저장소를 앱 스토어의 소스로 사용합니다.',
+            imagePrefix: '앱의 Compose 파일에 있는 이미지 경로에 지정한 접두사를 적용합니다.',
+        },
         uninstallDeleteBackup: '앱 제거 - 백업 삭제',
         uninstallDeleteImage: '앱 제거 - 이미지 삭제',
         upgradeBackup: '앱 업그레이드 전 앱 백업',

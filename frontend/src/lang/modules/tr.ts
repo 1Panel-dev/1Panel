@@ -4759,7 +4759,8 @@ const message = {
         webUIConfig:
             'Geçerli düğümde varsayılan erişim adresi yapılandırılmamış. Lütfen bunu uygulama parametrelerinde veya panel ayarlarına giderek yapılandırın!',
         toLink: 'Aç',
-        customAppHelper: 'Özel uygulama mağazası paketini kurmadan önce, kurulu uygulama olmadığından emin olun.',
+        customAppHelper:
+            'Özel depoyu etkinleştirmeden, devre dışı bırakmadan veya kaynağını değiştirmeden önce bu düğümdeki çalışma ortamlarını ve kurulu yerel olmayan uygulamaları kaldırın.',
         forceUninstall: 'Zorla Kaldır',
         syncCustomApp: 'Özel Uygulamayı Senkronize Et',
         ignoreAll: 'Tüm sonraki sürümleri yoksay',
@@ -4767,6 +4768,25 @@ const message = {
         specifyIP: 'Ana Bilgisayar IP`sini Bağla',
         specifyIPHelper:
             'Bağlantı noktasını bağlamak için ana bilgisayar adresini/ağ arayüzünü ayarlayın (bunda emin değilseniz, lütfen doldurmayın)',
+        storeSettings: {
+            title: 'Uygulama mağazası ayarları',
+            enabled: '{1} ayardan {0} tanesi etkin',
+            upgrade: 'Yükseltmeler',
+            uninstall: 'Kaldırma sırasında temizlik',
+            install: 'Kurulum ve eşitleme',
+            repository: 'Depolar ve imajlar',
+            upgradeBackup: 'Yükseltmeden sonra uygulamayı geri yükleyebilmek için yedekleme varsayılan olarak seçilir.',
+            upgradeDeleteImage:
+                'Yükseltme sırasında yer açmak için eski imajları silme seçeneği varsayılan olarak işaretlenir.',
+            uninstallDeleteBackup: 'Uygulamayı kaldırırken yedeklerini silme seçeneği varsayılan olarak işaretlenir.',
+            uninstallDeleteImage:
+                'Uygulamayı kaldırırken konteyner imajlarını silme seçeneği varsayılan olarak işaretlenir.',
+            installAllowPort: 'Kurulum sırasında uygulama portlarına dışarıdan erişime varsayılan olarak izin verilir.',
+            localSync:
+                'Ana düğümde yerel uygulamalar eşitlendiğinde her alt düğüm de kendi yerel uygulamalarını eşitler.',
+            customStore: 'Uygulama mağazasının kaynağı olarak yerel veya uzak bir depo kullanılır.',
+            imagePrefix: 'Belirlenen önek, uygulamanın Compose dosyasındaki imaj adreslerine uygulanır.',
+        },
         uninstallDeleteBackup: 'Uygulamayı Kaldır - Yedeği Sil',
         uninstallDeleteImage: 'Uygulamayı Kaldır - Görüntüyü Sil',
         upgradeBackup: 'Yükseltmeden Önce Uygulamayı Yedekle',

@@ -163,6 +163,7 @@ PullImageTimeout: 'Tiempo de espera al descargar la imagen, intente aumentar la 
 ErrAppIsDown: 'El estado de la aplicación {{ .name }} es anómalo, revise'
 ErrCustomApps: 'Hay una aplicación instalada, desinstálela primero'
 ErrCustomRuntimes: 'Hay un entorno de ejecución instalado, elimínelo primero'
+ErrAppStoreSwitchBlocked: "Antes de cambiar de repositorio, elimina los elementos instalados en este nodo (entornos de ejecución: {{.runtimes}}, aplicaciones no locales: {{.apps}})."
 ErrAppVersionDeprecated: 'La aplicación {{ .name }} no es compatible con la versión actual de 1Panel, omitida'
 ErrDockerFailed: 'El estado de Docker es anómalo, revise el servicio'
 ErrDockerComposeCmdNotFound: 'El comando Docker Compose no existe instálelo primero en el host'

@@ -4757,7 +4757,7 @@ const message = {
             'Nod semasa belum mempunyai alamat akses lalai yang dikonfigurasi. Sila tetapkan dalam parameter aplikasi atau pergi ke tetapan panel untuk mengkonfigurasinya!',
         toLink: 'Loncat',
         customAppHelper:
-            'Sebelum memasang pakej kedai aplikasi tersuai, sila pastikan tidak ada aplikasi yang dipasang.',
+            'Sebelum mendayakan atau melumpuhkan repositori tersuai atau menukar sumbernya, alih keluar persekitaran masa jalan dan aplikasi bukan setempat yang dipasang pada nod ini.',
         forceUninstall: 'Paksa Nyahpasang',
         syncCustomApp: 'Segerakan Aplikasi Tersuai',
         ignoreAll: 'Abaikan semua versi berikutnya',
@@ -4765,6 +4765,25 @@ const message = {
         specifyIP: 'Bind IP Hos',
         specifyIPHelper:
             'Tetapkan alamat hos/antara muka rangkaian untuk mengikat port (jika anda tidak pasti mengenai ini, jangan isi)',
+        storeSettings: {
+            title: 'Tetapan gedung aplikasi',
+            enabled: '{0} daripada {1} diaktifkan',
+            upgrade: 'Naik taraf',
+            uninstall: 'Pembersihan semasa nyahpasang',
+            install: 'Pemasangan dan penyegerakan',
+            repository: 'Repositori dan imej',
+            upgradeBackup:
+                'Pilihan sandaran ditandakan secara lalai supaya aplikasi boleh dipulihkan selepas naik taraf.',
+            upgradeDeleteImage:
+                'Pilihan memadam imej lama ditandakan secara lalai semasa naik taraf untuk mengosongkan ruang cakera.',
+            uninstallDeleteBackup: 'Pilihan memadam sandaran ditandakan secara lalai semasa menyahpasang aplikasi.',
+            uninstallDeleteImage: 'Pilihan memadam imej kontena ditandakan secara lalai semasa menyahpasang aplikasi.',
+            installAllowPort: 'Benarkan akses luaran ke port aplikasi secara lalai semasa pemasangan.',
+            localSync:
+                'Apabila aplikasi setempat disegerakkan pada nod utama, setiap nod anak turut menyegerakkan aplikasi setempatnya.',
+            customStore: 'Gunakan repositori tempatan atau jauh sebagai sumber gedung aplikasi.',
+            imagePrefix: 'Gunakan awalan yang ditetapkan pada rujukan imej dalam fail Compose aplikasi.',
+        },
         uninstallDeleteBackup: 'Cop Terhapus Semasa Nyahpasang Aplikasi',
         uninstallDeleteImage: 'Imej Terhapus Semasa Nyahpasang Aplikasi',
         upgradeBackup: 'Sandaran Aplikasi Sebelum Naik Taraf',
