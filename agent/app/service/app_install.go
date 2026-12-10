@@ -967,14 +967,18 @@ func (a *AppInstallService) GetServices(key string) ([]response.AppService, erro
 
 func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]dto.AppVersion, error) {
 	install, err := appInstallRepo.GetFirst(repo.WithByID(req.AppInstallID))
-	var versions []dto.AppVersion
 	if err != nil {
-		return versions, err
+		return nil, err
 	}
 	app, err := appRepo.GetFirst(repo.WithByID(install.AppId))
 	if err != nil {
-		return versions, err
+		return nil, err
 	}
+	return getAppUpdateVersions(app, install, req)
+}
+
+func getAppUpdateVersions(app model.App, install model.AppInstall, req request.AppUpdateVersion) ([]dto.AppVersion, error) {
+	var versions []dto.AppVersion
 	if constant.IsClusterApp(app.Key) {
 		return []dto.AppVersion{}, nil
 	}
@@ -1047,10 +1051,6 @@ func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]d
 		if target == -1 {
 			return versions, buserr.New("ErrAppVersionUnavailable")
 		}
-	}
-	if app.Key == vllmAppKeyForUpgrade {
-		versions[target].DockerCompose = install.DockerCompose
-		return versions, nil
 	}
 	for _, detail := range details {
 		if detail.ID != versions[target].DetailId {

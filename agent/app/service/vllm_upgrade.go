@@ -2,17 +2,25 @@ package service
 
 import (
 	"encoding/json"
+	"fmt"
+	"path"
 	"strings"
 
+	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/utils/ai_tools/vllm"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/xpack"
+	"github.com/compose-spec/compose-go/v2/template"
+	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/distribution/reference"
+	"gopkg.in/yaml.v3"
 )
 
 const (
 	vllmAppKeyForUpgrade = "vllm"
 	vllmImageEnvKey      = "IMAGE"
+	vllmGB10ImageEnvKey  = "DSPARK_VLLM_IMAGE"
 	vllmImageTypeNvidia  = "nvidia"
 	vllmImageTypeIntel   = "intel"
 	vllmImageTypeAscend  = "ascend"
@@ -67,11 +75,14 @@ func trimVllmVersionFamily(version string) string {
 	return trimmed
 }
 
-func buildDefaultVllmImageByVersion(version string) string {
-	return vllm.ResolveImage("", resolveVllmVersionFamily(version, ""), trimVllmVersionFamily(version))
+func isQwen38V030Version(version string) bool {
+	return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(version)), "nvidia-") == "0.30.0-optimized-for-2-gb10-qwen3.8-flash-next-nvfp4"
 }
 
 func isVllmUpgradeVersionAllowed(currentVersion, targetVersion, currentImage string) bool {
+	if isQwen38V030Version(currentVersion) {
+		return false
+	}
 	if trimVllmVersionFamily(currentVersion) == "qwen4" || trimVllmVersionFamily(targetVersion) == "qwen4" {
 		return false
 	}
@@ -100,7 +111,7 @@ func hasVllmVersionFamilyPrefix(version string) bool {
 }
 
 func isVllmUpgradeCandidate(currentVersion, targetVersion, currentImage string) bool {
-	if strings.TrimSpace(currentVersion) == strings.TrimSpace(targetVersion) {
+	if strings.TrimSpace(currentVersion) == "latest" || strings.TrimSpace(currentVersion) == strings.TrimSpace(targetVersion) {
 		return false
 	}
 	if !isVllmUpgradeVersionAllowed(currentVersion, targetVersion, currentImage) {
@@ -116,12 +127,32 @@ func isVllmUpgradeCandidate(currentVersion, targetVersion, currentImage string) 
 		trimVllmVersionFamily(currentVersion) == trimVllmVersionFamily(targetVersion)
 }
 
-func buildVllmUpgradeImage(currentImage, currentVersion, targetVersion string) string {
-	trimmedImage := vllm.ResolveImage(currentImage, resolveVllmVersionFamily(currentVersion, currentImage), trimVllmVersionFamily(currentVersion))
-	if trimmedImage == buildDefaultVllmImageByVersion(currentVersion) {
-		return buildDefaultVllmImageByVersion(targetVersion)
+func resolveVllmUpgradeImage(compose []byte, serviceName string, defaults types.Mapping, prefix string) (string, error) {
+	var doc struct {
+		Services map[string]struct{ Image string }
 	}
-	return trimmedImage
+	if err := yaml.Unmarshal(compose, &doc); err != nil {
+		return "", err
+	}
+	if len(doc.Services) == 1 {
+		for name := range doc.Services {
+			serviceName = name
+		}
+	}
+	image, err := template.Substitute(doc.Services[serviceName].Image, defaults.Resolve)
+	if err != nil {
+		return "", err
+	}
+	if _, err := reference.ParseNormalizedNamed(image); err != nil {
+		return "", fmt.Errorf("invalid vLLM target image %q: %w", image, err)
+	}
+	if prefix != "" {
+		image = strings.TrimRight(prefix, "/") + "/" + path.Base(image)
+		if _, err := reference.ParseNormalizedNamed(image); err != nil {
+			return "", fmt.Errorf("invalid prefixed vLLM image %q: %w", image, err)
+		}
+	}
+	return image, nil
 }
 
 func loadVllmImageFromEnv(raw string) string {
@@ -138,27 +169,46 @@ func loadVllmImageFromEnv(raw string) string {
 	return ""
 }
 
-func setVllmImageInEnvContent(content []byte, image string) []byte {
-	normalizedImage := strings.TrimSpace(image)
-	if normalizedImage == "" {
-		return content
+func applyVllmUpgradeSettings(service, previous map[string]interface{}, version string, params map[string]interface{}) error {
+	service["image"] = "${IMAGE}"
+	if vllm.IsGB10Version(version) {
+		service["image"] = "${DSPARK_VLLM_IMAGE}"
 	}
-	lines := strings.Split(string(content), "\n")
-	replaced := false
-	for index, line := range lines {
-		if strings.HasPrefix(line, vllmImageEnvKey+"=") {
-			lines[index] = vllmImageEnvKey + "=" + normalizedImage
-			replaced = true
-			break
-		}
-	}
-	if !replaced {
-		if len(lines) > 0 && lines[len(lines)-1] == "" {
-			lines[len(lines)-1] = vllmImageEnvKey + "=" + normalizedImage
-			lines = append(lines, "")
+	if vllm.ShmMode(previous["ipc"]) == "editable" && vllm.ShmMode(service["ipc"]) == "editable" {
+		if size := previous["shm_size"]; size != nil {
+			service["shm_size"] = size
 		} else {
-			lines = append(lines, vllmImageEnvKey+"="+normalizedImage)
+			delete(service, "shm_size")
 		}
 	}
-	return []byte(strings.Join(lines, "\n"))
+	imageType := resolveVllmVersionFamily(version, "")
+	var gpu *dto.ModelGPUConfig
+	if saved, ok := params["PANEL_VLLM_GPU_CONFIG"].(string); ok {
+		if err := json.Unmarshal([]byte(saved), &gpu); err != nil {
+			return err
+		}
+	} else if !vllm.IsGB10Version(version) {
+		gpu = ReadModelGPU(previous, params, imageType)
+	}
+	overrides, err := vllm.SavedEnvironment(params)
+	if err != nil {
+		return err
+	}
+	values, err := vllm.ParseEnvironment(overrides)
+	if err != nil {
+		return err
+	}
+	_, savedKey := params["VLLM_API_KEY"]
+	if len(values) > 0 || savedKey {
+		environment, err := vllm.ComposeEnvironment(service["environment"])
+		if err != nil {
+			return err
+		}
+		vllm.ApplyEnvironmentOverrides(environment, values)
+		if savedKey {
+			environment["VLLM_API_KEY"] = "${VLLM_API_KEY:-}"
+		}
+		service["environment"] = environment
+	}
+	return ApplyModelGPU(service, gpu, params, imageType)
 }
