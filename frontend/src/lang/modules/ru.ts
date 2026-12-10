@@ -4842,7 +4842,6 @@ const message = {
         dnsRecordCreate: 'Добавить запись',
         dnsRecordNoAccount:
             'Поддерживаемый DNS-провайдер не найден. Сначала добавьте провайдера Cloudflare, AliYun, AWS Route53 или TencentCloud.',
-        dnsRecordHostHelper: "Используйте {'@'} для корневого домена",
         dnsRecordUseIP: 'Использовать IP',
         dnsRecordUseIPMismatch: 'Системный адрес "{0}" не является допустимым IP для этого типа записи.',
         dnsRecordUseIPEmpty: 'IP сервера не задан. Сначала задайте его в настройках панели.',

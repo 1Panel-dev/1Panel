@@ -103,6 +103,16 @@
                             <span>{{ row.proxied ? $t('commons.status.enabled') : '-' }}</span>
                         </template>
                     </el-table-column>
+                    <el-table-column
+                        :label="$t('website.dnsRecordRemark')"
+                        prop="remark"
+                        min-width="160"
+                        show-overflow-tooltip
+                    >
+                        <template #default="{ row }">
+                            <span>{{ row.remark || '-' }}</span>
+                        </template>
+                    </el-table-column>
                     <fu-table-operations
                         :ellipsis="1"
                         :buttons="buttons"

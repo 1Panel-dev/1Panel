@@ -4866,7 +4866,6 @@ const message = {
         dnsRecordCreate: 'Añadir registro',
         dnsRecordNoAccount:
             'No se encontró ningún proveedor DNS compatible. Añada primero un proveedor Cloudflare, AliYun, AWS Route53 o TencentCloud.',
-        dnsRecordHostHelper: "Use {'@'} para el dominio raíz",
         dnsRecordUseIP: 'Usar IP',
         dnsRecordUseIPMismatch: 'La dirección del sistema "{0}" no es una IP válida para este tipo de registro.',
         dnsRecordUseIPEmpty: 'La IP del servidor no está configurada. Configúrela primero en los ajustes del panel.',

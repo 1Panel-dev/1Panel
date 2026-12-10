@@ -7,10 +7,7 @@
                 </el-select>
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordHost')" prop="name">
-                <el-input v-model.trim="record.name" placeholder="@" :disabled="record.deleteProtected">
-                    <template #append>.{{ zoneName }}</template>
-                </el-input>
-                <span class="input-help">{{ $t('website.dnsRecordHostHelper') }}</span>
+                <el-input v-model.trim="record.name" :disabled="record.deleteProtected" />
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordValue')" prop="value">
                 <div class="flex w-full gap-2">
@@ -100,7 +97,7 @@ const commentLimit = ref(500);
 
 const emptyRecord = (): Website.DnsRecord => ({
     id: '',
-    name: '@',
+    name: '',
     type: 'A',
     value: '',
     ttl: 600,
