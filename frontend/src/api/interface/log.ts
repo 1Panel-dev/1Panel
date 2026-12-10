@@ -79,6 +79,8 @@ export namespace Log {
     }
 
     export interface SearchTaskReq extends ReqPage {
+        resourceID?: number;
+        operate?: string;
         type: string;
         status: string;
         taskID?: string;

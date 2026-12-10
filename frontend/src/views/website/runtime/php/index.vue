@@ -190,7 +190,7 @@ import Config from '@/views/website/runtime/php/config/index.vue';
 import Supervisor from '@/views/website/runtime/php/supervisor/index.vue';
 import RuntimeStatus from '@/views/website/runtime/components/runtime-status.vue';
 import Terminal from '@/views/website/runtime/components/terminal.vue';
-import { disabledButton, findExecutingRuntimeTask } from '@/utils/runtime';
+import { disabledButton, findExecutingRuntimeTask, isRuntimeCreating } from '@/utils/runtime';
 import DockerStatus from '@/views/container/docker-status/index.vue';
 import { operateRuntime, updateRuntimeRemark } from '../common/utils';
 import { routerToFileWithPath } from '@/utils/router';
@@ -365,7 +365,7 @@ const openTerminal = (row: Runtime.Runtime) => {
 };
 
 const openLog = async (row: Runtime.RuntimeDTO) => {
-    if (['Creating', 'Building', 'ReCreating'].includes(row.status)) {
+    if (isRuntimeCreating(row.status)) {
         const taskID = await findExecutingRuntimeTask(row.id);
         if (taskID) {
             taskLogRef.value.openWithTaskID(taskID);

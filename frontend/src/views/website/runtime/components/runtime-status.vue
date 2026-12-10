@@ -18,6 +18,7 @@
 import { computed } from 'vue';
 import i18n from '@/lang';
 import Status from '@/components/status/index.vue';
+import { isRuntimeCreating } from '@/utils/runtime';
 
 const props = defineProps({
     row: {
@@ -28,7 +29,7 @@ const props = defineProps({
 
 defineEmits(['open-log']);
 
-const showTaskLog = computed(() => ['Creating', 'Building', 'ReCreating'].includes(props.row.status));
+const showTaskLog = computed(() => isRuntimeCreating(props.row.status));
 
 const message = computed(() => props.row.message?.trim() || i18n.global.t('runtime.statusMessageUnavailable'));
 
