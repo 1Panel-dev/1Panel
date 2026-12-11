@@ -16,9 +16,6 @@ import (
 	"time"
 )
 
-var ErrMirrorUnreachable = errors.New("cannot connect to registry mirror")
-var ErrMirrorRateLimited = errors.New("registry mirror rate limit exceeded (HTTP 429)")
-
 type registryStatusError struct {
 	host       string
 	status     int
@@ -30,7 +27,7 @@ func (e *registryStatusError) Error() string { return fmt.Sprintf("%s: HTTP %d",
 func ResolveMirror(ctx context.Context, mirror, repository, tag string, platform Platform) (Target, bool, error) {
 	base, err := url.Parse(strings.TrimRight(mirror, "/"))
 	if err != nil || !validRegistryURL(base) || base.RawQuery != "" {
-		return Target{}, false, errors.New("invalid Docker registry mirror URL")
+		return Target{}, false, fmt.Errorf("%w: invalid Docker registry mirror URL", ErrRegistryUnavailable)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -39,7 +36,7 @@ func ResolveMirror(ctx context.Context, mirror, repository, tag string, platform
 	if base.Scheme == "https" {
 		transport, err := mirrorTLSTransport(filepath.Join("/etc/docker/certs.d", base.Host))
 		if err != nil {
-			return Target{}, false, err
+			return Target{}, false, fmt.Errorf("%w: %w", ErrRegistryUnavailable, err)
 		}
 		if transport != nil {
 			defer transport.CloseIdleConnections()

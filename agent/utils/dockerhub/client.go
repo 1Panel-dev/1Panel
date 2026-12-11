@@ -22,10 +22,10 @@ import (
 
 const registryURL = "https://registry-1.docker.io"
 
-var ErrRegistryUnreachable = errors.New("cannot reach Docker Hub")
-var ErrRegistryUnavailable = errors.New("Docker Hub temporarily unavailable")
+var ErrRegistryUnreachable = errors.New("cannot reach registry")
+var ErrRegistryUnavailable = errors.New("registry temporarily unavailable")
 var ErrTagNotFound = errors.New("registry tag not found")
-var ErrRateLimited = errors.New("Docker Hub rate limit exceeded (HTTP 429)")
+var ErrRateLimited = errors.New("registry rate limit exceeded (HTTP 429)")
 
 // Reference only accepts tagged Docker Hub references. Digest pins are intentional.
 func Reference(raw string) (string, string, bool) {
@@ -104,33 +104,32 @@ func (c *Client) get(ctx context.Context, endpoint string, result interface{}) (
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
 	req.Header.Set("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
-	headers, err := c.readJSON(req, 16<<20, result)
-	if c.mirror != "" && err != nil {
-		var dialErr *net.OpError
-		var requestErr *url.Error
-		if errors.As(err, &dialErr) && dialErr.Op == "dial" && errors.As(err, &requestErr) && requestErr.URL == endpoint && ctx.Err() == nil {
-			return nil, fmt.Errorf("%w: %w", ErrMirrorUnreachable, err)
-		}
-		var statusErr *registryStatusError
-		if errors.As(err, &statusErr) && statusErr.status == http.StatusTooManyRequests {
-			return nil, fmt.Errorf("%w: %w", ErrMirrorRateLimited, err)
-		}
-	}
-	return headers, err
+	return c.readJSON(req, 16<<20, result)
 }
 
 func (c *Client) readJSON(req *http.Request, limit int64, result interface{}) (http.Header, error) {
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return nil, err
+		}
+		var requestErr *url.Error
+		if errors.As(err, &requestErr) {
+			finalURL, parseErr := url.Parse(requestErr.URL)
+			if parseErr == nil && (finalURL.Host != req.URL.Host || finalURL.Scheme != req.URL.Scheme) {
+				return nil, err
+			}
+		}
 		return nil, fmt.Errorf("%w: %w", ErrRegistryUnreachable, err)
 	}
 	defer resp.Body.Close()
 	sameOrigin := resp.Request == nil || (resp.Request.URL.Host == req.URL.Host && resp.Request.URL.Scheme == req.URL.Scheme)
 	switch resp.StatusCode {
-	case http.StatusUnauthorized, http.StatusNotFound, http.StatusTooManyRequests:
-		if resp.StatusCode == http.StatusTooManyRequests && c.mirror == "" {
-			return nil, ErrRateLimited
+	case http.StatusTooManyRequests:
+		if sameOrigin {
+			return nil, fmt.Errorf("%w: %s", ErrRateLimited, req.URL.Host)
 		}
+	case http.StatusUnauthorized, http.StatusNotFound:
 		if sameOrigin {
 			return nil, &registryStatusError{host: req.URL.Host, status: resp.StatusCode, challenges: resp.Header.Values("WWW-Authenticate")}
 		}
@@ -147,7 +146,7 @@ func (c *Client) readJSON(req *http.Request, limit int64, result interface{}) (h
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		var netErr net.Error
-		if errors.As(err, &netErr) {
+		if sameOrigin && errors.As(err, &netErr) {
 			return nil, fmt.Errorf("%w: %w", ErrRegistryUnreachable, err)
 		}
 		return nil, err
@@ -155,10 +154,20 @@ func (c *Client) readJSON(req *http.Request, limit int64, result interface{}) (h
 	if int64(len(body)) > limit {
 		return nil, fmt.Errorf("registry response exceeds %d bytes", limit)
 	}
-	if _, isManifest := result.(*manifest); isManifest && resp.Header.Get("Docker-Content-Digest") == "" {
+	_, isManifest := result.(*manifest)
+	if err := json.Unmarshal(body, result); err != nil {
+		if c.mirror != "" && sameOrigin && isManifest {
+			mediaType, _, _ := strings.Cut(resp.Header.Get("Content-Type"), ";")
+			if strings.EqualFold(strings.TrimSpace(mediaType), "text/html") || strings.HasPrefix(http.DetectContentType(body), "text/html") {
+				return nil, fmt.Errorf("%w: %s returned HTML for a manifest", ErrRegistryUnavailable, req.URL.Host)
+			}
+		}
+		return resp.Header, err
+	}
+	if isManifest && resp.Header.Get("Docker-Content-Digest") == "" {
 		resp.Header.Set("Docker-Content-Digest", fmt.Sprintf("sha256:%x", sha256.Sum256(body)))
 	}
-	return resp.Header, json.Unmarshal(body, result)
+	return resp.Header, nil
 }
 
 func (c *Client) Tags(ctx context.Context) ([]string, error) {

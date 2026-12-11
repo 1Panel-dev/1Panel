@@ -857,6 +857,7 @@ ContainerImageCheckFailed: "{{ .name }} konteyneri denetlenemedi: {{ .error }}; 
 ContainerImageCheckSkipped: "{{ .name }} atlanıyor: etiketli bir Docker Hub imajı değil, yerel bir imaj veya digest değeri sabitlenmiş"
 ContainerImageCheckAvailable: "{{ .name }} konteyneri için güncelleme mevcut: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "{{ .name }} konteyneri için güncelleme bulunamadı"
+ContainerImageCheckUsingMirror: "{{ .mirror }} kayıt deposu yansısı kullanılıyor."
 ContainerImageCheckMirrorDiffers: "{{ .name }} konteynerindeki {{ .image }} imajı, aynadaki aynı etikete sahip imajdan farklı. Kaynak sürüm doğrulanmadı."
 ContainerImageCheckMirrorMatches: "{{ .name }} konteynerindeki {{ .image }} imajı, aynadaki aynı etikete sahip imajla eşleşiyor. Kaynak sürüm doğrulanmadı."
 ContainerImageCheckCurrentTagOnly: "{{ .name }} konteyneri için yalnızca {{ .image }} imajının geçerli etiketi kontrol edildi. Diğer sürümler kontrol edilmedi."
@@ -867,6 +868,7 @@ ContainerImageCheckFailures: "{{ .count }} konteyner denetlenemedi; görev günl
 ContainerImageCheckStopped: "Denetim durduruldu. {{ .reason }} Denetlenmeyen konteyner sayısı: {{ .remaining }}."
 ErrImageCheckProxyInvalid: "Panelin proxy yapılandırması geçersiz."
 ErrImageCheckRateLimited: "Docker Hub istek sınırına ulaşıldı (HTTP 429). Daha sonra yeniden deneyin."
+ErrImageCheckSourcesUnavailable: "Docker Hub ve yapılandırılmış kayıt deposu yansılarının tümü kullanılamıyor."
 ErrImageCheckRegistryUnavailable: "Docker Hub geçici olarak kullanılamıyor. Daha sonra tekrar deneyin."
 ErrImageCheckRegistryUnreachable: "Bu düğüm Docker Hub'a bağlanamıyor. Ağı kontrol edin veya bir Docker kayıt defteri yansısı ya da panel proxy'si yapılandırıp yeniden deneyin."
 

@@ -857,6 +857,7 @@ ContainerImageCheckFailed: "Semakan kontena {{ .name }} gagal: {{ .error }}; kep
 ContainerImageCheckSkipped: "Melangkau {{ .name }}: bukan imej Docker Hub bertag, imej setempat atau digest ditetapkan"
 ContainerImageCheckAvailable: "Kontena {{ .name }} mempunyai kemas kini: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "Tiada kemas kini ditemui untuk kontena {{ .name }}"
+ContainerImageCheckUsingMirror: "Menggunakan cermin pendaftaran {{ .mirror }}."
 ContainerImageCheckMirrorDiffers: "Imej {{ .image }} bagi bekas {{ .name }} berbeza daripada tag yang sama pada cermin. Versi sumber asal belum disahkan."
 ContainerImageCheckMirrorMatches: "Imej {{ .image }} bagi bekas {{ .name }} sepadan dengan tag yang sama pada cermin. Versi sumber asal belum disahkan."
 ContainerImageCheckCurrentTagOnly: "Hanya tag semasa {{ .image }} disemak untuk kontena {{ .name }}. Versi lain belum disemak."
@@ -867,6 +868,7 @@ ContainerImageCheckFailures: "Semakan {{ .count }} kontena gagal; lihat log tuga
 ContainerImageCheckStopped: "Semakan dihentikan. {{ .reason }} Baki kontena yang belum disemak: {{ .remaining }}."
 ErrImageCheckProxyInvalid: "Konfigurasi proksi panel tidak sah."
 ErrImageCheckRateLimited: "Had permintaan Docker Hub telah dicapai (HTTP 429). Cuba lagi kemudian."
+ErrImageCheckSourcesUnavailable: "Docker Hub dan semua cermin pendaftaran yang dikonfigurasikan tidak tersedia."
 ErrImageCheckRegistryUnavailable: "Docker Hub tidak tersedia buat sementara waktu. Cuba lagi kemudian."
 ErrImageCheckRegistryUnreachable: "Nod ini tidak dapat menyambung ke Docker Hub. Semak rangkaian atau konfigurasikan cermin pendaftaran Docker atau proksi panel dan cuba lagi."
 

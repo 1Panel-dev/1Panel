@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -151,6 +152,7 @@ type imageCheckUpdateCache struct {
 	username, password string
 	httpClient         *http.Client
 	mirrors            []string
+	selectedMirror     string
 	hubErr             error
 	repositories       map[string]*imageCheckUpdateRepository
 	targets            map[imageCheckUpdateTargetKey]imageCheckUpdateTargetResult
@@ -179,8 +181,14 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 	}
 	cache := imageCheckUpdateCache{repositories: map[string]*imageCheckUpdateRepository{}, targets: map[imageCheckUpdateTargetKey]imageCheckUpdateTargetResult{}}
 	if info, err := cli.Info(ctx); err == nil && info.RegistryConfig != nil {
-		cache.mirrors = info.RegistryConfig.Mirrors
+		for _, raw := range info.RegistryConfig.Mirrors {
+			mirror := strings.TrimRight(raw, "/")
+			if !slices.Contains(cache.mirrors, mirror) {
+				cache.mirrors = append(cache.mirrors, mirror)
+			}
+		}
 	}
+	hadMirrors := len(cache.mirrors) > 0
 	cache.httpClient, cache.hubErr = req_helper.NewRuntimeHTTPClient(false)
 	if cache.hubErr != nil {
 		if !errors.Is(cache.hubErr, req_helper.ErrProxyRequired) {
@@ -245,7 +253,11 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 		}
 		entry, found := checks[key]
 		if !found {
+			previousMirror := cache.selectedMirror
 			entry.record, entry.err = checkContainerImageUpdate(ctx, cli, item, repository, tag, supported, &cache)
+			if previousMirror != cache.selectedMirror {
+				log("ContainerImageCheckUsingMirror", map[string]interface{}{"mirror": cache.selectedMirror})
+			}
 			checks[key] = entry
 		}
 		record := entry.record
@@ -256,8 +268,8 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 			}
 			record.CheckStatus, record.CheckError = "failed", entry.err.Error()
 			switch {
-			case len(cache.mirrors) == 0 && errors.Is(entry.err, req_helper.ErrProxyRequired):
-				stopReason = "ErrImageCheckProxyInvalid"
+			case hadMirrors && len(cache.mirrors) == 0 && cache.hubErr != nil:
+				stopReason = "ErrImageCheckSourcesUnavailable"
 			case len(cache.mirrors) == 0 && errors.Is(entry.err, dockerhub.ErrRegistryUnreachable):
 				stopReason = "ErrImageCheckRegistryUnreachable"
 			case len(cache.mirrors) == 0 && errors.Is(entry.err, dockerhub.ErrRegistryUnavailable):
@@ -313,14 +325,24 @@ func checkContainerImageUpdate(ctx context.Context, cli imageCheckUpdateDockerCl
 		platform = dockerhub.Platform{OS: manifest.Platform.OS, Architecture: manifest.Platform.Architecture, Variant: manifest.Platform.Variant}
 	}
 
-	target, currentTagOnly, hubErr := cache.resolveHub(ctx, repository, tag, platform)
-	if hubErr != nil {
-		if ctx.Err() != nil || errors.Is(hubErr, dockerhub.ErrRateLimited) || len(cache.mirrors) == 0 {
-			return record, errors.Join(hubErr, ctx.Err())
+	var target dockerhub.Target
+	var currentTagOnly bool
+	if cache.hubErr == nil {
+		target, currentTagOnly, err = cache.resolveHub(ctx, repository, tag, platform)
+		if err != nil {
+			if ctx.Err() != nil || !isRegistryUnavailable(err) {
+				return record, errors.Join(err, ctx.Err())
+			}
+			cache.hubErr = err
+		}
+	}
+	if cache.hubErr != nil {
+		if len(cache.mirrors) == 0 {
+			return record, cache.hubErr
 		}
 		target, err = cache.resolveMirrors(ctx, repository, tag, platform)
 		if err != nil {
-			return record, errors.Join(hubErr, err)
+			return record, err
 		}
 	}
 	record.LatestVersion = target.Tag
@@ -344,7 +366,7 @@ func checkContainerImageUpdate(ctx context.Context, cli imageCheckUpdateDockerCl
 			}
 		}
 	}
-	if hubErr != nil {
+	if cache.hubErr != nil {
 		record.CheckStatus = "mirror_matches"
 		if !sameImage {
 			record.CheckStatus = "mirror_differs"
@@ -358,15 +380,11 @@ func checkContainerImageUpdate(ctx context.Context, cli imageCheckUpdateDockerCl
 	return record, nil
 }
 
+func isRegistryUnavailable(err error) bool {
+	return errors.Is(err, dockerhub.ErrRegistryUnreachable) || errors.Is(err, dockerhub.ErrRegistryUnavailable)
+}
+
 func (cache *imageCheckUpdateCache) resolveHub(ctx context.Context, repository, tag string, platform dockerhub.Platform) (target dockerhub.Target, currentTagOnly bool, err error) {
-	if cache.hubErr != nil {
-		return target, false, cache.hubErr
-	}
-	defer func() {
-		if errors.Is(err, dockerhub.ErrRegistryUnreachable) || errors.Is(err, dockerhub.ErrRegistryUnavailable) {
-			cache.hubErr = err
-		}
-	}()
 	repo := cache.repositories[repository]
 	if repo == nil {
 		repo = &imageCheckUpdateRepository{}
@@ -381,7 +399,7 @@ func (cache *imageCheckUpdateCache) resolveHub(ctx context.Context, repository, 
 			repo.tags, repo.tagsErr = repo.client.Tags(ctx)
 			repo.tagsLoaded = true
 		}
-		if errors.Is(repo.tagsErr, dockerhub.ErrRateLimited) || ctx.Err() != nil {
+		if isRegistryUnavailable(repo.tagsErr) || errors.Is(repo.tagsErr, dockerhub.ErrRateLimited) || ctx.Err() != nil {
 			return target, false, errors.Join(repo.tagsErr, ctx.Err())
 		}
 		currentTagOnly = repo.tagsErr != nil
@@ -397,7 +415,7 @@ func (cache *imageCheckUpdateCache) resolveHub(ctx context.Context, repository, 
 			cache.targets[key] = remote
 		}
 		if remote.err != nil {
-			if candidate == tag || errors.Is(remote.err, dockerhub.ErrRateLimited) || ctx.Err() != nil {
+			if candidate == tag || isRegistryUnavailable(remote.err) || errors.Is(remote.err, dockerhub.ErrRateLimited) || ctx.Err() != nil {
 				return target, false, remote.err
 			}
 			if !errors.Is(remote.err, dockerhub.ErrTagNotFound) {
@@ -414,29 +432,32 @@ func (cache *imageCheckUpdateCache) resolveHub(ctx context.Context, repository, 
 
 func (cache *imageCheckUpdateCache) resolveMirrors(ctx context.Context, repository, tag string, platform dockerhub.Platform) (dockerhub.Target, error) {
 	var lastErr error
-	for i := 0; i < len(cache.mirrors) && ctx.Err() == nil; {
-		mirror := cache.mirrors[i]
+	for len(cache.mirrors) > 0 && ctx.Err() == nil {
+		mirror := cache.mirrors[0]
 		key := imageCheckUpdateTargetKey{mirror: mirror, repository: repository, tag: tag, platform: platform}
 		remote, loaded := cache.targets[key]
 		if !loaded {
 			remote.target, remote.compatible, remote.err = dockerhub.ResolveMirror(ctx, mirror, repository, tag, platform)
 			cache.targets[key] = remote
 		}
-		if remote.err == nil && remote.compatible {
-			return remote.target, nil
+		if ctx.Err() != nil {
+			return dockerhub.Target{}, ctx.Err()
 		}
-		err := remote.err
-		if err == nil {
-			err = fmt.Errorf("no compatible image for %s/%s", platform.OS, platform.Architecture)
-		}
-		lastErr = fmt.Errorf("mirror %s: %v", mirror, err)
-		if errors.Is(err, dockerhub.ErrMirrorUnreachable) || errors.Is(err, dockerhub.ErrMirrorRateLimited) {
-			cache.mirrors = append(cache.mirrors[:i], cache.mirrors[i+1:]...)
+		if isRegistryUnavailable(remote.err) || errors.Is(remote.err, dockerhub.ErrRateLimited) {
+			lastErr = remote.err
+			cache.mirrors = cache.mirrors[1:]
 			continue
 		}
-		i++
+		cache.selectedMirror = mirror
+		if remote.err != nil {
+			return dockerhub.Target{}, remote.err
+		}
+		if !remote.compatible {
+			return dockerhub.Target{}, fmt.Errorf("no compatible image for %s/%s", platform.OS, platform.Architecture)
+		}
+		return remote.target, nil
 	}
-	return dockerhub.Target{}, errors.Join(lastErr, ctx.Err())
+	return dockerhub.Target{}, errors.Join(cache.hubErr, lastErr, ctx.Err())
 }
 
 // Revalidate immediately before each small write batch. Never hold a database

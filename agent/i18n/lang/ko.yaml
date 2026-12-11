@@ -857,6 +857,7 @@ ContainerImageCheckFailed: "컨테이너 {{ .name }} 확인 실패: {{ .error }}
 ContainerImageCheckSkipped: "{{ .name }} 건너뜀: 태그가 있는 Docker Hub 이미지가 아니거나 로컬 이미지 또는 digest가 고정된 이미지입니다"
 ContainerImageCheckAvailable: "컨테이너 {{ .name }} 업데이트 가능: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "컨테이너 {{ .name }}의 업데이트를 찾지 못했습니다"
+ContainerImageCheckUsingMirror: "레지스트리 미러 {{ .mirror }}을(를) 사용합니다."
 ContainerImageCheckMirrorDiffers: "컨테이너 {{ .name }}의 {{ .image }} 이미지가 미러의 동일 태그 이미지와 다릅니다. 원본 버전은 확인되지 않았습니다."
 ContainerImageCheckMirrorMatches: "컨테이너 {{ .name }}의 {{ .image }} 이미지가 미러의 동일 태그 이미지와 일치합니다. 원본 버전은 확인되지 않았습니다."
 ContainerImageCheckCurrentTagOnly: "컨테이너 {{ .name }}에서 {{ .image }}의 현재 태그만 확인했습니다. 다른 버전은 확인하지 않았습니다."
@@ -867,6 +868,7 @@ ContainerImageCheckFailures: "컨테이너 {{ .count }}개 확인에 실패했�
 ContainerImageCheckStopped: "검사를 중단했습니다. {{ .reason }} 확인하지 않은 컨테이너는 {{ .remaining }}개입니다."
 ErrImageCheckProxyInvalid: "패널 프록시 설정이 올바르지 않습니다."
 ErrImageCheckRateLimited: "Docker Hub 요청 한도에 도달했습니다(HTTP 429). 나중에 다시 시도하세요."
+ErrImageCheckSourcesUnavailable: "Docker Hub와 설정된 레지스트리 미러를 모두 사용할 수 없습니다."
 ErrImageCheckRegistryUnavailable: "Docker Hub를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요."
 ErrImageCheckRegistryUnreachable: "이 노드에서 Docker Hub에 연결할 수 없습니다. 네트워크를 확인하거나 Docker 레지스트리 미러 또는 패널 프록시를 설정한 후 다시 시도하세요."
 
