@@ -200,7 +200,7 @@ func (h *HostRepo) ListUsers() ([]string, error) {
 func (h *HostRepo) WithHostOrder(field, order string) DBOption {
 	return func(g *gorm.DB) *gorm.DB {
 		columns := map[string]string{
-			"addr":     "hosts.addr",
+			"addr":     hostAddressOrder,
 			"user":     "hosts.user",
 			"port":     "hosts.port",
 			"group":    "COALESCE((SELECT name FROM groups WHERE groups.id = hosts.group_id), '')",
@@ -216,3 +216,19 @@ func (h *HostRepo) WithHostOrder(field, order string) DBOption {
 		return g.Order("hosts.id ASC")
 	}
 }
+
+// Normalize valid IPv4 addresses to fixed-width octets for numeric ordering.
+// Other addresses retain their text order. This runs before LIMIT/OFFSET so
+// sorting remains correct across pages.
+const hostAddressOrder = `(SELECT CASE
+	WHEN printf('%d.%d.%d.%d', a, b, c, d) = hosts.addr
+		AND a BETWEEN 0 AND 255 AND b BETWEEN 0 AND 255
+		AND c BETWEEN 0 AND 255 AND d BETWEEN 0 AND 255
+	THEN printf('%03d.%03d.%03d.%03d', a, b, c, d)
+	ELSE hosts.addr END
+	FROM (SELECT a, b, CAST(substr(rest, 1, instr(rest, '.') - 1) AS INTEGER) AS c,
+		CAST(substr(rest, instr(rest, '.') + 1) AS INTEGER) AS d
+		FROM (SELECT a, CAST(substr(rest, 1, instr(rest, '.') - 1) AS INTEGER) AS b,
+			substr(rest, instr(rest, '.') + 1) AS rest
+			FROM (SELECT CAST(substr(hosts.addr, 1, instr(hosts.addr, '.') - 1) AS INTEGER) AS a,
+				substr(hosts.addr, instr(hosts.addr, '.') + 1) AS rest))))`
