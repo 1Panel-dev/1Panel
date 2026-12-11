@@ -18,6 +18,20 @@
             </template>
             <template #rightToolBar>
                 <TableSearch @search="search()" v-model:searchName="searchName" />
+                <el-select
+                    v-model="composeSort"
+                    class="!w-40"
+                    clearable
+                    value-on-clear=""
+                    :aria-label="$t('app.sortMode')"
+                    :placeholder="$t('app.sortMode')"
+                    @change="search()"
+                >
+                    <template v-for="(label, field) in composeSortFields" :key="field">
+                        <el-option :label="$t(label) + ' ↑'" :value="`${field}:ascending`" />
+                        <el-option :label="$t(label) + ' ↓'" :value="`${field}:descending`" />
+                    </template>
+                </el-select>
                 <el-tooltip
                     :content="includeAppStore ? $t('container.includeAppstore') : $t('container.excludeAppstore')"
                 >
@@ -609,6 +623,12 @@ const uploadRef = ref();
 
 const searchName = ref('');
 useSearchState('container/compose/index', { search: searchName }, { onRevisit: () => search() });
+const composeSort = ref('');
+const composeSortFields = {
+    name: 'commons.table.name',
+    createdAt: 'commons.table.createdAt',
+    state: 'commons.table.status',
+};
 const includeAppStore = ref(localStorage.getItem('includeAppStore') !== 'false');
 const showType = ref('compose');
 const containerStats = ref<any[]>([]);
@@ -704,44 +724,61 @@ const loadTableHeight = () => {
     }
 };
 
-const refresh = async () => {
-    if (!isActive.value || !isExist.value) {
-        return;
-    }
-    let params = {
+const composeSearchParams = () => {
+    const [orderBy = '', order = ''] = composeSort.value.split(':');
+    return {
         info: searchName.value,
         page: 1,
         pageSize: 100,
         excludeAppStore: !includeAppStore.value,
+        orderBy,
+        order,
     };
-    await searchCompose(params).then((res) => {
-        data.value = res.data.items || [];
-    });
+};
+
+let listRequestId = 0;
+let searching = false;
+let refreshing = false;
+
+const refresh = async () => {
+    if (!isActive.value || !isExist.value || searching || refreshing) {
+        return;
+    }
+    const requestId = listRequestId;
+    refreshing = true;
+    try {
+        const res = await searchCompose(composeSearchParams());
+        if (requestId === listRequestId) {
+            data.value = res.data.items || [];
+        }
+    } finally {
+        refreshing = false;
+    }
 };
 
 const search = async (withRefreshDetail?: boolean) => {
     if (!isActive.value || !isExist.value) {
         return;
     }
-    localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
-    let params = {
-        info: searchName.value,
-        page: 1,
-        pageSize: 100,
-        excludeAppStore: !includeAppStore.value,
-    };
+    const requestId = ++listRequestId;
+    searching = true;
     loading.value = true;
-    await searchCompose(params)
-        .then((res) => {
+    try {
+        localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
+        const res = await searchCompose(composeSearchParams());
+        if (requestId !== listRequestId) {
+            return;
+        }
+        data.value = res.data.items || [];
+        if (data.value.length > 0 && withRefreshDetail) {
+            loadDetail(data.value[0], true);
+        }
+    } finally {
+        if (requestId === listRequestId) {
+            searching = false;
             loading.value = false;
-            data.value = res.data.items || [];
-            if (data.value.length > 0 && withRefreshDetail) {
-                loadDetail(data.value[0], true);
-            }
-        })
-        .finally(() => {
-            loading.value = false;
-        });
+        }
+    }
 };
 
 const searchWithAppShow = (item: boolean) => {

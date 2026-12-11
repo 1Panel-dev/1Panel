@@ -2,6 +2,7 @@ package service
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,7 +11,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -37,11 +37,7 @@ const composeConfigLabel = "com.docker.compose.project.config_files"
 const composeWorkdirLabel = "com.docker.compose.project.working_dir"
 const composeCreatedBy = "createdBy"
 
-func (u *ContainerService) PageCompose(req dto.SearchWithPage) (int64, interface{}, error) {
-	var (
-		records   []dto.ComposeInfo
-		BackDatas []dto.ComposeInfo
-	)
+func (u *ContainerService) PageCompose(req dto.PageCompose) (int64, interface{}, error) {
 	client, err := docker.NewDockerClient()
 	if err != nil {
 		return 0, nil, err
@@ -140,6 +136,7 @@ func (u *ContainerService) PageCompose(req dto.SearchWithPage) (int64, interface
 		}
 	}
 
+	var records []dto.ComposeInfo
 	for key, value := range mergedMap {
 		value.Name = key
 		composeFiles, err := resolveComposeFiles(value.Workdir, value.ConfigFile)
@@ -148,6 +145,11 @@ func (u *ContainerService) PageCompose(req dto.SearchWithPage) (int64, interface
 		value.IsPinned = pinnedByName[key]
 		records = append(records, value)
 	}
+	total, page := pageComposeRecords(records, req)
+	return total, loadEnv(page), nil
+}
+
+func pageComposeRecords(records []dto.ComposeInfo, req dto.PageCompose) (int64, []dto.ComposeInfo) {
 	if len(req.Info) != 0 {
 		length, count := len(records), 0
 		for count < length {
@@ -170,23 +172,53 @@ func (u *ContainerService) PageCompose(req dto.SearchWithPage) (int64, interface
 			}
 		}
 	}
-	sort.Slice(records, func(i, j int) bool {
-		if records[i].IsPinned != records[j].IsPinned {
-			return records[i].IsPinned
+	orderBy := req.OrderBy
+	if req.Order != constant.OrderAsc && req.Order != constant.OrderDesc {
+		orderBy = ""
+	}
+	slices.SortFunc(records, func(a, b dto.ComposeInfo) int {
+		if a.IsPinned != b.IsPinned {
+			if a.IsPinned {
+				return -1
+			}
+			return 1
 		}
-		return records[i].CreatedAt > records[j].CreatedAt
+		var result int
+		switch orderBy {
+		case "name":
+			result = cmp.Compare(a.Name, b.Name)
+		case "createdAt":
+			result = cmp.Compare(a.CreatedAt, b.CreatedAt)
+		case "state":
+			result = cmp.Compare(composeStatusRank(a), composeStatusRank(b))
+		}
+		if result != 0 {
+			if req.Order == constant.OrderDesc {
+				return -result
+			}
+			return result
+		}
+		if result = cmp.Compare(b.CreatedAt, a.CreatedAt); result != 0 {
+			return result
+		}
+		return cmp.Compare(a.Name, b.Name)
 	})
 	total, start, end := len(records), (req.Page-1)*req.PageSize, req.Page*req.PageSize
 	if start > total {
-		BackDatas = make([]dto.ComposeInfo, 0)
-	} else {
-		if end >= total {
-			end = total
-		}
-		BackDatas = records[start:end]
+		return int64(total), []dto.ComposeInfo{}
 	}
-	listItem := loadEnv(BackDatas)
-	return int64(total), listItem, nil
+	return int64(total), records[start:min(end, total)]
+}
+
+// 与列表徽标的状态对应，升序依次为已停止、部分运行、运行中。
+func composeStatusRank(item dto.ComposeInfo) int {
+	if item.RunningCount == 0 {
+		return 0
+	}
+	if item.RunningCount == item.ContainerCount {
+		return 2
+	}
+	return 1
 }
 
 func (u *ContainerService) TestCompose(req dto.ComposeCreate) (bool, error) {
