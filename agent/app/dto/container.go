@@ -297,6 +297,12 @@ type BatchDelete struct {
 	Names  []string `json:"names" validate:"required"`
 }
 
+type PageCompose struct {
+	SearchWithPage
+	OrderBy string `json:"orderBy"`
+	Order   string `json:"order"`
+}
+
 type ComposeInfo struct {
 	Name              string             `json:"name"`
 	CreatedAt         string             `json:"createdAt"`

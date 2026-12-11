@@ -18,6 +18,20 @@
             </template>
             <template #rightToolBar>
                 <TableSearch @search="search()" v-model:searchName="searchName" />
+                <el-select
+                    v-model="composeSort"
+                    class="!w-40"
+                    clearable
+                    value-on-clear=""
+                    :aria-label="$t('app.sortMode')"
+                    :placeholder="$t('app.sortMode')"
+                    @change="search()"
+                >
+                    <template v-for="(label, field) in composeSortFields" :key="field">
+                        <el-option :label="$t(label) + ' ↑'" :value="`${field}:ascending`" />
+                        <el-option :label="$t(label) + ' ↓'" :value="`${field}:descending`" />
+                    </template>
+                </el-select>
                 <el-tooltip
                     :content="includeAppStore ? $t('container.includeAppstore') : $t('container.excludeAppstore')"
                 >
@@ -609,6 +623,12 @@ const uploadRef = ref();
 
 const searchName = ref('');
 useSearchState('container/compose/index', { search: searchName }, { onRevisit: () => search() });
+const composeSort = ref('');
+const composeSortFields = {
+    name: 'commons.table.name',
+    createdAt: 'commons.table.createdAt',
+    state: 'commons.table.status',
+};
 const includeAppStore = ref(localStorage.getItem('includeAppStore') !== 'false');
 const showType = ref('compose');
 const containerStats = ref<any[]>([]);
@@ -704,44 +724,77 @@ const loadTableHeight = () => {
     }
 };
 
-const refresh = async () => {
-    if (!isActive.value || !isExist.value) {
-        return;
-    }
-    let params = {
+const composeSearchParams = () => {
+    const [orderBy = '', order = ''] = composeSort.value.split(':');
+    return {
         info: searchName.value,
         page: 1,
         pageSize: 100,
         excludeAppStore: !includeAppStore.value,
+        orderBy,
+        order,
     };
-    await searchCompose(params).then((res) => {
-        data.value = res.data.items || [];
-    });
 };
 
-const search = async (withRefreshDetail?: boolean) => {
+let listRequestId = 0;
+let searching = false;
+let refreshing = false;
+let detailVersion = 0;
+let pendingDetailVersion: number | undefined;
+
+const applyComposeList = (items: Container.ComposeInfo[], selectFirst = false) => {
+    data.value = items;
+    const refreshCurrent = pendingDetailVersion === detailVersion;
+    if (!selectFirst && !refreshCurrent) {
+        return;
+    }
+    const row = selectFirst ? items[0] : items.find((item) => item.name === currentCompose.value?.name);
+    if (row) {
+        pendingDetailVersion = undefined;
+        loadDetail(row);
+    }
+};
+
+const refresh = async () => {
+    if (!isActive.value || !isExist.value || searching || refreshing) {
+        return;
+    }
+    const requestId = listRequestId;
+    refreshing = true;
+    try {
+        const res = await searchCompose(composeSearchParams());
+        if (requestId === listRequestId) {
+            applyComposeList(res.data.items || []);
+        }
+    } finally {
+        refreshing = false;
+    }
+};
+
+const search = async (withRefreshDetail = false, refreshDetailVersion?: number) => {
     if (!isActive.value || !isExist.value) {
         return;
     }
-    localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
-    let params = {
-        info: searchName.value,
-        page: 1,
-        pageSize: 100,
-        excludeAppStore: !includeAppStore.value,
-    };
+    const requestId = ++listRequestId;
+    const version = detailVersion;
+    if (refreshDetailVersion === version && currentCompose.value && !isOnCreate.value) {
+        pendingDetailVersion = version;
+    }
+    searching = true;
     loading.value = true;
-    await searchCompose(params)
-        .then((res) => {
+    try {
+        localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
+        const res = await searchCompose(composeSearchParams());
+        if (requestId !== listRequestId) {
+            return;
+        }
+        applyComposeList(res.data.items || [], withRefreshDetail && version === detailVersion);
+    } finally {
+        if (requestId === listRequestId) {
+            searching = false;
             loading.value = false;
-            data.value = res.data.items || [];
-            if (data.value.length > 0 && withRefreshDetail) {
-                loadDetail(data.value[0]);
-            }
-        })
-        .finally(() => {
-            loading.value = false;
-        });
+        }
+    }
 };
 
 const searchWithAppShow = (item: boolean) => {
@@ -756,18 +809,6 @@ const changePinned = async (row: Container.ComposeInfo) => {
     });
     await search(true);
     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-};
-
-const refreshCurrentCompose = async () => {
-    const selected = currentCompose.value;
-    await search();
-    if (!selected || selected !== currentCompose.value || isOnCreate.value) {
-        return;
-    }
-    const updated = data.value.find((item) => item.name === selected.name);
-    if (updated) {
-        await loadDetail(updated);
-    }
 };
 
 const loadDetail = async (row: Container.ComposeInfo) => {
@@ -785,7 +826,6 @@ const loadDetail = async (row: Container.ComposeInfo) => {
     inspectCompose(row.name, currentYamlPath.value);
 };
 
-let detailVersion = 0;
 const inspectCompose = async (name: string, detailPath: string) => {
     const version = ++detailVersion;
     composeContent.value = '';
@@ -826,6 +866,8 @@ const loadContainerStats = async (version: number) => {
 };
 
 const onOpenDialog = async () => {
+    detailVersion++;
+    detailLoading.value = false;
     isOnCreate.value = true;
     loadTemplates();
     form.name = '';
@@ -962,6 +1004,7 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
 const submitComposeOperate = async () => {
     if (operateLoading.value) return;
     operateLoading.value = true;
+    const version = detailVersion;
     const taskID = pendingOperation.value === 'rebuild' && operateForcePull.value ? newUUID() : undefined;
     try {
         await composeOperate({
@@ -979,7 +1022,7 @@ const submitComposeOperate = async () => {
             return;
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        await refreshCurrentCompose();
+        await search(false, version);
     } finally {
         operateLoading.value = false;
     }
@@ -1033,12 +1076,13 @@ const onSubmitEdit = async () => {
         env: env.value || '',
         forcePull: forcePull.value,
     };
+    const version = detailVersion;
     loading.value = true;
     await composeUpdate(param)
         .then(async () => {
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
             openTaskLog(taskID);
-            await refreshCurrentCompose();
+            await search(false, version);
         })
         .finally(() => {
             loading.value = false;
