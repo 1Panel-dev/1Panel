@@ -374,7 +374,7 @@
                             <el-select
                                 class="p-w-300 mb-2"
                                 v-model="currentYamlPath"
-                                @change="inspectCompose(currentCompose.name, currentYamlPath)"
+                                @change="changeYaml"
                                 v-if="currentCompose.path.indexOf(',') !== -1"
                             >
                                 <template #prefix>{{ $t('container.composeFile') }}</template>
@@ -741,18 +741,22 @@ let searching = false;
 let refreshing = false;
 let detailVersion = 0;
 let selectionVersion = 0;
-let pendingSelectionVersion: number | undefined;
+let yamlVersion = 0;
+let yamlBaseline = { content: '' };
+type DetailRefresh = { selection: number; yaml?: number };
+let pendingRefresh: DetailRefresh | undefined;
 
 const applyComposeList = (items: Container.ComposeInfo[], selectFirst = false) => {
     data.value = items;
-    const refreshCurrent = pendingSelectionVersion === selectionVersion;
-    pendingSelectionVersion = undefined;
+    const refresh = pendingRefresh;
+    pendingRefresh = undefined;
+    const refreshCurrent = refresh?.selection === selectionVersion;
     if (!selectFirst && !refreshCurrent) {
         return;
     }
     const row = selectFirst ? items[0] : items.find((item) => item.name === currentCompose.value?.name);
     if (row) {
-        loadDetail(row);
+        loadDetail(row, !selectFirst && refresh?.yaml !== yamlVersion);
     }
 };
 
@@ -772,14 +776,16 @@ const refresh = async () => {
     }
 };
 
-const search = async (withRefreshDetail = false, refreshSelectionVersion?: number) => {
+const search = async (withRefreshDetail = false, refreshDetail?: DetailRefresh) => {
     if (!isActive.value || !isExist.value) {
         return;
     }
     const requestId = ++listRequestId;
     const version = detailVersion;
-    if (refreshSelectionVersion === selectionVersion && currentCompose.value && !isOnCreate.value) {
-        pendingSelectionVersion = selectionVersion;
+    if (refreshDetail?.selection === selectionVersion && currentCompose.value && !isOnCreate.value) {
+        if (pendingRefresh?.selection !== selectionVersion || pendingRefresh.yaml === yamlVersion) {
+            pendingRefresh = refreshDetail;
+        }
     }
     searching = true;
     loading.value = true;
@@ -812,7 +818,7 @@ const changePinned = async (row: Container.ComposeInfo) => {
     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
 };
 
-const loadDetail = async (row: Container.ComposeInfo) => {
+const loadDetail = async (row: Container.ComposeInfo, protectDraft = false) => {
     const isSelected = !isOnCreate.value && currentCompose.value?.name === row.name;
     if (!isSelected) selectionVersion++;
     form.forcePull = false;
@@ -820,18 +826,28 @@ const loadDetail = async (row: Container.ComposeInfo) => {
     detailLoading.value = true;
     currentCompose.value = row;
     const paths = row.path.split(',');
-    if (!isSelected || !paths.includes(currentYamlPath.value)) {
+    const keepPath = isSelected && paths.includes(currentYamlPath.value);
+    if (!keepPath) {
         currentYamlPath.value = paths[0];
+        yamlVersion++;
     }
     env.value = row.env || '';
     composeContainers.value = row.containers || [];
-    inspectCompose(row.name, currentYamlPath.value);
+    inspectCompose(row.name, currentYamlPath.value, protectDraft && keepPath && row.composeFileExists);
 };
 
-const inspectCompose = async (name: string, detailPath: string) => {
+const changeYaml = () => {
+    yamlVersion++;
+    inspectCompose(currentCompose.value.name, currentYamlPath.value);
+};
+
+const inspectCompose = async (name: string, detailPath: string, protectDraft = false) => {
     const version = ++detailVersion;
-    composeContent.value = '';
-    if (!currentCompose.value?.composeFileExists) {
+    if (!protectDraft) {
+        composeContent.value = '';
+        yamlBaseline = { content: '' };
+    }
+    if (!currentCompose.value?.composeFileExists || (protectDraft && composeContent.value !== yamlBaseline.content)) {
         loadContainerStats(version);
         detailLoading.value = false;
         return;
@@ -842,7 +858,10 @@ const inspectCompose = async (name: string, detailPath: string) => {
             if (version !== detailVersion) {
                 return;
             }
-            composeContent.value = res.data;
+            if (!protectDraft || composeContent.value === yamlBaseline.content) {
+                composeContent.value = res.data;
+            }
+            yamlBaseline = { content: res.data };
         })
         .finally(() => {
             if (version !== detailVersion) {
@@ -1007,7 +1026,7 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
 const submitComposeOperate = async () => {
     if (operateLoading.value) return;
     operateLoading.value = true;
-    const version = selectionVersion;
+    const refreshDetail = { selection: selectionVersion, yaml: yamlVersion };
     const taskID = pendingOperation.value === 'rebuild' && operateForcePull.value ? newUUID() : undefined;
     try {
         await composeOperate({
@@ -1025,7 +1044,7 @@ const submitComposeOperate = async () => {
             return;
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        await search(false, version);
+        await search(false, refreshDetail);
     } finally {
         operateLoading.value = false;
     }
@@ -1079,13 +1098,17 @@ const onSubmitEdit = async () => {
         env: env.value || '',
         forcePull: forcePull.value,
     };
-    const version = selectionVersion;
+    const refreshDetail = { selection: selectionVersion };
+    const baselineAtSubmit = yamlBaseline;
     loading.value = true;
     await composeUpdate(param)
         .then(async () => {
+            if (refreshDetail.selection === selectionVersion && baselineAtSubmit === yamlBaseline) {
+                yamlBaseline = { content: param.content };
+            }
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
             openTaskLog(taskID);
-            await search(false, version);
+            await search(false, refreshDetail);
         })
         .finally(() => {
             loading.value = false;
