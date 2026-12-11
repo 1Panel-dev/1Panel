@@ -95,7 +95,7 @@ import { MsgError } from '@/utils/message';
 import type { Host } from '@/api/interface/host';
 import type { Setting } from '@/api/interface/setting';
 import HostDialog from '@/components/terminal/host-create.vue';
-import type { TerminalConnectionOptions } from './types';
+import type { HostConnectTarget, TerminalConnectionOptions } from './types';
 
 const props = defineProps<{
     openSession: (options: TerminalConnectionOptions) => Promise<void>;
@@ -236,7 +236,9 @@ const connect = async (wsID: number, title: string, nodeName?: string) => {
     }
 };
 
-defineExpose({ connectLocal });
+const connectHost = (target: HostConnectTarget) => connect(target.id, target.title);
+
+defineExpose({ connectLocal, connectHost });
 </script>
 
 <style lang="scss">
