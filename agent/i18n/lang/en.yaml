@@ -861,7 +861,11 @@ ContainerImageCheckChanged: "Container {{ .name }} was removed or its image chan
 ContainerImageCheckSummary: "Check finished: {{ .checked }} checked, {{ .updates }} upgradable, {{ .failed }} failed, {{ .skipped }} skipped"
 ContainerImageCheckFailures: "{{ .count }} container checks failed; see the task log"
 
-ErrImageCheckProxyRequired: "To check for image updates in the current runtime environment, please configure a proxy server first."
+ContainerImageCheckStopped: "Check stopped. {{ .reason }} Containers left unchecked: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "The panel proxy configuration is invalid."
+ErrImageCheckRateLimited: "Docker Hub rate limit reached (HTTP 429). Try again later."
+ErrImageCheckRegistryUnavailable: "Docker Hub is temporarily unavailable. Try again later."
+ErrImageCheckRegistryUnreachable: "This node cannot connect to the Docker Hub API. Check the network or configure the panel proxy and try again."
 
 ErrPHPExtensionsConflict: "A PHP extension template with this name exists with different content"
 

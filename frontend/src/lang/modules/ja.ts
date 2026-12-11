@@ -2636,8 +2636,6 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            '現在の実行環境でイメージの更新を確認するには、先にプロキシサーバーを設定してください。',
         imageCheckUpdateConfigureProxy: '設定へ',
         imageCheckUpdateAvailableVersion: '更新可能なバージョン「{version}」',
         imageCheckUpdateContentChanged: '（イメージの内容が変更されています）',
@@ -2645,8 +2643,6 @@ const message = {
         imageCheckUpdateNow: '今すぐ確認',
         imageCheckUpdateSchedule: '定期チェック',
         imageCheckUpdateDisable: '定期チェックを無効にする',
-        imageCheckUpdateStarted: 'このノードのすべてのコンテナで使用されているイメージの更新を確認しています',
-        imageCheckUpdateResult: '確認完了：成功 {checked}、更新可能 {updates}、失敗 {failed}、スキップ {skipped}',
 
         createByCommand: 'コマンドで作成',
         importContainerBackupTip: 'コンテナバックアップファイルをインポートします。.tar.gz のみ対応です',

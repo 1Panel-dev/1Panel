@@ -861,7 +861,11 @@ ContainerImageCheckChanged: "O contêiner {{ .name }} foi removido ou sua imagem
 ContainerImageCheckSummary: "Verificação concluída: verificados {{ .checked }}, atualizáveis {{ .updates }}, falhas {{ .failed }}, ignorados {{ .skipped }}"
 ContainerImageCheckFailures: "Falha na verificação de {{ .count }} contêineres; consulte o log da tarefa"
 
-ErrImageCheckProxyRequired: "Para verificar atualizações de imagens no ambiente atual, configure primeiro um servidor proxy."
+ContainerImageCheckStopped: "Verificação interrompida. {{ .reason }} Contêineres pendentes: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "A configuração de proxy do painel é inválida."
+ErrImageCheckRateLimited: "O limite de solicitações do Docker Hub foi atingido (HTTP 429). Tente novamente mais tarde."
+ErrImageCheckRegistryUnavailable: "O Docker Hub está temporariamente indisponível. Tente novamente mais tarde."
+ErrImageCheckRegistryUnreachable: "Este nó não consegue se conectar à API do Docker Hub. Verifique a rede ou configure o proxy do painel e tente novamente."
 
 ErrPHPExtensionsConflict: "Já existe um modelo de extensões PHP com este nome e conteúdo diferente; ele não foi sobrescrito"
 

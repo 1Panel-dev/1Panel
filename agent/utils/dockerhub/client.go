@@ -4,8 +4,10 @@ package dockerhub
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -18,6 +20,10 @@ import (
 )
 
 const registryURL = "https://registry-1.docker.io"
+
+var ErrRegistryUnreachable = errors.New("cannot reach Docker Hub")
+var ErrRegistryUnavailable = errors.New("Docker Hub temporarily unavailable")
+var ErrRateLimited = errors.New("Docker Hub rate limit exceeded (HTTP 429)")
 
 // Reference only accepts tagged Docker Hub references. Digest pins are intentional.
 func Reference(raw string) (string, string, bool) {
@@ -62,19 +68,11 @@ func New(ctx context.Context, repository, username, password string, httpClient 
 	if username != "" {
 		req.SetBasicAuth(username, password)
 	}
-	resp, err := c.HTTP.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Docker Hub authentication: HTTP %d", resp.StatusCode)
-	}
 	var body struct {
 		Token       string `json:"token"`
 		AccessToken string `json:"access_token"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&body); err != nil {
+	if _, err := c.readJSON(req, 1<<20, &body); err != nil {
 		return nil, err
 	}
 	c.token = body.Token
@@ -94,15 +92,33 @@ func (c *Client) get(ctx context.Context, endpoint string, result interface{}) (
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
+	return c.readJSON(req, 16<<20, result)
+}
+
+func (c *Client) readJSON(req *http.Request, limit int64, result interface{}) (http.Header, error) {
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrRegistryUnreachable, err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Docker Hub metadata: HTTP %d", resp.StatusCode)
+	switch resp.StatusCode {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		if resp.Request == nil || resp.Request.URL.Host == req.URL.Host {
+			return nil, fmt.Errorf("%w: %s: HTTP %d", ErrRegistryUnavailable, req.URL.Host, resp.StatusCode)
+		}
+	case http.StatusTooManyRequests:
+		return nil, ErrRateLimited
+	case http.StatusProxyAuthRequired:
+		return nil, fmt.Errorf("%w: HTTP %d", ErrRegistryUnreachable, resp.StatusCode)
 	}
-	err = json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(result)
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: HTTP %d", req.URL.Host, resp.StatusCode)
+	}
+	err = json.NewDecoder(io.LimitReader(resp.Body, limit)).Decode(result)
+	var netErr net.Error
+	if errors.As(err, &netErr) {
+		return nil, fmt.Errorf("%w: %w", ErrRegistryUnreachable, err)
+	}
 	return resp.Header, err
 }
 

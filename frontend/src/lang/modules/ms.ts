@@ -2681,8 +2681,6 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Untuk menyemak kemas kini imej dalam persekitaran semasa, sila konfigurasikan pelayan proksi terlebih dahulu.',
         imageCheckUpdateConfigureProxy: 'Konfigurasi',
         imageCheckUpdateAvailableVersion: 'Versi tersedia “{version}”',
         imageCheckUpdateContentChanged: '(kandungan imej berubah)',
@@ -2690,9 +2688,6 @@ const message = {
         imageCheckUpdateNow: 'Semak sekarang',
         imageCheckUpdateSchedule: 'Semakan berjadual',
         imageCheckUpdateDisable: 'Matikan semakan berjadual',
-        imageCheckUpdateStarted: 'Menyemak kemas kini imej yang digunakan oleh semua kontena pada nod ini',
-        imageCheckUpdateResult:
-            'Semakan selesai: disemak {checked}, boleh dikemas kini {updates}, gagal {failed}, dilangkau {skipped}',
 
         createByCommand: 'Cipta melalui perintah',
         importContainerBackupTip: 'Import fail sandaran kontena, hanya format .tar.gz disokong',

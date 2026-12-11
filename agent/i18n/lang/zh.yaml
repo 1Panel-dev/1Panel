@@ -861,7 +861,11 @@ ContainerImageCheckChanged: "容器 {{ .name }} 已删除或镜像发生变化�
 ContainerImageCheckSummary: "检查结束：成功 {{ .checked }}，可升级 {{ .updates }}，失败 {{ .failed }}，跳过 {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} 个容器检查失败，请查看任务日志"
 
-ErrImageCheckProxyRequired: "当前运行环境下，如需检查镜像是否更新，请优先配置代理服务器"
+ContainerImageCheckStopped: "本轮检查已停止。{{ .reason }} 剩余 {{ .remaining }} 个容器未检查。"
+ErrImageCheckProxyInvalid: "面板代理配置无效，请检查代理设置。"
+ErrImageCheckRateLimited: "Docker Hub 已限流（HTTP 429），请稍后重试。"
+ErrImageCheckRegistryUnavailable: "Docker Hub 服务暂时不可用，请稍后重试。"
+ErrImageCheckRegistryUnreachable: "当前节点无法连接 Docker Hub API，请检查网络或配置面板代理后重试。"
 
 ErrPHPExtensionsConflict: "同名 PHP 扩展模版已存在且内容不同，未覆盖"
 

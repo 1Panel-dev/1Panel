@@ -861,7 +861,11 @@ ContainerImageCheckChanged: "컨테이너 {{ .name }}이 삭제되었거나 이�
 ContainerImageCheckSummary: "확인 종료: 성공 {{ .checked }}, 업데이트 가능 {{ .updates }}, 실패 {{ .failed }}, 건너뜀 {{ .skipped }}"
 ContainerImageCheckFailures: "컨테이너 {{ .count }}개 확인에 실패했습니다. 작업 로그를 확인하세요"
 
-ErrImageCheckProxyRequired: "현재 실행 환경에서 이미지 업데이트를 확인하려면 먼저 프록시 서버를 설정하세요."
+ContainerImageCheckStopped: "검사를 중단했습니다. {{ .reason }} 확인하지 않은 컨테이너는 {{ .remaining }}개입니다."
+ErrImageCheckProxyInvalid: "패널 프록시 설정이 올바르지 않습니다."
+ErrImageCheckRateLimited: "Docker Hub 요청 한도에 도달했습니다(HTTP 429). 나중에 다시 시도하세요."
+ErrImageCheckRegistryUnavailable: "Docker Hub를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요."
+ErrImageCheckRegistryUnreachable: "이 노드에서 Docker Hub API에 연결할 수 없습니다. 네트워크를 확인하거나 패널 프록시를 설정한 후 다시 시도하세요."
 
 ErrPHPExtensionsConflict: "같은 이름에 내용이 다른 PHP 확장 템플릿이 이미 있어 덮어쓰지 않았습니다"
 

@@ -861,7 +861,11 @@ ContainerImageCheckChanged: "Контейнер {{ .name }} удалён или 
 ContainerImageCheckSummary: "Проверка завершена: проверено {{ .checked }}, доступны обновления {{ .updates }}, ошибок {{ .failed }}, пропущено {{ .skipped }}"
 ContainerImageCheckFailures: "Не удалось проверить контейнеры: {{ .count }}. Подробности в журнале задачи"
 
-ErrImageCheckProxyRequired: "Для проверки обновлений образов в текущей среде сначала настройте прокси-сервер."
+ContainerImageCheckStopped: "Проверка остановлена. {{ .reason }} Осталось непроверенных контейнеров: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "Некорректные настройки прокси панели."
+ErrImageCheckRateLimited: "Достигнут лимит запросов Docker Hub (HTTP 429). Повторите попытку позже."
+ErrImageCheckRegistryUnavailable: "Docker Hub временно недоступен. Повторите попытку позже."
+ErrImageCheckRegistryUnreachable: "Узел не может подключиться к API Docker Hub. Проверьте сеть или настройте прокси панели и повторите попытку."
 
 ErrPHPExtensionsConflict: "Шаблон расширений PHP с таким именем уже существует и имеет другое содержимое; перезапись не выполнена"
 

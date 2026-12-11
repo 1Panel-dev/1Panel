@@ -862,7 +862,11 @@ ContainerImageCheckChanged: "کانتینر {{ .name }} حذف شده یا ای�
 ContainerImageCheckSummary: "بررسی پایان یافت: بررسی‌شده {{ .checked }}، قابل ارتقا {{ .updates }}، ناموفق {{ .failed }}، ردشده {{ .skipped }}"
 ContainerImageCheckFailures: "بررسی {{ .count }} کانتینر ناموفق بود؛ گزارش وظیفه را مشاهده کنید"
 
-ErrImageCheckProxyRequired: "برای بررسی به‌روزرسانی تصاویر در محیط فعلی، ابتدا یک سرور پروکسی پیکربندی کنید."
+ContainerImageCheckStopped: "بررسی متوقف شد. {{ .reason }} تعداد کانتینرهای بررسی‌نشده: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "تنظیمات پراکسی پنل نامعتبر است."
+ErrImageCheckRateLimited: "تعداد درخواست‌ها به حد مجاز Docker Hub رسید (HTTP 429). بعداً دوباره تلاش کنید."
+ErrImageCheckRegistryUnavailable: "داکر هاب موقتاً در دسترس نیست. لطفاً بعداً دوباره تلاش کنید."
+ErrImageCheckRegistryUnreachable: "این گره به API داکر هاب متصل نمی‌شود. شبکه را بررسی کنید یا پراکسی پنل را تنظیم کنید و دوباره تلاش کنید."
 
 ErrPHPExtensionsConflict: "قالب افزونه PHP با این نام و محتوای متفاوت از قبل وجود دارد؛ بازنویسی نشد"
 

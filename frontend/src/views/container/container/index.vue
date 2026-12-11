@@ -508,7 +508,6 @@ import DockerStatus from '@/views/container/docker-status/index.vue';
 import ContainerLogDialog from '@/components/log/container-drawer/index.vue';
 import Status from '@/components/status/index.vue';
 import { toRef, computed, onMounted, onActivated, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue';
-import { showImageProxyRequired, isRuntimeProxyRequired } from '@/utils/image-remote';
 import { ArrowDown } from '@element-plus/icons-vue';
 import {
     getContainerImageCheckUpdateStatus,
@@ -531,7 +530,7 @@ import router from '@/routers';
 import { computeSize2 } from '@/utils/size';
 import ContainerResource from '@/components/container-resource/index.vue';
 import { newUUID } from '@/utils/id';
-import { updateCommonDescription, getSettingBaseInfo } from '@/api/modules/setting';
+import { updateCommonDescription } from '@/api/modules/setting';
 
 const { currentNode, isAdminOrNodeAdmin, isMobile } = useGlobalStore();
 
@@ -834,14 +833,6 @@ const stopImageCheckUpdatePolling = () => {
     imageCheckUpdateActive = false;
     pauseImageCheckUpdatePolling();
 };
-const showImageCheckUpdateResult = (status: ContainerImageCheckUpdateStatus) => {
-    if (status.error) MsgWarning(status.error);
-    else {
-        const summary = i18n.global.t('container.imageCheckUpdateResult', { ...status });
-        if (status.failed) MsgWarning(summary);
-        else MsgSuccess(summary);
-    }
-};
 const refreshImageCheckUpdateStatus = async (generation: number) => {
     if (!imageCheckUpdateActive || document.hidden || generation !== imageCheckUpdateGeneration) return;
     const node = currentNode.value;
@@ -854,8 +845,6 @@ const refreshImageCheckUpdateStatus = async (generation: number) => {
         imageCheckUpdateStatus.value = res.data;
         if (previous && res.data.finishedAt && previous.finishedAt !== res.data.finishedAt) {
             await loadContainers();
-            if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
-            showImageCheckUpdateResult(res.data);
         }
     } catch {
         // The HTTP layer displays errors. Retry on the next status poll.
@@ -884,30 +873,17 @@ const onImageCheckUpdateCommand = async (command: string) => {
         const status = await getContainerImageCheckUpdateStatus(node);
         if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
         imageCheckUpdateStatus.value = status.data;
-        // Disabling an existing schedule must remain possible without a proxy.
-        const proxyStatus =
-            node === 'local' && (command === 'check' || !status.data.enabled) ? await getSettingBaseInfo() : undefined;
-        if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
-        if (proxyStatus && isRuntimeProxyRequired(proxyStatus.data)) {
-            await showImageProxyRequired('container.imageCheckUpdateProxyRequired', () => node === currentNode.value);
-            return;
-        }
         const res =
             command === 'check'
                 ? await runContainerImageCheckUpdate(node)
                 : await setContainerImageCheckUpdateSchedule(!imageCheckUpdateStatus.value?.enabled, node);
         if (generation !== imageCheckUpdateGeneration || node !== currentNode.value) return;
         imageCheckUpdateStatus.value = res.data;
-        if (command === 'check' && res.data.taskID) openTaskLog(res.data.taskID);
-        if (command === 'check' && !res.data.running) {
-            showImageCheckUpdateResult(res.data);
-            await loadContainers();
+        if (command === 'check') {
+            if (res.data.taskID) openTaskLog(res.data.taskID);
+            if (!res.data.running) await loadContainers();
         } else {
-            MsgSuccess(
-                i18n.global.t(
-                    command === 'check' ? 'container.imageCheckUpdateStarted' : 'commons.msg.operationSuccess',
-                ),
-            );
+            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
         }
         if (generation === imageCheckUpdateGeneration && node === currentNode.value) restartImageCheckUpdatePolling();
     } catch {

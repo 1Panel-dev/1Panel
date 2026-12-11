@@ -12,7 +12,6 @@ import (
 
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/task"
-	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
@@ -30,15 +29,16 @@ import (
 const imageCheckUpdateSetting = "ContainerImageUpdateEnabled"
 
 type ImageCheckUpdateStatus struct {
-	TaskID     string `json:"taskID"`
-	Enabled    bool   `json:"enabled"`
-	Running    bool   `json:"running"`
-	Checked    int    `json:"checked"`
-	Updates    int    `json:"updates"`
-	Failed     int    `json:"failed"`
-	Skipped    int    `json:"skipped"`
-	Error      string `json:"error"`
-	FinishedAt int64  `json:"finishedAt"`
+	TaskID  string `json:"taskID"`
+	Enabled bool   `json:"enabled"`
+	Running bool   `json:"running"`
+	Checked int    `json:"checked"`
+	Updates int    `json:"updates"`
+	Failed  int    `json:"failed"`
+	Skipped int    `json:"skipped"`
+	Error   string `json:"error"`
+
+	FinishedAt int64 `json:"finishedAt"`
 }
 
 var imageCheckUpdateState struct {
@@ -60,13 +60,6 @@ func GetContainerImageCheckUpdateStatus() (ImageCheckUpdateStatus, error) {
 func SetContainerImageCheckUpdateSchedule(enabled bool) error {
 	value := "Disable"
 	if enabled {
-		_, err := req_helper.LoadRuntimeProxyURL()
-		if errors.Is(err, req_helper.ErrProxyRequired) {
-			return buserr.New("ErrImageCheckProxyRequired")
-		}
-		if err != nil {
-			return err
-		}
 		value = "Enable"
 	}
 	return global.DB.Model(&model.Setting{}).Where("key = ?", imageCheckUpdateSetting).Update("value", value).Error
@@ -160,16 +153,6 @@ type imageCheckUpdateCache struct {
 }
 
 func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateStatus, logger func(string)) error {
-	httpClient, err := req_helper.NewRuntimeHTTPClient()
-	if errors.Is(err, req_helper.ErrProxyRequired) {
-		return buserr.New("ErrImageCheckProxyRequired")
-	}
-	if err != nil {
-		return err
-	}
-	if httpClient.Transport != nil {
-		defer httpClient.CloseIdleConnections()
-	}
 	log := func(key string, values map[string]interface{}) {
 		if logger != nil {
 			logger(i18n.GetMsgWithMap(key, values))
@@ -185,6 +168,21 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 		return err
 	}
 	log("ContainerImageCheckScope", map[string]interface{}{"count": len(containers)})
+	stopped := func(reason string, remaining int) error {
+		return errors.New(i18n.GetMsgWithMap("ContainerImageCheckStopped", map[string]interface{}{
+			"reason": i18n.GetMsgByKey(reason), "remaining": remaining,
+		}))
+	}
+	httpClient, err := req_helper.NewRuntimeHTTPClient(false)
+	if errors.Is(err, req_helper.ErrProxyRequired) {
+		return stopped("ErrImageCheckProxyInvalid", len(containers))
+	}
+	if err != nil {
+		return err
+	}
+	if httpClient.Transport != nil {
+		defer httpClient.CloseIdleConnections()
+	}
 	// Load old results once, rather than issuing one SELECT for every failed check.
 	var previousRows []model.ContainerImageCheckUpdate
 	if err := global.DB.WithContext(ctx).Find(&previousRows).Error; err != nil {
@@ -209,9 +207,10 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 	ids := make([]string, 0, len(containers))
 	names := make(map[string]string, len(containers))
 	pending := make([]model.ContainerImageCheckUpdate, 0, 100)
+	var stopReason string
 	for _, item := range containers {
-		if err := ctx.Err(); err != nil {
-			return err
+		if ctx.Err() != nil {
+			break
 		}
 		ids = append(ids, item.ID)
 		name := item.ID
@@ -230,13 +229,27 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 		record := entry.record
 		record.ContainerID, record.ImageName = item.ID, item.Image
 		if entry.err != nil {
+			if ctx.Err() != nil && errors.Is(entry.err, ctx.Err()) {
+				break
+			}
 			record.CheckStatus, record.CheckError = "failed", entry.err.Error()
+			switch {
+			case errors.Is(entry.err, dockerhub.ErrRegistryUnreachable):
+				stopReason = "ErrImageCheckRegistryUnreachable"
+			case errors.Is(entry.err, dockerhub.ErrRegistryUnavailable):
+				stopReason = "ErrImageCheckRegistryUnavailable"
+			case errors.Is(entry.err, dockerhub.ErrRateLimited):
+				stopReason = "ErrImageCheckRateLimited"
+			}
 			old := previous[item.ID]
 			if old.ImageID == item.ImageID && old.ImageName == item.Image {
 				record.LatestVersion, record.TargetImage, record.TargetImageID, record.HasUpdate = old.LatestVersion, old.TargetImage, old.TargetImageID, old.HasUpdate
 			}
 		}
 		pending = append(pending, record)
+		if stopReason != "" {
+			break
+		}
 		if len(pending) == 100 {
 			if err := saveContainerImageCheckUpdates(ctx, cli, pending, names, result, log); err != nil {
 				return err
@@ -246,6 +259,12 @@ func runContainerImageCheckUpdate(ctx context.Context, result *ImageCheckUpdateS
 	}
 	if err := saveContainerImageCheckUpdates(ctx, cli, pending, names, result, log); err != nil {
 		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if stopReason != "" {
+		return stopped(stopReason, len(containers)-len(ids))
 	}
 	query := global.DB.WithContext(ctx).Where("1 = 1")
 	if len(ids) > 0 {
@@ -320,6 +339,8 @@ func checkContainerImageUpdate(ctx context.Context, cli imageCheckUpdateDockerCl
 // Revalidate immediately before each small write batch. Never hold a database
 // transaction open while waiting for Docker or Docker Hub.
 func saveContainerImageCheckUpdates(ctx context.Context, cli imageCheckUpdateDockerClient, pending []model.ContainerImageCheckUpdate, names map[string]string, result *ImageCheckUpdateStatus, log func(string, map[string]interface{})) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
+	defer cancel()
 	records := make([]model.ContainerImageCheckUpdate, 0, len(pending))
 	for _, record := range pending {
 		current, err := cli.ContainerInspect(ctx, record.ContainerID)

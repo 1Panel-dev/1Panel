@@ -852,7 +852,11 @@ ContainerImageCheckChanged: "ຄອນເທນເນີ {{ .name }} ຖືກ�
 ContainerImageCheckSummary: "ກວດສອບສິ້ນສຸດ: ກວດແລ້ວ {{ .checked }}, ອັບເກຣດໄດ້ {{ .updates }}, ລົ້ມເຫຼວ {{ .failed }}, ຂ້າມ {{ .skipped }}"
 ContainerImageCheckFailures: "ກວດສອບ {{ .count }} ຄອນເທນເນີລົ້ມເຫຼວ; ກະລຸນາເບິ່ງບັນທຶກວຽກ"
 
-ErrImageCheckProxyRequired: "ເພື່ອກວດສອບການອັບເດດອິມເມຈໃນສະພາບແວດລ້ອມປັດຈຸບັນ ກະລຸນາຕັ້ງຄ່າພຣັອກຊີເຊີບເວີກ່ອນ."
+ContainerImageCheckStopped: "ຢຸດການກວດສອບແລ້ວ. {{ .reason }} ຍັງມີ {{ .remaining }} ຄອນເທນເນີທີ່ບໍ່ທັນໄດ້ກວດສອບ."
+ErrImageCheckProxyInvalid: "ການຕັ້ງຄ່າພຣັອກຊີຂອງແຜງຄວບຄຸມບໍ່ຖືກຕ້ອງ."
+ErrImageCheckRateLimited: "ຄຳຂໍໄປຫາ Docker Hub ຮອດຂີດຈຳກັດແລ້ວ (HTTP 429). ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+ErrImageCheckRegistryUnavailable: "Docker Hub ບໍ່ພ້ອມໃຊ້ງານຊົ່ວຄາວ. ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+ErrImageCheckRegistryUnreachable: "ໂນດນີ້ບໍ່ສາມາດເຊື່ອມຕໍ່ກັບ Docker Hub API ໄດ້. ກວດສອບເຄືອຂ່າຍ ຫຼື ຕັ້ງຄ່າພຣັອກຊີຂອງແຜງຄວບຄຸມ ແລ້ວລອງໃໝ່."
 
 ErrPHPExtensionsConflict: "ມີແມ່ແບບສ່ວນຂະຫຍາຍ PHP ຊື່ນີ້ຢູ່ແລ້ວແຕ່ເນື້ອຫາຕ່າງກັນ; ບໍ່ໄດ້ຂຽນທັບ"
 

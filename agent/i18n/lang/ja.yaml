@@ -861,7 +861,11 @@ ContainerImageCheckChanged: "コンテナ {{ .name }} が削除されたか、�
 ContainerImageCheckSummary: "確認終了：成功 {{ .checked }}、更新可能 {{ .updates }}、失敗 {{ .failed }}、スキップ {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} コンテナの確認に失敗しました。タスクログを確認してください"
 
-ErrImageCheckProxyRequired: "現在の実行環境でイメージの更新を確認するには、先にプロキシサーバーを設定してください。"
+ContainerImageCheckStopped: "チェックを停止しました。{{ .reason }} 未確認のコンテナ数は {{ .remaining }} です。"
+ErrImageCheckProxyInvalid: "パネルのプロキシ設定が無効です。"
+ErrImageCheckRateLimited: "Docker Hub のリクエスト制限に達しました（HTTP 429）。しばらくしてから再試行してください。"
+ErrImageCheckRegistryUnavailable: "Docker Hub は一時的に利用できません。しばらくしてからもう一度お試しください。"
+ErrImageCheckRegistryUnreachable: "このノードから Docker Hub API に接続できません。ネットワークを確認するか、パネルのプロキシを設定して再試行してください。"
 
 ErrPHPExtensionsConflict: "同じ名前で内容が異なる PHP 拡張機能テンプレートが既に存在するため、上書きしませんでした"
 

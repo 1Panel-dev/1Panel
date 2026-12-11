@@ -166,9 +166,7 @@ func loadRequestTransport() *http.Transport {
 
 var ErrProxyRequired = errors.New("runtime environment requires a configured proxy")
 
-// LoadRuntimeProxyURL reads and validates local configuration without creating an HTTP client.
-// A nil URL preserves the default network behavior in the global environment.
-func LoadRuntimeProxyURL() (*url.URL, error) {
+func loadRuntimeProxyURL(enforceEditionProxy bool) (*url.URL, error) {
 	var rows []model.Setting
 	if err := global.DB.Where("key IN ?", []string{"Edition", "ProxyType", "ProxyUrl", "ProxyPort", "ProxyUser", "ProxyPasswd"}).Find(&rows).Error; err != nil {
 		return nil, err
@@ -177,11 +175,14 @@ func LoadRuntimeProxyURL() (*url.URL, error) {
 	for _, row := range rows {
 		settings[row.Key] = row.Value
 	}
-	if settings["Edition"] == "intl" {
+	if enforceEditionProxy && settings["Edition"] == "intl" {
 		return nil, nil
 	}
 	kind, host, port := settings["ProxyType"], strings.TrimSpace(settings["ProxyUrl"]), settings["ProxyPort"]
-	if kind == "" || kind == "close" || host == "" || port == "" {
+	if !enforceEditionProxy && (kind == "" || kind == "close") {
+		return nil, nil
+	}
+	if host == "" || port == "" {
 		return nil, ErrProxyRequired
 	}
 	if kind != "http" && kind != "https" && kind != "socks5" {
@@ -211,19 +212,22 @@ func LoadRuntimeProxyURL() (*url.URL, error) {
 }
 
 // NewRuntimeHTTPClient builds a client for requests using the validated runtime proxy configuration.
-func NewRuntimeHTTPClient() (*http.Client, error) {
-	address, err := LoadRuntimeProxyURL()
+func NewRuntimeHTTPClient(enforceEditionProxy bool) (*http.Client, error) {
+	address, err := loadRuntimeProxyURL(enforceEditionProxy)
 	if err != nil {
 		return nil, err
 	}
 	client := &http.Client{Timeout: 30 * time.Second}
-	if address == nil {
+	if address == nil && enforceEditionProxy {
 		return client, nil
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	// Explicit proxy selection prevents NO_PROXY from bypassing the panel proxy.
 	// net/http also supports SOCKS5 URLs and proxy authentication.
-	transport.Proxy = http.ProxyURL(address)
+	transport.Proxy = nil
+	if address != nil {
+		transport.Proxy = http.ProxyURL(address)
+	}
 	client.Transport = transport
 	return client, nil
 }
