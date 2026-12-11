@@ -26,8 +26,18 @@ test('编排排序应用于普通查询与静默刷新，并可清除', async ()
     const { outputText } = ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ESNext } });
     const calls = [];
     const statsCalls = [];
-    const selected = { name: 'selected', path: '', composeFileExists: false };
-    const other = { name: 'other', path: '', composeFileExists: false };
+    const selected = {
+        name: 'selected',
+        path: '',
+        composeFileExists: false,
+        containers: [{ state: 'running', containerID: 'selected-running' }],
+    };
+    const other = {
+        name: 'other',
+        path: '',
+        composeFileExists: false,
+        containers: [{ state: 'running', containerID: 'other-running' }],
+    };
     let items = [selected, other];
     let respond = () => ({ data: { items } });
     const bindings = {

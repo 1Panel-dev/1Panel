@@ -51,7 +51,7 @@
                             <el-table
                                 :max-height="loadTableHeight()"
                                 :show-header="false"
-                                @row-click="(row, column, event) => loadDetail(row, true)"
+                                @row-click="(row) => loadDetail(row)"
                                 :data="data"
                             >
                                 <el-table-column prop="name">
@@ -680,7 +680,7 @@ const tableData = computed(() => {
         const stats = containerStats.value.find((s) => s.containerID === container.containerID);
         return {
             ...container,
-            hasLoad: !!stats,
+            hasLoad: container.state !== 'running' || !!stats,
             cpuPercent: stats?.cpuPercent || 0,
             memoryPercent: stats?.memoryPercent || 0,
             cpuTotalUsage: stats?.cpuTotalUsage || 0,
@@ -761,6 +761,7 @@ const search = async (withRefreshDetail?: boolean) => {
         return;
     }
     const requestId = ++listRequestId;
+    const version = detailVersion;
     searching = true;
     loading.value = true;
     try {
@@ -769,10 +770,12 @@ const search = async (withRefreshDetail?: boolean) => {
         if (requestId !== listRequestId) {
             return;
         }
-        data.value = res.data.items || [];
-        if (data.value.length > 0 && withRefreshDetail) {
-            loadDetail(data.value[0], true);
+        const items = res.data.items || [];
+        data.value = items;
+        if (items.length > 0 && withRefreshDetail && version === detailVersion) {
+            loadDetail(items[0]);
         }
+        return items;
     } finally {
         if (requestId === listRequestId) {
             searching = false;
@@ -795,54 +798,75 @@ const changePinned = async (row: Container.ComposeInfo) => {
     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
 };
 
-const loadDetail = async (row: Container.ComposeInfo, withRefresh: boolean) => {
-    if (currentCompose.value?.name === row.name && withRefresh !== true) {
+const refreshCurrentCompose = async () => {
+    const selected = currentCompose.value;
+    const items = await search();
+    if (!selected || selected !== currentCompose.value || isOnCreate.value) {
         return;
     }
+    const updated = items?.find((item) => item.name === selected.name);
+    if (updated) {
+        await loadDetail(updated);
+    }
+};
+
+const loadDetail = async (row: Container.ComposeInfo) => {
+    const isSelected = !isOnCreate.value && currentCompose.value?.name === row.name;
     form.forcePull = false;
     isOnCreate.value = false;
     detailLoading.value = true;
     currentCompose.value = row;
-    currentYamlPath.value = row.path.indexOf(',') !== -1 ? row.path.split(',')[0] : row.path;
+    const paths = row.path.split(',');
+    if (!isSelected || !paths.includes(currentYamlPath.value)) {
+        currentYamlPath.value = paths[0];
+    }
     env.value = row.env || '';
     composeContainers.value = row.containers || [];
     inspectCompose(row.name, currentYamlPath.value);
 };
 
+let detailVersion = 0;
 const inspectCompose = async (name: string, detailPath: string) => {
+    const version = ++detailVersion;
     composeContent.value = '';
     if (!currentCompose.value?.composeFileExists) {
-        loadContainerStats();
+        loadContainerStats(version);
         detailLoading.value = false;
         return;
     }
     detailLoading.value = true;
     await inspect({ id: name, type: 'compose', detail: detailPath })
         .then((res) => {
-            if (currentCompose.value?.name !== name || currentYamlPath.value !== detailPath) {
+            if (version !== detailVersion) {
                 return;
             }
             composeContent.value = res.data;
         })
         .finally(() => {
-            if (currentCompose.value?.name !== name || currentYamlPath.value !== detailPath) {
+            if (version !== detailVersion) {
                 return;
             }
-            loadContainerStats();
+            loadContainerStats(version);
             detailLoading.value = false;
         });
 };
 
-const loadContainerStats = async () => {
-    try {
-        const res = await containerListStats();
-        containerStats.value = res.data || [];
-    } catch (error) {
+const loadContainerStats = async (version: number) => {
+    const ids = composeContainers.value.filter((item) => item.state === 'running').map((item) => item.containerID);
+    if (!ids.length) {
         containerStats.value = [];
+        return;
+    }
+    try {
+        const res = await containerListStats(undefined, ids);
+        if (version === detailVersion) containerStats.value = res.data || [];
+    } catch {
+        if (version === detailVersion) containerStats.value = [];
     }
 };
 
 const onOpenDialog = async () => {
+    detailVersion++;
     isOnCreate.value = true;
     loadTemplates();
     form.name = '';
@@ -996,13 +1020,7 @@ const submitComposeOperate = async () => {
             return;
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        await search();
-        if (currentCompose.value) {
-            const updated = data.value.find((item) => item.name === currentCompose.value.name);
-            if (updated) {
-                await loadDetail(updated, true);
-            }
-        }
+        await refreshCurrentCompose();
     } finally {
         operateLoading.value = false;
     }
@@ -1061,13 +1079,7 @@ const onSubmitEdit = async () => {
         .then(async () => {
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
             openTaskLog(taskID);
-            await search();
-            if (currentCompose.value) {
-                const updated = data.value.find((item) => item.name === currentCompose.value.name);
-                if (updated) {
-                    await loadDetail(updated, true);
-                }
-            }
+            await refreshCurrentCompose();
         })
         .finally(() => {
             loading.value = false;
