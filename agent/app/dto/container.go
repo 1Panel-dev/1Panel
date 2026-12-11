@@ -21,6 +21,8 @@ type InspectReq struct {
 }
 
 type ContainerInfo struct {
+	CheckStatus   string `json:"checkStatus"`
+	SourceImage   string `json:"sourceImage,omitempty"`
 	LatestVersion string `json:"latestVersion"`
 	TargetImage   string `json:"targetImage"`
 	HasUpdate     bool   `json:"hasUpdate"`

@@ -2629,18 +2629,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'برای بررسی به‌روزرسانی تصاویر در محیط فعلی، ابتدا یک سرور پروکسی پیکربندی کنید.',
         imageCheckUpdateConfigureProxy: 'پیکربندی',
         imageCheckUpdateAvailableVersion: 'نسخه قابل ارتقا «{version}»',
         imageCheckUpdateContentChanged: '(محتوای تصویر تغییر کرده است)',
+        currentTagChanged: 'برچسب فعلی تغییر کرده است. نسخه‌های دیگر بررسی نشدند.',
+        currentTagUnchanged: 'برچسب فعلی تغییری نکرده است. نسخه‌های دیگر بررسی نشدند.',
+        imageMirrorDiffers: 'تصویر با همین برچسب در آینه تفاوت دارد. نسخهٔ منبع اصلی تأیید نشده است.',
+        imageMirrorMatches: 'تصویر با همین برچسب در آینه یکسان است. نسخهٔ منبع اصلی تأیید نشده است.',
+        imageUpdateUnknown: 'بررسی ناموفق بود. وضعیت به‌روزرسانی نامشخص است.',
         imageCheckUpdates: 'بررسی به‌روزرسانی ایمیج‌ها',
         imageCheckUpdateNow: 'بررسی اکنون',
         imageCheckUpdateSchedule: 'بررسی زمان‌بندی‌شده',
         imageCheckUpdateDisable: 'غیرفعال‌کردن بررسی زمان‌بندی‌شده',
-        imageCheckUpdateStarted: 'در حال بررسی به‌روزرسانی ایمیج‌های همه کانتینرهای این گره',
-        imageCheckUpdateResult:
-            'بررسی پایان یافت: بررسی‌شده {checked}، قابل ارتقا {updates}، ناموفق {failed}، ردشده {skipped}',
 
         createByCommand: 'ایجاد با دستور',
         importContainerBackupTip: 'واردات فایل پشتیبان کانتینر، فقط .tar.gz پشتیبانی می‌شود',

@@ -2654,18 +2654,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'To check for image updates in the current runtime environment, please configure a proxy server first.',
         imageCheckUpdateConfigureProxy: 'Configure',
         imageCheckUpdateAvailableVersion: 'Available version “{version}”',
         imageCheckUpdateContentChanged: '(image content changed)',
+        currentTagChanged: 'Current tag changed. Other versions not checked.',
+        currentTagUnchanged: 'Current tag unchanged. Other versions not checked.',
+        imageMirrorDiffers: 'Image differs from the mirrored tag. Upstream version unconfirmed.',
+        imageMirrorMatches: 'Image matches the mirrored tag. Upstream version unconfirmed.',
+        imageUpdateUnknown: 'Check failed. Update status unknown.',
         imageCheckUpdates: 'Check for image updates',
         imageCheckUpdateNow: 'Check now',
         imageCheckUpdateSchedule: 'Scheduled checks',
         imageCheckUpdateDisable: 'Disable scheduled checks',
-        imageCheckUpdateStarted: 'Checking images used by all containers on this node',
-        imageCheckUpdateResult:
-            'Check complete: {checked} checked, {updates} upgradable, {failed} failed, {skipped} skipped',
 
         createByCommand: 'Create by command',
         importContainerBackupTip: 'Import container backup file, only .tar.gz is supported',

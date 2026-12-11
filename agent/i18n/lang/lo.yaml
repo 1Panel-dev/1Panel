@@ -848,11 +848,20 @@ ContainerImageCheckFailed: "ກວດສອບຄອນເທນເນີ {{ .na
 ContainerImageCheckSkipped: "ຂ້າມ {{ .name }}: ບໍ່ແມ່ນອິມເມຈ Docker Hub ທີ່ມີແທັກ, ເປັນອິມເມຈພາຍໃນ ຫຼື ກຳນົດ digest ຄົງທີ່"
 ContainerImageCheckAvailable: "ຄອນເທນເນີ {{ .name }} ມີອັບເດດ: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "ບໍ່ພົບອັບເດດສຳລັບຄອນເທນເນີ {{ .name }}"
+ContainerImageCheckUsingMirror: "ໃຊ້ເຊີບເວີສຳເນົາ {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "ອິມເມຈ {{ .image }} ຂອງຄອນເທນເນີ {{ .name }} ຕ່າງຈາກແທັກດຽວກັນໃນມິເຣີ. ຍັງບໍ່ໄດ້ຢືນຢັນເວີຊັນຕົ້ນທາງ."
+ContainerImageCheckMirrorMatches: "ອິມເມຈ {{ .image }} ຂອງຄອນເທນເນີ {{ .name }} ກົງກັບແທັກດຽວກັນໃນມິເຣີ. ຍັງບໍ່ໄດ້ຢືນຢັນເວີຊັນຕົ້ນທາງ."
+ContainerImageCheckCurrentTagOnly: "ກວດສະເພາະແທັກປັດຈຸບັນຂອງ {{ .image }} ສຳລັບຄອນເທນເນີ {{ .name }}. ຍັງບໍ່ໄດ້ກວດເວີຊັນອື່ນ."
 ContainerImageCheckChanged: "ຄອນເທນເນີ {{ .name }} ຖືກລຶບ ຫຼື ອິມເມຈປ່ຽນແປງ; ບໍ່ໄດ້ບັນທຶກຜົນ"
 ContainerImageCheckSummary: "ກວດສອບສິ້ນສຸດ: ກວດແລ້ວ {{ .checked }}, ອັບເກຣດໄດ້ {{ .updates }}, ລົ້ມເຫຼວ {{ .failed }}, ຂ້າມ {{ .skipped }}"
 ContainerImageCheckFailures: "ກວດສອບ {{ .count }} ຄອນເທນເນີລົ້ມເຫຼວ; ກະລຸນາເບິ່ງບັນທຶກວຽກ"
 
-ErrImageCheckProxyRequired: "ເພື່ອກວດສອບການອັບເດດອິມເມຈໃນສະພາບແວດລ້ອມປັດຈຸບັນ ກະລຸນາຕັ້ງຄ່າພຣັອກຊີເຊີບເວີກ່ອນ."
+ContainerImageCheckStopped: "ຢຸດການກວດສອບແລ້ວ. {{ .reason }} ຍັງມີ {{ .remaining }} ຄອນເທນເນີທີ່ບໍ່ທັນໄດ້ກວດສອບ."
+ErrImageCheckProxyInvalid: "ການຕັ້ງຄ່າພຣັອກຊີຂອງແຜງຄວບຄຸມບໍ່ຖືກຕ້ອງ."
+ErrImageCheckRateLimited: "ຄຳຂໍໄປຫາ Docker Hub ຮອດຂີດຈຳກັດແລ້ວ (HTTP 429). ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+ErrImageCheckSourcesUnavailable: "Docker Hub ແລະເຊີບເວີສຳເນົາທີ່ຕັ້ງຄ່າໄວ້ທັງໝົດບໍ່ພ້ອມໃຊ້ງານ."
+ErrImageCheckRegistryUnavailable: "Docker Hub ບໍ່ພ້ອມໃຊ້ງານຊົ່ວຄາວ. ກະລຸນາລອງໃໝ່ພາຍຫຼັງ."
+ErrImageCheckRegistryUnreachable: "ໂນດນີ້ເຊື່ອມຕໍ່ Docker Hub ບໍ່ໄດ້. ໃຫ້ກວດສອບເຄືອຂ່າຍ ຫຼື ຕັ້ງຄ່າ Docker registry mirror ຫຼື ພຣັອກຊີຂອງແຜງຄວບຄຸມ ແລ້ວລອງໃໝ່."
 
 ErrPHPExtensionsConflict: "ມີແມ່ແບບສ່ວນຂະຫຍາຍ PHP ຊື່ນີ້ຢູ່ແລ້ວແຕ່ເນື້ອຫາຕ່າງກັນ; ບໍ່ໄດ້ຂຽນທັບ"
 

@@ -2692,18 +2692,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Para verificar atualizações de imagens no ambiente atual, configure primeiro um servidor proxy.',
         imageCheckUpdateConfigureProxy: 'Configurar',
         imageCheckUpdateAvailableVersion: 'Versão disponível “{version}”',
         imageCheckUpdateContentChanged: '(conteúdo da imagem alterado)',
+        currentTagChanged: 'A tag atual mudou. Outras versões não verificadas.',
+        currentTagUnchanged: 'Tag atual sem alterações. Outras versões não verificadas.',
+        imageMirrorDiffers: 'A imagem difere da mesma tag no espelho. Versão de origem não confirmada.',
+        imageMirrorMatches: 'A imagem corresponde à mesma tag no espelho. Versão de origem não confirmada.',
+        imageUpdateUnknown: 'A verificação falhou. O estado da atualização é desconhecido.',
         imageCheckUpdates: 'Verificar atualizações de imagens',
         imageCheckUpdateNow: 'Verificar agora',
         imageCheckUpdateSchedule: 'Verificação agendada',
         imageCheckUpdateDisable: 'Desativar verificação agendada',
-        imageCheckUpdateStarted: 'Verificando atualizações das imagens de todos os contêineres deste nó',
-        imageCheckUpdateResult:
-            'Verificação concluída: verificados {checked}, atualizáveis {updates}, falhas {failed}, ignorados {skipped}',
 
         createByCommand: 'Criar por comando',
         importContainerBackupTip: 'Importar arquivo de backup de contêiner, apenas .tar.gz é suportado',

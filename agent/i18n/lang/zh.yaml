@@ -857,11 +857,20 @@ ContainerImageCheckFailed: "容器 {{ .name }} 检查失败：{{ .error }}；保
 ContainerImageCheckSkipped: "跳过 {{ .name }}：非 Docker Hub 标签镜像、本地镜像或固定 digest"
 ContainerImageCheckAvailable: "容器 {{ .name }} 可升级：{{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "容器 {{ .name }} 未发现更新"
+ContainerImageCheckUsingMirror: "本轮使用镜像加速器 {{ .mirror }}。"
+ContainerImageCheckMirrorDiffers: "容器 {{ .name }} 使用的 {{ .image }} 与加速器中的同标签镜像不同，未确认上游版本"
+ContainerImageCheckMirrorMatches: "容器 {{ .name }} 使用的 {{ .image }} 与加速器中的同标签镜像一致，未确认上游版本"
+ContainerImageCheckCurrentTagOnly: "容器 {{ .name }} 仅检查了 {{ .image }} 的当前标签，其他版本未检查"
 ContainerImageCheckChanged: "容器 {{ .name }} 已删除或镜像发生变化，未保存本次结果"
 ContainerImageCheckSummary: "检查结束：成功 {{ .checked }}，可升级 {{ .updates }}，失败 {{ .failed }}，跳过 {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} 个容器检查失败，请查看任务日志"
 
-ErrImageCheckProxyRequired: "当前运行环境下，如需检查镜像是否更新，请优先配置代理服务器"
+ContainerImageCheckStopped: "本轮检查已停止。{{ .reason }} 剩余 {{ .remaining }} 个容器未检查。"
+ErrImageCheckProxyInvalid: "面板代理配置无效，请检查代理设置。"
+ErrImageCheckRateLimited: "Docker Hub 已限流（HTTP 429），请稍后重试。"
+ErrImageCheckSourcesUnavailable: "Docker Hub 和已配置的镜像加速器均不可用。"
+ErrImageCheckRegistryUnavailable: "Docker Hub 服务暂时不可用，请稍后重试。"
+ErrImageCheckRegistryUnreachable: "当前节点无法连接 Docker Hub。请检查网络，也可配置 Docker 镜像加速器或面板代理后重试。"
 
 ErrPHPExtensionsConflict: "同名 PHP 扩展模版已存在且内容不同，未覆盖"
 

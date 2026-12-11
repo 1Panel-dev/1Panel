@@ -857,11 +857,20 @@ ContainerImageCheckFailed: "Container {{ .name }} check failed: {{ .error }}; re
 ContainerImageCheckSkipped: "Skipping {{ .name }}: not a tagged Docker Hub image, a local image, or pinned digest"
 ContainerImageCheckAvailable: "Container {{ .name }} has an update: {{ .image }} -> {{ .target }}"
 ContainerImageCheckCurrent: "No update found for container {{ .name }}"
+ContainerImageCheckUsingMirror: "Using registry mirror {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "Container {{ .name }} uses {{ .image }}, which differs from the mirrored tag. Upstream version unconfirmed."
+ContainerImageCheckMirrorMatches: "Container {{ .name }} uses {{ .image }}, which matches the mirrored tag. Upstream version unconfirmed."
+ContainerImageCheckCurrentTagOnly: "Checked only the current tag of {{ .image }} for container {{ .name }}. Other versions were not checked."
 ContainerImageCheckChanged: "Container {{ .name }} was removed or its image changed; result was not saved"
 ContainerImageCheckSummary: "Check finished: {{ .checked }} checked, {{ .updates }} upgradable, {{ .failed }} failed, {{ .skipped }} skipped"
 ContainerImageCheckFailures: "{{ .count }} container checks failed; see the task log"
 
-ErrImageCheckProxyRequired: "To check for image updates in the current runtime environment, please configure a proxy server first."
+ContainerImageCheckStopped: "Check stopped. {{ .reason }} Containers left unchecked: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "The panel proxy configuration is invalid."
+ErrImageCheckRateLimited: "Docker Hub rate limit reached (HTTP 429). Try again later."
+ErrImageCheckSourcesUnavailable: "Docker Hub and the configured registry mirrors are unavailable."
+ErrImageCheckRegistryUnavailable: "Docker Hub is temporarily unavailable. Try again later."
+ErrImageCheckRegistryUnreachable: "This node cannot reach Docker Hub. Check the network, or configure a Docker registry mirror or panel proxy and retry."
 
 ErrPHPExtensionsConflict: "A PHP extension template with this name exists with different content"
 

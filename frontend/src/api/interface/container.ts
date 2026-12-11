@@ -136,6 +136,8 @@ export namespace Container {
         mode: string;
     }
     export interface ContainerInfo {
+        checkStatus?: string;
+        sourceImage?: string;
         latestVersion?: string;
         targetImage?: string;
         hasUpdate?: boolean;
