@@ -745,12 +745,12 @@ let pendingDetailVersion: number | undefined;
 const applyComposeList = (items: Container.ComposeInfo[], selectFirst = false) => {
     data.value = items;
     const refreshCurrent = pendingDetailVersion === detailVersion;
-    pendingDetailVersion = undefined;
     if (!selectFirst && !refreshCurrent) {
         return;
     }
     const row = selectFirst ? items[0] : items.find((item) => item.name === currentCompose.value?.name);
     if (row) {
+        pendingDetailVersion = undefined;
         loadDetail(row);
     }
 };

@@ -174,7 +174,7 @@ function detailFixture() {
             MsgSuccess: () => {},
         },
         'isActive, isExist, isOnCreate, form, detailLoading, currentCompose, currentYamlPath, composeContent, ' +
-            'data, tableData, loadDetail, inspectCompose, onOpenDialog, handleComposeOperate',
+            'data, tableData, searchName, search, refresh, loadDetail, inspectCompose, onOpenDialog, handleComposeOperate',
     );
     state.isActive.value = state.isExist.value = true;
     return { ...state, lists, details, stats, revisit };
@@ -248,5 +248,50 @@ for (const operationFirst of [true, false]) {
         ui.details[2].resolve({ data: '更新的 YAML' });
         await setImmediate();
         assert.deepEqual(ui.stats, [['project-container']]);
+    });
+}
+
+for (const silent of [false, true]) {
+    test(`筛选暂时隐藏当前项目后，${silent ? '静默轮询' : '普通查询'}匹配时仅刷新一次详情`, async () => {
+        const ui = detailFixture();
+        const before = { name: 'a', path: '/main.yaml,/extra.yaml', composeFileExists: true, runningCount: 0 };
+        const after = {
+            ...before,
+            runningCount: 1,
+            containers: [
+                { state: 'running', containerID: 'a-running' },
+                { state: 'exited', containerID: 'a-stopped' },
+            ],
+        };
+        await ui.loadDetail(before);
+        ui.currentYamlPath.value = '/extra.yaml';
+        const yaml = ui.inspectCompose(before.name, ui.currentYamlPath.value);
+        ui.details[1].resolve({ data: '选中的 YAML' });
+        await yaml;
+
+        ui.searchName.value = 'b';
+        ui.handleComposeOperate('up', before);
+        await setImmediate();
+        ui.lists[0].resolve({ data: { items: [{ name: 'b' }] } });
+        await setImmediate();
+        assert.equal(ui.data.value[0].name, 'b');
+        assert.equal(ui.currentCompose.value.name, 'a');
+        assert.equal(ui.details.length, 2);
+
+        ui.searchName.value = '';
+        const restore = silent ? ui.refresh() : ui.search();
+        ui.lists[1].resolve({ data: { items: [after] } });
+        await restore;
+        assert.equal(ui.currentCompose.value.runningCount, 1);
+        assert.equal(ui.currentYamlPath.value, '/extra.yaml');
+        ui.details[2].resolve({ data: '更新的 YAML' });
+        await setImmediate();
+        assert.deepEqual(ui.stats, [['a-running']]);
+
+        const next = ui.refresh();
+        ui.lists[2].resolve({ data: { items: [after] } });
+        await next;
+        assert.equal(ui.details.length, 3);
+        assert.deepEqual(ui.stats, [['a-running']]);
     });
 }
