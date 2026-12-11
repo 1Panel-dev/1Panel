@@ -97,6 +97,7 @@ export namespace Log {
     }
 
     export interface Task {
+        operate: string;
         id: string;
         name: string;
         type: string;

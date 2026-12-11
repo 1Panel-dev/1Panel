@@ -34,13 +34,25 @@ export const isRuntimeCreating = (status: string): boolean => ['Creating', 'Buil
 
 // Building and Recreating can also belong to updates without a task record.
 export const findExecutingRuntimeTask = async (resourceID: number): Promise<string | undefined> => {
-    const { data } = await searchTasks({
-        page: 1,
-        pageSize: 1,
-        type: 'Runtime',
-        status: 'Executing',
-        resourceID,
-        operate: 'TaskCreate',
-    });
-    return data.items?.[0]?.id;
+    try {
+        const { data } = await searchTasks({
+            page: 1,
+            pageSize: 1,
+            type: 'Runtime',
+            status: 'Executing',
+            resourceID,
+            operate: 'TaskCreate',
+        });
+        // Older agents may ignore resourceID/operate filters.
+        return data.items?.find(
+            (item) =>
+                item.resourceID === resourceID &&
+                item.type === 'Runtime' &&
+                item.operate === 'TaskCreate' &&
+                item.status === 'Executing',
+        )?.id;
+    } catch {
+        // The request layer reports the error; keep the existing log fallback usable.
+        return undefined;
+    }
 };
