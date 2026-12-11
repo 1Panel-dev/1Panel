@@ -857,6 +857,9 @@ ContainerImageCheckFailed: "コンテナ {{ .name }} の確認に失敗しまし
 ContainerImageCheckSkipped: "{{ .name }} をスキップ：タグ付きの Docker Hub イメージではないか、ローカルイメージまたは digest 固定のイメージです"
 ContainerImageCheckAvailable: "コンテナ {{ .name }} は更新可能です：{{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "コンテナ {{ .name }} の更新は見つかりませんでした"
+ContainerImageCheckMirrorDiffers: "コンテナ {{ .name }} の {{ .image }} はミラーの同じタグのイメージと異なります。上流のバージョンは未確認です。"
+ContainerImageCheckMirrorMatches: "コンテナ {{ .name }} の {{ .image }} はミラーの同じタグのイメージと一致します。上流のバージョンは未確認です。"
+ContainerImageCheckCurrentTagOnly: "コンテナ {{ .name }} では {{ .image }} の現在のタグのみ確認しました。他のバージョンは未確認です。"
 ContainerImageCheckChanged: "コンテナ {{ .name }} が削除されたか、イメージが変更されたため、結果は保存されませんでした"
 ContainerImageCheckSummary: "確認終了：成功 {{ .checked }}、更新可能 {{ .updates }}、失敗 {{ .failed }}、スキップ {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} コンテナの確認に失敗しました。タスクログを確認してください"
@@ -865,7 +868,7 @@ ContainerImageCheckStopped: "チェックを停止しました。{{ .reason }} �
 ErrImageCheckProxyInvalid: "パネルのプロキシ設定が無効です。"
 ErrImageCheckRateLimited: "Docker Hub のリクエスト制限に達しました（HTTP 429）。しばらくしてから再試行してください。"
 ErrImageCheckRegistryUnavailable: "Docker Hub は一時的に利用できません。しばらくしてからもう一度お試しください。"
-ErrImageCheckRegistryUnreachable: "このノードから Docker Hub API に接続できません。ネットワークを確認するか、パネルのプロキシを設定して再試行してください。"
+ErrImageCheckRegistryUnreachable: "このノードから Docker Hub に接続できません。ネットワークを確認するか、Docker のレジストリミラーまたはパネルのプロキシを設定して再試行してください。"
 
 ErrPHPExtensionsConflict: "同じ名前で内容が異なる PHP 拡張機能テンプレートが既に存在するため、上書きしませんでした"
 

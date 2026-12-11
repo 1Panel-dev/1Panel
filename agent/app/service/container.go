@@ -35,6 +35,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
+	"github.com/1Panel-dev/1Panel/agent/utils/dockerhub"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/build"
 	"github.com/docker/docker/api/types/container"
@@ -155,11 +156,23 @@ func (u *ContainerService) Page(ctx context.Context, req dto.PageContainer) (int
 			byID[check.ContainerID] = check
 		}
 		for i := range backData {
-			check, ok := byID[backData[i].ContainerID]
-			if ok && sameContainerImage(check.ImageID, backData[i].ImageId) && check.ImageName == backData[i].ImageName {
-				backData[i].LatestVersion = check.LatestVersion
-				backData[i].TargetImage = check.TargetImage
-				backData[i].HasUpdate = check.HasUpdate
+			row := &backData[i]
+			check, ok := byID[row.ContainerID]
+			if !ok || !sameContainerImage(check.ImageID, row.ImageId) {
+				continue
+			}
+			if check.ImageName != row.ImageName {
+				repository, tag, supported := dockerhub.Reference(check.ImageName)
+				if !supported || !sameContainerImage(row.ImageName, row.ImageId) {
+					continue
+				}
+				row.SourceImage = "docker.io/" + repository + ":" + tag
+			}
+			row.CheckStatus = check.CheckStatus
+			if check.CheckStatus != "failed" {
+				row.LatestVersion = check.LatestVersion
+				row.TargetImage = check.TargetImage
+				row.HasUpdate = check.HasUpdate
 			}
 		}
 	}

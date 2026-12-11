@@ -140,7 +140,37 @@
                         show-overflow-tooltip
                         min-width="180"
                         prop="imageName"
-                    />
+                    >
+                        <template #default="{ row }">
+                            {{ row.sourceImage || row.imageName }}
+                            <template v-if="row.checkStatus === 'current_tag'">
+                                <br />
+                                <el-text size="small" :type="row.hasUpdate ? 'warning' : 'info'">
+                                    {{
+                                        row.hasUpdate
+                                            ? $t('container.currentTagChanged')
+                                            : $t('container.currentTagUnchanged')
+                                    }}
+                                </el-text>
+                            </template>
+                            <template
+                                v-else-if="row.checkStatus === 'mirror_differs' || row.checkStatus === 'mirror_matches'"
+                            >
+                                <br />
+                                <el-text size="small" type="info">
+                                    {{
+                                        row.checkStatus === 'mirror_differs'
+                                            ? $t('container.imageMirrorDiffers')
+                                            : $t('container.imageMirrorMatches')
+                                    }}
+                                </el-text>
+                            </template>
+                            <template v-else-if="row.checkStatus === 'failed'">
+                                <br />
+                                <el-text size="small" type="info">{{ $t('container.imageUpdateUnknown') }}</el-text>
+                            </template>
+                        </template>
+                    </el-table-column>
                     <el-table-column
                         card-type="status"
                         :label="$t('commons.table.status')"
@@ -1123,13 +1153,7 @@ const buttons = [
         permission: true,
         dot: (row: Container.ContainerInfo) => Boolean(row.hasUpdate),
         click: (row: Container.ContainerInfo) => {
-            dialogUpgradeRef.value!.acceptParams({
-                container: row.name,
-                image: row.imageName,
-                fromApp: row.isFromApp,
-                latestVersion: row.latestVersion,
-                hasUpdate: row.hasUpdate,
-            });
+            dialogUpgradeRef.value!.acceptParams(row);
         },
     },
     {

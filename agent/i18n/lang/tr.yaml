@@ -857,6 +857,9 @@ ContainerImageCheckFailed: "{{ .name }} konteyneri denetlenemedi: {{ .error }}; 
 ContainerImageCheckSkipped: "{{ .name }} atlanıyor: etiketli bir Docker Hub imajı değil, yerel bir imaj veya digest değeri sabitlenmiş"
 ContainerImageCheckAvailable: "{{ .name }} konteyneri için güncelleme mevcut: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "{{ .name }} konteyneri için güncelleme bulunamadı"
+ContainerImageCheckMirrorDiffers: "{{ .name }} konteynerindeki {{ .image }} imajı, aynadaki aynı etikete sahip imajdan farklı. Kaynak sürüm doğrulanmadı."
+ContainerImageCheckMirrorMatches: "{{ .name }} konteynerindeki {{ .image }} imajı, aynadaki aynı etikete sahip imajla eşleşiyor. Kaynak sürüm doğrulanmadı."
+ContainerImageCheckCurrentTagOnly: "{{ .name }} konteyneri için yalnızca {{ .image }} imajının geçerli etiketi kontrol edildi. Diğer sürümler kontrol edilmedi."
 ContainerImageCheckChanged: "{{ .name }} konteyneri silindi veya imajı değişti; sonuç kaydedilmedi"
 ContainerImageCheckSummary: "Denetim tamamlandı: denetlenen {{ .checked }}, güncellenebilir {{ .updates }}, başarısız {{ .failed }}, atlanan {{ .skipped }}"
 ContainerImageCheckFailures: "{{ .count }} konteyner denetlenemedi; görev günlüğünü inceleyin"
@@ -865,7 +868,7 @@ ContainerImageCheckStopped: "Denetim durduruldu. {{ .reason }} Denetlenmeyen kon
 ErrImageCheckProxyInvalid: "Panelin proxy yapılandırması geçersiz."
 ErrImageCheckRateLimited: "Docker Hub istek sınırına ulaşıldı (HTTP 429). Daha sonra yeniden deneyin."
 ErrImageCheckRegistryUnavailable: "Docker Hub geçici olarak kullanılamıyor. Daha sonra tekrar deneyin."
-ErrImageCheckRegistryUnreachable: "Bu düğüm Docker Hub API bağlantısını kuramıyor. Ağı kontrol edin veya panel proxy ayarlarını yapılandırıp yeniden deneyin."
+ErrImageCheckRegistryUnreachable: "Bu düğüm Docker Hub'a bağlanamıyor. Ağı kontrol edin veya bir Docker kayıt defteri yansısı ya da panel proxy'si yapılandırıp yeniden deneyin."
 
 ErrPHPExtensionsConflict: "Bu ada sahip ancak içeriği farklı bir PHP uzantı şablonu zaten mevcut; üzerine yazılmadı"
 

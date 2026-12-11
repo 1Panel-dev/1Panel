@@ -8,7 +8,7 @@
         @close="handleClose"
     >
         <el-form ref="formRef" :model="form" label-position="top" @submit.prevent>
-            <section v-for="(group, index) in form.groups" :key="group.currentImage" class="upgrade-group">
+            <section v-for="(group, index) in form.groups" :key="group.taskID" class="upgrade-group">
                 <div v-if="isBatch" class="mb-3">
                     <span v-for="name in group.names" :key="name" class="group-name mr-2 mb-2">
                         {{ name }}
@@ -116,13 +116,6 @@ interface UpgradeGroup {
     taskStatus: string;
     currentStep: string;
 }
-interface DialogProps {
-    container: string;
-    image: string;
-    fromApp: boolean;
-    latestVersion?: string;
-    hasUpdate?: boolean;
-}
 const imageTag = (image: string) => {
     const name = image.slice(image.lastIndexOf('/') + 1);
     const separator = name.lastIndexOf(':');
@@ -147,30 +140,29 @@ let generation = 0;
 let operateNode = '';
 const canSubmit = computed(() => form.groups.some((group) => group.names.length > 0 && isGroupEditable(group)));
 
-const acceptParams = async (props: DialogProps | Container.ContainerInfo[]) => {
+const acceptParams = async (props: Container.ContainerInfo | Container.ContainerInfo[]) => {
     if (loading.value) return;
     isBatch.value = Array.isArray(props);
-    const containers = Array.isArray(props)
-        ? props
-        : [
-              {
-                  name: props.container,
-                  imageName: props.image,
-                  isFromApp: props.fromApp,
-                  latestVersion: props.latestVersion,
-                  hasUpdate: props.hasUpdate,
-              },
-          ];
+    const containers = Array.isArray(props) ? props : [props];
     operateNode = GlobalStore().currentNode;
     clearTimeout(timer);
     generation++;
     const groups = new Map<string, UpgradeGroup>();
+    const groupCounts = new Map<string, number>();
     for (const item of containers) {
-        let group = groups.get(item.imageName);
+        const currentImage = item.sourceImage || item.imageName;
+        let targetImage = currentImage.includes('sha256:') ? '' : currentImage;
+        if (item.imageName.startsWith('sha256:') && item.hasUpdate && item.targetImage) {
+            targetImage = item.targetImage;
+        }
+        const groupKey = currentImage.startsWith('sha256:')
+            ? item.containerID
+            : JSON.stringify([currentImage, targetImage]);
+        let group = groups.get(groupKey);
         if (!group) {
             group = {
-                currentImage: item.imageName,
-                targetImage: item.imageName.includes('sha256:') ? '' : item.imageName,
+                currentImage,
+                targetImage,
                 availableVersion: '',
                 names: [],
                 appNames: [],
@@ -180,7 +172,8 @@ const acceptParams = async (props: DialogProps | Container.ContainerInfo[]) => {
                 taskStatus: '',
                 currentStep: '',
             };
-            groups.set(item.imageName, group);
+            groups.set(groupKey, group);
+            groupCounts.set(currentImage, (groupCounts.get(currentImage) || 0) + 1);
         }
         if (item.hasUpdate && item.latestVersion) group.availableVersion = item.latestVersion;
         if (!group.names.includes(item.name)) {
@@ -190,13 +183,18 @@ const acceptParams = async (props: DialogProps | Container.ContainerInfo[]) => {
         if (item.isFromApp && !group.appNames.includes(item.name)) group.appNames.push(item.name);
     }
     form.groups = [...groups.values()];
-    form.forcePull = containers.some((item) => item.hasUpdate);
+    form.forcePull =
+        containers.some((item) => item.hasUpdate) &&
+        !containers.some((item) => item.checkStatus === 'mirror_differs' || item.checkStatus === 'mirror_matches');
     started.value = false;
     visible.value = true;
     formRef.value?.clearValidate();
     const version = generation;
     const node = operateNode;
-    const pending = [...form.groups];
+    // The peer API identifies only the source image, so it cannot assign a peer to one of several targets.
+    const pending = form.groups.filter(
+        (group) => !group.currentImage.startsWith('sha256:') && groupCounts.get(group.currentImage) === 1,
+    );
     for (let index = 0; index < pending.length; index += 3) {
         if (version !== generation || !visible.value || started.value) return;
         await Promise.all(

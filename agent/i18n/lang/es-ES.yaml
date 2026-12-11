@@ -857,6 +857,9 @@ ContainerImageCheckFailed: "Error al comprobar el contenedor {{ .name }}: {{ .er
 ContainerImageCheckSkipped: "Se omite {{ .name }}: no es una imagen de Docker Hub con etiqueta, es una imagen local o tiene un digest fijo"
 ContainerImageCheckAvailable: "El contenedor {{ .name }} tiene una actualización: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "No se encontraron actualizaciones para el contenedor {{ .name }}"
+ContainerImageCheckMirrorDiffers: "La imagen {{ .image }} del contenedor {{ .name }} difiere de la etiqueta del espejo. Versión de origen sin confirmar."
+ContainerImageCheckMirrorMatches: "La imagen {{ .image }} del contenedor {{ .name }} coincide con la etiqueta del espejo. Versión de origen sin confirmar."
+ContainerImageCheckCurrentTagOnly: "Solo se comprobó la etiqueta actual de {{ .image }} para el contenedor {{ .name }}. No se comprobaron otras versiones."
 ContainerImageCheckChanged: "El contenedor {{ .name }} se eliminó o su imagen cambió; no se guardó el resultado"
 ContainerImageCheckSummary: "Comprobación finalizada: comprobados {{ .checked }}, actualizables {{ .updates }}, fallidos {{ .failed }}, omitidos {{ .skipped }}"
 ContainerImageCheckFailures: "Falló la comprobación de {{ .count }} contenedores; consulte el registro de la tarea"
@@ -865,7 +868,7 @@ ContainerImageCheckStopped: "Comprobación detenida. {{ .reason }} Contenedores 
 ErrImageCheckProxyInvalid: "La configuración del proxy del panel no es válida."
 ErrImageCheckRateLimited: "Se alcanzó el límite de solicitudes de Docker Hub (HTTP 429). Inténtalo más tarde."
 ErrImageCheckRegistryUnavailable: "Docker Hub no está disponible temporalmente. Inténtalo de nuevo más tarde."
-ErrImageCheckRegistryUnreachable: "Este nodo no puede conectarse a la API de Docker Hub. Revisa la red o configura el proxy del panel y vuelve a intentarlo."
+ErrImageCheckRegistryUnreachable: "Este nodo no puede conectarse a Docker Hub. Comprueba la red o configura un espejo de Docker o el proxy del panel y vuelve a intentarlo."
 
 ErrPHPExtensionsConflict: "Ya existe una plantilla de extensiones PHP con este nombre y contenido diferente; no se ha sobrescrito"
 

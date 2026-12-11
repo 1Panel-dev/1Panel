@@ -857,6 +857,9 @@ ContainerImageCheckFailed: "Ошибка проверки контейнера {
 ContainerImageCheckSkipped: "Пропуск {{ .name }}: это не образ Docker Hub с тегом, локальный образ или образ с фиксированным digest"
 ContainerImageCheckAvailable: "Доступно обновление контейнера {{ .name }}: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "Обновлений для контейнера {{ .name }} не найдено"
+ContainerImageCheckMirrorDiffers: "Образ {{ .image }} контейнера {{ .name }} отличается от образа с тем же тегом на зеркале. Версия в исходном реестре не подтверждена."
+ContainerImageCheckMirrorMatches: "Образ {{ .image }} контейнера {{ .name }} совпадает с образом с тем же тегом на зеркале. Версия в исходном реестре не подтверждена."
+ContainerImageCheckCurrentTagOnly: "Для контейнера {{ .name }} проверен только текущий тег образа {{ .image }}. Другие версии не проверены."
 ContainerImageCheckChanged: "Контейнер {{ .name }} удалён или его образ изменился; результат не сохранён"
 ContainerImageCheckSummary: "Проверка завершена: проверено {{ .checked }}, доступны обновления {{ .updates }}, ошибок {{ .failed }}, пропущено {{ .skipped }}"
 ContainerImageCheckFailures: "Не удалось проверить контейнеры: {{ .count }}. Подробности в журнале задачи"
@@ -865,7 +868,7 @@ ContainerImageCheckStopped: "Проверка остановлена. {{ .reason
 ErrImageCheckProxyInvalid: "Некорректные настройки прокси панели."
 ErrImageCheckRateLimited: "Достигнут лимит запросов Docker Hub (HTTP 429). Повторите попытку позже."
 ErrImageCheckRegistryUnavailable: "Docker Hub временно недоступен. Повторите попытку позже."
-ErrImageCheckRegistryUnreachable: "Узел не может подключиться к API Docker Hub. Проверьте сеть или настройте прокси панели и повторите попытку."
+ErrImageCheckRegistryUnreachable: "Узел не может подключиться к Docker Hub. Проверьте сеть или настройте зеркало Docker либо прокси панели и повторите попытку."
 
 ErrPHPExtensionsConflict: "Шаблон расширений PHP с таким именем уже существует и имеет другое содержимое; перезапись не выполнена"
 
