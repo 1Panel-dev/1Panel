@@ -432,7 +432,7 @@ func (b *BaseApi) Backup(c *gin.Context) {
 			helper.InternalServer(c, err)
 			return
 		}
-	case constant.AppPostgresql, constant.AppPostgresqlCluster:
+	case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
 		if err := backupService.PostgresqlBackup(req); err != nil {
 			helper.InternalServer(c, err)
 			return
@@ -497,7 +497,7 @@ func (b *BaseApi) Recover(c *gin.Context) {
 			helper.InternalServer(c, err)
 			return
 		}
-	case constant.AppPostgresql, constant.AppPostgresqlCluster:
+	case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
 		if err := backupService.PostgresqlRecover(req); err != nil {
 			helper.InternalServer(c, err)
 			return
@@ -557,7 +557,7 @@ func (b *BaseApi) RecoverByUpload(c *gin.Context) {
 			helper.InternalServer(c, err)
 			return
 		}
-	case constant.AppPostgresql, constant.AppPostgresqlCluster:
+	case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
 		if err := backupService.PostgresqlRecoverByUpload(req); err != nil {
 			helper.InternalServer(c, err)
 			return

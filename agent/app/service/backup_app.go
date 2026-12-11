@@ -153,7 +153,7 @@ func backupDatabaseWithTask(parentTask *task.Task, resourceKey, tmpDir, name str
 			return err
 		}
 		parentTask.LogSuccess(task.GetTaskName(db.Name, task.TaskBackup, task.TaskScopeDatabase))
-	case constant.AppPostgresql:
+	case constant.AppPostgresql, constant.AppPgvector:
 		db, err := postgresqlRepo.Get(repo.WithByID(databaseID))
 		if err != nil {
 			return err
@@ -302,7 +302,7 @@ func handleAppRecover(install *model.AppInstall, parentTask *task.Task, recoverF
 				}
 			}
 			switch database.Type {
-			case constant.AppPostgresql:
+			case constant.AppPostgresql, constant.AppPgvector:
 				db, err := postgresqlRepo.Get(repo.WithByID(resource.ResourceId))
 				if err != nil {
 					return err

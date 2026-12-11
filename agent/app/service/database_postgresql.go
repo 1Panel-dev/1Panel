@@ -76,7 +76,7 @@ func (u *PostgresqlService) ListDBOption() ([]dto.PostgresqlOption, error) {
 		return nil, err
 	}
 
-	databases, err := databaseRepo.GetList(databaseRepo.WithTypeList("postgresql,mariadb"))
+	databases, err := databaseRepo.GetList(databaseRepo.WithTypeList("postgresql,pgvector,postgresql-cluster,mariadb"))
 	if err != nil {
 		return nil, err
 	}
@@ -252,19 +252,12 @@ func (u *PostgresqlService) DeleteCheck(req dto.PostgresqlDBDeleteCheck) ([]dto.
 		return res, err
 	}
 
-	website, _ := websiteRepo.GetFirst(websiteRepo.WithDBType(constant.AppPostgresql), websiteRepo.WithDBID(req.ID))
-	if website.ID != 0 {
-		res = append(res, dto.DBResource{
-			Type: constant.TypeWebsite,
-			Name: website.PrimaryDomain,
-		})
+	websites, err := websiteRepo.List(websiteRepo.WithDBTypes([]string{constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster}), websiteRepo.WithDBID(req.ID))
+	if err != nil {
+		return nil, err
 	}
-	website, _ = websiteRepo.GetFirst(websiteRepo.WithDBType(constant.AppPostgresqlCluster), websiteRepo.WithDBID(req.ID))
-	if website.ID != 0 {
-		res = append(res, dto.DBResource{
-			Type: constant.TypeWebsite,
-			Name: website.PrimaryDomain,
-		})
+	for _, website := range websites {
+		res = append(res, dto.DBResource{Type: constant.TypeWebsite, Name: website.PrimaryDomain})
 	}
 
 	if db.From == "local" {
@@ -408,7 +401,7 @@ func LoadPostgresqlClientByFrom(database string) (postgresql.PostgresqlClient, e
 	if err != nil {
 		return nil, err
 	}
-	if databaseItem.Type != constant.AppPostgresql && databaseItem.Type != constant.AppPostgresqlCluster && databaseItem.Type != constant.AppPostgres {
+	if databaseItem.Type != constant.AppPostgresql && databaseItem.Type != constant.AppPgvector && databaseItem.Type != constant.AppPostgresqlCluster && databaseItem.Type != constant.AppPostgres {
 		return nil, buserr.New("ErrInvalidParams")
 	}
 	dbInfo.From = databaseItem.From
