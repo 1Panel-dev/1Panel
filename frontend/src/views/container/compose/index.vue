@@ -740,17 +740,18 @@ let listRequestId = 0;
 let searching = false;
 let refreshing = false;
 let detailVersion = 0;
-let pendingDetailVersion: number | undefined;
+let selectionVersion = 0;
+let pendingSelectionVersion: number | undefined;
 
 const applyComposeList = (items: Container.ComposeInfo[], selectFirst = false) => {
     data.value = items;
-    const refreshCurrent = pendingDetailVersion === detailVersion;
+    const refreshCurrent = pendingSelectionVersion === selectionVersion;
+    pendingSelectionVersion = undefined;
     if (!selectFirst && !refreshCurrent) {
         return;
     }
     const row = selectFirst ? items[0] : items.find((item) => item.name === currentCompose.value?.name);
     if (row) {
-        pendingDetailVersion = undefined;
         loadDetail(row);
     }
 };
@@ -771,14 +772,14 @@ const refresh = async () => {
     }
 };
 
-const search = async (withRefreshDetail = false, refreshDetailVersion?: number) => {
+const search = async (withRefreshDetail = false, refreshSelectionVersion?: number) => {
     if (!isActive.value || !isExist.value) {
         return;
     }
     const requestId = ++listRequestId;
     const version = detailVersion;
-    if (refreshDetailVersion === version && currentCompose.value && !isOnCreate.value) {
-        pendingDetailVersion = version;
+    if (refreshSelectionVersion === selectionVersion && currentCompose.value && !isOnCreate.value) {
+        pendingSelectionVersion = selectionVersion;
     }
     searching = true;
     loading.value = true;
@@ -813,6 +814,7 @@ const changePinned = async (row: Container.ComposeInfo) => {
 
 const loadDetail = async (row: Container.ComposeInfo) => {
     const isSelected = !isOnCreate.value && currentCompose.value?.name === row.name;
+    if (!isSelected) selectionVersion++;
     form.forcePull = false;
     isOnCreate.value = false;
     detailLoading.value = true;
@@ -866,6 +868,7 @@ const loadContainerStats = async (version: number) => {
 };
 
 const onOpenDialog = async () => {
+    selectionVersion++;
     detailVersion++;
     detailLoading.value = false;
     isOnCreate.value = true;
@@ -1004,7 +1007,7 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
 const submitComposeOperate = async () => {
     if (operateLoading.value) return;
     operateLoading.value = true;
-    const version = detailVersion;
+    const version = selectionVersion;
     const taskID = pendingOperation.value === 'rebuild' && operateForcePull.value ? newUUID() : undefined;
     try {
         await composeOperate({
@@ -1076,7 +1079,7 @@ const onSubmitEdit = async () => {
         env: env.value || '',
         forcePull: forcePull.value,
     };
-    const version = detailVersion;
+    const version = selectionVersion;
     loading.value = true;
     await composeUpdate(param)
         .then(async () => {
