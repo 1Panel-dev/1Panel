@@ -2558,6 +2558,40 @@ const message = {
             'Ujian semula mengekalkan parameter tugas. Sahkan perkhidmatan model semasa; kelayakan dimuatkan daripada perkhidmatan yang dipilih.',
     },
     benchmarkOverview: {
+        singleLevel: 'Hanya tahap keserentakan {concurrency} ditetapkan. Uji tahap lain untuk membandingkan prestasi.',
+        tooFewRequests:
+            'Pada sesetengah tahap, bilangan permintaan setiap percubaan kurang daripada keserentakan. Gunakan sekurang-kurangnya sebanyak tahap keserentakan dan bandingkan dua tahap yang sah.',
+        tooFewResults:
+            'Cadangan memerlukan sekurang-kurangnya dua tahap dengan kiraan lengkap, tiada permintaan gagal dan ukuran daya pemprosesan output.',
+        showLevels: 'Tunjukkan hasil mengikut tahap keserentakan',
+        taskStatus: 'Status tugas',
+        scenarioRecommendation: 'Cadangan mengikut senario',
+        recommendedConcurrency: 'Keserentakan yang disyorkan',
+        peakShare: 'Peratus daya pemprosesan puncak',
+        overallConclusion: 'Kesimpulan keseluruhan',
+        recommendationRule:
+            'Bandingkan tahap dengan kiraan permintaan lengkap dan tiada kegagalan dalam setiap percubaan. Jika terdapat sekurang-kurangnya dua tahap, pilih keserentakan terendah yang mencapai {share} daripada daya pemprosesan output puncak yang sah bagi senario itu.',
+        recommendationResult: {
+            common: 'Gunakan keserentakan {concurrency} untuk konfigurasi bersama. Tahap ini memenuhi sasaran dalam semua senario yang diuji.',
+            tradeoff:
+                'Senario mencapai sasaran pada tahap berbeza. Bandingkan daya pemprosesan dan masa ke token pertama.',
+            insufficient: 'Tahap sah yang boleh dibandingkan tidak mencukupi untuk mengesyorkan konfigurasi bersama.',
+        },
+        outputUp: 'Daya pemprosesan output meningkat',
+        outputDown: 'Daya pemprosesan output menurun',
+        ttftUp: 'Masa P99 ke token pertama meningkat',
+        ttftDown: 'Masa P99 ke token pertama menurun',
+        tradeoff: 'Peningkatan daya pemprosesan terhad dengan masa P99 ke token pertama lebih tinggi',
+        reportTab: 'Ringkasan laporan',
+        elapsed: 'Tempoh tugas',
+        successRate: 'Kadar kejayaan permintaan',
+        coverage: 'Titik dengan kiraan permintaan / jumlah',
+        findings: 'Dapatan ujian',
+        pending: 'Dapatan tersedia setelah tugas selesai.',
+        noDifference:
+            'Antara tahap keserentakan bersebelahan yang boleh dibandingkan, perubahan {metrics} tidak mencapai ambang laporan.',
+        insufficient: 'Tahap keserentakan yang boleh dibandingkan atau metrik sah tidak mencukupi.',
+        failureDistribution: 'Permintaan gagal mengikut beban',
         pointDifferences: 'Perbezaan titik ujian',
         legacyPoints: 'Laporan lama ini tiada titik ujian beban. Lihat hasilnya dalam laporan individu.',
         selectTwo: 'Pilih dua laporan yang berbeza.',

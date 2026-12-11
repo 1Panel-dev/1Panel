@@ -2553,6 +2553,41 @@ const message = {
         goSettings: 'Ayarlara git',
     },
     benchmarkOverview: {
+        singleLevel:
+            'Yalnızca {concurrency} eşzamanlılık düzeyi ayarlandı. Karşılaştırmak için ikinci bir düzeyi test edin.',
+        tooFewRequests:
+            'Bazı düzeylerde deneme başına istek sayısı eşzamanlılıktan düşük. Her denemede en az eşzamanlılık kadar istek gönderip iki geçerli düzeyi karşılaştırın.',
+        tooFewResults:
+            'Öneri için tüm isteklerin sayıldığı, hiçbir isteğin başarısız olmadığı ve çıktı hızının ölçüldüğü en az iki düzey gerekir.',
+        showLevels: 'Eşzamanlılık düzeyine göre sonuçları göster',
+        taskStatus: 'Görev durumu',
+        scenarioRecommendation: 'Senaryoya göre öneriler',
+        recommendedConcurrency: 'Önerilen eşzamanlılık',
+        peakShare: 'En yüksek çıktı hızına oranı',
+        overallConclusion: 'Genel sonuç',
+        recommendationRule:
+            'Tüm denemelerde istek sayıları eksiksiz ve hatasız olan düzeyler karşılaştırılır. En az iki düzey varsa senaryonun geçerli en yüksek çıktı hızının {share} oranına ulaşan en düşük eşzamanlılık seçilir.',
+        recommendationResult: {
+            common: 'Ortak yapılandırma için {concurrency} eşzamanlılık önerilir. Bu düzey tüm test senaryolarında hedefi karşılar.',
+            tradeoff:
+                'Senaryolar hedefe farklı düzeylerde ulaşır. Çıktı hızını ve ilk token süresini veri karşılaştırmasında inceleyin.',
+            insufficient: 'Ortak bir yapılandırma önermek için yeterli karşılaştırılabilir geçerli düzey yok.',
+        },
+        outputUp: 'Çıktı hızı arttı',
+        outputDown: 'Çıktı hızı azaldı',
+        ttftUp: 'İlk token süresinin P99 değeri arttı',
+        ttftDown: 'İlk token süresinin P99 değeri azaldı',
+        tradeoff: 'Sınırlı hız kazanımıyla ilk token süresinin P99 değeri arttı',
+        reportTab: 'Rapor özeti',
+        elapsed: 'Görev süresi',
+        successRate: 'İstek başarı oranı',
+        coverage: 'İstek sayısı bilinen noktalar / toplam',
+        findings: 'Bulgular',
+        pending: 'Görev tamamlandığında bulgular gösterilir.',
+        noDifference:
+            'Karşılaştırılabilir komşu eşzamanlılık düzeylerinde {metrics} değişimleri raporlama eşiğine ulaşmadı.',
+        insufficient: 'Karşılaştırılabilir eşzamanlılık düzeyleri veya geçerli ölçümler yetersiz.',
+        failureDistribution: 'Yüke göre başarısız istekler',
         pointDifferences: 'Test noktaları arasındaki farklar',
         legacyPoints: 'Bu eski raporda yük testi noktaları bulunmuyor. Sonuçları ayrı raporda görebilirsiniz.',
         selectTwo: 'İki farklı rapor seçin.',

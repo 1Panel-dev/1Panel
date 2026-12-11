@@ -1349,7 +1349,8 @@ const message = {
             clusterWorker: '워커 노드 {0}',
             clusterManualIP: '직접 입력',
             clusterIP: 'RoCE 통신용 IPv4 주소',
-            clusterIPHelp: '각 노드의 RoCE IPv4 주소를 입력하고 헤드 노드에서 작업 노드로 비밀번호 없이 SSH 접속할 수 있게 하세요.',
+            clusterIPHelp:
+                '각 노드의 RoCE IPv4 주소를 입력하고 헤드 노드에서 작업 노드로 비밀번호 없이 SSH 접속할 수 있게 하세요.',
             vllmVersionHelper: {
                 qwen4: 'Qwen4 모델 실행을 위한 vLLM 공식 커뮤니티 이미지입니다.',
                 qwen38: 'NVIDIA GB10 두 대용 사용자 지정 버전으로, Qwen3.8-Flash-Next-NVFP4에 최적화되어 있습니다.',
@@ -2484,6 +2485,39 @@ const message = {
         goSettings: '설정으로 이동',
     },
     benchmarkOverview: {
+        singleLevel: '동시성 {concurrency} 한 단계만 설정했습니다. 다른 단계도 측정하면 성능을 비교할 수 있습니다.',
+        tooFewRequests:
+            '일부 단계에서 회차별 요청 수가 동시성보다 적습니다. 회차별 요청 수를 동시성 이상으로 설정하고 유효한 두 단계 이상을 비교하세요.',
+        tooFewResults:
+            '권장값을 정할 유효 단계가 두 개 미만입니다. 요청이 모두 성공하고 요청 수와 출력 처리량이 기록된 단계가 두 개 이상 필요합니다.',
+        showLevels: '동시성 단계별 측정값 보기',
+        taskStatus: '작업 상태',
+        scenarioRecommendation: '시나리오별 권장 설정',
+        recommendedConcurrency: '권장 동시성',
+        peakShare: '최대 처리량 대비 비율',
+        overallConclusion: '종합 결론',
+        recommendationRule:
+            '모든 회차의 요청 수가 완전하고 실패가 없는 단계만 비교합니다. 비교 가능한 단계가 둘 이상이면 해당 시나리오의 유효 최대 출력 처리량 중 {share}에 도달하는 가장 낮은 동시성을 선택합니다.',
+        recommendationResult: {
+            common: '공통 동시성으로 {concurrency}을 권장합니다. 테스트한 모든 시나리오에서 기준을 충족합니다.',
+            tradeoff:
+                '시나리오마다 기준을 충족하는 단계가 다릅니다. 데이터 비교에서 처리량과 첫 토큰 지연 시간을 확인하세요.',
+            insufficient: '비교 가능한 유효 단계가 부족하여 공통 설정을 권장할 수 없습니다.',
+        },
+        outputUp: '출력 처리량 증가',
+        outputDown: '출력 처리량 감소',
+        ttftUp: '첫 토큰 지연 시간 P99 증가',
+        ttftDown: '첫 토큰 지연 시간 P99 감소',
+        tradeoff: '처리량 증가는 제한적이며 첫 토큰 지연 시간 P99 증가',
+        reportTab: '보고서 개요',
+        elapsed: '작업 소요 시간',
+        successRate: '요청 성공률',
+        coverage: '요청 수가 집계된 측정점 / 전체',
+        findings: '테스트 결론',
+        pending: '작업이 끝나면 결론이 표시됩니다.',
+        noDifference: '비교 가능한 인접 동시성 단계에서 {metrics} 변화가 보고 기준에 미치지 않았습니다.',
+        insufficient: '비교 가능한 동시성 수준 또는 유효한 지표가 부족합니다.',
+        failureDistribution: '부하별 실패 요청',
         pointDifferences: '측정 지점 차이',
         legacyPoints: '이전 형식의 보고서에는 부하 측정 지점이 없습니다. 결과는 개별 보고서에서 확인할 수 있습니다.',
         selectTwo: '서로 다른 보고서 두 개를 선택하세요.',

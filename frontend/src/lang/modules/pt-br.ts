@@ -2565,6 +2565,41 @@ const message = {
         goSettings: 'Ir às configurações',
     },
     benchmarkOverview: {
+        singleLevel:
+            'Somente a concorrência {concurrency} foi configurada. Teste outro nível para comparar o desempenho.',
+        tooFewRequests:
+            'Em alguns níveis há menos requisições por rodada que a concorrência. Use ao menos tantas requisições quanto a concorrência e compare dois níveis válidos.',
+        tooFewResults:
+            'Para obter uma recomendação, são necessários dois níveis com contagens completas, sem requisições com falha e com vazão de saída medida.',
+        showLevels: 'Ver resultados por nível de concorrência',
+        taskStatus: 'Status da tarefa',
+        scenarioRecommendation: 'Recomendações por cenário',
+        recommendedConcurrency: 'Concorrência recomendada',
+        peakShare: 'Percentual da vazão máxima',
+        overallConclusion: 'Conclusão geral',
+        recommendationRule:
+            'São comparados níveis com contagens completas e sem falhas em todas as rodadas. Com pelo menos dois níveis comparáveis, escolhe-se a menor concorrência que atinge {share} da vazão máxima válida do cenário.',
+        recommendationResult: {
+            common: 'Recomenda-se a concorrência {concurrency} para a configuração comum. Ela atende à meta em todos os cenários testados.',
+            tradeoff:
+                'Os cenários atingem a meta em níveis diferentes. Compare a vazão e o tempo até o primeiro token.',
+            insufficient: 'Não há níveis válidos comparáveis suficientes para recomendar uma configuração comum.',
+        },
+        outputUp: 'A vazão de saída aumentou',
+        outputDown: 'A vazão de saída diminuiu',
+        ttftUp: 'O P99 do tempo até o primeiro token aumentou',
+        ttftDown: 'O P99 do tempo até o primeiro token diminuiu',
+        tradeoff: 'Ganho de vazão limitado com maior latência P99 até o primeiro token',
+        reportTab: 'Resumo do relatório',
+        elapsed: 'Duração da tarefa',
+        successRate: 'Taxa de sucesso das requisições',
+        coverage: 'Pontos com contagem de requisições / total',
+        findings: 'Conclusões',
+        pending: 'As conclusões ficam disponíveis ao término da tarefa.',
+        noDifference:
+            'Entre níveis de concorrência adjacentes comparáveis, as variações em {metrics} não atingiram o limiar do relatório.',
+        insufficient: 'Faltam níveis de concorrência comparáveis ou métricas válidas.',
+        failureDistribution: 'Requisições com falha por carga',
         pointDifferences: 'Diferenças entre pontos de teste',
         legacyPoints:
             'Este relatório antigo não contém pontos de teste de carga. Consulte os resultados no relatório individual.',
