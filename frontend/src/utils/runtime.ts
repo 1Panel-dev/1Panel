@@ -30,9 +30,9 @@ export function disabledButton(row: Runtime.Runtime, type: string): boolean {
     }
 }
 
-export const isRuntimeCreating = (status: string): boolean => ['Creating', 'Building', 'ReCreating'].includes(status);
+export const isRuntimeCreating = (status: string): boolean => ['Creating', 'Building', 'Recreating'].includes(status);
 
-// Building and ReCreating can also belong to updates without a task record.
+// Building and Recreating can also belong to updates without a task record.
 export const findExecutingRuntimeTask = async (resourceID: number): Promise<string | undefined> => {
     const { data } = await searchTasks({
         page: 1,
