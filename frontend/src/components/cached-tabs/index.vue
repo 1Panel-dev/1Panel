@@ -33,6 +33,7 @@ const { activeTab, select } = useCachedTab({
     requestedValue: () => props.requestedValue,
     onActivate: (value) => emit('activate', value),
 });
+defineExpose({ select });
 </script>
 
 <style scoped lang="scss">

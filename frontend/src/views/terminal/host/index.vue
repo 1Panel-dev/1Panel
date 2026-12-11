@@ -121,8 +121,11 @@ import { getAgentGroupList } from '@/api/modules/group';
 import { toRef, reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { Host } from '@/api/interface/host';
+import type { HostConnectTarget } from '@/components/terminal/connection-menu/types';
 import type { FuTableColumnConfig } from '@/components/table/shared';
 import { MsgSuccess } from '@/utils/message';
+
+const emit = defineEmits<{ connect: [target: HostConnectTarget] }>();
 
 const columns = ref<FuTableColumnConfig[]>([]);
 const tableSort = reactive({ orderBy: '', order: '' });
@@ -224,6 +227,13 @@ const updateGroup = async (row: any) => {
 };
 
 const buttons = [
+    {
+        label: i18n.global.t('commons.button.conn'),
+        click: (row: Host.Host) => {
+            const address = `${row.user}@${row.addr}:${row.port}`;
+            emit('connect', { id: row.id, title: row.name ? `${row.name} - ${address}` : address });
+        },
+    },
     {
         label: i18n.global.t('commons.button.edit'),
         click: (row: any) => {

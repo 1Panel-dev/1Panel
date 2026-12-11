@@ -1,5 +1,6 @@
 <template>
     <CachedTabs
+        ref="tabsRef"
         :items="tabs"
         default-value="terminal"
         cache-key="terminal/main"
@@ -10,7 +11,7 @@
             <div v-show="active === 'terminal'">
                 <TerminalTab ref="terminalTabRef" />
             </div>
-            <HostTab v-if="isAdmin && active === 'host'" ref="hostTabRef" />
+            <HostTab v-if="isAdmin && active === 'host'" ref="hostTabRef" @connect="connectHost" />
             <CommandTab v-if="active === 'command'" ref="commandTabRef" />
             <SettingTab v-if="isAdmin && active === 'setting'" ref="settingTabRef" />
         </template>
@@ -18,11 +19,12 @@
 </template>
 
 <script setup lang="ts">
+import type { HostConnectTarget } from '@/components/terminal/connection-menu/types';
 import HostTab from '@/views/terminal/host/index.vue';
 import CommandTab from '@/views/terminal/command/index.vue';
 import TerminalTab from '@/views/terminal/terminal/index.vue';
 import SettingTab from '@/views/terminal/setting/index.vue';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import CachedTabs from '@/components/cached-tabs/index.vue';
 import i18n from '@/lang';
@@ -41,18 +43,32 @@ const tabs = computed(() => [
 ]);
 const hostTabRef = ref();
 const commandTabRef = ref();
-const terminalTabRef = ref();
+const terminalTabRef = ref<InstanceType<typeof TerminalTab>>();
 const settingTabRef = ref();
 
-const handleChange = (tab: string) => {
+const tabsRef = ref<InstanceType<typeof CachedTabs>>();
+let connectingHost = false;
+const connectHost = async (target: HostConnectTarget) => {
+    if (connectingHost || !isAdmin.value) return;
+    connectingHost = true;
+    try {
+        tabsRef.value?.select('terminal');
+        await nextTick();
+        await terminalTabRef.value?.acceptParams(target);
+    } finally {
+        connectingHost = false;
+    }
+};
+
+const handleChange = async (tab: string) => {
     if (tab === 'host' && isAdmin.value) {
         hostTabRef.value?.acceptParams();
     }
     if (tab === 'command') {
         commandTabRef.value?.acceptParams();
     }
-    if (tab === 'terminal') {
-        terminalTabRef.value?.acceptParams();
+    if (tab === 'terminal' && !connectingHost) {
+        await terminalTabRef.value?.acceptParams();
     }
     if (tab === 'setting' && isAdmin.value) {
         settingTabRef.value?.acceptParams();
