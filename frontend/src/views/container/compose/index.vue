@@ -739,6 +739,21 @@ const composeSearchParams = () => {
 let listRequestId = 0;
 let searching = false;
 let refreshing = false;
+let detailVersion = 0;
+let pendingDetailVersion: number | undefined;
+
+const applyComposeList = (items: Container.ComposeInfo[], selectFirst = false) => {
+    data.value = items;
+    const refreshCurrent = pendingDetailVersion === detailVersion;
+    pendingDetailVersion = undefined;
+    if (!selectFirst && !refreshCurrent) {
+        return;
+    }
+    const row = selectFirst ? items[0] : items.find((item) => item.name === currentCompose.value?.name);
+    if (row) {
+        loadDetail(row);
+    }
+};
 
 const refresh = async () => {
     if (!isActive.value || !isExist.value || searching || refreshing) {
@@ -749,19 +764,22 @@ const refresh = async () => {
     try {
         const res = await searchCompose(composeSearchParams());
         if (requestId === listRequestId) {
-            data.value = res.data.items || [];
+            applyComposeList(res.data.items || []);
         }
     } finally {
         refreshing = false;
     }
 };
 
-const search = async (withRefreshDetail?: boolean) => {
+const search = async (withRefreshDetail = false, refreshDetailVersion?: number) => {
     if (!isActive.value || !isExist.value) {
         return;
     }
     const requestId = ++listRequestId;
     const version = detailVersion;
+    if (refreshDetailVersion === version && currentCompose.value && !isOnCreate.value) {
+        pendingDetailVersion = version;
+    }
     searching = true;
     loading.value = true;
     try {
@@ -770,12 +788,7 @@ const search = async (withRefreshDetail?: boolean) => {
         if (requestId !== listRequestId) {
             return;
         }
-        const items = res.data.items || [];
-        data.value = items;
-        if (items.length > 0 && withRefreshDetail && version === detailVersion) {
-            loadDetail(items[0]);
-        }
-        return items;
+        applyComposeList(res.data.items || [], withRefreshDetail && version === detailVersion);
     } finally {
         if (requestId === listRequestId) {
             searching = false;
@@ -798,18 +811,6 @@ const changePinned = async (row: Container.ComposeInfo) => {
     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
 };
 
-const refreshCurrentCompose = async () => {
-    const selected = currentCompose.value;
-    const items = await search();
-    if (!selected || selected !== currentCompose.value || isOnCreate.value) {
-        return;
-    }
-    const updated = items?.find((item) => item.name === selected.name);
-    if (updated) {
-        await loadDetail(updated);
-    }
-};
-
 const loadDetail = async (row: Container.ComposeInfo) => {
     const isSelected = !isOnCreate.value && currentCompose.value?.name === row.name;
     form.forcePull = false;
@@ -825,7 +826,6 @@ const loadDetail = async (row: Container.ComposeInfo) => {
     inspectCompose(row.name, currentYamlPath.value);
 };
 
-let detailVersion = 0;
 const inspectCompose = async (name: string, detailPath: string) => {
     const version = ++detailVersion;
     composeContent.value = '';
@@ -867,6 +867,7 @@ const loadContainerStats = async (version: number) => {
 
 const onOpenDialog = async () => {
     detailVersion++;
+    detailLoading.value = false;
     isOnCreate.value = true;
     loadTemplates();
     form.name = '';
@@ -1003,6 +1004,7 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
 const submitComposeOperate = async () => {
     if (operateLoading.value) return;
     operateLoading.value = true;
+    const version = detailVersion;
     const taskID = pendingOperation.value === 'rebuild' && operateForcePull.value ? newUUID() : undefined;
     try {
         await composeOperate({
@@ -1020,7 +1022,7 @@ const submitComposeOperate = async () => {
             return;
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        await refreshCurrentCompose();
+        await search(false, version);
     } finally {
         operateLoading.value = false;
     }
@@ -1074,12 +1076,13 @@ const onSubmitEdit = async () => {
         env: env.value || '',
         forcePull: forcePull.value,
     };
+    const version = detailVersion;
     loading.value = true;
     await composeUpdate(param)
         .then(async () => {
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
             openTaskLog(taskID);
-            await refreshCurrentCompose();
+            await search(false, version);
         })
         .finally(() => {
             loading.value = false;

@@ -1,14 +1,26 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 import { compileTemplate, parse } from '@vue/compiler-sfc';
 import ts from 'typescript';
 import { computed, reactive, ref } from 'vue';
 
+const filename = 'compose/index.vue';
+const source = readFileSync(new URL('../src/views/container/compose/index.vue', import.meta.url), 'utf8');
+const { descriptor, errors } = parse(source, { filename });
+const ast = ts.createSourceFile('compose.ts', descriptor.scriptSetup.content, ts.ScriptTarget.Latest, true);
+const script = ast.statements
+    .filter((item) => !ts.isImportDeclaration(item))
+    .map((item) => item.getText(ast))
+    .join('\n');
+const { outputText } = ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ESNext } });
+
+function createState(bindings, fields) {
+    return new Function(...Object.keys(bindings), `${outputText}\nreturn { ${fields} };`)(...Object.values(bindings));
+}
+
 test('编排排序应用于普通查询与静默刷新，并可清除', async () => {
-    const filename = 'compose/index.vue';
-    const source = readFileSync(new URL('../src/views/container/compose/index.vue', import.meta.url), 'utf8');
-    const { descriptor, errors } = parse(source, { filename });
     assert.deepEqual(errors, []);
     assert.deepEqual(compileTemplate({ source: descriptor.template.content, filename, id: 'compose-sort' }).errors, []);
     assert.match(
@@ -18,12 +30,6 @@ test('编排排序应用于普通查询与静默刷新，并可清除', async ()
     assert.match(descriptor.template.content, /:value="`\$\{field\}:ascending`"/);
     assert.match(descriptor.template.content, /:value="`\$\{field\}:descending`"/);
 
-    const ast = ts.createSourceFile('compose.ts', descriptor.scriptSetup.content, ts.ScriptTarget.Latest, true);
-    const script = ast.statements
-        .filter((item) => !ts.isImportDeclaration(item))
-        .map((item) => item.getText(ast))
-        .join('\n');
-    const { outputText } = ts.transpileModule(script, { compilerOptions: { target: ts.ScriptTarget.ESNext } });
     const calls = [];
     const statsCalls = [];
     const selected = {
@@ -56,10 +62,10 @@ test('编排排序应用于普通查询与静默刷新，并可清除', async ()
             return { data: [] };
         },
     };
-    const state = new Function(
-        ...Object.keys(bindings),
-        `${outputText}\nreturn { isActive, isExist, loading, data, searchName, currentCompose, composeSort, composeSortFields, search, refresh };`,
-    )(...Object.values(bindings));
+    const state = createState(
+        bindings,
+        'isActive, isExist, loading, data, searchName, currentCompose, composeSort, composeSortFields, search, refresh',
+    );
     assert.deepEqual(Object.keys(state.composeSortFields), ['name', 'createdAt', 'state']);
     state.isActive.value = state.isExist.value = true;
     state.searchName.value = 'demo';
@@ -137,3 +143,110 @@ test('编排排序应用于普通查询与静默刷新，并可清除', async ()
     assert.equal(state.currentCompose.value.name, 'other');
     assert.equal(statsCalls.length, 2);
 });
+
+function detailFixture() {
+    const lists = [];
+    const details = [];
+    const stats = [];
+    let revisit;
+    const defer = (requests) => () => new Promise((resolve, reject) => requests.push({ resolve, reject }));
+    const state = createState(
+        {
+            computed,
+            reactive,
+            ref,
+            useGlobalStore: () => ({}),
+            useSearchState: (_key, _state, options) => {
+                revisit = options.onRevisit;
+            },
+            localStorage: { getItem: () => 'false', setItem: () => {} },
+            searchCompose: defer(lists),
+            inspect: defer(details),
+            containerListStats: async (_config, ids) => {
+                stats.push(ids);
+                return { data: [] };
+            },
+            listComposeTemplate: async () => ({ data: [] }),
+            loadBaseDir: async () => ({ data: '/fixture' }),
+            composeOperate: async () => {},
+            ElMessageBox: { confirm: async () => true },
+            i18n: { global: { t: (key) => key } },
+            MsgSuccess: () => {},
+        },
+        'isActive, isExist, isOnCreate, form, detailLoading, currentCompose, currentYamlPath, composeContent, ' +
+            'data, tableData, loadDetail, inspectCompose, onOpenDialog, handleComposeOperate',
+    );
+    state.isActive.value = state.isExist.value = true;
+    return { ...state, lists, details, stats, revisit };
+}
+
+for (const rejected of [false, true]) {
+    test(`旧 YAML ${rejected ? '失败' : '成功'}时创建表单可用`, async () => {
+        const ui = detailFixture();
+        await ui.loadDetail({ name: 'previous', path: '/main.yaml', composeFileExists: false, containers: [] });
+        ui.currentCompose.value.composeFileExists = true;
+        ui.currentCompose.value.containers.push({ state: 'running', containerID: 'old-running' });
+        const request = ui.inspectCompose('previous', '/main.yaml');
+        const error = new Error('旧 YAML 请求失败');
+        const completion = rejected ? assert.rejects(request, error) : request;
+        assert.equal(ui.detailLoading.value, true);
+
+        await ui.onOpenDialog();
+        ui.form.dirName = 'draft';
+        if (rejected) ui.details[0].reject(error);
+        else ui.details[0].resolve({ data: '旧 YAML' });
+        assert.equal(ui.detailLoading.value, false);
+        await completion;
+        assert.equal(ui.detailLoading.value, false);
+        assert.equal(ui.isOnCreate.value, true);
+        assert.equal(ui.form.dirName, 'draft');
+        assert.equal(ui.composeContent.value, '');
+        assert.deepEqual(ui.stats, []);
+    });
+}
+
+for (const operationFirst of [true, false]) {
+    test(`${operationFirst ? '操作' : '重访'}列表先返回时使用重访结果刷新详情`, async () => {
+        const ui = detailFixture();
+        const before = {
+            name: 'project',
+            path: '/main.yaml,/extra.yaml',
+            composeFileExists: true,
+            runningCount: 0,
+            containers: [{ state: 'exited', containerID: 'project-container' }],
+        };
+        const after = {
+            ...before,
+            runningCount: 1,
+            containers: [{ state: 'running', containerID: 'project-container' }],
+        };
+        await ui.loadDetail(before);
+        ui.currentYamlPath.value = '/extra.yaml';
+        const yaml = ui.inspectCompose(before.name, ui.currentYamlPath.value);
+        ui.details[1].resolve({ data: '选中的 YAML' });
+        await yaml;
+
+        ui.handleComposeOperate('up', before);
+        await setImmediate();
+        const revisit = ui.revisit();
+        const completeOperation = () => ui.lists[0].resolve({ data: { items: [before] } });
+        if (operationFirst) {
+            completeOperation();
+            await setImmediate();
+            assert.equal(ui.details.length, 2);
+        }
+        ui.lists[1].resolve({ data: { items: [after] } });
+        await revisit;
+        if (!operationFirst) completeOperation();
+        await setImmediate();
+
+        assert.equal(ui.data.value[0].runningCount, 1);
+        assert.equal(ui.currentCompose.value.runningCount, 1);
+        assert.equal(ui.tableData.value[0].state, 'running');
+        assert.equal(ui.currentYamlPath.value, '/extra.yaml');
+        assert.equal(ui.details.length, 3);
+        ui.details[2].resolve({ data: '更新的 YAML' });
+        await setImmediate();
+        assert.deepEqual(ui.stats, [['project-container']]);
+    });
+}
