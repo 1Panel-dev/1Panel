@@ -81,6 +81,7 @@ type CronjobOperate struct {
 	RetryTimes        int    `json:"retryTimes" validate:"number,min=0"`
 	Timeout           uint   `json:"timeout" validate:"number,min=1"`
 	IgnoreErr         bool   `json:"ignoreErr"`
+	CompressType      string `json:"compressType"`
 	Secret            string `json:"secret"`
 	Args              string `json:"args"`
 
@@ -157,6 +158,7 @@ type CronjobInfo struct {
 	LastRecordStatus string `json:"lastRecordStatus"`
 	LastRecordTime   string `json:"lastRecordTime"`
 	Status           string `json:"status"`
+	CompressType     string `json:"compressType"`
 	Secret           string `json:"secret"`
 	Args             string `json:"args"`
 
@@ -202,6 +204,7 @@ type CronjobTrans struct {
 	Timeout      uint                `json:"timeout"`
 	IgnoreErr    bool                `json:"ignoreErr"`
 	SnapshotRule SnapshotTransHelper `json:"snapshotRule"`
+	CompressType string              `json:"compressType"`
 	Secret       string              `json:"secret"`
 	Args         string              `json:"args"`
 
