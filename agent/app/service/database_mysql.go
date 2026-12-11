@@ -473,6 +473,9 @@ type mysqlCreation struct {
 }
 
 func prepareMysqlCreation(req dto.MysqlDBCreate) (*mysqlCreation, error) {
+	if req.Name == "*" || req.Username == "*" {
+		return nil, buserr.New("ErrCmdIllegal")
+	}
 	if cmd.CheckIllegal(req.Name, req.Username, req.Password, req.Format, req.Collation, req.Permission) || strings.Contains(req.Password, " ") {
 		return nil, buserr.New("ErrCmdIllegal")
 	}
@@ -676,7 +679,7 @@ func (u *MysqlService) ListGrantSummary(req dto.MysqlGrantSummarySearch) (map[st
 }
 
 func (u *MysqlService) CreateUser(req dto.MysqlUserCreate) error {
-	if cmd.CheckIllegal(req.Username, req.Password, req.Host) || strings.Contains(req.Password, " ") {
+	if req.Username == "*" || cmd.CheckIllegal(req.Username, req.Password, req.Host) || strings.Contains(req.Password, " ") {
 		return buserr.New("ErrCmdIllegal")
 	}
 	dbs := make([]string, 0, len(req.DBs))
