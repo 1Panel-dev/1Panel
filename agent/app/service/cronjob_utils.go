@@ -11,6 +11,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
+	"github.com/1Panel-dev/1Panel/agent/utils/files"
 )
 
 func parseWebsiteSelection(value string) (bool, []uint, []uint, error) {
@@ -220,4 +221,19 @@ func websiteStartStopTimes(spec string) ([2]int, error) {
 		return times, invalid
 	}
 	return times, nil
+}
+
+func validateCronjobCompression(req *dto.CronjobOperate) error {
+	switch req.Type {
+	case "directory", "log", "cutWebsiteLog":
+		req.CompressType = files.NormalizeBackupFormat(req.CompressType)
+		return files.ValidateBackupFormat(req.CompressType, req.Secret)
+	default:
+		req.CompressType = ""
+	}
+	return nil
+}
+
+func backupArchiveName(name, format string) string {
+	return files.BackupArchiveStem(name) + "." + files.NormalizeBackupFormat(format)
 }

@@ -154,6 +154,7 @@ func (u *CronjobService) Export(req dto.OperateByIDs) (string, error) {
 			Timeout:        cronjob.Timeout,
 			IgnoreErr:      cronjob.IgnoreErr,
 			Secret:         cronjob.Secret,
+			CompressType:   cronjob.CompressType,
 			Args:           cronjob.Args,
 		}
 		item.URLItems, err = loadCronjobURLs(cronjob)
@@ -301,7 +302,12 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 			}
 		}
 	}
-	for _, item := range req {
+	for index, item := range req {
+		compression := dto.CronjobOperate{Type: item.Type, CompressType: item.CompressType, Secret: item.Secret}
+		if err := validateCronjobCompression(&compression); err != nil {
+			return nil, err
+		}
+		req[index].CompressType = compression.CompressType
 		if item.Type == "curl" {
 			items := item.URLItems
 			if items == nil {
@@ -346,6 +352,7 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 			Timeout:        item.Timeout,
 			IgnoreErr:      item.IgnoreErr,
 			Secret:         item.Secret,
+			CompressType:   item.CompressType,
 			Args:           item.Args,
 		}
 		if err := storeCronjobURLs(&cronjob, item.URLItems); err != nil {
@@ -692,6 +699,9 @@ func (u *CronjobService) HandleOnce(id uint) error {
 }
 
 func (u *CronjobService) Create(req dto.CronjobOperate, operator string) error {
+	if err := validateCronjobCompression(&req); err != nil {
+		return err
+	}
 	if req.Type == "websiteStartStop" {
 		if _, err := websiteStartStopTimes(req.Spec); err != nil {
 			return err
@@ -862,6 +872,9 @@ func (u *CronjobService) Delete(req dto.CronjobBatchDelete) error {
 }
 
 func (u *CronjobService) Update(id uint, req dto.CronjobOperate, operator string) error {
+	if err := validateCronjobCompression(&req); err != nil {
+		return err
+	}
 	if req.Type == "websiteStartStop" {
 		if _, err := websiteStartStopTimes(req.Spec); err != nil {
 			return err
@@ -963,6 +976,7 @@ func (u *CronjobService) Update(id uint, req dto.CronjobOperate, operator string
 	upMap["timeout"] = req.Timeout
 	upMap["ignore_err"] = req.IgnoreErr
 	upMap["secret"] = req.Secret
+	upMap["compress_type"] = req.CompressType
 	upMap["args"] = req.Args
 	err = cronjobRepo.Update(id, upMap)
 	if err != nil {

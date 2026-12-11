@@ -14,7 +14,7 @@
                 label-position="top"
                 :model="executionForm"
                 :rules="isClusterBackup ? clusterRules : rules"
-                :validate-on-rule-change="!isClusterBackup"
+                :validate-on-rule-change="false"
                 :disabled="isClusterBackup && (clusterBackupSaving || (!isCreate && clusterFormDisabled))"
                 @submit.prevent="isClusterBackup && submitTask()"
             >
@@ -509,6 +509,24 @@
                                 </LayoutCol>
                             </el-row>
 
+                            <el-row v-if="supportsCompression()" :gutter="20">
+                                <LayoutCol>
+                                    <el-form-item :label="$t('file.compressType')" prop="compressType" required>
+                                        <el-select
+                                            v-model="form.compressType"
+                                            class="w-full"
+                                            @change="form.secret = ''"
+                                        >
+                                            <el-option
+                                                v-for="format in CompressType"
+                                                :key="format"
+                                                :label="format"
+                                                :value="format"
+                                            />
+                                        </el-select>
+                                    </el-form-item>
+                                </LayoutCol>
+                            </el-row>
                             <BackupStorageFields
                                 v-model:accounts="form.sourceAccountItems"
                                 v-model:default-account="form.downloadAccountID"
@@ -522,7 +540,11 @@
                                     retainCopies: 'retainCopies',
                                 }"
                                 :show-accounts="isBackup()"
-                                :show-password="isBackup() && !isDatabase()"
+                                :show-password="
+                                    supportsCompression()
+                                        ? form.compressType === 'tar.gz'
+                                        : isBackup() && form.type !== 'database'
+                                "
                                 :show-retention="form.type !== 'websiteStartStop'"
                                 @accounts-change="changeAccount"
                             />
@@ -757,6 +779,7 @@ import { loadUsers } from '@/api/modules/toolbox';
 import { loadContainerUsers } from '@/api/modules/container';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import LicenseImport from '@/components/license-import/index.vue';
+import { CompressType } from '@/enums/files';
 import BackupStorageFields from './backup-storage-fields.vue';
 import { splitTimeFromSecond, transferTimeToSecond } from '@/utils/validate';
 import { getGroupList } from '@/api/modules/group';
@@ -998,6 +1021,7 @@ const defaultForm = (): Cronjob.CronjobInfo & { startTime: string; stopTime: str
     timeoutUnit: 's',
     status: '',
     secret: '',
+    compressType: 'tar.gz',
     hasAlert: false,
     alertCount: 3,
     alertTriggerMode: 'failed',
@@ -1188,6 +1212,7 @@ const search = async (isCurrent: () => boolean) => {
                 form.timeoutUnit = item.timeUnit;
 
                 form.secret = res.data.secret;
+                form.compressType = res.data.compressType || 'tar.gz';
                 form.hasAlert = res.data.alertCount > 0;
                 form.alertCount = res.data.alertCount || 3;
                 form.alertTriggerMode = normalizeCronjobAlertMode(res.data.alertTriggerMode);
@@ -1459,6 +1484,8 @@ const clusterRules = {
 type FormInstance = InstanceType<typeof ElForm>;
 const formRef = ref<FormInstance>();
 
+watch(selectedTaskType, () => formRef.value?.clearValidate(), { flush: 'post' });
+
 const onWebsiteTimeChange = (field: 'startTime' | 'stopTime') => {
     if (field === 'startTime' && form.stopTime) {
         void formRef.value?.validateField('stopTime').catch(() => undefined);
@@ -1512,9 +1539,6 @@ const isWebsite = () => {
 };
 const isDir = () => {
     return form.type === 'directory';
-};
-const isDatabase = () => {
-    return form.type === 'database';
 };
 const supportMysqlBackupArgs = () => {
     return ['mysql', 'mysql-cluster', 'mariadb'].includes(form.dbType);
@@ -1609,6 +1633,10 @@ const loadContainers = async () => {
     const res = await listContainer();
     containerOptions.value = res.data || [];
 };
+
+function supportsCompression() {
+    return ['directory', 'log', 'cutWebsiteLog'].includes(form.type);
+}
 
 function isBackup() {
     return (
