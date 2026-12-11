@@ -163,6 +163,7 @@ PullImageTimeout: 'زمان دریافت تصویر به پایان رسید؛ �
 ErrAppIsDown: 'برنامه {{ .name }} غیرعادی است'
 ErrCustomApps: 'برنامه‌های نصب شده شناسایی شدند؛ ابتدا حذف نصب کنید'
 ErrCustomRuntimes: 'محیط‌های اجرایی نصب شده شناسایی شدند؛ ابتدا حذف کنید'
+ErrAppStoreSwitchBlocked: "پیش از تغییر مخزن، موارد نصب‌شده روی این گره را حذف کنید (محیط‌های اجرا: {{.runtimes}}، برنامه‌های غیرمحلی: {{.apps}})."
 ErrAppVersionDeprecated: "برنامه {{ .name }} با نسخه فعلی 1Panel سازگار نیست، رد شد"
 ErrDockerFailed: 'Docker غیرعادی است؛ وضعیت سرویس را بررسی کنید'
 ErrDockerComposeCmdNotFound: 'Docker Compose روی میزبان یافت نشد'

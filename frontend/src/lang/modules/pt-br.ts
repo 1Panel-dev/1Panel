@@ -4816,7 +4816,7 @@ const message = {
             'O nó atual não tem um endereço de acesso padrão configurado. Por favor, defina-o nos parâmetros do aplicativo ou vá para as configurações do painel para configurar!',
         toLink: 'Ir para',
         customAppHelper:
-            'Antes de instalar um pacote de loja de aplicativos personalizado, certifique-se de que não há aplicativos instalados.',
+            'Antes de ativar ou desativar o repositório personalizado ou alterar sua origem, remova os ambientes de execução e os aplicativos não locais instalados neste nó.',
         forceUninstall: 'Desinstalação Forçada',
         syncCustomApp: 'Sincronizar Aplicativo Personalizado',
         ignoreAll: 'Ignorar todas as versões subsequentes',
@@ -4824,6 +4824,23 @@ const message = {
         specifyIP: 'Vincular IP do Host',
         specifyIPHelper:
             'Defina o endereço do host/interface de rede para vincular a porta (se você não tiver certeza sobre isso, por favor, não preencha)',
+        storeSettings: {
+            title: 'Configurações da loja de aplicativos',
+            enabled: '{0} de {1} opções ativadas',
+            upgrade: 'Atualizações',
+            uninstall: 'Limpeza na desinstalação',
+            install: 'Instalação e sincronização',
+            repository: 'Repositórios e imagens',
+            upgradeBackup: 'Marca o backup por padrão para permitir a restauração do aplicativo após a atualização.',
+            upgradeDeleteImage: 'Marca por padrão a remoção das imagens antigas ao atualizar para liberar espaço.',
+            uninstallDeleteBackup: 'Marca por padrão a exclusão dos backups ao desinstalar o aplicativo.',
+            uninstallDeleteImage: 'Marca por padrão a remoção das imagens de contêiner ao desinstalar o aplicativo.',
+            installAllowPort: 'Permite por padrão o acesso externo às portas do aplicativo durante a instalação.',
+            localSync:
+                'Ao sincronizar os aplicativos locais no nó principal, cada nó filho também sincroniza seus próprios aplicativos locais.',
+            customStore: 'Usa um repositório local ou remoto como origem da loja de aplicativos.',
+            imagePrefix: 'Aplica o prefixo configurado às referências de imagens no arquivo Compose do aplicativo.',
+        },
         uninstallDeleteBackup: 'Desinstalar Aplicativo - Excluir Backup',
         uninstallDeleteImage: 'Desinstalar Aplicativo - Excluir Imagem',
         upgradeBackup: 'Fazer Backup do Aplicativo Antes de Atualizar',
