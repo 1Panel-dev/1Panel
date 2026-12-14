@@ -8710,6 +8710,19 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: '결과',
+        title: '네트워크 진단',
+        target: '진단 대상',
+        run: '진단 시작',
+        count: '패킷 수',
+        record: '레코드 유형',
+        empty: '대상을 입력하고 진단을 시작하면 결과가 표시됩니다.',
+        hint: '진단은 현재 노드에서 실행됩니다. HTTP는 GET을 사용하며 리디렉션을 따르지 않습니다.',
+        completed: '완료',
+        failed: '실패',
+        timeout: '시간 초과',
+    },
     ...getFuLocaleMessage('ko'),
     ...message,
 };

@@ -2,6 +2,20 @@ import { ReqPage } from '.';
 import { Cronjob } from './cronjob';
 
 export namespace Toolbox {
+    export type NetworkTool = 'ping' | 'traceroute' | 'dns' | 'http';
+    export interface NetworkCheck {
+        type: NetworkTool;
+        target: string;
+        count: number;
+        recordType: string;
+    }
+    export interface NetworkResult {
+        status: 'completed' | 'failed' | 'timeout';
+        output: string;
+        error: string;
+        duration: number;
+    }
+
     export interface DeviceBaseInfo {
         dns: Array<string>;
         hosts: Array<HostHelper>;

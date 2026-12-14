@@ -8271,6 +8271,19 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '检测结果',
+        title: '网络检测',
+        target: '检测目标',
+        run: '开始检测',
+        count: '探测次数',
+        record: '记录类型',
+        empty: '输入目标并开始检测，结果将在这里显示。',
+        hint: '检测从当前节点发起；HTTP 使用 GET，不跟随重定向。',
+        completed: '已完成',
+        failed: '检测失败',
+        timeout: '检测超时',
+    },
     ...getFuLocaleMessage('zh'),
     ...message,
 };

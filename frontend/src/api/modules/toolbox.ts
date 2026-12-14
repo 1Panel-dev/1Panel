@@ -142,3 +142,11 @@ export const deleteClam = (params: { ids: number[]; removeInfected: boolean }) =
 export const handleClamScan = (id: number) => {
     return http.post(`/toolbox/clam/handle`, { id: id });
 };
+
+export const checkNetwork = (params: Toolbox.NetworkCheck, signal?: AbortSignal) => {
+    return http.postWithConfig<Toolbox.NetworkResult>('/toolbox/network/check', params, {
+        timeout: TimeoutEnum.T_60S,
+        signal,
+        errorMessageMode: 'manual',
+    });
+};

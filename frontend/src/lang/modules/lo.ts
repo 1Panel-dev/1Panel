@@ -8599,6 +8599,19 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'ຜົນການກວດສອບ',
+        title: 'ການວິນິດໄສເຄືອຂ່າຍ',
+        target: 'ເປົ້າໝາຍ',
+        run: 'ເລີ່ມກວດສອບ',
+        count: 'ຈຳນວນແພັກເກັດ',
+        record: 'ປະເພດລະບຽນ',
+        empty: 'ປ້ອນເປົ້າໝາຍ ແລະ ເລີ່ມກວດສອບເພື່ອເບິ່ງຜົນ.',
+        hint: 'ການກວດສອບເຮັດຈາກໂນດປັດຈຸບັນ. HTTP ໃຊ້ GET ໂດຍບໍ່ຕິດຕາມການປ່ຽນເສັ້ນທາງ.',
+        completed: 'ສຳເລັດ',
+        failed: 'ລົ້ມເຫຼວ',
+        timeout: 'ໝົດເວລາ',
+    },
     ...getFuLocaleMessage('lo'),
     ...message,
 };

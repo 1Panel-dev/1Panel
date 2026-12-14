@@ -9099,6 +9099,19 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Resultado',
+        title: 'Diagnóstico de rede',
+        target: 'Destino',
+        run: 'Iniciar verificação',
+        count: 'Quantidade de pacotes',
+        record: 'Tipo de registro',
+        empty: 'Insira um destino e inicie uma verificação para ver os resultados.',
+        hint: 'As verificações são executadas a partir do nó atual. HTTP usa GET sem seguir redirecionamentos.',
+        completed: 'Concluído',
+        failed: 'Falha',
+        timeout: 'Tempo limite excedido',
+    },
     ...getFuLocaleMessage('pt-BR'),
     ...message,
 };

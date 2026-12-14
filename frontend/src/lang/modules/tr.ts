@@ -9042,6 +9042,19 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Sonuç',
+        title: 'Ağ tanılama',
+        target: 'Hedef',
+        run: 'Denetimi başlat',
+        count: 'Paket sayısı',
+        record: 'Kayıt türü',
+        empty: 'Sonuçları görmek için bir hedef girin ve denetimi başlatın.',
+        hint: 'Denetimler mevcut düğümden çalıştırılır. HTTP, yönlendirmeleri izlemeden GET kullanır.',
+        completed: 'Tamamlandı',
+        failed: 'Başarısız',
+        timeout: 'Zaman aşımı',
+    },
     ...getFuLocaleMessage('tr'),
     ...message,
 };

@@ -8853,6 +8853,19 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'نتیجه',
+        title: 'عیب‌یابی شبکه',
+        target: 'مقصد',
+        run: 'شروع بررسی',
+        count: 'تعداد بسته‌ها',
+        record: 'نوع رکورد',
+        empty: 'مقصد را وارد کنید و بررسی را اجرا کنید تا نتایج نمایش داده شوند.',
+        hint: 'بررسی‌ها از گره فعلی انجام می‌شوند. HTTP از GET استفاده می‌کند و تغییر مسیرها را دنبال نمی‌کند.',
+        completed: 'تکمیل شد',
+        failed: 'ناموفق',
+        timeout: 'مهلت پایان یافت',
+    },
     ...getFuLocaleMessage('fa'),
     ...message,
 };

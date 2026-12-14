@@ -9034,6 +9034,19 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Hasil',
+        title: 'Diagnostik rangkaian',
+        target: 'Sasaran',
+        run: 'Mulakan semakan',
+        count: 'Bilangan paket',
+        record: 'Jenis rekod',
+        empty: 'Masukkan sasaran dan mulakan semakan untuk melihat hasil.',
+        hint: 'Semakan dijalankan dari nod semasa. HTTP menggunakan GET tanpa mengikuti pengalihan.',
+        completed: 'Selesai',
+        failed: 'Gagal',
+        timeout: 'Tamat masa',
+    },
     ...getFuLocaleMessage('ms'),
     ...message,
 };

@@ -86,3 +86,16 @@ type HostNetworkOverview struct {
 	Interfaces  []HostNetworkInterface `json:"interfaces"`
 	Routes      []HostNetworkRoute     `json:"routes"`
 }
+
+type NetworkCheck struct {
+	Type       string `json:"type"`
+	Target     string `json:"target"`
+	Count      int    `json:"count"`
+	RecordType string `json:"recordType"`
+}
+type NetworkResult struct {
+	Status   string `json:"status"`
+	Output   string `json:"output"`
+	Error    string `json:"error"`
+	Duration int64  `json:"duration"`
+}

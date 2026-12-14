@@ -8886,6 +8886,19 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '結果',
+        title: 'ネットワーク診断',
+        target: '診断対象',
+        run: '診断を開始',
+        count: 'パケット数',
+        record: 'レコードタイプ',
+        empty: '診断対象を入力して診断を開始すると、結果が表示されます。',
+        hint: '診断は現在のノードから実行されます。HTTP は GET を使用し、リダイレクトには従いません。',
+        completed: '完了',
+        failed: '失敗',
+        timeout: 'タイムアウト',
+    },
     ...getFuLocaleMessage('ja'),
     ...message,
 };
