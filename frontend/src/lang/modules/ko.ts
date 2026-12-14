@@ -591,6 +591,8 @@ const message = {
         permission: '권한',
         format: '문자 집합',
         collation: '콜레이션',
+        mysqlNameHelper:
+            '데이터베이스 이름에는 %와 _를 사용하지 않는 것이 좋습니다. 권한을 부여할 때 와일드카드로 처리되어 이름이 일치하는 다른 데이터베이스에도 접근할 수 있습니다.',
         collationHelper: '비어 있으면 {0} 문자 집합의 기본 콜레이션을 사용합니다',
         permissionForIP: 'IP',
         permissionAll: '모두(%)',

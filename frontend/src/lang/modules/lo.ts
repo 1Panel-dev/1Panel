@@ -592,6 +592,8 @@ const message = {
         permission: 'ປ່ຽນສິດການເຂົ້າເຖິງ',
         format: 'ຊຸດຕົວອັກສອນ (Charset)',
         collation: 'Collation',
+        mysqlNameHelper:
+            'ຄວນຫຼີກລ້ຽງ % ແລະ _ ໃນຊື່ຖານຂໍ້ມູນ. ເມື່ອໃຫ້ສິດ MySQL ອາດຖືວ່າສອງຕົວນີ້ເປັນອັກຂະລະແທນ ເຮັດໃຫ້ຜູ້ໃຊ້ເຂົ້າເຖິງຖານຂໍ້ມູນອື່ນທີ່ມີຊື່ກົງກັບຮູບແບບນັ້ນໄດ້.',
         collationHelper: 'ຫາກວ່າງໄວ້, ຈະໃຊ້ Collation ເລີ່ມຕົ້ນຂອງຊຸດຕົວອັກສອນ {0}',
         permissionForIP: 'IP',
         permissionAll: 'ທັງໝົດ (%)',

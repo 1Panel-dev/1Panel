@@ -577,6 +577,8 @@ const message = {
         permission: '權限',
         format: '字元集',
         collation: '排序規則',
+        mysqlNameHelper:
+            '建議資料庫名稱避免使用 % 和 _。授權時，這兩個字元可能被視為萬用字元，讓使用者取得其他名稱相符的資料庫權限。',
         collationHelper: '為空則使用 {0} 字元集的預設排序規則',
         permissionForIP: '指定 IP',
         permissionAll: '所有人(%)',

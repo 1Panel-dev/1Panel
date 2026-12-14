@@ -598,6 +598,8 @@ const message = {
         permission: 'İzinleri değiştir',
         format: 'Karakter Seti',
         collation: 'Karşılaştırma',
+        mysqlNameHelper:
+            'Veritabanı adlarında % ve _ kullanmaktan kaçının. MySQL yetki verirken bu karakterleri joker karakter olarak yorumlayabilir ve kullanıcıya adı eşleşen başka veritabanlarına erişim verebilir.',
         collationHelper: 'Boşsa, {0} karakter setinin varsayılan karşılaştırmasını kullanın',
         permissionForIP: 'IP',
         permissionAll: 'Tümü(%)',

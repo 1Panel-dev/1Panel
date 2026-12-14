@@ -598,6 +598,8 @@ const message = {
         permission: 'Change permissions',
         format: 'Charset',
         collation: 'Collation',
+        mysqlNameHelper:
+            'Avoid % and _ in database names. MySQL may treat them as wildcards when granting privileges, giving the user access to other matching databases.',
         collationHelper: 'If empty, use the default collation of the {0} character set',
         permissionForIP: 'IP',
         permissionAll: 'All (%)',
