@@ -202,7 +202,7 @@ import { useGlobalStore } from '@/composables/useGlobalStore';
 import { loadMysqlArgs } from '@/views/cronjob/cronjob/helper';
 const { currentNode } = useGlobalStore();
 
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'recover-submitted']);
 
 const selects = ref<any>([]);
 const args = ref([]);
@@ -377,6 +377,7 @@ const recover = async (row?: any) => {
     loading.value = true;
     await handleRecover(params, node.value)
         .then(() => {
+            emit('recover-submitted', params.taskID, params.name, node.value);
             loading.value = false;
             openTaskLog(taskID);
             handleBackupClose();

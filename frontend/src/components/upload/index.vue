@@ -147,7 +147,7 @@ import { MsgError, MsgSuccess } from '@/utils/message';
 import { handleRecoverByUpload, uploadByRecover } from '@/api/modules/backup';
 import TaskLog from '@/components/log/task/index.vue';
 
-const emit = defineEmits(['close']);
+const emit = defineEmits(['close', 'recover-submitted']);
 
 interface DialogProps {
     type: string;
@@ -325,6 +325,7 @@ const onHandleRecover = async () => {
     loading.value = true;
     await handleRecoverByUpload(params, node.value)
         .then(() => {
+            emit('recover-submitted', params.taskID, params.name, node.value);
             loading.value = false;
             handleUploadClose();
             handleRecoverClose();
