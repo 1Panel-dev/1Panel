@@ -7,13 +7,18 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"net"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
 	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
@@ -24,6 +29,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	dockerUtils "github.com/1Panel-dev/1Panel/agent/utils/docker"
+	"github.com/1Panel-dev/1Panel/agent/utils/env"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/1Panel-dev/1Panel/agent/utils/re"
 	"github.com/mattn/go-shellwords"
@@ -223,6 +229,31 @@ func syncNginxModuleBuilder(detailBuildDir, installBuildDir string) error {
 		return err
 	}
 	return files.NewFileOp().CopyFile(sourcePath, installBuildDir)
+}
+
+func validNginxBuildMirror(mirror string) bool {
+	// The URL is stored in .env and used as an APT repository base, including by older sed-based builds.
+	if strings.IndexFunc(mirror, unicode.IsSpace) >= 0 || strings.ContainsAny(mirror, "?#\\\"'`$|&<>") {
+		return false
+	}
+	u, err := url.Parse(mirror)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
+		return false
+	}
+	host := u.Hostname()
+	if host == "" || strings.Contains(host, "%") || strings.HasSuffix(u.Host, ":") {
+		return false
+	}
+	if strings.ContainsAny(u.Host, "[]") || strings.Contains(host, ":") {
+		if !strings.HasPrefix(u.Host, "[") || net.ParseIP(host) == nil {
+			return false
+		}
+	}
+	if port := u.Port(); port != "" {
+		number, err := strconv.ParseUint(port, 10, 16)
+		return err == nil && number > 0
+	}
+	return true
 }
 
 // resolveNginxModuleBuildMirror picks the apt mirror for module builds: the
@@ -855,16 +886,34 @@ func configureStaticNginxModules(install model.AppInstall, modules []dto.NginxMo
 	if err = preScript.Close(); err != nil {
 		return err
 	}
-	envs, err := gotenv.Read(install.GetEnvPath())
+	return saveNginxBuildEnv(install, mirror, map[string]string{
+		"RESTY_CONFIG_OPTIONS_MORE":   strings.Join(compactStrings(params), " "),
+		"RESTY_ADD_PACKAGE_BUILDDEPS": strings.Join(compactStrings(packages), " "),
+	})
+}
+
+func saveNginxBuildEnv(install model.AppInstall, mirror string, options map[string]string) error {
+	envPath := install.GetEnvPath()
+	envs, err := gotenv.Read(envPath)
 	if err != nil {
 		return err
 	}
+	if len(options) == 0 && (mirror == "" || mirror == envs["CONTAINER_PACKAGE_URL"]) {
+		return nil
+	}
+	maps.Copy(envs, options)
 	if mirror != "" {
 		envs["CONTAINER_PACKAGE_URL"] = mirror
 	}
-	envs["RESTY_CONFIG_OPTIONS_MORE"] = strings.Join(compactStrings(params), " ")
-	envs["RESTY_ADD_PACKAGE_BUILDDEPS"] = strings.Join(compactStrings(packages), " ")
-	return gotenv.Write(envs, install.GetEnvPath())
+	content, err := env.MarshalWithOrder(envs, nil)
+	if err != nil {
+		return err
+	}
+	info, err := os.Stat(envPath)
+	if err != nil {
+		return err
+	}
+	return writeUpgradeFile(envPath, []byte(content+"\n"), info.Mode().Perm())
 }
 
 func executeStaticNginxModuleBuild(install model.AppInstall, modules []dto.NginxModule, mirror string, force bool, parentTask *task.Task) error {
@@ -916,7 +965,11 @@ func executeNginxModuleBuild(install model.AppInstall, reqModules []string, forc
 	if err != nil {
 		return err
 	}
-	return commitNginxModuleBuilds(install, previousModules, modules, reload, "")
+	if err = commitNginxModuleBuilds(install, previousModules, modules, reload, ""); err != nil {
+		return err
+	}
+	// Upgrades read the last successful selection from the installed .env.
+	return saveNginxBuildEnv(install, mirror, nil)
 }
 
 func removeNginxModuleArtifacts(install model.AppInstall, module dto.NginxModule) error {

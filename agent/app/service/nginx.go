@@ -186,6 +186,10 @@ func (n NginxService) UpdateConfigFile(req request.NginxConfigFileUpdate) error 
 }
 
 func (n NginxService) Build(req request.NginxBuildReq) error {
+	req.Mirror = strings.TrimSpace(req.Mirror)
+	if !validNginxBuildMirror(req.Mirror) {
+		return buserr.WithDetail("ErrInvalidParams", "mirror", nil)
+	}
 	nginxInstall, err := getAppInstallByKey(constant.AppOpenresty)
 	if err != nil {
 		return err
