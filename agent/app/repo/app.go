@@ -22,6 +22,7 @@ type IAppRepo interface {
 	WithNotLocal() DBOption
 	WithByLikeName(name string) DBOption
 	WithKeyIn(keys []string) DBOption
+	WithKeyOrTypeIn(keys, types []string) DBOption
 	WithKeyNotIn(keys []string) DBOption
 	WithArch(arch string) DBOption
 	WithPanelVersion(panelVersion string) DBOption
@@ -73,6 +74,12 @@ func (a AppRepo) WithKeyIn(keys []string) DBOption {
 func (a AppRepo) WithKeyNotIn(keys []string) DBOption {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Where("`key` not in (?)", keys)
+	}
+}
+
+func (a AppRepo) WithKeyOrTypeIn(keys, types []string) DBOption {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Where("(`key` IN ? OR `type` IN ?)", keys, types)
 	}
 }
 
