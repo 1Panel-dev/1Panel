@@ -23,6 +23,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
+	"github.com/1Panel-dev/1Panel/agent/utils/ai_tools/vllm"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
@@ -96,15 +97,16 @@ func (a *AppInstallService) PageWithContext(ctx context.Context, req request.App
 	)
 	opts = append(opts, repo.WithOrderRuleBy("favorite", "descending"))
 	opts = append(opts, repo.WithOrderRuleBy("sort_order", "ascending"))
-	var excludedKeys []string
-	if req.AppStore {
-		excludedKeys = append(excludedKeys, constant.AppOpenclaw, constant.AppCopaw, constant.AppHermesAgent, constant.AppDeepSeekHarness, constant.AppOctop, "vllm")
-	}
 	if req.AppStore || req.Update {
-		excludedKeys = append(excludedKeys, constant.ClusterAppKeys()...)
-	}
-	if len(excludedKeys) > 0 {
-		appIDs, err := appRepo.GetIDs(ctx, appRepo.WithKeyIn(excludedKeys))
+		clusterKeys := constant.ClusterAppKeys()
+		excluded := appRepo.WithKeyIn(clusterKeys)
+		if req.AppStore {
+			excluded = appRepo.WithKeyOrTypeIn(clusterKeys, []string{
+				"runtime", constant.RuntimePHP, constant.RuntimeNode, constant.RuntimeJava,
+				constant.RuntimeGo, constant.RuntimePython, constant.RuntimeDotNet,
+			})
+		}
+		appIDs, err := appRepo.GetIDs(ctx, excluded)
 		if err != nil {
 			return 0, nil, err
 		}
@@ -527,7 +529,7 @@ func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, o
 					return err
 				}
 			}
-			if req.UseLifecycleScripts {
+			if req.UseLifecycleScripts || (install.App.Key == vllmAppKeyForUpgrade && vllm.IsGB10Version(install.Version)) {
 				if err := runScript(t, &install, operation); err != nil {
 					return err
 				}
