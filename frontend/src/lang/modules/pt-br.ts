@@ -2565,6 +2565,41 @@ const message = {
         goSettings: 'Ir às configurações',
     },
     benchmarkOverview: {
+        singleLevel:
+            'Somente a concorrência {concurrency} foi configurada. Teste outro nível para comparar o desempenho.',
+        tooFewRequests:
+            'Em alguns níveis há menos requisições por rodada que a concorrência. Use ao menos tantas requisições quanto a concorrência e compare dois níveis válidos.',
+        tooFewResults:
+            'Para obter uma recomendação, são necessários dois níveis com contagens completas, sem requisições com falha e com vazão de saída medida.',
+        showLevels: 'Ver resultados por nível de concorrência',
+        taskStatus: 'Status da tarefa',
+        scenarioRecommendation: 'Recomendações por cenário',
+        recommendedConcurrency: 'Concorrência recomendada',
+        peakShare: 'Percentual da vazão máxima',
+        overallConclusion: 'Conclusão geral',
+        recommendationRule:
+            'São comparados níveis com contagens completas e sem falhas em todas as rodadas. Com pelo menos dois níveis comparáveis, escolhe-se a menor concorrência que atinge {share} da vazão máxima válida do cenário.',
+        recommendationResult: {
+            common: 'Recomenda-se a concorrência {concurrency} para a configuração comum. Ela atende à meta em todos os cenários testados.',
+            tradeoff:
+                'Os cenários atingem a meta em níveis diferentes. Compare a vazão e o tempo até o primeiro token.',
+            insufficient: 'Não há níveis válidos comparáveis suficientes para recomendar uma configuração comum.',
+        },
+        outputUp: 'A vazão de saída aumentou',
+        outputDown: 'A vazão de saída diminuiu',
+        ttftUp: 'O P99 do tempo até o primeiro token aumentou',
+        ttftDown: 'O P99 do tempo até o primeiro token diminuiu',
+        tradeoff: 'Ganho de vazão limitado com maior latência P99 até o primeiro token',
+        reportTab: 'Resumo do relatório',
+        elapsed: 'Duração da tarefa',
+        successRate: 'Taxa de sucesso das requisições',
+        coverage: 'Pontos com contagem de requisições / total',
+        findings: 'Conclusões',
+        pending: 'As conclusões ficam disponíveis ao término da tarefa.',
+        noDifference:
+            'Entre níveis de concorrência adjacentes comparáveis, as variações em {metrics} não atingiram o limiar do relatório.',
+        insufficient: 'Faltam níveis de concorrência comparáveis ou métricas válidas.',
+        failureDistribution: 'Requisições com falha por carga',
         pointDifferences: 'Diferenças entre pontos de teste',
         legacyPoints:
             'Este relatório antigo não contém pontos de teste de carga. Consulte os resultados no relatório individual.',
@@ -2657,18 +2692,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Para verificar atualizações de imagens no ambiente atual, configure primeiro um servidor proxy.',
         imageCheckUpdateConfigureProxy: 'Configurar',
         imageCheckUpdateAvailableVersion: 'Versão disponível “{version}”',
         imageCheckUpdateContentChanged: '(conteúdo da imagem alterado)',
+        currentTagChanged: 'A tag atual mudou. Outras versões não verificadas.',
+        currentTagUnchanged: 'Tag atual sem alterações. Outras versões não verificadas.',
+        imageMirrorDiffers: 'A imagem difere da mesma tag no espelho. Versão de origem não confirmada.',
+        imageMirrorMatches: 'A imagem corresponde à mesma tag no espelho. Versão de origem não confirmada.',
+        imageUpdateUnknown: 'A verificação falhou. O estado da atualização é desconhecido.',
         imageCheckUpdates: 'Verificar atualizações de imagens',
         imageCheckUpdateNow: 'Verificar agora',
         imageCheckUpdateSchedule: 'Verificação agendada',
         imageCheckUpdateDisable: 'Desativar verificação agendada',
-        imageCheckUpdateStarted: 'Verificando atualizações das imagens de todos os contêineres deste nó',
-        imageCheckUpdateResult:
-            'Verificação concluída: verificados {checked}, atualizáveis {updates}, falhas {failed}, ignorados {skipped}',
 
         createByCommand: 'Criar por comando',
         importContainerBackupTip: 'Importar arquivo de backup de contêiner, apenas .tar.gz é suportado',
@@ -4781,7 +4816,7 @@ const message = {
             'O nó atual não tem um endereço de acesso padrão configurado. Por favor, defina-o nos parâmetros do aplicativo ou vá para as configurações do painel para configurar!',
         toLink: 'Ir para',
         customAppHelper:
-            'Antes de instalar um pacote de loja de aplicativos personalizado, certifique-se de que não há aplicativos instalados.',
+            'Antes de ativar ou desativar o repositório personalizado ou alterar sua origem, remova os ambientes de execução e os aplicativos não locais instalados neste nó.',
         forceUninstall: 'Desinstalação Forçada',
         syncCustomApp: 'Sincronizar Aplicativo Personalizado',
         ignoreAll: 'Ignorar todas as versões subsequentes',
@@ -4789,6 +4824,23 @@ const message = {
         specifyIP: 'Vincular IP do Host',
         specifyIPHelper:
             'Defina o endereço do host/interface de rede para vincular a porta (se você não tiver certeza sobre isso, por favor, não preencha)',
+        storeSettings: {
+            title: 'Configurações da loja de aplicativos',
+            enabled: '{0} de {1} opções ativadas',
+            upgrade: 'Atualizações',
+            uninstall: 'Limpeza na desinstalação',
+            install: 'Instalação e sincronização',
+            repository: 'Repositórios e imagens',
+            upgradeBackup: 'Marca o backup por padrão para permitir a restauração do aplicativo após a atualização.',
+            upgradeDeleteImage: 'Marca por padrão a remoção das imagens antigas ao atualizar para liberar espaço.',
+            uninstallDeleteBackup: 'Marca por padrão a exclusão dos backups ao desinstalar o aplicativo.',
+            uninstallDeleteImage: 'Marca por padrão a remoção das imagens de contêiner ao desinstalar o aplicativo.',
+            installAllowPort: 'Permite por padrão o acesso externo às portas do aplicativo durante a instalação.',
+            localSync:
+                'Ao sincronizar os aplicativos locais no nó principal, cada nó filho também sincroniza seus próprios aplicativos locais.',
+            customStore: 'Usa um repositório local ou remoto como origem da loja de aplicativos.',
+            imagePrefix: 'Aplica o prefixo configurado às referências de imagens no arquivo Compose do aplicativo.',
+        },
         uninstallDeleteBackup: 'Desinstalar Aplicativo - Excluir Backup',
         uninstallDeleteImage: 'Desinstalar Aplicativo - Excluir Imagem',
         upgradeBackup: 'Fazer Backup do Aplicativo Antes de Atualizar',

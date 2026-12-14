@@ -163,6 +163,7 @@ PullImageTimeout: '이미지 가져오기 시간 초과, 이미지 가속을 높
 ErrAppIsDown: '{{ .name }} 애플리케이션 상태가 비정상적입니다. 확인해 주세요'
 ErrCustomApps: '설치된 애플리케이션이 있습니다. 먼저 제거해 주세요'
 ErrCustomRuntimes: '설치된 런타임 환경이 있습니다. 먼저 삭제해 주세요'
+ErrAppStoreSwitchBlocked: "저장소를 전환하기 전에 이 노드에 설치된 런타임 {{.runtimes}}개와 로컬이 아닌 앱 {{.apps}}개를 제거하세요."
 ErrAppVersionDeprecated: '{{ .name }} 응용 프로그램은 현재 1Panel 버전과 호환되지 않아 건너뛰었습니다'
 ErrDockerFailed: 'Docker의 상태가 비정상입니다. 서비스 상태를 확인하세요'
 ErrDockerComposeCmdNotFound: 'Docker Compose 명령이 없습니다. 호스트 머신에 먼저 이 명령을 설치하세요'
@@ -857,11 +858,20 @@ ContainerImageCheckFailed: "컨테이너 {{ .name }} 확인 실패: {{ .error }}
 ContainerImageCheckSkipped: "{{ .name }} 건너뜀: 태그가 있는 Docker Hub 이미지가 아니거나 로컬 이미지 또는 digest가 고정된 이미지입니다"
 ContainerImageCheckAvailable: "컨테이너 {{ .name }} 업데이트 가능: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "컨테이너 {{ .name }}의 업데이트를 찾지 못했습니다"
+ContainerImageCheckUsingMirror: "레지스트리 미러 {{ .mirror }}을(를) 사용합니다."
+ContainerImageCheckMirrorDiffers: "컨테이너 {{ .name }}의 {{ .image }} 이미지가 미러의 동일 태그 이미지와 다릅니다. 원본 버전은 확인되지 않았습니다."
+ContainerImageCheckMirrorMatches: "컨테이너 {{ .name }}의 {{ .image }} 이미지가 미러의 동일 태그 이미지와 일치합니다. 원본 버전은 확인되지 않았습니다."
+ContainerImageCheckCurrentTagOnly: "컨테이너 {{ .name }}에서 {{ .image }}의 현재 태그만 확인했습니다. 다른 버전은 확인하지 않았습니다."
 ContainerImageCheckChanged: "컨테이너 {{ .name }}이 삭제되었거나 이미지가 변경되어 결과를 저장하지 않았습니다"
 ContainerImageCheckSummary: "확인 종료: 성공 {{ .checked }}, 업데이트 가능 {{ .updates }}, 실패 {{ .failed }}, 건너뜀 {{ .skipped }}"
 ContainerImageCheckFailures: "컨테이너 {{ .count }}개 확인에 실패했습니다. 작업 로그를 확인하세요"
 
-ErrImageCheckProxyRequired: "현재 실행 환경에서 이미지 업데이트를 확인하려면 먼저 프록시 서버를 설정하세요."
+ContainerImageCheckStopped: "검사를 중단했습니다. {{ .reason }} 확인하지 않은 컨테이너는 {{ .remaining }}개입니다."
+ErrImageCheckProxyInvalid: "패널 프록시 설정이 올바르지 않습니다."
+ErrImageCheckRateLimited: "Docker Hub 요청 한도에 도달했습니다(HTTP 429). 나중에 다시 시도하세요."
+ErrImageCheckSourcesUnavailable: "Docker Hub와 설정된 레지스트리 미러를 모두 사용할 수 없습니다."
+ErrImageCheckRegistryUnavailable: "Docker Hub를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요."
+ErrImageCheckRegistryUnreachable: "이 노드에서 Docker Hub에 연결할 수 없습니다. 네트워크를 확인하거나 Docker 레지스트리 미러 또는 패널 프록시를 설정한 후 다시 시도하세요."
 
 ErrPHPExtensionsConflict: "같은 이름에 내용이 다른 PHP 확장 템플릿이 이미 있어 덮어쓰지 않았습니다"
 

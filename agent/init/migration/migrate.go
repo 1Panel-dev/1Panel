@@ -131,6 +131,7 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.AddCronjobSkippedCount,
 		migrations.AddFileShareTargetPath,
 		migrations.RegisterPgvectorDatabases,
+		migrations.AddBackupCompression,
 	}
 }
 

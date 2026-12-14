@@ -2553,6 +2553,41 @@ const message = {
         goSettings: 'Ayarlara git',
     },
     benchmarkOverview: {
+        singleLevel:
+            'Yalnızca {concurrency} eşzamanlılık düzeyi ayarlandı. Karşılaştırmak için ikinci bir düzeyi test edin.',
+        tooFewRequests:
+            'Bazı düzeylerde deneme başına istek sayısı eşzamanlılıktan düşük. Her denemede en az eşzamanlılık kadar istek gönderip iki geçerli düzeyi karşılaştırın.',
+        tooFewResults:
+            'Öneri için tüm isteklerin sayıldığı, hiçbir isteğin başarısız olmadığı ve çıktı hızının ölçüldüğü en az iki düzey gerekir.',
+        showLevels: 'Eşzamanlılık düzeyine göre sonuçları göster',
+        taskStatus: 'Görev durumu',
+        scenarioRecommendation: 'Senaryoya göre öneriler',
+        recommendedConcurrency: 'Önerilen eşzamanlılık',
+        peakShare: 'En yüksek çıktı hızına oranı',
+        overallConclusion: 'Genel sonuç',
+        recommendationRule:
+            'Tüm denemelerde istek sayıları eksiksiz ve hatasız olan düzeyler karşılaştırılır. En az iki düzey varsa senaryonun geçerli en yüksek çıktı hızının {share} oranına ulaşan en düşük eşzamanlılık seçilir.',
+        recommendationResult: {
+            common: 'Ortak yapılandırma için {concurrency} eşzamanlılık önerilir. Bu düzey tüm test senaryolarında hedefi karşılar.',
+            tradeoff:
+                'Senaryolar hedefe farklı düzeylerde ulaşır. Çıktı hızını ve ilk token süresini veri karşılaştırmasında inceleyin.',
+            insufficient: 'Ortak bir yapılandırma önermek için yeterli karşılaştırılabilir geçerli düzey yok.',
+        },
+        outputUp: 'Çıktı hızı arttı',
+        outputDown: 'Çıktı hızı azaldı',
+        ttftUp: 'İlk token süresinin P99 değeri arttı',
+        ttftDown: 'İlk token süresinin P99 değeri azaldı',
+        tradeoff: 'Sınırlı hız kazanımıyla ilk token süresinin P99 değeri arttı',
+        reportTab: 'Rapor özeti',
+        elapsed: 'Görev süresi',
+        successRate: 'İstek başarı oranı',
+        coverage: 'İstek sayısı bilinen noktalar / toplam',
+        findings: 'Bulgular',
+        pending: 'Görev tamamlandığında bulgular gösterilir.',
+        noDifference:
+            'Karşılaştırılabilir komşu eşzamanlılık düzeylerinde {metrics} değişimleri raporlama eşiğine ulaşmadı.',
+        insufficient: 'Karşılaştırılabilir eşzamanlılık düzeyleri veya geçerli ölçümler yetersiz.',
+        failureDistribution: 'Yüke göre başarısız istekler',
         pointDifferences: 'Test noktaları arasındaki farklar',
         legacyPoints: 'Bu eski raporda yük testi noktaları bulunmuyor. Sonuçları ayrı raporda görebilirsiniz.',
         selectTwo: 'İki farklı rapor seçin.',
@@ -2643,18 +2678,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Geçerli çalışma ortamında imaj güncellemelerini kontrol etmek için önce bir proxy sunucusu yapılandırın.',
         imageCheckUpdateConfigureProxy: 'Yapılandır',
         imageCheckUpdateAvailableVersion: 'Yükseltilebilir sürüm “{version}”',
         imageCheckUpdateContentChanged: '(imaj içeriği değişti)',
+        currentTagChanged: 'Geçerli etiket güncellendi. Diğer sürümler kontrol edilmedi.',
+        currentTagUnchanged: 'Geçerli etiket değişmedi. Diğer sürümler kontrol edilmedi.',
+        imageMirrorDiffers: 'İmaj, aynadaki aynı etikete sahip imajdan farklı. Kaynak sürüm doğrulanmadı.',
+        imageMirrorMatches: 'İmaj, aynadaki aynı etikete sahip imajla eşleşiyor. Kaynak sürüm doğrulanmadı.',
+        imageUpdateUnknown: 'Kontrol başarısız oldu. Güncelleme durumu bilinmiyor.',
         imageCheckUpdates: 'İmaj güncellemelerini denetle',
         imageCheckUpdateNow: 'Şimdi denetle',
         imageCheckUpdateSchedule: 'Zamanlanmış denetim',
         imageCheckUpdateDisable: 'Zamanlanmış denetimi kapat',
-        imageCheckUpdateStarted: 'Bu düğümdeki tüm konteynerlerin imaj güncellemeleri denetleniyor',
-        imageCheckUpdateResult:
-            'Denetim tamamlandı: denetlenen {checked}, güncellenebilir {updates}, başarısız {failed}, atlanan {skipped}',
 
         createByCommand: 'Komutla oluştur',
         importContainerBackupTip: 'Konteyner yedek dosyasını içe aktar, yalnızca .tar.gz desteklenir',
@@ -4759,7 +4794,8 @@ const message = {
         webUIConfig:
             'Geçerli düğümde varsayılan erişim adresi yapılandırılmamış. Lütfen bunu uygulama parametrelerinde veya panel ayarlarına giderek yapılandırın!',
         toLink: 'Aç',
-        customAppHelper: 'Özel uygulama mağazası paketini kurmadan önce, kurulu uygulama olmadığından emin olun.',
+        customAppHelper:
+            'Özel depoyu etkinleştirmeden, devre dışı bırakmadan veya kaynağını değiştirmeden önce bu düğümdeki çalışma ortamlarını ve kurulu yerel olmayan uygulamaları kaldırın.',
         forceUninstall: 'Zorla Kaldır',
         syncCustomApp: 'Özel Uygulamayı Senkronize Et',
         ignoreAll: 'Tüm sonraki sürümleri yoksay',
@@ -4767,6 +4803,25 @@ const message = {
         specifyIP: 'Ana Bilgisayar IP`sini Bağla',
         specifyIPHelper:
             'Bağlantı noktasını bağlamak için ana bilgisayar adresini/ağ arayüzünü ayarlayın (bunda emin değilseniz, lütfen doldurmayın)',
+        storeSettings: {
+            title: 'Uygulama mağazası ayarları',
+            enabled: '{1} ayardan {0} tanesi etkin',
+            upgrade: 'Yükseltmeler',
+            uninstall: 'Kaldırma sırasında temizlik',
+            install: 'Kurulum ve eşitleme',
+            repository: 'Depolar ve imajlar',
+            upgradeBackup: 'Yükseltmeden sonra uygulamayı geri yükleyebilmek için yedekleme varsayılan olarak seçilir.',
+            upgradeDeleteImage:
+                'Yükseltme sırasında yer açmak için eski imajları silme seçeneği varsayılan olarak işaretlenir.',
+            uninstallDeleteBackup: 'Uygulamayı kaldırırken yedeklerini silme seçeneği varsayılan olarak işaretlenir.',
+            uninstallDeleteImage:
+                'Uygulamayı kaldırırken konteyner imajlarını silme seçeneği varsayılan olarak işaretlenir.',
+            installAllowPort: 'Kurulum sırasında uygulama portlarına dışarıdan erişime varsayılan olarak izin verilir.',
+            localSync:
+                'Ana düğümde yerel uygulamalar eşitlendiğinde her alt düğüm de kendi yerel uygulamalarını eşitler.',
+            customStore: 'Uygulama mağazasının kaynağı olarak yerel veya uzak bir depo kullanılır.',
+            imagePrefix: 'Belirlenen önek, uygulamanın Compose dosyasındaki imaj adreslerine uygulanır.',
+        },
         uninstallDeleteBackup: 'Uygulamayı Kaldır - Yedeği Sil',
         uninstallDeleteImage: 'Uygulamayı Kaldır - Görüntüyü Sil',
         upgradeBackup: 'Yükseltmeden Önce Uygulamayı Yedekle',

@@ -272,13 +272,13 @@ func (b *BaseApi) LoadContainerStatus(c *gin.Context) {
 // @Tags Container Compose
 // @Summary Page composes
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.PageCompose true "request"
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /containers/compose/search [post]
 func (b *BaseApi) SearchCompose(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.PageCompose
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}

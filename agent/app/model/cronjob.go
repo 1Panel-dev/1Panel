@@ -40,10 +40,11 @@ type Cronjob struct {
 	RetainCopies      uint64 `json:"retainCopies"`
 	Args              string `json:"args"`
 
-	Status   string       `json:"status"`
-	EntryIDs string       `json:"entryIDs"`
-	Records  []JobRecords `json:"records"`
-	Secret   string       `json:"secret"`
+	Status       string       `json:"status"`
+	EntryIDs     string       `json:"entryIDs"`
+	Records      []JobRecords `json:"records"`
+	CompressType string       `json:"compressType"`
+	Secret       string       `json:"secret"`
 
 	Config string `json:"config"`
 }

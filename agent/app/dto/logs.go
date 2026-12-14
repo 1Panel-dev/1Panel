@@ -7,9 +7,11 @@ import (
 )
 
 type SearchTaskLogReq struct {
-	Status string `json:"status"`
-	Type   string `json:"type"`
-	TaskID string `json:"taskID"`
+	ResourceID uint   `json:"resourceID"`
+	Operate    string `json:"operate"`
+	Status     string `json:"status"`
+	Type       string `json:"type"`
+	TaskID     string `json:"taskID"`
 	PageInfo
 }
 

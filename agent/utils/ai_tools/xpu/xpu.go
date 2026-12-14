@@ -7,6 +7,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -152,18 +153,8 @@ func (c Client) loadDeviceInfo(ctx context.Context, device discoveryDevice, wg *
 
 	if statsErr != nil {
 		xpu.Warnings = append(xpu.Warnings, fmt.Sprintf("xpu-smi stats %d: %v", device.DeviceID, statsErr))
-	} else {
-		var stats DeviceStats
-		if err := json.Unmarshal([]byte(statsData), &stats); err != nil {
-			xpu.Warnings = append(xpu.Warnings, fmt.Sprintf("xpu-smi stats %d output: %v", device.DeviceID, err))
-		} else {
-			loadStats(&xpu.Stats, stats.DeviceLevel)
-			for _, tile := range stats.TileLevel {
-				item := TileStats{TileID: tile.TileID}
-				loadStats(&item.Stats, tile.DataList)
-				xpu.Tiles = append(xpu.Tiles, item)
-			}
-		}
+	} else if err := readDeviceStats([]byte(statsData), &xpu); err != nil {
+		xpu.Warnings = append(xpu.Warnings, fmt.Sprintf("xpu-smi stats %d output: %v", device.DeviceID, err))
 	}
 
 	mu.Lock()
@@ -172,6 +163,77 @@ func (c Client) loadDeviceInfo(ctx context.Context, device discoveryDevice, wg *
 	}
 	res.Devices = append(res.Devices, xpu)
 	mu.Unlock()
+}
+
+func readDeviceStats(data []byte, device *Device) error {
+	var stats DeviceStats
+	if err := json.Unmarshal(data, &stats); err != nil {
+		return err
+	}
+	if stats.DeviceIndex != nil && stats.DeviceLevel == nil && stats.TileLevel == nil {
+		metricsByTile := make(map[int][]DeviceLevelMetric)
+		for _, metric := range []struct {
+			raw  json.RawMessage
+			name string
+		}{
+			{stats.Power["gpu_power_w"], "XPUM_STATS_POWER"},
+			{stats.Frequency["gpu_frequency_mhz"], "XPUM_STATS_GPU_FREQUENCY"},
+			{stats.Frequency["media_frequency_mhz"], "XPUM_STATS_MEDIA_ENGINE_FREQUENCY"},
+			{stats.Temperature["gpu_core_celsius"], "XPUM_STATS_GPU_CORE_TEMPERATURE"},
+			{stats.Temperature["memory_celsius"], "XPUM_STATS_MEMORY_TEMPERATURE"},
+			{stats.Memory["used_mib"], "XPUM_STATS_MEMORY_USED"},
+			{stats.Memory["util_percent"], "XPUM_STATS_MEMORY_UTILIZATION"},
+			{stats.Memory["bandwidth_percent"], "XPUM_STATS_MEMORY_BANDWIDTH_UTILIZATION"},
+			{stats.Utilization["gpu_percent"], "XPUM_STATS_GPU_UTILIZATION"},
+			{stats.Utilization["compute_percent"], "XPUM_STATS_ENGINE_GROUP_COMPUTE_ALL_UTILIZATION"},
+			{stats.Utilization["media_percent"], "XPUM_STATS_ENGINE_GROUP_MEDIA_ALL_UTILIZATION"},
+			{stats.Utilization["copy_percent"], "XPUM_STATS_ENGINE_GROUP_COPY_ALL_UTILIZATION"},
+		} {
+			if len(metric.raw) == 0 || metric.raw[0] != '{' {
+				continue
+			}
+			var samples map[string]json.RawMessage
+			if err := json.Unmarshal(metric.raw, &samples); err != nil {
+				return err
+			}
+			for key, raw := range samples {
+				suffix, ok := strings.CutPrefix(key, "tile_")
+				id, err := strconv.Atoi(suffix)
+				if !ok || err != nil || id < 0 {
+					continue
+				}
+				var sample struct {
+					Current *float64 `json:"current"`
+				}
+				switch raw[0] {
+				case '{':
+					err = json.Unmarshal(raw, &sample)
+				case '"', 'n':
+					continue
+				default:
+					err = json.Unmarshal(raw, &sample.Current)
+				}
+				if err != nil {
+					return fmt.Errorf("%s %s: %w", metric.name, key, err)
+				}
+				metricsByTile[id] = append(metricsByTile[id], DeviceLevelMetric{MetricsType: metric.name, Value: sample.Current})
+			}
+		}
+		for id, metrics := range metricsByTile {
+			stats.TileLevel = append(stats.TileLevel, TileMetrics{TileID: id, DataList: metrics})
+			if len(metricsByTile) == 1 {
+				stats.DeviceLevel = metrics
+			}
+		}
+		sort.Slice(stats.TileLevel, func(i, j int) bool { return stats.TileLevel[i].TileID < stats.TileLevel[j].TileID })
+	}
+	loadStats(&device.Stats, stats.DeviceLevel)
+	for _, tile := range stats.TileLevel {
+		item := TileStats{TileID: tile.TileID}
+		loadStats(&item.Stats, tile.DataList)
+		device.Tiles = append(device.Tiles, item)
+	}
+	return nil
 }
 
 func loadStats(stats *Stats, metrics []DeviceLevelMetric) {

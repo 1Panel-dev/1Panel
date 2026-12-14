@@ -69,6 +69,13 @@ type DeviceStats struct {
 	TileLevel   []TileMetrics       `json:"tile_level"`
 	DeviceID    int                 `json:"device_id"`
 	DeviceLevel []DeviceLevelMetric `json:"device_level"`
+
+	DeviceIndex *int                       `json:"device_index"`
+	Power       map[string]json.RawMessage `json:"power"`
+	Frequency   map[string]json.RawMessage `json:"frequency"`
+	Temperature map[string]json.RawMessage `json:"temperature"`
+	Memory      map[string]json.RawMessage `json:"memory"`
+	Utilization map[string]json.RawMessage `json:"utilization"`
 }
 
 type Info struct {

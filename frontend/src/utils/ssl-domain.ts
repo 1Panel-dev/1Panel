@@ -12,10 +12,15 @@ export function normalizeDomain(value = ''): string {
     }
     host = host.replace(/\.$/, '');
     if (!host) return '';
+    const wildcard = host.startsWith('*.');
+    if (wildcard) {
+        host = host.slice(2);
+        if (!host || host.includes('*') || host.includes(':')) return '';
+    }
     try {
-        // URL normalizes internationalized hostnames and equivalent IPv6 spellings.
+        // Normalize only the hostname: browsers may reject wildcard URL hosts.
         const normalized = new URL(`http://${host.includes(':') ? `[${host}]` : host}`).hostname;
-        return normalized.replace(/^\[|\]$/g, '');
+        return `${wildcard ? '*.' : ''}${normalized.replace(/^\[|\]$/g, '')}`;
     } catch {
         return '';
     }

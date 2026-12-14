@@ -21,6 +21,8 @@ type InspectReq struct {
 }
 
 type ContainerInfo struct {
+	CheckStatus   string `json:"checkStatus"`
+	SourceImage   string `json:"sourceImage,omitempty"`
 	LatestVersion string `json:"latestVersion"`
 	TargetImage   string `json:"targetImage"`
 	HasUpdate     bool   `json:"hasUpdate"`
@@ -293,6 +295,12 @@ type BatchDelete struct {
 	TaskID string   `json:"taskID"`
 	Force  bool     `json:"force"`
 	Names  []string `json:"names" validate:"required"`
+}
+
+type PageCompose struct {
+	SearchWithPage
+	OrderBy string `json:"orderBy"`
+	Order   string `json:"order"`
 }
 
 type ComposeInfo struct {

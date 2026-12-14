@@ -8,7 +8,10 @@
                     </el-tooltip>
                 </div>
                 <span class="status">
-                    <Status :key="installed.status" :status="installed.status"></Status>
+                    <el-button v-if="installed.status === 'Installing'" link @click="$emit('openLog')">
+                        <Status :key="installed.status" :status="installed.status" />
+                    </el-button>
+                    <Status v-else :key="installed.status" :status="installed.status"></Status>
                 </span>
                 <span class="msg">
                     <el-popover

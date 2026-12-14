@@ -262,6 +262,7 @@
         <DeleteDialog ref="deleteRef" @close="search" />
         <AppResources ref="checkRef" @close="search" />
         <ConfigDrawer ref="configRef" @updated="search" />
+        <AppParams ref="appParamRef" @close="search" />
         <OverviewDrawer ref="overviewRef" />
         <BindWebsiteDialog ref="bindWebsiteRef" @success="search" />
         <AppUpgrade ref="upgradeRef" @close="search" />
@@ -290,6 +291,7 @@ import AddDialog from '@/views/ai/agents/agent/add/index.vue';
 import DeleteDialog from '@/views/ai/agents/agent/delete/index.vue';
 import AppResources from '@/views/app-store/installed/check/index.vue';
 import ConfigDrawer from '@/views/ai/agents/agent/config/index.vue';
+import AppParams from '@/views/app-store/installed/detail/index.vue';
 import OverviewDrawer from '@/views/ai/agents/agent/components/overview.vue';
 import BindWebsiteDialog from '@/views/ai/agents/agent/website/index.vue';
 import AppUpgrade from '@/views/app-store/installed/upgrade/index.vue';
@@ -333,6 +335,7 @@ const taskLogRef = ref();
 const deleteRef = ref();
 const checkRef = ref();
 const configRef = ref();
+const appParamRef = ref<InstanceType<typeof AppParams>>();
 const overviewRef = ref();
 const bindWebsiteRef = ref();
 const upgradeRef = ref();
@@ -380,6 +383,14 @@ const buttons = [
         label: i18n.global.t('menu.terminal'),
         click: (row: AI.AgentItem) => openTerminal(row),
         disabled: () => !isAdminOrNodeAdmin.value,
+    },
+    {
+        label: i18n.global.t('app.params'),
+        permission: true,
+        click: (row: AI.AgentItem) => appParamRef.value?.acceptParams({ id: row.appInstallId, edit: true }),
+        disabled: (row: AI.AgentItem) =>
+            !row.appInstallId ||
+            ['Installing', 'DownloadErr', 'Upgrading', 'Rebuilding', 'Uninstalling'].includes(row.status),
     },
     {
         label: i18n.global.t('menu.home'),

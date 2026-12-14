@@ -2567,6 +2567,40 @@ const message = {
         goSettings: 'Ir a los ajustes',
     },
     benchmarkOverview: {
+        singleLevel: 'Solo se configuró la concurrencia {concurrency}. Pruebe otro nivel para comparar el rendimiento.',
+        tooFewRequests:
+            'En algunos niveles hay menos solicitudes por prueba que el nivel de concurrencia. Use al menos tantas solicitudes como la concurrencia y compare dos niveles válidos.',
+        tooFewResults:
+            'Se necesitan al menos dos niveles con recuentos completos, sin solicitudes fallidas y con rendimiento de salida medido para dar una recomendación.',
+        showLevels: 'Ver resultados por nivel de concurrencia',
+        taskStatus: 'Estado de la tarea',
+        scenarioRecommendation: 'Recomendaciones por escenario',
+        recommendedConcurrency: 'Concurrencia recomendada',
+        peakShare: 'Porcentaje del rendimiento máximo',
+        overallConclusion: 'Conclusión general',
+        recommendationRule:
+            'Se comparan niveles con recuentos completos y sin fallos en todas las pruebas. Con al menos dos niveles comparables, se elige la menor concurrencia que alcanza el {share} del rendimiento máximo válido del escenario.',
+        recommendationResult: {
+            common: 'Se recomienda una concurrencia común de {concurrency}. Cumple el objetivo en todos los escenarios probados.',
+            tradeoff:
+                'Los escenarios alcanzan el objetivo en niveles distintos. Compare el rendimiento y el tiempo hasta el primer token.',
+            insufficient: 'No hay suficientes niveles válidos comparables para recomendar una configuración común.',
+        },
+        outputUp: 'Aumentó el rendimiento de salida',
+        outputDown: 'Disminuyó el rendimiento de salida',
+        ttftUp: 'Aumentó el P99 del tiempo al primer token',
+        ttftDown: 'Disminuyó el P99 del tiempo al primer token',
+        tradeoff: 'Ganancia de rendimiento limitada con mayor latencia P99 del primer token',
+        reportTab: 'Resumen del informe',
+        elapsed: 'Duración de la tarea',
+        successRate: 'Tasa de solicitudes exitosas',
+        coverage: 'Puntos con recuento de solicitudes / total',
+        findings: 'Conclusiones',
+        pending: 'Las conclusiones estarán disponibles al terminar la tarea.',
+        noDifference:
+            'Entre niveles de concurrencia adyacentes comparables, los cambios en {metrics} no alcanzaron el umbral del informe.',
+        insufficient: 'Faltan niveles de concurrencia comparables o métricas válidas.',
+        failureDistribution: 'Solicitudes fallidas por carga',
         pointDifferences: 'Diferencias entre puntos de prueba',
         legacyPoints:
             'Este informe antiguo no contiene puntos de prueba de carga. Consulta los resultados en el informe individual.',
@@ -2658,18 +2692,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Para comprobar actualizaciones de imágenes en el entorno actual, configura primero un servidor proxy.',
         imageCheckUpdateConfigureProxy: 'Configurar',
         imageCheckUpdateAvailableVersion: 'Versión disponible «{version}»',
         imageCheckUpdateContentChanged: '(el contenido de la imagen ha cambiado)',
+        currentTagChanged: 'La etiqueta actual ha cambiado. Otras versiones sin comprobar.',
+        currentTagUnchanged: 'Etiqueta actual sin cambios. Otras versiones sin comprobar.',
+        imageMirrorDiffers: 'La imagen difiere de la etiqueta del espejo. Versión de origen sin confirmar.',
+        imageMirrorMatches: 'La imagen coincide con la etiqueta del espejo. Versión de origen sin confirmar.',
+        imageUpdateUnknown: 'Falló la comprobación. Estado de actualización desconocido.',
         imageCheckUpdates: 'Buscar actualizaciones de imágenes',
         imageCheckUpdateNow: 'Comprobar ahora',
         imageCheckUpdateSchedule: 'Comprobación programada',
         imageCheckUpdateDisable: 'Desactivar comprobación programada',
-        imageCheckUpdateStarted: 'Buscando actualizaciones de las imágenes de todos los contenedores de este nodo',
-        imageCheckUpdateResult:
-            'Comprobación finalizada: comprobados {checked}, actualizables {updates}, fallidos {failed}, omitidos {skipped}',
 
         createByCommand: 'Crear por comando',
         importContainerBackupTip: 'Importar archivo de copia de seguridad de contenedor, solo se admite .tar.gz',
@@ -4778,13 +4812,36 @@ const message = {
         webUIConfig:
             'No hay dirección de acceso predeterminada. Configúrela en los parámetros de la app o en la configuración del panel.',
         toLink: 'Abrir',
-        customAppHelper: 'Antes de instalar un paquete personalizado, asegúrese de no tener apps instaladas.',
+        customAppHelper:
+            'Antes de activar o desactivar el repositorio personalizado o cambiar su origen, elimina de este nodo los entornos de ejecución y las aplicaciones no locales instaladas.',
         forceUninstall: 'Desinstalar forzadamente',
         syncCustomApp: 'Sincronizar app personalizada',
         ignoreAll: 'Ignorar todas las versiones siguientes',
         ignoreVersion: 'Ignorar versión especificada',
         specifyIP: 'Vincular IP de host',
         specifyIPHelper: 'Establece la dirección/red del host para el puerto (si no sabe, no rellene)',
+        storeSettings: {
+            title: 'Configuración de la tienda de aplicaciones',
+            enabled: '{0} de {1} opciones activadas',
+            upgrade: 'Actualizaciones',
+            uninstall: 'Limpieza al desinstalar',
+            install: 'Instalación y sincronización',
+            repository: 'Repositorios e imágenes',
+            upgradeBackup:
+                'Marca por defecto la copia de seguridad para poder restaurar la aplicación tras actualizarla.',
+            upgradeDeleteImage:
+                'Marca por defecto la eliminación de imágenes antiguas al actualizar para liberar espacio.',
+            uninstallDeleteBackup:
+                'Marca por defecto la eliminación de las copias de seguridad al desinstalar la aplicación.',
+            uninstallDeleteImage:
+                'Marca por defecto la eliminación de las imágenes de contenedor al desinstalar la aplicación.',
+            installAllowPort: 'Permite por defecto el acceso externo a los puertos de la aplicación al instalarla.',
+            localSync:
+                'Al sincronizar las aplicaciones locales en el nodo principal, cada nodo secundario sincroniza también sus aplicaciones locales.',
+            customStore: 'Usa un repositorio local o remoto como fuente de la tienda de aplicaciones.',
+            imagePrefix:
+                'Aplica el prefijo configurado a las referencias de imágenes en el archivo Compose de la aplicación.',
+        },
         uninstallDeleteBackup: 'Desinstalar - Eliminar respaldo',
         uninstallDeleteImage: 'Desinstalar - Eliminar imagen',
         upgradeBackup: 'Respaldar app antes de actualizar',

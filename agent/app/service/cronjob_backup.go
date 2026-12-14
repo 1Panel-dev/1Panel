@@ -255,19 +255,19 @@ func (u *CronjobService) handleDirectory(cronjob model.Cronjob, startTime time.T
 		if cronjob.IsDir || len(strings.Split(cronjob.SourceDir, ",")) == 1 {
 			fileName = loadFileName(cronjob.SourceDir)
 		}
-		fileName = simplifiedFileName(fileName)
+		fileName = backupArchiveName(simplifiedFileName(fileName), cronjob.CompressType)
 		backupDir := path.Join(global.Dir.LocalBackupDir, fmt.Sprintf("tmp/%s/%s", cronjob.Type, cronjob.Name))
 
 		fileOp := files.NewFileOp()
 		if cronjob.IsDir {
 			taskItem.Logf("Dir: %s, Excludes: %s", cronjob.SourceDir, cronjob.ExclusionRules)
-			if err := fileOp.TarGzCompressPro(true, cronjob.SourceDir, path.Join(backupDir, fileName), cronjob.Secret, cronjob.ExclusionRules); err != nil {
+			if err := fileOp.BackupCompress(cronjob.SourceDir, path.Join(backupDir, fileName), cronjob.Secret, cronjob.ExclusionRules); err != nil {
 				return err
 			}
 		} else {
 			taskItem.Logf("Files: %s", cronjob.SourceDir)
 			fileLists := strings.Split(cronjob.SourceDir, ",")
-			if err := fileOp.TarGzFilesWithCompressPro(fileLists, path.Join(backupDir, fileName), cronjob.Secret); err != nil {
+			if err := fileOp.BackupCompressFiles(fileLists, path.Join(backupDir, fileName), cronjob.Secret); err != nil {
 				return err
 			}
 		}
@@ -302,7 +302,7 @@ func (u *CronjobService) handleSystemLog(cronjob model.Cronjob, startTime time.T
 	}
 	taskItem.AddSubTaskWithOps(task.GetTaskName(i18n.GetMsgByKey("SystemLog"), task.TaskBackup, task.TaskScopeCronjob), func(task *task.Task) error {
 		nameItem := startTime.Format(constant.DateTimeSlimLayout) + common.RandStrAndNum(5)
-		fileName := fmt.Sprintf("system_log_%s.tar.gz", nameItem)
+		fileName := backupArchiveName("system_log_"+nameItem, cronjob.CompressType)
 		backupDir := path.Join(global.Dir.LocalBackupDir, "tmp/log", nameItem)
 		if err := handleBackupLogs(taskItem, backupDir, fileName, cronjob.Secret); err != nil {
 			return err
@@ -568,7 +568,7 @@ func handleBackupLogs(taskItem *task.Task, targetDir, fileName string, secret st
 	}
 	taskItem.Logf("%s SSH logs...", i18n.GetMsgByKey("TaskBackup"))
 
-	if err := fileOp.TarGzCompressPro(true, targetDir, path.Join(path.Dir(targetDir), fileName), secret, ""); err != nil {
+	if err := fileOp.BackupCompress(targetDir, path.Join(path.Dir(targetDir), fileName), secret, ""); err != nil {
 		return err
 	}
 	defer func() {

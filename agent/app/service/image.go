@@ -565,7 +565,7 @@ func checkUsed(imageID string, containers []container.Summary) bool {
 }
 
 func (u *ImageService) SearchRemoteImages(ctx context.Context, req dto.ImageRemoteSearch) (dockerhub.SearchResult, error) {
-	client, err := req_helper.NewRuntimeHTTPClient()
+	client, err := req_helper.NewRuntimeHTTPClient(true)
 	if err != nil {
 		if errors.Is(err, req_helper.ErrProxyRequired) {
 			return dockerhub.SearchResult{Items: []dockerhub.SearchItem{}, ProxyRequired: true}, nil

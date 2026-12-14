@@ -18,6 +18,20 @@
             </template>
             <template #rightToolBar>
                 <TableSearch @search="search()" v-model:searchName="searchName" />
+                <el-select
+                    v-model="composeSort"
+                    class="!w-40"
+                    clearable
+                    value-on-clear=""
+                    :aria-label="$t('app.sortMode')"
+                    :placeholder="$t('app.sortMode')"
+                    @change="search()"
+                >
+                    <template v-for="(label, field) in composeSortFields" :key="field">
+                        <el-option :label="$t(label) + ' ↑'" :value="`${field}:ascending`" />
+                        <el-option :label="$t(label) + ' ↓'" :value="`${field}:descending`" />
+                    </template>
+                </el-select>
                 <el-tooltip
                     :content="includeAppStore ? $t('container.includeAppstore') : $t('container.excludeAppstore')"
                 >
@@ -37,7 +51,7 @@
                             <el-table
                                 :max-height="loadTableHeight()"
                                 :show-header="false"
-                                @row-click="(row, column, event) => loadDetail(row, true)"
+                                @row-click="(row) => loadDetail(row)"
                                 :data="data"
                             >
                                 <el-table-column prop="name">
@@ -609,6 +623,12 @@ const uploadRef = ref();
 
 const searchName = ref('');
 useSearchState('container/compose/index', { search: searchName }, { onRevisit: () => search() });
+const composeSort = ref('');
+const composeSortFields = {
+    name: 'commons.table.name',
+    createdAt: 'commons.table.createdAt',
+    state: 'commons.table.status',
+};
 const includeAppStore = ref(localStorage.getItem('includeAppStore') !== 'false');
 const showType = ref('compose');
 const containerStats = ref<any[]>([]);
@@ -660,7 +680,7 @@ const tableData = computed(() => {
         const stats = containerStats.value.find((s) => s.containerID === container.containerID);
         return {
             ...container,
-            hasLoad: !!stats,
+            hasLoad: container.state !== 'running' || !!stats,
             cpuPercent: stats?.cpuPercent || 0,
             memoryPercent: stats?.memoryPercent || 0,
             cpuTotalUsage: stats?.cpuTotalUsage || 0,
@@ -704,44 +724,77 @@ const loadTableHeight = () => {
     }
 };
 
-const refresh = async () => {
-    if (!isActive.value || !isExist.value) {
-        return;
-    }
-    let params = {
+const composeSearchParams = () => {
+    const [orderBy = '', order = ''] = composeSort.value.split(':');
+    return {
         info: searchName.value,
         page: 1,
         pageSize: 100,
         excludeAppStore: !includeAppStore.value,
+        orderBy,
+        order,
     };
-    await searchCompose(params).then((res) => {
-        data.value = res.data.items || [];
-    });
 };
 
-const search = async (withRefreshDetail?: boolean) => {
+let listRequestId = 0;
+let searching = false;
+let refreshing = false;
+let detailVersion = 0;
+let pendingDetailVersion: number | undefined;
+
+const applyComposeList = (items: Container.ComposeInfo[], selectFirst = false) => {
+    data.value = items;
+    const refreshCurrent = pendingDetailVersion === detailVersion;
+    if (!selectFirst && !refreshCurrent) {
+        return;
+    }
+    const row = selectFirst ? items[0] : items.find((item) => item.name === currentCompose.value?.name);
+    if (row) {
+        pendingDetailVersion = undefined;
+        loadDetail(row);
+    }
+};
+
+const refresh = async () => {
+    if (!isActive.value || !isExist.value || searching || refreshing) {
+        return;
+    }
+    const requestId = listRequestId;
+    refreshing = true;
+    try {
+        const res = await searchCompose(composeSearchParams());
+        if (requestId === listRequestId) {
+            applyComposeList(res.data.items || []);
+        }
+    } finally {
+        refreshing = false;
+    }
+};
+
+const search = async (withRefreshDetail = false, refreshDetailVersion?: number) => {
     if (!isActive.value || !isExist.value) {
         return;
     }
-    localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
-    let params = {
-        info: searchName.value,
-        page: 1,
-        pageSize: 100,
-        excludeAppStore: !includeAppStore.value,
-    };
+    const requestId = ++listRequestId;
+    const version = detailVersion;
+    if (refreshDetailVersion === version && currentCompose.value && !isOnCreate.value) {
+        pendingDetailVersion = version;
+    }
+    searching = true;
     loading.value = true;
-    await searchCompose(params)
-        .then((res) => {
+    try {
+        localStorage.setItem('includeAppStore', includeAppStore.value ? 'true' : 'false');
+        const res = await searchCompose(composeSearchParams());
+        if (requestId !== listRequestId) {
+            return;
+        }
+        applyComposeList(res.data.items || [], withRefreshDetail && version === detailVersion);
+    } finally {
+        if (requestId === listRequestId) {
+            searching = false;
             loading.value = false;
-            data.value = res.data.items || [];
-            if (data.value.length > 0 && withRefreshDetail) {
-                loadDetail(data.value[0], true);
-            }
-        })
-        .finally(() => {
-            loading.value = false;
-        });
+        }
+    }
 };
 
 const searchWithAppShow = (item: boolean) => {
@@ -758,54 +811,63 @@ const changePinned = async (row: Container.ComposeInfo) => {
     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
 };
 
-const loadDetail = async (row: Container.ComposeInfo, withRefresh: boolean) => {
-    if (currentCompose.value?.name === row.name && withRefresh !== true) {
-        return;
-    }
+const loadDetail = async (row: Container.ComposeInfo) => {
+    const isSelected = !isOnCreate.value && currentCompose.value?.name === row.name;
     form.forcePull = false;
     isOnCreate.value = false;
     detailLoading.value = true;
     currentCompose.value = row;
-    currentYamlPath.value = row.path.indexOf(',') !== -1 ? row.path.split(',')[0] : row.path;
+    const paths = row.path.split(',');
+    if (!isSelected || !paths.includes(currentYamlPath.value)) {
+        currentYamlPath.value = paths[0];
+    }
     env.value = row.env || '';
     composeContainers.value = row.containers || [];
     inspectCompose(row.name, currentYamlPath.value);
 };
 
 const inspectCompose = async (name: string, detailPath: string) => {
+    const version = ++detailVersion;
     composeContent.value = '';
     if (!currentCompose.value?.composeFileExists) {
-        loadContainerStats();
+        loadContainerStats(version);
         detailLoading.value = false;
         return;
     }
     detailLoading.value = true;
     await inspect({ id: name, type: 'compose', detail: detailPath })
         .then((res) => {
-            if (currentCompose.value?.name !== name || currentYamlPath.value !== detailPath) {
+            if (version !== detailVersion) {
                 return;
             }
             composeContent.value = res.data;
         })
         .finally(() => {
-            if (currentCompose.value?.name !== name || currentYamlPath.value !== detailPath) {
+            if (version !== detailVersion) {
                 return;
             }
-            loadContainerStats();
+            loadContainerStats(version);
             detailLoading.value = false;
         });
 };
 
-const loadContainerStats = async () => {
-    try {
-        const res = await containerListStats();
-        containerStats.value = res.data || [];
-    } catch (error) {
+const loadContainerStats = async (version: number) => {
+    const ids = composeContainers.value.filter((item) => item.state === 'running').map((item) => item.containerID);
+    if (!ids.length) {
         containerStats.value = [];
+        return;
+    }
+    try {
+        const res = await containerListStats(undefined, ids);
+        if (version === detailVersion) containerStats.value = res.data || [];
+    } catch {
+        if (version === detailVersion) containerStats.value = [];
     }
 };
 
 const onOpenDialog = async () => {
+    detailVersion++;
+    detailLoading.value = false;
     isOnCreate.value = true;
     loadTemplates();
     form.name = '';
@@ -942,6 +1004,7 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
 const submitComposeOperate = async () => {
     if (operateLoading.value) return;
     operateLoading.value = true;
+    const version = detailVersion;
     const taskID = pendingOperation.value === 'rebuild' && operateForcePull.value ? newUUID() : undefined;
     try {
         await composeOperate({
@@ -959,13 +1022,7 @@ const submitComposeOperate = async () => {
             return;
         }
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        await search();
-        if (currentCompose.value) {
-            const updated = data.value.find((item) => item.name === currentCompose.value.name);
-            if (updated) {
-                await loadDetail(updated, true);
-            }
-        }
+        await search(false, version);
     } finally {
         operateLoading.value = false;
     }
@@ -1019,18 +1076,13 @@ const onSubmitEdit = async () => {
         env: env.value || '',
         forcePull: forcePull.value,
     };
+    const version = detailVersion;
     loading.value = true;
     await composeUpdate(param)
         .then(async () => {
             MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
             openTaskLog(taskID);
-            await search();
-            if (currentCompose.value) {
-                const updated = data.value.find((item) => item.name === currentCompose.value.name);
-                if (updated) {
-                    await loadDetail(updated, true);
-                }
-            }
+            await search(false, version);
         })
         .finally(() => {
             loading.value = false;

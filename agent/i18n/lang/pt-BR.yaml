@@ -163,6 +163,7 @@ PullImageTimeout: 'Tempo limite para puxar imagem, tente aumentar a aceleração
 ErrAppIsDown: 'O status do aplicativo {{ .name }} é anormal, verifique'
 ErrCustomApps: 'Há um aplicativo instalado, desinstale-o primeiro'
 ErrCustomRuntimes: 'Há um ambiente de execução instalado, exclua-o primeiro'
+ErrAppStoreSwitchBlocked: "Antes de trocar de repositório, remova os itens instalados neste nó (ambientes de execução: {{.runtimes}}, aplicativos não locais: {{.apps}})."
 ErrAppVersionDeprecated: 'O aplicativo {{ .name }} não é compatível com a versão atual do 1Panel, ignorado'
 ErrDockerFailed: 'O estado do Docker está anormal, verifique o status do serviço'
 ErrDockerComposeCmdNotFound: 'O comando Docker Compose não existe, instale este comando na máquina host primeiro'
@@ -857,11 +858,20 @@ ContainerImageCheckFailed: "Falha ao verificar o contêiner {{ .name }}: {{ .err
 ContainerImageCheckSkipped: "Ignorando {{ .name }}: não é uma imagem do Docker Hub com tag, é uma imagem local ou tem digest fixo"
 ContainerImageCheckAvailable: "O contêiner {{ .name }} tem uma atualização: {{ .image }} → {{ .target }}"
 ContainerImageCheckCurrent: "Nenhuma atualização encontrada para o contêiner {{ .name }}"
+ContainerImageCheckUsingMirror: "Usando o espelho de registro {{ .mirror }}."
+ContainerImageCheckMirrorDiffers: "A imagem {{ .image }} do contêiner {{ .name }} difere da mesma tag no espelho. Versão de origem não confirmada."
+ContainerImageCheckMirrorMatches: "A imagem {{ .image }} do contêiner {{ .name }} corresponde à mesma tag no espelho. Versão de origem não confirmada."
+ContainerImageCheckCurrentTagOnly: "Apenas a tag atual de {{ .image }} foi verificada para o contêiner {{ .name }}. As outras versões não foram verificadas."
 ContainerImageCheckChanged: "O contêiner {{ .name }} foi removido ou sua imagem mudou; o resultado não foi salvo"
 ContainerImageCheckSummary: "Verificação concluída: verificados {{ .checked }}, atualizáveis {{ .updates }}, falhas {{ .failed }}, ignorados {{ .skipped }}"
 ContainerImageCheckFailures: "Falha na verificação de {{ .count }} contêineres; consulte o log da tarefa"
 
-ErrImageCheckProxyRequired: "Para verificar atualizações de imagens no ambiente atual, configure primeiro um servidor proxy."
+ContainerImageCheckStopped: "Verificação interrompida. {{ .reason }} Contêineres pendentes: {{ .remaining }}."
+ErrImageCheckProxyInvalid: "A configuração de proxy do painel é inválida."
+ErrImageCheckRateLimited: "O limite de solicitações do Docker Hub foi atingido (HTTP 429). Tente novamente mais tarde."
+ErrImageCheckSourcesUnavailable: "O Docker Hub e os espelhos de registro configurados estão indisponíveis."
+ErrImageCheckRegistryUnavailable: "O Docker Hub está temporariamente indisponível. Tente novamente mais tarde."
+ErrImageCheckRegistryUnreachable: "Este nó não consegue acessar o Docker Hub. Verifique a rede ou configure um espelho do Docker ou o proxy do painel e tente novamente."
 
 ErrPHPExtensionsConflict: "Já existe um modelo de extensões PHP com este nome e conteúdo diferente; ele não foi sobrescrito"
 

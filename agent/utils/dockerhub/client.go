@@ -3,9 +3,12 @@ package dockerhub
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -18,6 +21,11 @@ import (
 )
 
 const registryURL = "https://registry-1.docker.io"
+
+var ErrRegistryUnreachable = errors.New("cannot reach registry")
+var ErrRegistryUnavailable = errors.New("registry temporarily unavailable")
+var ErrTagNotFound = errors.New("registry tag not found")
+var ErrRateLimited = errors.New("registry rate limit exceeded (HTTP 429)")
 
 // Reference only accepts tagged Docker Hub references. Digest pins are intentional.
 func Reference(raw string) (string, string, bool) {
@@ -39,6 +47,7 @@ type Client struct {
 	HTTP       *http.Client
 	repository string
 	token      string
+	mirror     string
 }
 
 type Platform struct{ OS, Architecture, Variant string }
@@ -62,29 +71,28 @@ func New(ctx context.Context, repository, username, password string, httpClient 
 	if username != "" {
 		req.SetBasicAuth(username, password)
 	}
-	resp, err := c.HTTP.Do(req)
-	if err != nil {
+	if err := c.loadToken(req); err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Docker Hub authentication: HTTP %d", resp.StatusCode)
-	}
+	return c, nil
+}
+
+func (c *Client) loadToken(req *http.Request) error {
 	var body struct {
 		Token       string `json:"token"`
 		AccessToken string `json:"access_token"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&body); err != nil {
-		return nil, err
+	if _, err := c.readJSON(req, 1<<20, &body); err != nil {
+		return err
 	}
 	c.token = body.Token
 	if c.token == "" {
 		c.token = body.AccessToken
 	}
 	if c.token == "" {
-		return nil, fmt.Errorf("Docker Hub returned an empty token")
+		return fmt.Errorf("%s returned an empty registry token", req.URL.Host)
 	}
-	return c, nil
+	return nil
 }
 
 func (c *Client) get(ctx context.Context, endpoint string, result interface{}) (http.Header, error) {
@@ -92,18 +100,74 @@ func (c *Client) get(ctx context.Context, endpoint string, result interface{}) (
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("Authorization", "Bearer "+c.token)
+	if c.token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
 	req.Header.Set("Accept", "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json")
+	return c.readJSON(req, 16<<20, result)
+}
+
+func (c *Client) readJSON(req *http.Request, limit int64, result interface{}) (http.Header, error) {
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			return nil, err
+		}
+		var requestErr *url.Error
+		if errors.As(err, &requestErr) {
+			finalURL, parseErr := url.Parse(requestErr.URL)
+			if parseErr == nil && (finalURL.Host != req.URL.Host || finalURL.Scheme != req.URL.Scheme) {
+				return nil, err
+			}
+		}
+		return nil, fmt.Errorf("%w: %w", ErrRegistryUnreachable, err)
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Docker Hub metadata: HTTP %d", resp.StatusCode)
+	sameOrigin := resp.Request == nil || (resp.Request.URL.Host == req.URL.Host && resp.Request.URL.Scheme == req.URL.Scheme)
+	switch resp.StatusCode {
+	case http.StatusTooManyRequests:
+		if sameOrigin {
+			return nil, fmt.Errorf("%w: %s", ErrRateLimited, req.URL.Host)
+		}
+	case http.StatusUnauthorized, http.StatusNotFound:
+		if sameOrigin {
+			return nil, &registryStatusError{host: req.URL.Host, status: resp.StatusCode, challenges: resp.Header.Values("WWW-Authenticate")}
+		}
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		if sameOrigin {
+			return nil, fmt.Errorf("%w: %s: HTTP %d", ErrRegistryUnavailable, req.URL.Host, resp.StatusCode)
+		}
+	case http.StatusProxyAuthRequired:
+		return nil, fmt.Errorf("%w: HTTP %d", ErrRegistryUnreachable, resp.StatusCode)
 	}
-	err = json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(result)
-	return resp.Header, err
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: HTTP %d", req.URL.Host, resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		var netErr net.Error
+		if sameOrigin && errors.As(err, &netErr) {
+			return nil, fmt.Errorf("%w: %w", ErrRegistryUnreachable, err)
+		}
+		return nil, err
+	}
+	if int64(len(body)) > limit {
+		return nil, fmt.Errorf("registry response exceeds %d bytes", limit)
+	}
+	_, isManifest := result.(*manifest)
+	if err := json.Unmarshal(body, result); err != nil {
+		if c.mirror != "" && sameOrigin && isManifest {
+			mediaType, _, _ := strings.Cut(resp.Header.Get("Content-Type"), ";")
+			if strings.EqualFold(strings.TrimSpace(mediaType), "text/html") || strings.HasPrefix(http.DetectContentType(body), "text/html") {
+				return nil, fmt.Errorf("%w: %s returned HTML for a manifest", ErrRegistryUnavailable, req.URL.Host)
+			}
+		}
+		return resp.Header, err
+	}
+	if isManifest && resp.Header.Get("Docker-Content-Digest") == "" {
+		resp.Header.Set("Docker-Content-Digest", fmt.Sprintf("sha256:%x", sha256.Sum256(body)))
+	}
+	return resp.Header, nil
 }
 
 func (c *Client) Tags(ctx context.Context) ([]string, error) {
@@ -151,8 +215,17 @@ type manifest struct {
 }
 
 func (c *Client) Resolve(ctx context.Context, tag string, platform Platform) (Target, bool, error) {
+	registry := registryURL
+	if c.mirror != "" {
+		registry = c.mirror
+	}
+	base := registry + "/v2/" + c.repository
 	var m manifest
-	headers, err := c.get(ctx, registryURL+"/v2/"+c.repository+"/manifests/"+url.PathEscape(tag), &m)
+	headers, err := c.get(ctx, base+"/manifests/"+url.PathEscape(tag), &m)
+	var statusErr *registryStatusError
+	if errors.As(err, &statusErr) && statusErr.status == http.StatusNotFound {
+		return Target{}, false, fmt.Errorf("%w: %w", ErrTagNotFound, err)
+	}
 	if err != nil {
 		return Target{}, false, err
 	}
@@ -170,7 +243,7 @@ func (c *Client) Resolve(ctx context.Context, tag string, platform Platform) (Ta
 			return Target{}, false, nil
 		}
 		m = manifest{}
-		if _, err := c.get(ctx, registryURL+"/v2/"+c.repository+"/manifests/"+url.PathEscape(digest), &m); err != nil {
+		if _, err := c.get(ctx, base+"/manifests/"+url.PathEscape(digest), &m); err != nil {
 			return Target{}, false, err
 		}
 	}
@@ -183,7 +256,7 @@ func (c *Client) Resolve(ctx context.Context, tag string, platform Platform) (Ta
 		Architecture string `json:"architecture"`
 		Variant      string `json:"variant"`
 	}
-	if _, err := c.get(ctx, registryURL+"/v2/"+c.repository+"/blobs/"+url.PathEscape(m.Config.Digest), &config); err != nil {
+	if _, err := c.get(ctx, base+"/blobs/"+url.PathEscape(m.Config.Digest), &config); err != nil {
 		return Target{}, false, err
 	}
 	if config.OS != platform.OS || config.Architecture != platform.Architecture || (platform.Variant != "" && config.Variant != "" && config.Variant != platform.Variant) {

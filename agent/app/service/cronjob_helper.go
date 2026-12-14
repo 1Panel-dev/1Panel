@@ -106,6 +106,16 @@ func (u *CronjobService) handleJob(cronjob *model.Cronjob, scheduled bool) error
 }
 
 func (u *CronjobService) loadTask(cronjob *model.Cronjob, record *model.JobRecords, taskItem *task.Task) error {
+	switch cronjob.Type {
+	case "directory", "log", "cutWebsiteLog":
+		if err := files.ValidateBackupFormat(cronjob.CompressType, cronjob.Secret); err != nil {
+			return err
+		}
+		if _, err := files.NewShellArchiver(files.CompressType(files.NormalizeBackupFormat(cronjob.CompressType))); err != nil {
+			return err
+		}
+	}
+
 	var err error
 	switch cronjob.Type {
 	case "shell":
@@ -392,49 +402,31 @@ func (u *CronjobService) handleCutWebsiteLog(cronjob *model.Cronjob, startTime t
 				_ = os.MkdirAll(backupDir, constant.DirPerm)
 			}
 			record.FileDir = strings.TrimPrefix(backupDir, global.Dir.LocalBackupDir+"/")
-			record.FileName = fmt.Sprintf("%s_log_%s.gz", website.PrimaryDomain, startTime.Format(constant.DateTimeSlimLayout))
-			if err := backupRepo.CreateRecord(&record); err != nil {
-				global.LOG.Errorf("save backup record failed, err: %v", err)
-				return err
-			}
+			record.FileName = fmt.Sprintf("%s_log_%s.%s", website.PrimaryDomain, startTime.Format(constant.DateTimeSlimLayout), files.NormalizeBackupFormat(cronjob.CompressType))
 
 			websiteLogDir := pathUtils.Join(baseDir, website.Alias, "log")
 			srcAccessLogPath := pathUtils.Join(websiteLogDir, "access.log")
 			srcErrorLogPath := pathUtils.Join(websiteLogDir, "error.log")
 
 			dstFilePath := pathUtils.Join(backupDir, record.FileName)
-			if err := backupLogFile(dstFilePath, websiteLogDir, fileOp); err != nil {
+			if err := fileOp.BackupCompressFiles([]string{srcAccessLogPath, srcErrorLogPath}, dstFilePath, cronjob.Secret); err != nil {
 				taskItem.LogFailedWithErr("CutWebsiteLog", err)
-				continue
-			} else {
-				_ = fileOp.WriteFile(srcAccessLogPath, strings.NewReader(""), constant.DirPerm)
-				_ = fileOp.WriteFile(srcErrorLogPath, strings.NewReader(""), constant.DirPerm)
+				return err
+			}
+			if err := backupRepo.CreateRecord(&record); err != nil {
+				global.LOG.Errorf("save backup record failed, err: %v", err)
+				return err
+			}
+			for _, logPath := range []string{srcAccessLogPath, srcErrorLogPath} {
+				if err := fileOp.WriteFile(logPath, strings.NewReader(""), constant.DirPerm); err != nil {
+					return err
+				}
 			}
 			taskItem.Log(i18n.GetMsgWithMap("CutWebsiteLogSuccess", map[string]interface{}{"name": website.PrimaryDomain, "path": dstFilePath}))
 			u.removeExpiredBackup(*cronjob, clientMap, record)
 		}
 		return nil
 	}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
-	return nil
-}
-
-func backupLogFile(dstFilePath, websiteLogDir string, fileOp files.FileOp) error {
-	cmdMgr := cmd.NewCommandMgr()
-	if err := cmdMgr.Run("tar", "-czf", dstFilePath, "-C", websiteLogDir, "access.log", "error.log"); err != nil {
-		dstDir := pathUtils.Dir(dstFilePath)
-		if err = fileOp.Copy(pathUtils.Join(websiteLogDir, "access.log"), dstDir); err != nil {
-			return err
-		}
-		if err = fileOp.Copy(pathUtils.Join(websiteLogDir, "error.log"), dstDir); err != nil {
-			return err
-		}
-		if err = cmdMgr.Run("tar", "-czf", dstFilePath, "-C", dstDir, "access.log", "error.log"); err != nil {
-			return err
-		}
-		_ = fileOp.DeleteFile(pathUtils.Join(dstDir, "access.log"))
-		_ = fileOp.DeleteFile(pathUtils.Join(dstDir, "error.log"))
-		return nil
-	}
 	return nil
 }
 

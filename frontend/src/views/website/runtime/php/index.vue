@@ -84,7 +84,7 @@
                     </el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status" width="100px">
                         <template #default="{ row }">
-                            <RuntimeStatus :row="row" />
+                            <RuntimeStatus :row="row" @open-log="openLog(row)" />
                         </template>
                     </el-table-column>
                     <el-table-column :label="$t('commons.button.log')" prop="">
@@ -190,7 +190,7 @@ import Config from '@/views/website/runtime/php/config/index.vue';
 import Supervisor from '@/views/website/runtime/php/supervisor/index.vue';
 import RuntimeStatus from '@/views/website/runtime/components/runtime-status.vue';
 import Terminal from '@/views/website/runtime/components/terminal.vue';
-import { disabledButton } from '@/utils/runtime';
+import { disabledButton, findExecutingRuntimeTask, isRuntimeCreating } from '@/utils/runtime';
 import DockerStatus from '@/views/container/docker-status/index.vue';
 import { operateRuntime, updateRuntimeRemark } from '../common/utils';
 import { routerToFileWithPath } from '@/utils/router';
@@ -364,7 +364,14 @@ const openTerminal = (row: Runtime.Runtime) => {
     terminalRef.value.acceptParams({ containerID: container, container: container, user: 'www-data' });
 };
 
-const openLog = (row: Runtime.RuntimeDTO) => {
+const openLog = async (row: Runtime.RuntimeDTO) => {
+    if (isRuntimeCreating(row.status)) {
+        const taskID = await findExecutingRuntimeTask(row.id);
+        if (taskID) {
+            taskLogRef.value.openWithTaskID(taskID);
+            return;
+        }
+    }
     logRequest++;
     if (row.status === 'Running') {
         logTab.value = 'run';

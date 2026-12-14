@@ -17,6 +17,7 @@ import (
 )
 
 type ZipArchiver struct {
+	PreserveLinks bool
 }
 
 func NewZipArchiver() ShellArchiver {
@@ -55,7 +56,11 @@ func (z ZipArchiver) Compress(ctx context.Context, sourcePaths []string, dstFile
 		relativePaths[i] = path.Base(sp)
 	}
 	cmdMgr := cmd.NewCommandMgr(cmd.WithWorkDir(baseDir), cmd.WithContext(ctx))
-	args := append([]string{"-qr", tmpFile}, relativePaths...)
+	options := "-qr"
+	if z.PreserveLinks {
+		options = "-qry"
+	}
+	args := append([]string{options, tmpFile}, relativePaths...)
 	if err = cmdMgr.Run("zip", args...); err != nil {
 		return err
 	}

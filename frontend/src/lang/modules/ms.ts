@@ -2558,6 +2558,40 @@ const message = {
             'Ujian semula mengekalkan parameter tugas. Sahkan perkhidmatan model semasa; kelayakan dimuatkan daripada perkhidmatan yang dipilih.',
     },
     benchmarkOverview: {
+        singleLevel: 'Hanya tahap keserentakan {concurrency} ditetapkan. Uji tahap lain untuk membandingkan prestasi.',
+        tooFewRequests:
+            'Pada sesetengah tahap, bilangan permintaan setiap percubaan kurang daripada keserentakan. Gunakan sekurang-kurangnya sebanyak tahap keserentakan dan bandingkan dua tahap yang sah.',
+        tooFewResults:
+            'Cadangan memerlukan sekurang-kurangnya dua tahap dengan kiraan lengkap, tiada permintaan gagal dan ukuran daya pemprosesan output.',
+        showLevels: 'Tunjukkan hasil mengikut tahap keserentakan',
+        taskStatus: 'Status tugas',
+        scenarioRecommendation: 'Cadangan mengikut senario',
+        recommendedConcurrency: 'Keserentakan yang disyorkan',
+        peakShare: 'Peratus daya pemprosesan puncak',
+        overallConclusion: 'Kesimpulan keseluruhan',
+        recommendationRule:
+            'Bandingkan tahap dengan kiraan permintaan lengkap dan tiada kegagalan dalam setiap percubaan. Jika terdapat sekurang-kurangnya dua tahap, pilih keserentakan terendah yang mencapai {share} daripada daya pemprosesan output puncak yang sah bagi senario itu.',
+        recommendationResult: {
+            common: 'Gunakan keserentakan {concurrency} untuk konfigurasi bersama. Tahap ini memenuhi sasaran dalam semua senario yang diuji.',
+            tradeoff:
+                'Senario mencapai sasaran pada tahap berbeza. Bandingkan daya pemprosesan dan masa ke token pertama.',
+            insufficient: 'Tahap sah yang boleh dibandingkan tidak mencukupi untuk mengesyorkan konfigurasi bersama.',
+        },
+        outputUp: 'Daya pemprosesan output meningkat',
+        outputDown: 'Daya pemprosesan output menurun',
+        ttftUp: 'Masa P99 ke token pertama meningkat',
+        ttftDown: 'Masa P99 ke token pertama menurun',
+        tradeoff: 'Peningkatan daya pemprosesan terhad dengan masa P99 ke token pertama lebih tinggi',
+        reportTab: 'Ringkasan laporan',
+        elapsed: 'Tempoh tugas',
+        successRate: 'Kadar kejayaan permintaan',
+        coverage: 'Titik dengan kiraan permintaan / jumlah',
+        findings: 'Dapatan ujian',
+        pending: 'Dapatan tersedia setelah tugas selesai.',
+        noDifference:
+            'Antara tahap keserentakan bersebelahan yang boleh dibandingkan, perubahan {metrics} tidak mencapai ambang laporan.',
+        insufficient: 'Tahap keserentakan yang boleh dibandingkan atau metrik sah tidak mencukupi.',
+        failureDistribution: 'Permintaan gagal mengikut beban',
         pointDifferences: 'Perbezaan titik ujian',
         legacyPoints: 'Laporan lama ini tiada titik ujian beban. Lihat hasilnya dalam laporan individu.',
         selectTwo: 'Pilih dua laporan yang berbeza.',
@@ -2647,18 +2681,18 @@ const message = {
         batchUpgradeWaiting: 'Queued',
         batchUpgradeRunning: 'Upgrading',
         batchUpgradeSubmitted: 'Upgrade task submitted',
-        imageCheckUpdateProxyRequired:
-            'Untuk menyemak kemas kini imej dalam persekitaran semasa, sila konfigurasikan pelayan proksi terlebih dahulu.',
         imageCheckUpdateConfigureProxy: 'Konfigurasi',
         imageCheckUpdateAvailableVersion: 'Versi tersedia “{version}”',
         imageCheckUpdateContentChanged: '(kandungan imej berubah)',
+        currentTagChanged: 'Tag semasa dikemas kini. Versi lain belum disemak.',
+        currentTagUnchanged: 'Tag semasa tidak berubah. Versi lain belum disemak.',
+        imageMirrorDiffers: 'Imej berbeza daripada tag yang sama pada cermin. Versi sumber asal belum disahkan.',
+        imageMirrorMatches: 'Imej sepadan dengan tag yang sama pada cermin. Versi sumber asal belum disahkan.',
+        imageUpdateUnknown: 'Semakan gagal. Status kemas kini tidak diketahui.',
         imageCheckUpdates: 'Semak kemas kini imej',
         imageCheckUpdateNow: 'Semak sekarang',
         imageCheckUpdateSchedule: 'Semakan berjadual',
         imageCheckUpdateDisable: 'Matikan semakan berjadual',
-        imageCheckUpdateStarted: 'Menyemak kemas kini imej yang digunakan oleh semua kontena pada nod ini',
-        imageCheckUpdateResult:
-            'Semakan selesai: disemak {checked}, boleh dikemas kini {updates}, gagal {failed}, dilangkau {skipped}',
 
         createByCommand: 'Cipta melalui perintah',
         importContainerBackupTip: 'Import fail sandaran kontena, hanya format .tar.gz disokong',
@@ -4757,7 +4791,7 @@ const message = {
             'Nod semasa belum mempunyai alamat akses lalai yang dikonfigurasi. Sila tetapkan dalam parameter aplikasi atau pergi ke tetapan panel untuk mengkonfigurasinya!',
         toLink: 'Loncat',
         customAppHelper:
-            'Sebelum memasang pakej kedai aplikasi tersuai, sila pastikan tidak ada aplikasi yang dipasang.',
+            'Sebelum mendayakan atau melumpuhkan repositori tersuai atau menukar sumbernya, alih keluar persekitaran masa jalan dan aplikasi bukan setempat yang dipasang pada nod ini.',
         forceUninstall: 'Paksa Nyahpasang',
         syncCustomApp: 'Segerakan Aplikasi Tersuai',
         ignoreAll: 'Abaikan semua versi berikutnya',
@@ -4765,6 +4799,25 @@ const message = {
         specifyIP: 'Bind IP Hos',
         specifyIPHelper:
             'Tetapkan alamat hos/antara muka rangkaian untuk mengikat port (jika anda tidak pasti mengenai ini, jangan isi)',
+        storeSettings: {
+            title: 'Tetapan gedung aplikasi',
+            enabled: '{0} daripada {1} diaktifkan',
+            upgrade: 'Naik taraf',
+            uninstall: 'Pembersihan semasa nyahpasang',
+            install: 'Pemasangan dan penyegerakan',
+            repository: 'Repositori dan imej',
+            upgradeBackup:
+                'Pilihan sandaran ditandakan secara lalai supaya aplikasi boleh dipulihkan selepas naik taraf.',
+            upgradeDeleteImage:
+                'Pilihan memadam imej lama ditandakan secara lalai semasa naik taraf untuk mengosongkan ruang cakera.',
+            uninstallDeleteBackup: 'Pilihan memadam sandaran ditandakan secara lalai semasa menyahpasang aplikasi.',
+            uninstallDeleteImage: 'Pilihan memadam imej kontena ditandakan secara lalai semasa menyahpasang aplikasi.',
+            installAllowPort: 'Benarkan akses luaran ke port aplikasi secara lalai semasa pemasangan.',
+            localSync:
+                'Apabila aplikasi setempat disegerakkan pada nod utama, setiap nod anak turut menyegerakkan aplikasi setempatnya.',
+            customStore: 'Gunakan repositori tempatan atau jauh sebagai sumber gedung aplikasi.',
+            imagePrefix: 'Gunakan awalan yang ditetapkan pada rujukan imej dalam fail Compose aplikasi.',
+        },
         uninstallDeleteBackup: 'Cop Terhapus Semasa Nyahpasang Aplikasi',
         uninstallDeleteImage: 'Imej Terhapus Semasa Nyahpasang Aplikasi',
         upgradeBackup: 'Sandaran Aplikasi Sebelum Naik Taraf',
