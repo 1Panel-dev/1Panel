@@ -581,6 +581,8 @@ const message = {
         permission: '权限',
         format: '字符集',
         collation: '排序规则',
+        mysqlNameHelper:
+            '建议库名中避免使用 % 和 _。授权时，这两个字符可能被当作通配符，使用户获得其他匹配数据库的权限。',
         collationHelper: '为空则使用 {0} 字符集的默认排序规则',
         permissionForIP: '指定 IP',
         permissionAll: '所有人(%)',

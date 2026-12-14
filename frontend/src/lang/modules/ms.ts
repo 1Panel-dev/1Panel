@@ -604,6 +604,8 @@ const message = {
         permission: 'Kebenaran',
         format: 'Set Aksara',
         collation: 'Kolasi',
+        mysqlNameHelper:
+            'Elakkan % dan _ dalam nama pangkalan data. Semasa memberikan keizinan, MySQL mungkin menganggap aksara ini sebagai kad bebas dan memberikan pengguna akses kepada pangkalan data lain yang sepadan.',
         collationHelper: 'Jika kosong, gunakan kolasi lalai set aksara {0}',
         permissionForIP: 'IP',
         permissionAll: 'Kesemuanya(%)',

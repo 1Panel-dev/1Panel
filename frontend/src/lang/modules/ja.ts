@@ -597,6 +597,8 @@ const message = {
         permission: '権限',
         format: '文字セット',
         collation: '照合順序',
+        mysqlNameHelper:
+            'データベース名には % と _ を使わないことをおすすめします。権限付与時にワイルドカードとして扱われ、名前が一致する他のデータベースにもアクセスできる場合があります。',
         collationHelper: '空の場合は {0} 文字セットのデフォルトの照合順序を使用します',
         permissionForIP: 'ip',
         permissionAll: 'それらすべて（％）',

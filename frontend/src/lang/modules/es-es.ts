@@ -599,6 +599,8 @@ const message = {
         permission: 'Cambiar permisos',
         format: 'Juego de Caracteres',
         collation: 'Intercalación',
+        mysqlNameHelper:
+            'Evite % y _ en los nombres de las bases de datos. Al conceder permisos, MySQL puede interpretar estos caracteres como comodines y dar al usuario acceso a otras bases de datos cuyos nombres coincidan.',
         collationHelper: 'Si está vacío, use la intercalación predeterminada del juego de caracteres {0}',
         permissionForIP: 'IP',
         permissionAll: 'Todos (%)',

@@ -597,6 +597,8 @@ const message = {
         permission: 'Permissões',
         format: 'Conjunto de Caracteres',
         collation: 'Collation',
+        mysqlNameHelper:
+            'Evite % e _ nos nomes dos bancos de dados. Ao conceder permissões, o MySQL pode interpretar esses caracteres como curingas e permitir o acesso a outros bancos com nomes correspondentes.',
         collationHelper: 'Se vazio, use a collation padrão do conjunto de caracteres {0}',
         permissionForIP: 'IP',
         permissionAll: 'Todos (% de)',

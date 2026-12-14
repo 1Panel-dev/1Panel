@@ -3,6 +3,7 @@
         <el-form ref="formRef" label-position="top" :model="form" :rules="rules" v-loading="loading">
             <el-form-item :label="$t('commons.table.name')" prop="name">
                 <el-input clearable v-model.trim="form.name" @input="syncUsername" />
+                <span class="input-help">{{ $t('database.mysqlNameHelper') }}</span>
             </el-form-item>
             <el-form-item :label="$t('database.format')" prop="format">
                 <el-select filterable v-model="form.format" @change="loadCollations()">
