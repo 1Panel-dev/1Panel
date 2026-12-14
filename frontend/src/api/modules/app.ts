@@ -154,6 +154,6 @@ export const updateLocalAppSyncConfig = (config: App.LocalAppSyncConfig) => {
     return http.post('/core/xpack/settings/app/local-sync', config);
 };
 
-export const dispatchLocalAppSync = (req: App.AppStoreSync) => {
-    return http.post('/core/xpack/settings/app/local-sync/dispatch', req);
+export const dispatchAppSync = (req: App.AppStoreSync & { type: App.AppSyncType }) => {
+    return http.post('/core/xpack/settings/app/sync/dispatch', req);
 };

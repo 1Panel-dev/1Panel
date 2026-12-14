@@ -4805,7 +4805,7 @@ const message = {
         link: 'Link',
         showCurrentArch: 'Aplicações da arquitetura atual do servidor',
         syncLocalApp: 'Sincronizar Aplicativo Local',
-        localAppSyncToNodes: 'Incluir nós filhos ao sincronizar apps locais',
+        localAppSyncToNodes: 'Incluir nós filhos ao sincronizar aplicativos',
         memoryRequiredHelper: 'O aplicativo atual requer {0} de memória',
         gpuConfig: 'Ativar Suporte a GPU',
         gpuConfigHelper:
@@ -4839,7 +4839,7 @@ const message = {
             uninstallDeleteImage: 'Marca por padrão a remoção das imagens de contêiner ao desinstalar o aplicativo.',
             installAllowPort: 'Permite por padrão o acesso externo às portas do aplicativo durante a instalação.',
             localSync:
-                'Ao sincronizar os aplicativos locais no nó principal, cada nó filho também sincroniza seus próprios aplicativos locais.',
+                'Ao sincronizar aplicativos manualmente no nó principal, todos os nós filhos executam o mesmo tipo de sincronização.',
             customStore: 'Usa um repositório local ou remoto como origem da loja de aplicativos.',
             imagePrefix: 'Aplica o prefixo configurado às referências de imagens no arquivo Compose do aplicativo.',
         },

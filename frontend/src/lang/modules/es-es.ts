@@ -4803,7 +4803,7 @@ const message = {
         link: 'Enlace',
         showCurrentArch: 'Arquitectura',
         syncLocalApp: 'Sincronizar app local',
-        localAppSyncToNodes: 'Incluir nodos secundarios al sincronizar apps locales',
+        localAppSyncToNodes: 'Incluir nodos secundarios al sincronizar aplicaciones',
         memoryRequiredHelper: 'La app requiere {0} de memoria',
         gpuConfig: 'Habilitar soporte GPU',
         gpuConfigHelper: 'Asegúrese de tener GPU NVIDIA, drivers y NVIDIA Docker Container Toolkit instalados',
@@ -4839,7 +4839,7 @@ const message = {
                 'Marca por defecto la eliminación de las imágenes de contenedor al desinstalar la aplicación.',
             installAllowPort: 'Permite por defecto el acceso externo a los puertos de la aplicación al instalarla.',
             localSync:
-                'Al sincronizar las aplicaciones locales en el nodo principal, cada nodo secundario sincroniza también sus aplicaciones locales.',
+                'Al sincronizar aplicaciones manualmente en el nodo principal, todos los nodos secundarios realizan el mismo tipo de sincronización.',
             customStore: 'Usa un repositorio local o remoto como fuente de la tienda de aplicaciones.',
             imagePrefix:
                 'Aplica el prefijo configurado a las referencias de imágenes en el archivo Compose de la aplicación.',

@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: '기본 컨테이너 네트워크 생성에 실패했습
 ErrFileParse: '응용 프로그램 docker-compose 파일 구문 분석에 실패했습니다'
 ErrInstallDirNotFound: '설치 디렉토리가 존재하지 않습니다. 제거를 원하실 경우 강제 제거 를 선택해주세요.'
 AppStoreIsUpToDate: '앱 스토어가 이미 최신 버전입니다'
+ErrOfflineAppStore: "이 오프라인 노드에서 사용자 지정 앱 저장소를 먼저 활성화하세요"
 LocalAppVersionNull: '{{ .name }} 애플리케이션이 버전과 동기화되지 않았습니다 앱 목록에 추가할 수 없습니다.'
 LocalAppVersionErr: '{{ .name }} 동기화 버전 {{ .version }}이 실패했습니다 {{ .err }}'
 ErrFileNotFound: '{{ .name }} 파일이 존재하지 않습니다'

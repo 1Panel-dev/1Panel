@@ -4779,7 +4779,7 @@ const message = {
         link: 'Pautan',
         showCurrentArch: 'Aplikasi seni bina pelayan semasa',
         syncLocalApp: 'Segerakkan Aplikasi Tempatan',
-        localAppSyncToNodes: 'Sertakan nod anak semasa menyegerakkan aplikasi tempatan',
+        localAppSyncToNodes: 'Sertakan nod anak semasa menyegerakkan aplikasi',
         memoryRequiredHelper: 'Aplikasi semasa memerlukan {0} memori',
         gpuConfig: 'Aktifkan Sokongan GPU',
         gpuConfigHelper:
@@ -4816,7 +4816,7 @@ const message = {
             uninstallDeleteImage: 'Pilihan memadam imej kontena ditandakan secara lalai semasa menyahpasang aplikasi.',
             installAllowPort: 'Benarkan akses luaran ke port aplikasi secara lalai semasa pemasangan.',
             localSync:
-                'Apabila aplikasi setempat disegerakkan pada nod utama, setiap nod anak turut menyegerakkan aplikasi setempatnya.',
+                'Apabila aplikasi disegerakkan secara manual pada nod utama, semua nod anak melakukan penyegerakan yang sama.',
             customStore: 'Gunakan repositori tempatan atau jauh sebagai sumber gedung aplikasi.',
             imagePrefix: 'Gunakan awalan yang ditetapkan pada rujukan imej dalam fail Compose aplikasi.',
         },

@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: 'Falha na criação da rede de contêiner padrão {{ .de
 ErrFileParse: 'Falha na análise do arquivo docker-compose do aplicativo'
 ErrInstallDirNotFound: 'O diretório de instalação não existe. Se precisar desinstalar, selecione Forçar desinstalação'
 AppStoreIsUpToDate: 'A loja de aplicativos já é a versão mais recente'
+ErrOfflineAppStore: "Ative um repositório personalizado de aplicativos neste nó offline"
 LocalAppVersionNull: 'O aplicativo {{ .name }} não está sincronizado com a versão Não é possível adicionar à lista de aplicativos'
 LocalAppVersionErr: '{{ .name }} sincronização da versão {{ .version }} falhou {{ .err }}'
 ErrFileNotFound: 'arquivo {{ .name }} não existe'

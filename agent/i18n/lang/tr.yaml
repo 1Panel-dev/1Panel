@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: 'Varsayılan konteyner ağ oluşturma başarısız {{ .d
 ErrFileParse: 'Uygulama docker-compose dosya ayrıştırma başarısız'
 ErrInstallDirNotFound: 'Kurulum dizini mevcut değil. Kaldırmanız gerekiyorsa, lütfen Zorla Kaldır seçeneğini seçin'
 AppStoreIsUpToDate: 'Uygulama mağazası zaten en son sürüm'
+ErrOfflineAppStore: "Önce bu çevrimdışı düğümde özel bir uygulama deposunu etkinleştirin"
 LocalAppVersionNull: '{{ .name }} uygulaması sürüme senkronize edilmedi Uygulama listesine eklenemez'
 LocalAppVersionErr: '{{ .name }} senkronizasyon sürümü {{ .version }} başarısız {{ .err }}'
 ErrFileNotFound: '{{ .name }} dosyası mevcut değil'

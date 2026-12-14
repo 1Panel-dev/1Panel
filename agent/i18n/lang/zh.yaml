@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: '默认容器网络创建失败！{{ .detail }}'
 ErrFileParse: '应用 docker-compose 解析失败'
 ErrInstallDirNotFound: '安装目录不存在，如需卸载请选强制卸载'
 AppStoreIsUpToDate: '应用商店已是最新版本'
+ErrOfflineAppStore: "离线节点需要先启用自定义应用仓库"
 LocalAppVersionNull: '{{ .name }} 应用未同步到版本！无法添加到应用列表'
 LocalAppVersionErr: '{{ .name }} 同步版本 {{ .version }} 失败！{{ .err }}'
 ErrFileNotFound: '{{ .name }} 文件不存在'

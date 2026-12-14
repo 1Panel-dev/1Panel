@@ -514,8 +514,9 @@ ErrAPIKeyNotFound: "API キーが存在しないか、現在のユーザーに�
 ErrAPIKeyAppBindingDisabled: "この API キーでは APP の QR コード連携が許可されていません"
 ErrAPIKeyTerminalUpgradeRequired: "API キーによるターミナル認証への対応を確認できません。ノードの接続を確認し、Agent を更新して再試行してください。"
 LocalAppSyncDispatch: "ローカルアプリ同期要求の送信"
-LocalAppSyncDispatchNode: "{{.node}} にローカルアプリ同期要求を送信（ノードタスク: {{.taskID}}）"
-ErrLocalAppSyncDisabled: "ノード間のローカルアプリ同期は無効です"
+RemoteAppSyncDispatch: "リモートアプリの同期を指示"
+AppSyncDispatchNode: "{{.node}} にアプリの同期を要求"
+ErrAppSyncDisabled: "ノード間のアプリ同期は無効です"
 
 # MCP connection document
 MCPDocumentTitle: "1Panel MCP 接続設定用プロンプト"

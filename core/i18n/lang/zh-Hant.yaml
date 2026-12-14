@@ -514,8 +514,9 @@ ErrAPIKeyNotFound: "API Key 不存在或不屬於目前使用者"
 ErrAPIKeyAppBindingDisabled: "此 API Key 未允許 APP 掃碼綁定"
 ErrAPIKeyTerminalUpgradeRequired: "無法確認節點支援 API Key 終端授權，請檢查節點連線並升級 Agent 後重試。"
 LocalAppSyncDispatch: "下發本機應用同步"
-LocalAppSyncDispatchNode: "向節點 {{.node}} 下發本機應用同步（節點任務：{{.taskID}}）"
-ErrLocalAppSyncDisabled: "尚未啟用本機應用跨節點同步"
+RemoteAppSyncDispatch: "下發遠端應用同步"
+AppSyncDispatchNode: "向節點 {{.node}} 下發應用同步請求"
+ErrAppSyncDisabled: "尚未啟用跨節點應用同步"
 
 # MCP connection document
 MCPDocumentTitle: "1Panel MCP 連線設定提示詞"

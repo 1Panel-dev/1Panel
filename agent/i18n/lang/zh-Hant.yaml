@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: '預設容器網路建立失敗！ {{ .detail }}'
 ErrFileParse: '應用docker-compose 檔解析失敗!'
 ErrInstallDirNotFound: '安裝目錄不存在，如需移除，請選擇強制移除'
 AppStoreIsUpToDate: '應用程式商店已經是最新版本'
+ErrOfflineAppStore: "離線節點需要先啟用自訂應用程式倉庫"
 LocalAppVersionNull: '{{ .name }} 應用程式未同步到版本！無法加入到應用程式列表'
 LocalAppVersionErr: '{{ .name }} 同步版本{{ .version }} 失敗！ {{ .err }}'
 ErrFileNotFound: '{{ .name }} 檔案不存在'

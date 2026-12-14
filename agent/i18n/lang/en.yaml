@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: 'Default container network creation failed! {{ .detail }
 ErrFileParse: 'Failed to parse app docker-compose file'
 ErrInstallDirNotFound: 'Install directory not found; use Force Uninstall'
 AppStoreIsUpToDate: 'The app store is already the latest version'
+ErrOfflineAppStore: "Enable a custom app repository on this offline node first"
 LocalAppVersionNull: 'App {{ .name }} has no synced version'
 LocalAppVersionErr: 'Failed to sync {{ .name }} version {{ .version }}: {{ .err }}'
 ErrFileNotFound: '{{ .name }} file does not exist'
