@@ -102,7 +102,7 @@ func (a *AppInstallService) PageWithContext(ctx context.Context, req request.App
 		excluded := appRepo.WithKeyIn(clusterKeys)
 		if req.AppStore {
 			excluded = appRepo.WithKeyOrTypeIn(clusterKeys, []string{
-				"runtime", constant.RuntimePHP, constant.RuntimeNode, constant.RuntimeJava,
+				constant.RuntimePHP, constant.RuntimeNode, constant.RuntimeJava,
 				constant.RuntimeGo, constant.RuntimePython, constant.RuntimeDotNet,
 			})
 		}
