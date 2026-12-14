@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: 'デフォルトのコンテナ ネットワークの作
 ErrFileParse: 'アプリケーションの docker-compose ファイルの解析に失敗しました'
 ErrInstallDirNotFound: 'インストール ディレクトリが存在しません。アンインストールする必要がある場合は、強制アンインストールを選択してください。'
 AppStoreIsUpToDate: 'アプリストアはすでに最新バージョンです'
+ErrOfflineAppStore: "このオフラインノードでカスタムアプリリポジトリを有効にしてください"
 LocalAppVersionNull: '{{ .name }} アプリケーションはバージョンに同期されていません。アプリリストに追加できません'
 LocalAppVersionErr: '{{ .name }} バージョン {{ .version }} の同期に失敗しました {{ .err }}'
 ErrFileNotFound: '{{ .name }} ファイルが存在しません'

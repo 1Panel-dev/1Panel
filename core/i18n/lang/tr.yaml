@@ -514,8 +514,9 @@ ErrAPIKeyNotFound: "API anahtarı mevcut değil veya geçerli kullanıcıya ait 
 ErrAPIKeyAppBindingDisabled: "Bu API anahtarı için QR koduyla APP bağlantısına izin verilmiyor"
 ErrAPIKeyTerminalUpgradeRequired: "API anahtarıyla terminal yetkilendirme desteği doğrulanamadı. Düğüm bağlantısını kontrol edip Agent sürümünü yükselttikten sonra tekrar deneyin."
 LocalAppSyncDispatch: "Yerel uygulama eşitleme isteği gönder"
-LocalAppSyncDispatchNode: "{{.node}} düğümüne yerel uygulama eşitleme isteği gönder (düğüm görevi: {{.taskID}})"
-ErrLocalAppSyncDisabled: "Düğümler arası yerel uygulama eşitleme devre dışı"
+RemoteAppSyncDispatch: "Uzak uygulamaları eşitleme isteği gönder"
+AppSyncDispatchNode: "{{.node}} düğümüne uygulama eşitleme isteği gönder"
+ErrAppSyncDisabled: "Düğümler arası uygulama eşitlemesi kapalı"
 
 # MCP connection document
 MCPDocumentTitle: "1Panel MCP bağlantı kurulum yönergesi"

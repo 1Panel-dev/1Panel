@@ -514,8 +514,9 @@ ErrAPIKeyNotFound: "A chave API não existe ou não pertence ao usuário atual"
 ErrAPIKeyAppBindingDisabled: "Esta chave API não permite vincular o APP por código QR"
 ErrAPIKeyTerminalUpgradeRequired: "Não foi possível verificar o suporte à autorização de terminal por chave API. Verifique a conexão do nó e atualize o Agent antes de tentar novamente."
 LocalAppSyncDispatch: "Enviar sincronização de apps locais"
-LocalAppSyncDispatchNode: "Enviar sincronização de apps locais para {{.node}} (tarefa do nó: {{.taskID}})"
-ErrLocalAppSyncDisabled: "A sincronização de apps locais entre nós está desativada"
+RemoteAppSyncDispatch: "Enviar sincronização de aplicativos remotos"
+AppSyncDispatchNode: "Enviar solicitação de sincronização para {{.node}}"
+ErrAppSyncDisabled: "A sincronização de aplicativos entre nós está desativada"
 
 # MCP connection document
 MCPDocumentTitle: "Instruções de configuração da conexão MCP do 1Panel"

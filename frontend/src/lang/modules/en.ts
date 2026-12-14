@@ -4707,7 +4707,7 @@ const message = {
         link: 'Link',
         showCurrentArch: 'Architecture',
         syncLocalApp: 'Sync Local App',
-        localAppSyncToNodes: 'Include child nodes when syncing local apps',
+        localAppSyncToNodes: 'Include child nodes when syncing apps',
         memoryRequiredHelper: 'Current application memory requirement {0}',
         gpuConfig: 'Enable GPU Support',
         gpuConfigHelper:
@@ -4741,7 +4741,7 @@ const message = {
             uninstallDeleteBackup: 'Select backup deletion by default when uninstalling the app.',
             uninstallDeleteImage: 'Select container image removal by default when uninstalling the app.',
             installAllowPort: 'Allow external access to application ports by default during installation.',
-            localSync: 'Syncing local apps on the primary node also syncs local apps on each child node.',
+            localSync: 'Manually syncing apps on the primary node triggers the same type of sync on every child node.',
             customStore: 'Use a local or remote repository as the source for the App Store.',
             imagePrefix: 'Apply the configured prefix to image references in the app’s Compose file.',
         },

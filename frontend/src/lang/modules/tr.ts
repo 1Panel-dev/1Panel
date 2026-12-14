@@ -4783,7 +4783,7 @@ const message = {
         link: 'Bağlantı',
         showCurrentArch: 'Mimari',
         syncLocalApp: 'Yerel Uygulamayı Senkronize Et',
-        localAppSyncToNodes: 'Yerel uygulama eşitlemesine alt düğümleri dahil et',
+        localAppSyncToNodes: 'Uygulama eşitlemesine alt düğümleri dahil et',
         memoryRequiredHelper: 'Geçerli uygulama bellek gereksinimi {0}',
         gpuConfig: 'GPU Desteğini Etkinleştir',
         gpuConfigHelper:
@@ -4819,8 +4819,7 @@ const message = {
             uninstallDeleteImage:
                 'Uygulamayı kaldırırken konteyner imajlarını silme seçeneği varsayılan olarak işaretlenir.',
             installAllowPort: 'Kurulum sırasında uygulama portlarına dışarıdan erişime varsayılan olarak izin verilir.',
-            localSync:
-                'Ana düğümde yerel uygulamalar eşitlendiğinde her alt düğüm de kendi yerel uygulamalarını eşitler.',
+            localSync: 'Ana düğümde uygulamalar elle eşitlendiğinde tüm alt düğümler aynı türde eşitleme yapar.',
             customStore: 'Uygulama mağazasının kaynağı olarak yerel veya uzak bir depo kullanılır.',
             imagePrefix: 'Belirlenen önek, uygulamanın Compose dosyasındaki imaj adreslerine uygulanır.',
         },

@@ -4688,7 +4688,7 @@ const message = {
         link: 'リンク',
         showCurrentArch: '現在のサーバーアーキテクチャのアプリケーション',
         syncLocalApp: 'ローカルアプリの同期',
-        localAppSyncToNodes: 'ローカルアプリ同期時に子ノードも同期',
+        localAppSyncToNodes: 'アプリの同期に子ノードを含める',
         memoryRequiredHelper: '現在のアプリケーションは {0} メモリが必要です',
         gpuConfig: 'GPUサポートを有効化',
         gpuConfigHelper:
@@ -4722,7 +4722,7 @@ const message = {
             uninstallDeleteBackup: 'アンインストール時にアプリのバックアップ削除を既定で選択します。',
             uninstallDeleteImage: 'アンインストール時にアプリのコンテナイメージ削除を既定で選択します。',
             installAllowPort: 'インストール時にアプリのポートへの外部アクセスを既定で許可します。',
-            localSync: '主ノードでローカルアプリを同期すると、各子ノードでもそのノードのローカルアプリが同期されます。',
+            localSync: '主ノードで手動でアプリを同期すると、すべての子ノードで同じ種類の同期を実行します。',
             customStore: '指定したローカルまたはリモートのリポジトリをアプリストアの取得元にします。',
             imagePrefix: 'アプリの Compose ファイル内のイメージ参照に指定したプレフィックスを適用します。',
         },

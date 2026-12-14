@@ -6,12 +6,12 @@
                 <Tags @change="changeTag" />
             </template>
             <template #leftToolBar>
-                <el-button v-permission @click="sync" type="primary" plain :disabled="syncing">
+                <el-button v-permission @click="sync('remote')" type="primary" plain :disabled="syncing">
                     <span>
                         {{ customAppStoreEnabled ? $t('app.syncCustomApp') : $t('app.syncAppList') }}
                     </span>
                 </el-button>
-                <el-button v-permission @click="syncLocal" type="primary" plain :disabled="syncing" class="ml-2">
+                <el-button v-permission @click="sync('local')" type="primary" plain :disabled="syncing" class="ml-2">
                     {{ $t('app.syncLocalApp') }}
                 </el-button>
             </template>
@@ -80,7 +80,7 @@ import {
     syncLocalApp,
     getCurrentNodeCustomAppConfig,
     getLocalAppSyncConfig,
-    dispatchLocalAppSync,
+    dispatchAppSync,
 } from '@/api/modules/app';
 import Install from '../detail/install/index.vue';
 import router from '@/routers';
@@ -187,46 +187,27 @@ const openTaskLog = (taskID: string) => {
     taskLogRef.value.openWithTaskID(taskID);
 };
 
-const sync = async () => {
+const sync = async (type: App.AppSyncType) => {
     syncing.value = true;
     const taskID = newUUID();
-    const syncReq = {
-        taskID: taskID,
-    };
-    try {
-        let res;
-        if ((isOffline.value && !isEnterprise.value) || (isProductPro.value && syncCustomAppstore.value)) {
-            res = await syncCutomAppStore(syncReq);
-        } else {
-            res = await syncApp(syncReq);
-        }
-        if (res.message != '' && res.message != 'success') {
-            MsgSuccess(res.message);
-        } else {
-            openTaskLog(taskID);
-        }
-        canUpdate.value = false;
-        search(req);
-    } finally {
-        syncing.value = false;
-    }
-};
-
-const syncLocal = async () => {
-    const taskID = newUUID();
-    const syncReq = {
-        taskID: taskID,
-    };
-    syncing.value = true;
     try {
         const dispatch =
             isMaster.value && isXpackOrEE.value && isAdmin.value && (await getLocalAppSyncConfig()).data.enabled;
         if (dispatch) {
-            await dispatchLocalAppSync(syncReq);
+            await dispatchAppSync({ taskID, type });
             taskLogRef.value.openWithTaskID(taskID, true, 'local');
-        } else {
-            await syncLocalApp(syncReq);
+        } else if (type === 'local') {
+            await syncLocalApp({ taskID });
             openTaskLog(taskID);
+        } else {
+            const useCustomStore =
+                (isOffline.value && !isEnterprise.value) || (isProductPro.value && syncCustomAppstore.value);
+            const res = await (useCustomStore ? syncCutomAppStore : syncApp)({ taskID });
+            if (res.message && res.message !== 'success') {
+                MsgSuccess(res.message);
+            } else {
+                openTaskLog(taskID);
+            }
         }
         canUpdate.value = false;
         search(req);

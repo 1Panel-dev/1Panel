@@ -373,6 +373,8 @@ export namespace App {
         id: number;
     }
 
+    export type AppSyncType = 'local' | 'remote';
+
     export interface AppStoreSync {
         taskID: string;
     }

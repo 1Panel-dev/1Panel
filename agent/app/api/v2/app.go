@@ -9,9 +9,12 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/service"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
+	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/appicon"
+	"github.com/1Panel-dev/1Panel/agent/utils/xpack"
 	"github.com/gin-gonic/gin"
 )
 
@@ -48,6 +51,43 @@ func (b *BaseApi) SyncApp(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
+	syncOfficialAppStore(c, req.TaskID)
+}
+
+// SyncAppStore resolves the source on the node receiving a manual dispatch.
+func (b *BaseApi) SyncAppStore(syncCustomStore func(string) (bool, error)) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var req struct {
+			TaskID string `json:"taskID" validate:"required,uuid"`
+		}
+		if err := helper.CheckBindAndValidate(&req, c); err != nil {
+			return
+		}
+		offlineStore := global.CONF.Base.IsOffline && !global.CONF.Base.IsEnterprise
+		if syncCustomStore != nil && (offlineStore || global.CONF.Base.IsEnterprise || xpack.MultiNodeProvider.IsXpack()) {
+			handled, err := syncCustomStore(req.TaskID)
+			if be, ok := err.(buserr.BusinessError); ok && be.Msg == "AppStoreIsSyncing" {
+				helper.SuccessWithMsg(c, err.Error())
+				return
+			}
+			if err != nil {
+				helper.InternalServer(c, err)
+				return
+			}
+			if handled {
+				helper.Success(c)
+				return
+			}
+		}
+		if offlineStore {
+			helper.InternalServer(c, buserr.New("ErrOfflineAppStore"))
+			return
+		}
+		syncOfficialAppStore(c, req.TaskID)
+	}
+}
+
+func syncOfficialAppStore(c *gin.Context, taskID string) {
 	res, err := appService.GetAppUpdate()
 	if err != nil {
 		helper.InternalServer(c, err)
@@ -61,7 +101,7 @@ func (b *BaseApi) SyncApp(c *gin.Context) {
 		}
 		return
 	}
-	if err = appService.SyncAppListFromRemote(req.TaskID); err != nil {
+	if err = appService.SyncAppListFromRemote(taskID); err != nil {
 		helper.InternalServer(c, err)
 		return
 	}

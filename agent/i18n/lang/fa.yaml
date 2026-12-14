@@ -122,6 +122,7 @@ Err1PanelNetworkFailed: 'ایجاد شبکه پیش‌فرض کانتینر نا
 ErrFileParse: 'تجزیه فایل docker-compose برنامه ناموفق بود'
 ErrInstallDirNotFound: 'دایرکتوری نصب یافت نشد؛ از حذف اجباری استفاده کنید'
 AppStoreIsUpToDate: 'فروشگاه برنامه از قبل آخرین نسخه است'
+ErrOfflineAppStore: "ابتدا یک مخزن سفارشی برنامه در این گره آفلاین فعال کنید"
 LocalAppVersionNull: 'برنامه {{ .name }} هیچ نسخه همگام‌سازی شده‌ای ندارد'
 LocalAppVersionErr: 'همگام‌سازی نسخه {{ .version }} برنامه {{ .name }} ناموفق بود: {{ .err }}'
 ErrFileNotFound: 'فایل {{ .name }} وجود ندارد'

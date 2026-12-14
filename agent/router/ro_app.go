@@ -6,6 +6,7 @@ import (
 )
 
 type AppRouter struct {
+	syncCustomStore func(string) (bool, error)
 }
 
 func (a *AppRouter) InitRouter(Router *gin.RouterGroup) {
@@ -14,6 +15,7 @@ func (a *AppRouter) InitRouter(Router *gin.RouterGroup) {
 	baseApi := v2.ApiGroupApp.BaseApi
 	{
 		appRouter.POST("/sync/remote", baseApi.SyncApp)
+		appRouter.POST("/sync/store", baseApi.SyncAppStore(a.syncCustomStore))
 		appRouter.POST("/sync/local", baseApi.SyncLocalApp)
 		appRouter.GET("/checkupdate", baseApi.GetAppListUpdate)
 		appRouter.POST("/search", baseApi.SearchApp)

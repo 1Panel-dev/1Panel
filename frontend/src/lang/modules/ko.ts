@@ -4610,7 +4610,7 @@ const message = {
         link: '링크',
         showCurrentArch: '현재 서버 아키텍처 애플리케이션',
         syncLocalApp: '로컬 애플리케이션 동기화',
-        localAppSyncToNodes: '로컬 앱 동기화 시 하위 노드도 동기화',
+        localAppSyncToNodes: '앱 동기화 시 하위 노드 포함',
         memoryRequiredHelper: '현재 애플리케이션은 {0} 메모리가 필요합니다',
         gpuConfig: 'GPU 지원 활성화',
         gpuConfigHelper:
@@ -4643,7 +4643,7 @@ const message = {
             uninstallDeleteBackup: '앱 제거 시 백업 파일 삭제를 기본으로 선택합니다.',
             uninstallDeleteImage: '앱 제거 시 컨테이너 이미지 삭제를 기본으로 선택합니다.',
             installAllowPort: '설치 시 앱 포트에 대한 외부 접근을 기본으로 허용합니다.',
-            localSync: '주 노드에서 로컬 앱을 동기화하면 각 하위 노드도 자체 로컬 앱을 동기화합니다.',
+            localSync: '주 노드에서 앱을 수동으로 동기화하면 모든 하위 노드에서 같은 유형의 동기화를 실행합니다.',
             customStore: '지정한 로컬 또는 원격 저장소를 앱 스토어의 소스로 사용합니다.',
             imagePrefix: '앱의 Compose 파일에 있는 이미지 경로에 지정한 접두사를 적용합니다.',
         },
