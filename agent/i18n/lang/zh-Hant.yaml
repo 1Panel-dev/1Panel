@@ -356,7 +356,7 @@ ComposeRecoverMetaLogPath: '編排還原中繼資訊：備份路徑={{ .backupPa
 ComposeRecoverMetaLogCount: '編排還原中繼資訊：檔案數={{ .files }} 容器數={{ .containers }}'
 ComposeRecoverFiles: '還原編排檔案'
 ComposeRecoverContainers: '還原編排容器'
-ComposeRecoverRecord: '保存編排記錄'
+ComposeRecoverRecord: '儲存編排記錄'
 ComposeRecoverCleanup: '清理編排還原工作目錄'
 
 # 執行環境
