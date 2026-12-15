@@ -349,15 +349,21 @@ func parseReleaseHTML(reader io.Reader) ([]dto.ReleasesNotes, error) {
 	if err != nil {
 		return nil, err
 	}
-	var article *html.Node
+	var container *html.Node
 	for node := range doc.Descendants() {
-		if node.Type == html.ElementNode && node.Data == "article" {
-			article = node
+		if node.Type != html.ElementNode {
+			continue
+		}
+		if node.Data == "article" {
+			container = node
 			break
 		}
+		if node.Data == "main" && container == nil {
+			container = node
+		}
 	}
-	if article == nil {
-		return nil, fmt.Errorf("release notes article not found")
+	if container == nil {
+		return nil, fmt.Errorf("release notes container not found")
 	}
 	textContent := func(node *html.Node) string {
 		var text strings.Builder
@@ -369,11 +375,11 @@ func parseReleaseHTML(reader io.Reader) ([]dto.ReleasesNotes, error) {
 		return strings.TrimSpace(strings.ReplaceAll(text.String(), "\u200b", ""))
 	}
 	var notes []dto.ReleasesNotes
-	for heading := range article.Descendants() {
+	for heading := range container.Descendants() {
 		if heading.Type != html.ElementNode || heading.Data != "h3" {
 			continue
 		}
-		version := textContent(heading)
+		version := strings.TrimSpace(strings.Trim(textContent(heading), "#"))
 		if !strings.HasPrefix(version, "v") {
 			continue
 		}
