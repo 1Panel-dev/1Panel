@@ -2662,6 +2662,13 @@ const message = {
             'Sambungan strim log telah terputus. Sambung semula untuk memuatkan log terkini dan meneruskan penstriman.',
         logsUnavailable:
             'Kontena tidak wujud atau telah dipadamkan. Log kontena tidak tersedia. Cipta semula kontena dan cuba lagi.',
+        daemonLogLevel: 'Tahap log',
+        viewDaemonLog: 'Lihat log',
+        daemonDebug: 'Mod nyahpepijat',
+        daemonDebugHelp: 'Rekod log terperinci Docker Engine. Matikan selepas diagnosis untuk mengehadkan saiz log.',
+        debugConfirm: '{0} mod nyahpepijat dan muat semula tetapan tanpa memulakan semula Docker?',
+        debugUnavailable: 'Tetapan atau status tidak dapat dibaca. Semak perkhidmatan Docker dan fail konfigurasi.',
+        debugMismatch: 'Suis menunjukkan status semasa yang berbeza daripada fail konfigurasi.',
         nvidiaSupport: 'Sokongan GPU NVIDIA',
         nvidiaHelper:
             'Daftarkan runtime kontena NVIDIA. Pasang NVIDIA Container Toolkit dahulu. Peruntukkan GPU kepada setiap kontena secara berasingan.',
@@ -2975,7 +2982,7 @@ const message = {
         ipv6TablesHelper: 'Konfigurasi automatik Docker IPv6 untuk peraturan iptables.',
         experimentalHelper:
             'Mengaktifkan ip6tables memerlukan konfigurasi ini dihidupkan; jika tidak, ip6tables akan diabaikan.',
-        cutLog: 'Pilihan log',
+        cutLog: 'Putaran log bekas',
         cutLogHelper1: 'Konfigurasi semasa hanya akan mempengaruhi kontena yang baru dicipta.',
         cutLogHelper2: 'Kontena sedia ada perlu dicipta semula agar konfigurasi berkuat kuasa.',
         cutLogHelper3:

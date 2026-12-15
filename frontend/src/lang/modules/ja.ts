@@ -2617,6 +2617,13 @@ const message = {
             'ログストリームが切断されました。再接続して最近のログを読み込み、リアルタイムのログ受信を再開してください。',
         logsUnavailable:
             'コンテナが存在しないか、削除されています。コンテナのログは表示できません。コンテナを再作成してから、もう一度お試しください。',
+        daemonLogLevel: 'ログレベル',
+        viewDaemonLog: 'ログを表示',
+        daemonDebug: 'デバッグモード',
+        daemonDebugHelp: 'Docker エンジンの詳細ログを記録します。ログが増えるため、調査後は無効にしてください。',
+        debugConfirm: 'デバッグモードを{0}にし、Docker を再起動せずに設定を再読み込みしますか？',
+        debugUnavailable: '設定または稼働状態を取得できません。Docker と設定ファイルを確認してください。',
+        debugMismatch: 'スイッチは現在の稼働状態を示しており、設定ファイルと異なります。',
         nvidiaSupport: 'NVIDIA GPU サポート',
         nvidiaHelper:
             'NVIDIA コンテナーランタイムを登録します。先に NVIDIA Container Toolkit をインストールしてください。GPU はコンテナーごとに割り当てる必要があります。',
@@ -2923,7 +2930,7 @@ const message = {
         ipv6TablesHelper: 'iptablesルール用のDocker IPv6の自動構成。',
         experimentalHelper:
             'IP6Tablesを有効にするには、この構成をオンにする必要があります。それ以外の場合、IP6テーブルは無視されます',
-        cutLog: 'ログオプション',
+        cutLog: 'コンテナログのローテーション',
         cutLogHelper1: '現在の構成は、新しく作成されたコンテナのみに影響します。',
         cutLogHelper2: '構成を有効にするために、既存のコンテナを再作成する必要があります。',
         cutLogHelper3:

@@ -2466,6 +2466,13 @@ const message = {
     container: {
         logDisconnected: '日志流已断开，请重新连接以加载最近日志并继续接收实时日志。',
         logsUnavailable: '容器不存在或已被删除，暂无可查看的容器日志。请重新创建容器后再试。',
+        daemonLogLevel: '日志级别',
+        viewDaemonLog: '查看日志',
+        daemonDebug: '调试模式',
+        daemonDebugHelp: '记录 Docker 引擎的详细日志。日志量会增加，建议排查后关闭。',
+        debugConfirm: '将重新加载 Docker 配置，无需重启服务。确认{0}调试模式？',
+        debugUnavailable: '无法读取配置或运行状态，请检查 Docker 服务和配置文件。',
+        debugMismatch: '开关显示当前运行状态，与配置文件不一致。',
         nvidiaSupport: 'NVIDIA GPU 支持',
         nvidiaHelper: '注册 NVIDIA 容器运行时，需要先安装 NVIDIA Container Toolkit。具体容器仍需单独分配 GPU。',
         nvidiaLocalOnly: '仅支持本机默认 Docker Socket。',
@@ -2765,7 +2772,7 @@ const message = {
         ipv6CidrHelper: '容器的 IPv6 地址池范围',
         ipv6TablesHelper: 'Docker IPv6 对 iptables 规则的自动配置',
         experimentalHelper: '开启 ip6tables 必须开启此配置，否则 ip6tables 会被忽略',
-        cutLog: '日志切割',
+        cutLog: '容器日志切割',
         cutLogHelper1: '当前配置只会影响新创建的容器；',
         cutLogHelper2: '已经创建的容器需要重新创建使配置生效；',
         cutLogHelper3:

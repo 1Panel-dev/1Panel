@@ -145,6 +145,35 @@
                                 </div>
                             </el-form-item>
 
+                            <el-form-item v-if="form.debugSupported !== undefined" :label="$t('container.daemonDebug')">
+                                <el-switch
+                                    v-permission
+                                    :model-value="form.debugRunning ?? false"
+                                    :disabled="!debugAvailable || loading"
+                                    @change="handleDebug"
+                                />
+                                <el-button
+                                    v-if="form.debugSupported"
+                                    class="ml-3"
+                                    type="primary"
+                                    link
+                                    @click="daemonLogRef.open()"
+                                >
+                                    {{ $t('container.viewDaemonLog') }}
+                                </el-button>
+                                <span v-if="!form.debugSupported" class="input-help">
+                                    {{ $t('container.nvidiaLocalOnly') }}
+                                </span>
+                                <span v-else-if="!debugAvailable" class="input-help">
+                                    {{ $t('container.debugUnavailable') }}
+                                </span>
+                                <template v-else>
+                                    <span class="input-help">{{ $t('container.daemonDebugHelp') }}</span>
+                                    <span v-if="form.debug !== form.debugRunning" class="input-help text-warning">
+                                        {{ $t('container.debugMismatch') }}
+                                    </span>
+                                </template>
+                            </el-form-item>
                             <el-form-item label="iptables" prop="iptables">
                                 <el-switch v-permission v-model="form.iptables" @change="handleIptables"></el-switch>
                                 <span class="input-help">{{ $t('container.iptablesHelper1') }}</span>
@@ -251,6 +280,7 @@
 
         <Mirror ref="mirrorRef" @search="search" />
         <Registry ref="registriesRef" @search="search" />
+        <DaemonLog ref="daemonLogRef" :service="form.daemonService" />
         <LogOption ref="logOptionRef" @search="search" />
         <Ipv6Option ref="ipv6OptionRef" @search="search" />
         <SockPath ref="sockPathRef" @search="search" />
@@ -268,10 +298,11 @@
 <script lang="ts" setup>
 import AutoFillButton from '@/components/auto-fill-button/index.vue';
 import { ElMessageBox, FormInstance } from 'element-plus';
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import CodemirrorPro from '@/components/codemirror-pro/index.vue';
 import Mirror from '@/views/container/setting/mirror/index.vue';
 import Registry from '@/views/container/setting/registry/index.vue';
+import DaemonLog from './daemon-log.vue';
 import LogOption from '@/views/container/setting/log/index.vue';
 import Ipv6Option from '@/views/container/setting/ipv6/index.vue';
 import SockPath from '@/views/container/setting/sock-path/index.vue';
@@ -302,6 +333,7 @@ const loading = ref(false);
 const showDaemonJsonAlert = ref(false);
 const confShowType = ref('base');
 
+const daemonLogRef = ref();
 const logOptionRef = ref();
 const ipv6OptionRef = ref();
 const confirmDialogRefLog = ref();
@@ -323,6 +355,10 @@ const form = reactive({
     mirrors: '',
     registries: '',
     liveRestore: false,
+    daemonService: 'docker.service',
+    debug: null as boolean | null,
+    debugRunning: null as boolean | null,
+    debugSupported: undefined as boolean | undefined,
     nvidia: false,
     nvidiaSupported: false,
     iptables: true,
@@ -430,6 +466,23 @@ const onSubmitOpenIPtable = () => {
     save('IPtables', 'enable');
 };
 
+const debugAvailable = computed(() => form.debugSupported && form.debug != null && form.debugRunning != null);
+const handleDebug = async () => {
+    if (!debugAvailable.value) return;
+    const enable = !form.debugRunning;
+    const action = i18n.global.t(enable ? 'commons.button.enable' : 'commons.button.disable');
+    try {
+        await ElMessageBox.confirm(
+            i18n.global.t('container.debugConfirm', [action]),
+            i18n.global.t('container.daemonDebug'),
+            { type: 'warning' },
+        );
+    } catch {
+        return;
+    }
+    await save('Debug', enable ? 'enable' : 'disable');
+};
+
 const handleNVIDIA = () => {
     confirmDialogRefNVIDIA.value.acceptParams({
         header: i18n.global.t('database.confChange'),
@@ -468,16 +521,15 @@ const onSubmitSaveCgroup = () => {
 
 const save = async (key: string, value: string) => {
     loading.value = true;
-    await updateDaemonJson(key, value)
-        .then(() => {
-            loading.value = false;
-            search();
-            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        })
-        .catch(() => {
-            search();
-            loading.value = false;
-        });
+    try {
+        await updateDaemonJson(key, value);
+        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+    } catch {
+        // The HTTP interceptor displays the error. Refresh even after a failed update.
+    } finally {
+        if (key === 'Debug') form.debugRunning = null;
+        await search().finally(() => (loading.value = false));
+    }
 };
 
 const toDoc = () => {
@@ -545,6 +597,10 @@ const search = async () => {
     form.version = res.data.version;
     form.cgroupDriver = res.data.cgroupDriver || 'cgroupfs';
     form.liveRestore = res.data.liveRestore;
+    form.daemonService = res.data.daemonService || 'docker.service';
+    form.debug = res.data.debug ?? null;
+    form.debugRunning = res.data.debugRunning ?? null;
+    form.debugSupported = res.data.debugSupported;
     form.nvidia = res.data.nvidia;
     form.nvidiaSupported = res.data.nvidiaSupported;
     form.iptables = res.data.iptables;

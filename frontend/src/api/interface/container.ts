@@ -420,6 +420,10 @@ export namespace Container {
         isExist: boolean;
     }
     export interface DaemonJsonConf {
+        debug?: boolean | null;
+        debugRunning?: boolean | null;
+        debugSupported?: boolean;
+        daemonService?: string;
         nvidia: boolean;
         nvidiaSupported: boolean;
         isSwarm: boolean;

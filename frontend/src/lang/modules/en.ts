@@ -2635,6 +2635,14 @@ const message = {
         logDisconnected: 'The log stream has disconnected. Reconnect to load recent logs and resume streaming.',
         logsUnavailable:
             'The container does not exist or has been deleted. Container logs are unavailable. Recreate the container and try again.',
+        daemonLogLevel: 'Log level',
+        viewDaemonLog: 'View logs',
+        daemonDebug: 'Debug mode',
+        daemonDebugHelp: 'Log detailed Docker Engine activity. Turn off after troubleshooting to limit log growth.',
+        debugConfirm: '{0} debug mode and reload Docker configuration without restarting the service?',
+        debugUnavailable:
+            'Cannot read configuration or runtime status. Check the Docker service and configuration file.',
+        debugMismatch: 'The switch shows the running state, which differs from the configuration file.',
         nvidiaSupport: 'NVIDIA GPU support',
         nvidiaHelper:
             'Register the NVIDIA container runtime. Install NVIDIA Container Toolkit first. Assign GPUs to each container separately.',
@@ -2947,7 +2955,7 @@ const message = {
         ipv6TablesHelper: 'Automatic configuration of Docker IPv6 for iptables rules.',
         experimentalHelper:
             'Enabling ip6tables requires this configuration to be turned on; otherwise, ip6tables will be ignored',
-        cutLog: 'Log option',
+        cutLog: 'Container log rotation',
         cutLogHelper1: 'The current configuration will only affect newly created containers.',
         cutLogHelper2: 'Existing containers need to be recreated for the configuration to take effect.',
         cutLogHelper3:

@@ -2459,6 +2459,13 @@ const message = {
     container: {
         logDisconnected: '日誌串流已中斷，請重新連接以載入最近日誌並繼續接收即時日誌。',
         logsUnavailable: '容器不存在或已被刪除，暫無可檢視的容器日誌。請重新建立容器後再試。',
+        daemonLogLevel: '日誌層級',
+        viewDaemonLog: '檢視日誌',
+        daemonDebug: '偵錯模式',
+        daemonDebugHelp: '記錄 Docker 引擎的詳細日誌。日誌量會增加，建議排查後關閉。',
+        debugConfirm: '將重新載入 Docker 設定，無需重新啟動服務。確認{0}偵錯模式？',
+        debugUnavailable: '無法讀取設定或執行狀態，請檢查 Docker 服務與設定檔。',
+        debugMismatch: '開關顯示目前執行狀態，與設定檔不一致。',
         nvidiaSupport: 'NVIDIA GPU 支援',
         nvidiaHelper: '註冊 NVIDIA 容器執行環境，需先安裝 NVIDIA Container Toolkit。各容器仍需個別分配 GPU。',
         nvidiaLocalOnly: '僅支援本機預設 Docker Socket。',
@@ -2746,7 +2753,7 @@ const message = {
         ipv6CidrHelper: '容器的 IPv6 位址池範圍',
         ipv6TablesHelper: 'Docker IPv6 對 iptables 規則的自動設定',
         experimentalHelper: '開啟 ip6tables 必須開啟此設定，否則 ip6tables 會被忽略',
-        cutLog: '日誌切割',
+        cutLog: '容器日誌切割',
         cutLogHelper1: '目前設定只會影響新建立的容器；',
         cutLogHelper2: '已經建立的容器需要重新建立使設定生效；',
         cutLogHelper3:
