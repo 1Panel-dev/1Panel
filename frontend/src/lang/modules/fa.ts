@@ -204,6 +204,7 @@ const message = {
             selectColumn: 'انتخاب ستون',
             local: 'محلی',
             serialNumber: 'شماره',
+            setGroup: 'تعیین گروه',
             manageGroup: 'مدیریت گروه‌ها',
             backToList: 'بازگشت به لیست',
             keepEdit: 'ادامه ویرایش',

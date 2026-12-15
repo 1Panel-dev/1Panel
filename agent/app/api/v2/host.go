@@ -226,7 +226,28 @@ func (b *BaseApi) UpdateHostGroup(c *gin.Context) {
 		return
 	}
 
-	if _, err := hostService.Update(req.ID, map[string]interface{}{"group_id": req.GroupID}); err != nil {
+	if err := hostService.BatchUpdateGroup(dto.BatchHostGroup{IDs: []uint{req.ID}, GroupID: req.GroupID}); err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.Success(c)
+}
+
+// @Tags Host
+// @Summary Batch update host group
+// @Accept json
+// @Param request body dto.BatchHostGroup true "request"
+// @Success 200
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /hosts/batch/group [post]
+// @x-panel-log {"bodyKeys":["ids","groupID"],"paramKeys":[],"BeforeFunctions":[{"input_column":"id","input_value":"ids","isList":true,"db":"hosts","output_column":"name","output_value":"names"}],"formatZH":"更新主机 [names] 分组","formatEN":"update host [names] group"}
+func (b *BaseApi) BatchUpdateHostGroup(c *gin.Context) {
+	var req dto.BatchHostGroup
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	if err := hostService.BatchUpdateGroup(req); err != nil {
 		helper.InternalServer(c, err)
 		return
 	}

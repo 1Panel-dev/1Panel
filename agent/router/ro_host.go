@@ -18,6 +18,7 @@ func (s *HostRouter) InitRouter(Router *gin.RouterGroup) {
 		hostRouter.POST("/del", baseApi.DeleteHost)
 		hostRouter.POST("/update", baseApi.UpdateHost)
 		hostRouter.POST("/update/group", baseApi.UpdateHostGroup)
+		hostRouter.POST("/batch/group", baseApi.BatchUpdateHostGroup)
 		hostRouter.POST("/search", baseApi.SearchHost)
 		hostRouter.POST("/users", baseApi.ListHostUsers)
 		hostRouter.POST("/tree", baseApi.HostTree)

@@ -196,6 +196,7 @@ const message = {
             selectColumn: '選擇列',
             local: '本機',
             serialNumber: '序號',
+            setGroup: '設定群組',
             manageGroup: '管理群組',
             backToList: '返回列表',
             keepEdit: '繼續編輯',

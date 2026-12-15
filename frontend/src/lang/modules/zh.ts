@@ -198,6 +198,7 @@ const message = {
             selectColumn: '选择列',
             local: '本地',
             serialNumber: '序号',
+            setGroup: '设置分组',
             manageGroup: '管理分组',
             backToList: '返回列表',
             keepEdit: '继续编辑',

@@ -3338,6 +3338,25 @@
 		"formatZH": "创建主机 [name][addr]",
 		"formatEN": "create host [name][addr]"
 	},
+	"/hosts/batch/group": {
+		"bodyKeys": [
+			"ids",
+			"groupID"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [
+			{
+				"input_column": "id",
+				"input_value": "ids",
+				"isList": true,
+				"db": "hosts",
+				"output_column": "name",
+				"output_value": "names"
+			}
+		],
+		"formatZH": "更新主机 [names] 分组",
+		"formatEN": "update host [names] group"
+	},
 	"/hosts/del": {
 		"bodyKeys": [
 			"ids"

@@ -200,6 +200,7 @@ const message = {
             selectColumn: 'Selecionar coluna',
             local: 'Local',
             serialNumber: 'Número de série',
+            setGroup: 'Definir grupo',
             manageGroup: 'Gerenciar Grupos',
             backToList: 'Voltar à Lista',
             keepEdit: 'Continuar Editando',

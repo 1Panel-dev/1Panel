@@ -204,6 +204,7 @@ const message = {
             selectColumn: 'Sütun seç',
             local: 'yerel',
             serialNumber: 'Seri numarası',
+            setGroup: 'Grup ata',
             manageGroup: 'Grupları Yönet',
             backToList: 'Listeye Dön',
             keepEdit: 'Düzenlemeye Devam Et',
