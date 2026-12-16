@@ -8461,6 +8461,11 @@ const message = {
             menu: 'Penyegerakan Sumber',
             file: 'Pemindahan Fail',
             fileSyncConfirm: 'Pindahkan fail/folder {1} dari nod {0} ke direktori {3} pada nod {2}?',
+            model: 'Penyegerakan model',
+            modelHint:
+                'Model dihantar ke direktori model yang ditetapkan pada setiap nod sasaran. Laluan sedia ada akan dilangkau.',
+            modelAll: 'Model berikut akan dihantar ke semua nod sekunder. Teruskan?',
+            modelSelected: 'Model berikut akan dihantar ke {0}. Teruskan?',
             fileBatchDesc: 'Pilih fail atau folder daripada mana-mana nod dan edarkannya ke beberapa nod sasaran.',
             fileSourceTitle: 'Pilih fail sumber',
             fileSourceNode: 'Nod sumber',

@@ -8494,6 +8494,11 @@ const message = {
             menu: 'Sincronización de Recursos',
             file: 'Transferencia de archivos',
             fileSyncConfirm: '¿Transferir el archivo/carpeta {1} del nodo {0} al directorio {3} del nodo {2}?',
+            model: 'Sincronización de modelos',
+            modelHint:
+                'Los modelos se envían al directorio configurado en cada nodo de destino. Se omiten las rutas existentes.',
+            modelAll: 'Se enviarán los siguientes modelos a todos los nodos secundarios. ¿Continuar?',
+            modelSelected: 'Se enviarán los siguientes modelos a {0}. ¿Continuar?',
             fileBatchDesc:
                 'Seleccione archivos o carpetas de cualquier nodo y distribúyalos a varios nodos de destino.',
             fileSourceTitle: 'Seleccionar archivos de origen',
