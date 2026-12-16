@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "データベースコンテナー {{ .name }
 ErrClusterInstallDatabaseNotReady: "データベースの準備完了チェックに失敗しました。"
 ErrClusterInstallContainerStartup: "データベースコンテナー {{ .name }} は起動後に準備が完了しませんでした。コンテナーログを確認してください。"
 ErrClusterAppOnly: "このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。"
+ErrPanelMCPAppOnly: "1Panel MCP のインストールまたはアップグレードは MCP の管理画面で行ってください。"
 ErrClusterUpgradeRequest: "クラスターのアップグレード要求が無効です。"
 ErrClusterUpgradeMember: "クラスターのメンバーをアップグレードするには、メンバーが稼働している必要があります。"
 ErrClusterUpgradeMultipleContainers: "複数のコンテナを含むクラスターメンバーのアップグレードには対応していません。"

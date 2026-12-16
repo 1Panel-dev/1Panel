@@ -874,6 +874,7 @@ ErrClusterInstallContainerInspect: "ບໍ່ສາມາດອ່ານສະ�
 ErrClusterInstallDatabaseNotReady: "ຖານຂໍ້ມູນບໍ່ຜ່ານການກວດຄວາມພ້ອມ."
 ErrClusterInstallContainerStartup: "ຄອນເທນເນີຖານຂໍ້ມູນ {{ .name }} ບໍ່ພ້ອມໃຊ້ຫຼັງຈາກເລີ່ມເຮັດວຽກ. ກວດເບິ່ງບັນທຶກຂອງຄອນເທນເນີ."
 ErrClusterAppOnly: "ຕິດຕັ້ງ ແລະ ອັບເກຣດແອັບນີ້ໃນສ່ວນຄວາມພ້ອມໃຊ້ງານສູງຂອງແອັບ."
+ErrPanelMCPAppOnly: "ຕິດຕັ້ງ ຫຼື ອັບເກຣດ 1Panel MCP ໃນສ່ວນການຈັດການ MCP."
 ErrClusterUpgradeRequest: "ຄຳຂໍອັບເກຣດຄລັສເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterUpgradeMember: "ສະມາຊິກຄລັສເຕີຕ້ອງກຳລັງເຮັດວຽກຈຶ່ງຈະອັບເກຣດໄດ້."
 ErrClusterUpgradeMultipleContainers: "ບໍ່ຮອງຮັບການອັບເກຣດສະມາຊິກຄລັສເຕີທີ່ມີຫຼາຍຄອນເທນເນີ."

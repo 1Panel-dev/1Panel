@@ -540,6 +540,9 @@ MCPDocumentHTTPWarning: "Este endereço usa HTTP sem criptografia. Configure HTT
 # MCP management
 ErrMCPConflict: "Conflito de dados do MCP. Atualize e confira."
 ErrMCPSettingsChanged: "Configurações alteradas. Atualize e confira antes de salvar."
+ErrMCPAppVersionUnavailable: "A versão selecionada do MCP está indisponível. Atualize a lista de versões e selecione novamente."
+ErrMCPAppVersionChangeRequiresInstall: "Use o formulário de atualização para alterar a versão do MCP."
+ErrMCPAppVersionsUnavailable: "Não foi possível carregar as versões do MCP. Tente novamente."
 ErrMCPCredentialChanged: "Credencial alterada. Atualize e confira antes de enviar."
 ErrMCPCredentialRevoked: "Credencial revogada. Crie outra."
 ErrMCPCredentialNameExists: "Nome de credencial já existe. Escolha outro."
@@ -579,7 +582,6 @@ ErrMCPWebsiteHTTPPortRequired: "Use a porta HTTP do OpenResty para vincular com 
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "Verificar o serviço MCP atual"
 MCPInstallPullImage: "Verificar e baixar a imagem"
-MCPInstallCatalog: "Validar o contrato das ferramentas"
 MCPInstallStarting: "Iniciar o contêiner e verificar sua integridade"
 MCPInstallSaving: "Salvar a configuração do serviço"
 MCPInstallCompleted: "Instalação do serviço MCP concluída"
@@ -590,8 +592,7 @@ MCPInstallInterrupted: "O reinício do painel interrompeu a instalação. Confir
 MCPInstallFailed: "Instalação falhou. Confira o Docker, a imagem e os logs do painel."
 MCPInstallRecoveryFailed: "Instalação falhou e a recuperação está incompleta. Confira o estado do serviço."
 MCPInstallLocalImage: "A imagem já existe localmente; ignorar o download"
-MCPInstallVerifyImage: "Validar a versão da imagem e o contrato do serviço gerenciado"
-MCPInstallVerifiedImage: "A imagem passou na validação"
+MCPInstallVerifyImage: "Validar a imagem e o contrato das ferramentas"
 
 PHPExtensionsNoTargets: "Não restam nós de destino após excluir o nó de origem"
 PHPExtensionsSyncTask: "Sincronizar modelo de extensões PHP [{{ .name }}]"

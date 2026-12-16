@@ -981,7 +981,7 @@ func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]d
 
 func getAppUpdateVersions(app model.App, install model.AppInstall, req request.AppUpdateVersion) ([]dto.AppVersion, error) {
 	var versions []dto.AppVersion
-	if constant.IsClusterApp(app.Key) {
+	if constant.IsClusterApp(app.Key) || isPanelMCPApp(app) {
 		return []dto.AppVersion{}, nil
 	}
 	var feishuLegacy, feishuConfigured, feishuChecked bool

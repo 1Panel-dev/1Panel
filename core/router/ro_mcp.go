@@ -17,6 +17,7 @@ func (*PanelMCPRouter) InitRouter(group *gin.RouterGroup) {
 	r.GET("catalog", b.MCPCatalog)
 	r.GET("nodes", b.MCPNodes)
 	r.POST("service/operate", b.OperateMCPService)
+	r.GET("service/versions", b.MCPServiceVersions)
 	r.POST("service/install", b.InstallMCPService)
 	r.GET("service/logs", b.MCPServiceLogs)
 	r.GET("website/status", b.MCPWebsiteStatus)

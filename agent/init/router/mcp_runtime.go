@@ -22,7 +22,44 @@ func registerMCPRuntime(engine *gin.Engine) {
 	controller := mcpruntime.New()
 	engine.POST("/internal/mcp/docker", mcpDockerHandler(controller))
 	engine.POST("/internal/mcp/website", mcpWebsiteHandler(service.NewMCPWebsiteBindingService()))
+	engine.POST("/internal/mcp/versions", mcpVersionsHandler(service.AppService{}.PanelMCPVersions))
 	engine.GET(mcpapi.CapabilitiesPath, middleware.Certificate(), mcpCapabilitiesHandler())
+}
+
+func isMCPPrimaryUnixRequest(req *http.Request) bool {
+	local, ok := req.Context().Value(http.LocalAddrContextKey).(net.Addr)
+	return global.IsMaster && ok && local.Network() == "unix"
+}
+
+func mcpVersionsHandler(resolve func(context.Context, string) (response.MCPAppVersions, error)) gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		if !isMCPPrimaryUnixRequest(ctx.Request) {
+			ctx.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+		data, err := io.ReadAll(io.LimitReader(ctx.Request.Body, 1025))
+		if err != nil || len(data) > 1024 {
+			ctx.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+		var req *struct {
+			Version string `json:"version"`
+		}
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.DisallowUnknownFields()
+		if decoder.Decode(&req) != nil || req == nil || len(req.Version) > 128 || decoder.Decode(new(any)) != io.EOF {
+			ctx.AbortWithStatus(http.StatusBadRequest)
+			return
+		}
+		ctx.Header("Cache-Control", "no-store")
+		versions, err := resolve(ctx.Request.Context(), req.Version)
+		if err != nil {
+			global.LOG.Errorf("load 1Panel MCP app versions: %v", err)
+			ctx.AbortWithStatus(http.StatusInternalServerError)
+			return
+		}
+		ctx.JSON(http.StatusOK, versions)
+	}
 }
 
 type mcpWebsiteController interface {
@@ -31,8 +68,7 @@ type mcpWebsiteController interface {
 
 func mcpWebsiteHandler(controller mcpWebsiteController) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		local, ok := ctx.Request.Context().Value(http.LocalAddrContextKey).(net.Addr)
-		if !global.IsMaster || !ok || local.Network() != "unix" {
+		if !isMCPPrimaryUnixRequest(ctx.Request) {
 			ctx.AbortWithStatus(http.StatusForbidden)
 			return
 		}
@@ -72,8 +108,7 @@ type mcpDockerController interface {
 
 func mcpDockerHandler(controller mcpDockerController) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
-		local, ok := ctx.Request.Context().Value(http.LocalAddrContextKey).(net.Addr)
-		if !global.IsMaster || !ok || local.Network() != "unix" {
+		if !isMCPPrimaryUnixRequest(ctx.Request) {
 			ctx.AbortWithStatus(http.StatusForbidden)
 			return
 		}

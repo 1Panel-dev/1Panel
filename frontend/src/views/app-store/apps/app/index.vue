@@ -38,7 +38,10 @@
                             size="small"
                             plain
                             round
-                            :disabled="(app.installed && app.limit == 1) || app.status === 'TakeDown'"
+                            :disabled="
+                                app.status === 'TakeDown' ||
+                                (app.key !== PANEL_MCP_APP_KEY && app.installed && app.limit == 1)
+                            "
                             @click.stop="openInstall(app)"
                         >
                             {{ $t('commons.button.install') }}
@@ -53,6 +56,7 @@
 <script lang="ts" setup>
 import { getAppIconUrl } from '@/api/modules/app';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import { PANEL_MCP_APP_KEY } from '@/utils/app';
 const { currentNode } = useGlobalStore();
 
 defineProps({

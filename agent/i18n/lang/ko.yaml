@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "데이터베이스 컨테이너 {{ .name }}�
 ErrClusterInstallDatabaseNotReady: "데이터베이스의 준비 상태 확인에 실패했습니다."
 ErrClusterInstallContainerStartup: "데이터베이스 컨테이너 {{ .name }}가 시작 후 준비 상태가 되지 않았습니다. 컨테이너 로그를 확인하세요."
 ErrClusterAppOnly: "이 애플리케이션은 애플리케이션 고가용성에서 설치하거나 업그레이드하세요."
+ErrPanelMCPAppOnly: "MCP 관리에서 1Panel MCP를 설치하거나 업그레이드하세요."
 ErrClusterUpgradeRequest: "클러스터 업그레이드 요청이 유효하지 않습니다."
 ErrClusterUpgradeMember: "클러스터 구성원이 실행 중이어야 업그레이드할 수 있습니다."
 ErrClusterUpgradeMultipleContainers: "컨테이너가 여러 개인 클러스터 구성원의 업그레이드는 지원되지 않습니다."

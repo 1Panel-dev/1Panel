@@ -419,6 +419,9 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 	if err != nil {
 		return
 	}
+	if isPanelMCPApp(app) {
+		return nil, buserr.New("ErrPanelMCPAppOnly")
+	}
 	if err = validateClusterAppInstall(app.Key, appDetail.Version, cluster); err != nil {
 		return
 	}

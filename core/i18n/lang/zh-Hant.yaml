@@ -540,6 +540,9 @@ MCPDocumentHTTPWarning: "目前位址使用未加密的 HTTP；在不可信任�
 # MCP management
 ErrMCPConflict: "MCP 資料衝突，請重新整理後核對。"
 ErrMCPSettingsChanged: "服務設定已更新，請重新整理後核對。"
+ErrMCPAppVersionUnavailable: "所選 MCP 應用程式版本已無法使用，請重新整理版本清單後再選擇。"
+ErrMCPAppVersionChangeRequiresInstall: "請透過版本升級變更 MCP 應用程式版本。"
+ErrMCPAppVersionsUnavailable: "無法載入 MCP 應用程式版本，請重試。"
 ErrMCPCredentialChanged: "憑據已更新，請重新整理後核對。"
 ErrMCPCredentialRevoked: "憑據已撤銷，請建立新憑據。"
 ErrMCPCredentialNameExists: "憑據名稱已存在，請更換名稱。"
@@ -579,7 +582,6 @@ ErrMCPWebsiteHTTPPortRequired: "HTTPS 綁定請使用 OpenResty 的 HTTP 連接�
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "檢查目前的 MCP 服務"
 MCPInstallPullImage: "檢查並拉取映像"
-MCPInstallCatalog: "驗證工具契約"
 MCPInstallStarting: "啟動容器並檢查健康狀態"
 MCPInstallSaving: "儲存服務設定"
 MCPInstallCompleted: "MCP 服務安裝完成"
@@ -590,8 +592,7 @@ MCPInstallInterrupted: "面板重新啟動中斷安裝，請核對服務狀態�
 MCPInstallFailed: "安裝失敗，請檢查 Docker、映像檔和面板日誌。"
 MCPInstallRecoveryFailed: "安裝失敗且原服務還原不完整，請核對服務狀態。"
 MCPInstallLocalImage: "本機映像已存在，略過下載"
-MCPInstallVerifyImage: "驗證映像版本及受管契約"
-MCPInstallVerifiedImage: "映像驗證通過"
+MCPInstallVerifyImage: "驗證映像與工具契約"
 
 PHPExtensionsNoTargets: "排除來源節點後，沒有可同步的目標節點"
 PHPExtensionsSyncTask: "同步 PHP 擴充模版 [{{ .name }}]"

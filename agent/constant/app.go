@@ -14,6 +14,7 @@ const (
 	AppHermesAgent       = "hermes-agent"
 	AppDeepSeekHarness   = "deepseek-harness"
 	AppOctop             = "octop"
+	AppPanelMCP          = "1panel-mcp"
 	AppMysql             = "mysql"
 	AppMariaDB           = "mariadb"
 	AppPostgresql        = "postgresql"

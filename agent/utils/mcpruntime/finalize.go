@@ -41,11 +41,11 @@ func (c *Controller) finalize(ctx context.Context, cli DockerClient, req Request
 		return nil, errors.New("MCP installed container changed before cleanup")
 	}
 	verified, err := c.verify(ctx, cli, current.Image)
-	if err != nil || !matchesRuntimeWithCapabilities(ctx, cli, current, req.ImageID, req, verified.metadata.AdapterVersion) {
+	if err != nil || !matchesRuntimeWithCapabilities(ctx, cli, current, req.ImageID, req, verified.metadata) {
 		return nil, errors.New("MCP installed container is unsafe or incompatible for cleanup")
 	}
 	if req.Enabled {
-		if err = c.waitHealthy(ctx, cli, current.ID, req, verified.metadata.AdapterVersion); err != nil {
+		if err = c.waitHealthy(ctx, cli, current.ID, req, verified.metadata); err != nil {
 			return nil, errors.New("MCP installed container is not healthy; previous container was retained")
 		}
 	} else if current.State == nil || isRunning(current) {
@@ -73,7 +73,7 @@ func (c *Controller) finalize(ctx context.Context, cli DockerClient, req Request
 		return nil, errors.New("MCP previous image is unavailable or changed")
 	}
 	oldVerified, err := c.verify(ctx, cli, previous.Image)
-	if err != nil || !matchesRuntimeWithCapabilities(ctx, cli, previous, previous.Image, oldRequest, oldVerified.metadata.AdapterVersion) {
+	if err != nil || !matchesRuntimeWithCapabilities(ctx, cli, previous, previous.Image, oldRequest, oldVerified.metadata) {
 		return nil, errors.New("MCP previous container was modified; cleanup was rejected")
 	}
 	if err = cli.ContainerRemove(ctx, previous.ID, container.RemoveOptions{}); err != nil {

@@ -7,9 +7,38 @@
                     <el-tag class="mt-0.5" size="small" round effect="light" :type="serviceStatusType">
                         {{ statusLabel }}
                     </el-tag>
-                    <el-tag v-if="status.adapterVersion" class="!h-auto min-h-6 max-w-full">
+                    <el-badge v-if="hasUpgrade" is-dot class="max-w-full leading-none">
+                        <el-tooltip
+                            :content="$t('panelMCP.upgradeAvailable', [upgradeVersion])"
+                            :disabled="busy || configurationVisible"
+                            :enterable="false"
+                            :trigger-keys="[]"
+                            placement="top"
+                        >
+                            <button
+                                type="button"
+                                class="inline-flex max-w-full cursor-pointer rounded border-0 bg-transparent p-0"
+                                aria-haspopup="dialog"
+                                :aria-label="`${$t('panelMCP.appVersion')} ${status.appVersion} ${$t('panelMCP.versionUpgrade')}`"
+                                :disabled="busy"
+                                @click="openInstall"
+                            >
+                                <el-tag disable-transitions class="!h-auto min-h-6 max-w-full">
+                                    <span class="whitespace-normal break-all">
+                                        {{ $t('panelMCP.appVersion') }}: {{ status.appVersion }}
+                                    </span>
+                                </el-tag>
+                            </button>
+                        </el-tooltip>
+                    </el-badge>
+                    <el-tag
+                        v-else-if="status.appVersion || status.adapterVersion"
+                        disable-transitions
+                        class="!h-auto min-h-6 max-w-full"
+                    >
                         <span class="whitespace-normal break-all">
-                            {{ $t('app.version') }}: {{ status.adapterVersion }}
+                            {{ $t(status.appVersion ? 'panelMCP.appVersion' : 'panelMCP.adapterVersion') }}:
+                            {{ status.appVersion || status.adapterVersion }}
                         </span>
                     </el-tag>
                 </div>
@@ -72,7 +101,10 @@
             <el-descriptions-item :label="$t('panelMCP.ready')">
                 {{ $t(status?.ready ? 'commons.true' : 'commons.false') }}
             </el-descriptions-item>
-            <el-descriptions-item :label="$t('app.version')">
+            <el-descriptions-item v-if="status?.installed && status.appVersion" :label="$t('panelMCP.appVersion')">
+                <span class="break-all font-mono text-xs">{{ status.appVersion }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="$t('panelMCP.adapterVersion')">
                 <span class="break-all font-mono text-xs">{{ status?.adapterVersion || '—' }}</span>
             </el-descriptions-item>
             <template v-if="status && canManageService">
@@ -221,44 +253,16 @@
                     </el-collapse>
                 </el-form>
             </el-tab-pane>
-            <el-tab-pane :label="$t('panelMCP.imageUpgrade')" name="upgrade" :disabled="busy">
-                <el-alert
-                    v-if="installConflict"
-                    type="warning"
-                    :closable="false"
-                    :title="$t('panelMCP.conflict')"
-                    show-icon
-                    class="!mb-5"
-                >
-                    <el-button link type="primary" :disabled="busy" @click="reloadInstallation">
-                        {{ $t('commons.button.refresh') }}
-                    </el-button>
-                </el-alert>
-                <el-form
-                    v-if="settingsTab === 'upgrade'"
-                    ref="installRef"
-                    :model="installation"
-                    :rules="installRules"
-                    label-position="top"
-                    :disabled="busy || installConflict || !canEditService"
-                >
-                    <el-form-item :label="$t('panelMCP.dockerImage')" prop="dockerImage">
-                        <el-input
-                            v-model.trim="installation.dockerImage"
-                            :placeholder="DEFAULT_MCP_DOCKER_IMAGE"
-                            :maxlength="512"
-                        />
-                    </el-form-item>
-                    <el-form-item v-if="installIsUpgrade" prop="deleteOldImage">
-                        <el-checkbox v-model="installation.deleteOldImage">
-                            {{ $t('panelMCP.deleteOldImage') }}
-                        </el-checkbox>
-                        <span class="input-help mt-1 leading-5">{{ $t('panelMCP.deleteOldImageHelp') }}</span>
-                    </el-form-item>
-                </el-form>
+            <el-tab-pane name="upgrade" :disabled="busy">
+                <template #label>
+                    <el-badge is-dot :hidden="!hasUpgrade" :offset="[4, -1]" class="mr-1.5 leading-none">
+                        {{ $t('panelMCP.versionUpgrade') }}
+                        <span v-if="hasUpgrade" role="img" :aria-label="$t('app.canUpgrade')"></span>
+                    </el-badge>
+                </template>
             </el-tab-pane>
         </el-tabs>
-        <template v-else>
+        <template v-if="drawerMode === 'installation' || settingsTab === 'upgrade'">
             <el-alert
                 v-if="installConflict"
                 type="warning"
@@ -279,12 +283,41 @@
                 :disabled="busy || installConflict || !canEditService"
                 @validate="onInstallationValidate"
             >
-                <el-form-item :label="$t('panelMCP.dockerImage')" prop="dockerImage">
-                    <el-input
-                        v-model.trim="installation.dockerImage"
-                        :placeholder="DEFAULT_MCP_DOCKER_IMAGE"
-                        :maxlength="512"
-                    />
+                <p v-if="installIsUpgrade && installSnapshot" class="input-help mb-4 break-all leading-5">
+                    {{ $t(installSnapshot.appVersion ? 'panelMCP.currentAppVersion' : 'panelMCP.existingImage') }}:
+                    {{ installSnapshot.appVersion || installSnapshot.dockerImage || '—' }}
+                </p>
+                <el-form-item :label="$t('panelMCP.appVersion')" prop="releaseId">
+                    <el-select
+                        v-model="installation.releaseId"
+                        :placeholder="$t('panelMCP.selectAppVersion')"
+                        :loading="versionsLoading"
+                        :disabled="versionsLoading || !availableVersions.length"
+                        class="w-full"
+                        @change="selectionChanged = false"
+                    >
+                        <el-option
+                            v-for="release in availableVersions"
+                            :key="release.releaseId"
+                            :label="release.version"
+                            :value="release.releaseId"
+                        />
+                    </el-select>
+                    <div
+                        v-if="versionNotice"
+                        class="mt-2 flex w-full flex-wrap items-baseline gap-x-2 gap-y-1 leading-5"
+                    >
+                        <span class="input-help" role="status">{{ $t(versionNotice) }}</span>
+                        <el-button link type="primary" :disabled="versionsLoading || busy" @click="loadAppVersions()">
+                            {{ $t('commons.button.refresh') }}
+                        </el-button>
+                    </div>
+                </el-form-item>
+                <el-form-item v-if="installIsUpgrade && selectedVersion" prop="deleteOldImage">
+                    <el-checkbox v-model="installation.deleteOldImage">
+                        {{ $t('panelMCP.deleteOldImage') }}
+                    </el-checkbox>
+                    <span class="input-help mt-1 leading-5">{{ $t('panelMCP.deleteOldImageHelp') }}</span>
                 </el-form-item>
                 <el-form-item v-if="!installIsUpgrade" :label="$t('panelMCP.listenPort')" prop="listenPort">
                     <el-input-number
@@ -359,7 +392,7 @@
                     v-else
                     type="primary"
                     :loading="busy"
-                    :disabled="installConflict || !canEditService"
+                    :disabled="installConflict || !canEditService || versionsLoading || !selectedVersion"
                     @click="install"
                 >
                     {{ $t(installIsUpgrade ? 'panelMCP.upgradeTitle' : 'panelMCP.installEnable') }}
@@ -416,6 +449,7 @@ import {
     getPanelMCPSettings,
     getPanelMCPStatus,
     getPanelMCPDockerStatus,
+    getPanelMCPVersions,
     installPanelMCPService,
     operatePanelMCPService,
     savePanelMCPSettings,
@@ -424,10 +458,10 @@ import { Rules } from '@/global/form-rules';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { MsgSuccess } from '@/utils/message';
 import { downloadBlob } from '@/utils/file';
+import { compareVersion } from '@/utils/version';
 import {
-    DEFAULT_MCP_DOCKER_IMAGE,
+    getMCPConflict,
     hasMCPSettingsChanges,
-    isMCPDockerImage,
     isMCPRevisionConflict,
     copyMCPSettings,
     parseMCPAllowedIPs,
@@ -496,8 +530,8 @@ const conflict = ref(false);
 const installConflict = ref(false);
 const settingsRef = ref<FormInstance>();
 const installRef = ref<FormInstance>();
-const installation = reactive<PanelMCP.Installation>({
-    dockerImage: DEFAULT_MCP_DOCKER_IMAGE,
+const installation = reactive<Omit<PanelMCP.Installation, 'appVersion'>>({
+    releaseId: '',
     deleteOldImage: false,
     listenPort: 18081,
     externalUrl: '',
@@ -508,10 +542,43 @@ const installation = reactive<PanelMCP.Installation>({
 const installDraft = ref(false);
 const installSnapshot = ref<PanelMCP.Settings>();
 const installIsUpgrade = ref(false);
+const appVersions = ref<PanelMCP.VersionOption[]>([]);
+const versionsLoading = ref(false);
+const versionLoadError = ref('');
+const selectionChanged = ref(false);
+let defaultReleaseId = '';
+let selectInitialVersion = false;
+let versionsRequest: AbortController | undefined;
+const installedAppVersion = computed(() =>
+    canEditService.value && status.value?.installed ? status.value.appVersion : undefined,
+);
+const versionsAfter = (currentVersion?: string) =>
+    currentVersion
+        ? appVersions.value.filter(({ version }) => !compareVersion(currentVersion, version))
+        : appVersions.value;
+const upgradeVersion = computed(() =>
+    installedAppVersion.value ? versionsAfter(installedAppVersion.value)[0]?.version : undefined,
+);
+const hasUpgrade = computed(() => !!upgradeVersion.value);
+const availableVersions = computed(() =>
+    versionsAfter(installIsUpgrade.value ? installSnapshot.value?.appVersion : undefined),
+);
+const selectedVersion = computed(() =>
+    availableVersions.value.find(({ releaseId }) => releaseId === installation.releaseId),
+);
+const versionNotice = computed(() => {
+    if (versionsLoading.value) return '';
+    if (versionLoadError.value) return versionLoadError.value;
+    if (selectionChanged.value) return 'panelMCP.versionSelectionChanged';
+    if (availableVersions.value.length) return '';
+    return installIsUpgrade.value && installSnapshot.value?.appVersion
+        ? 'panelMCP.noUpgradeVersions'
+        : 'panelMCP.noCompatibleVersions';
+});
 const savedSettings = ref<PanelMCP.Settings>();
 const defaultSettings = (): PanelMCP.Settings => ({
     runtimeType: 'docker',
-    dockerImage: DEFAULT_MCP_DOCKER_IMAGE,
+    dockerImage: '',
     enabled: false,
     listenPort: 18081,
     externalUrl: '',
@@ -525,7 +592,7 @@ const installationDirty = computed(() => {
     const snapshot = installSnapshot.value;
     if (!snapshot) return false;
     return (
-        installation.dockerImage !== snapshot.dockerImage ||
+        installation.releaseId !== defaultReleaseId ||
         (installIsUpgrade.value && installation.deleteOldImage) ||
         (!installIsUpgrade.value && hasMCPSettingsChanges({ ...snapshot, ...installation }, snapshot))
     );
@@ -641,11 +708,13 @@ const settingsRules = {
 const installRules = {
     ...settingsRules,
     allowedIPs: allowedIPsRules(installation),
-    dockerImage: [
+    releaseId: [
         {
             validator: (_rule: unknown, value: string, done: (error?: Error) => void) =>
-                done(!isMCPDockerImage(value) ? new Error(i18n.global.t('panelMCP.dockerImageInvalid')) : undefined),
-            trigger: 'blur',
+                done(
+                    value && selectedVersion.value ? undefined : new Error(i18n.global.t('panelMCP.selectAppVersion')),
+                ),
+            trigger: 'change',
         },
     ],
 };
@@ -670,7 +739,55 @@ let timer: ReturnType<typeof setInterval> | undefined;
 let logTimer: ReturnType<typeof setInterval> | undefined;
 const isCurrentPage = (version: number) => active && globalStore.isLogin && version === pageVersion;
 
-const refresh = async () => {
+const cancelVersionsRequest = () => {
+    versionsRequest?.abort();
+    versionsRequest = undefined;
+    versionsLoading.value = false;
+};
+const loadAppVersions = async () => {
+    if (!isCurrentPage(pageVersion) || !canEditService.value) return;
+    if (!installVisible.value && !installedAppVersion.value) return;
+    const version = pageVersion;
+    cancelVersionsRequest();
+    const request = new AbortController();
+    versionsRequest = request;
+    versionsLoading.value = true;
+    versionLoadError.value = '';
+    try {
+        const response = await getPanelMCPVersions(request.signal);
+        if (request.signal.aborted || !isCurrentPage(version) || !canManageService.value) return;
+        if (!Array.isArray(response.data?.versions)) throw new Error('Invalid MCP versions response');
+        const { versions, reason } = response.data;
+        if (reason) {
+            appVersions.value = [];
+            versionLoadError.value =
+                reason === 'catalog_unavailable'
+                    ? 'panelMCP.versionCatalogUnavailable'
+                    : 'panelMCP.noCompatibleVersions';
+            return;
+        }
+        appVersions.value = versions;
+        if (!installVisible.value) return;
+        if (installation.releaseId && !selectedVersion.value) {
+            installation.releaseId = '';
+            selectionChanged.value = true;
+        } else if (selectInitialVersion && availableVersions.value.length) {
+            installation.releaseId = defaultReleaseId = availableVersions.value[0].releaseId;
+            selectInitialVersion = false;
+        }
+    } catch {
+        if (request.signal.aborted || !isCurrentPage(version) || !canManageService.value) return;
+        appVersions.value = [];
+        versionLoadError.value = 'panelMCP.versionLoadFailed';
+    } finally {
+        if (versionsRequest === request) {
+            versionsRequest = undefined;
+            versionsLoading.value = false;
+        }
+    }
+};
+
+const refresh = async (checkUpgrades = false) => {
     if (!active || !globalStore.isLogin) return;
     const ticket = ++requestVersion;
     try {
@@ -687,7 +804,11 @@ const refresh = async () => {
         }
         if (!active || !globalStore.isLogin || ticket !== requestVersion) return;
         const installationFinished = installing.value && response.data.installing === false;
+        const previousVersion = installedAppVersion.value;
         status.value = response.data;
+        if (!installVisible.value && (checkUpgrades || previousVersion !== installedAppVersion.value)) {
+            void loadAppVersions();
+        }
         if (response.data.website) websiteBinding.value = response.data.website;
         emit('dockerStatus', dockerStatus);
         emit('endpoint', endpoint.value);
@@ -718,7 +839,7 @@ const openStatus = () => {
 };
 const refreshService = async () => {
     const version = pageVersion;
-    await refresh();
+    await refresh(true);
     if (isCurrentPage(version)) emit('changed');
 };
 const closeWhenIdle = (done: () => void) => {
@@ -742,6 +863,13 @@ const cancelConfiguration = () => {
     if (settingsVisible.value) cancelSettings();
     else installVisible.value = false;
 };
+watch(
+    installVisible,
+    (visible) => {
+        if (!visible) cancelVersionsRequest();
+    },
+    { flush: 'sync' },
+);
 const closeConfigurationWhenIdle = (done: () => void) => {
     if (settingsVisible.value) closeSettingsWhenIdle(done);
     else closeWhenIdle(done);
@@ -780,9 +908,9 @@ const reloadSettings = async (version = pageVersion, savedDraftVersion?: number)
 const copyInstallation = (source: PanelMCP.Settings, upgrading: boolean) => {
     installSnapshot.value = copyMCPSettings(source);
     installIsUpgrade.value = upgrading;
-    const { dockerImage, listenPort, externalUrl, revision, accessPolicy } = source;
+    const { listenPort, externalUrl, revision, accessPolicy } = source;
     Object.assign(installation, {
-        dockerImage,
+        releaseId: '',
         deleteOldImage: false,
         listenPort,
         externalUrl,
@@ -790,6 +918,11 @@ const copyInstallation = (source: PanelMCP.Settings, upgrading: boolean) => {
         accessPolicy,
         allowedIPs: [...source.allowedIPs],
     });
+    defaultReleaseId = '';
+    selectInitialVersion = !upgrading;
+    selectionChanged.value = false;
+    if (!upgrading) appVersions.value = [];
+    versionLoadError.value = '';
     installAllowedIPsText.value = source.allowedIPs.join('\n');
     installDraft.value = true;
     installConflict.value = false;
@@ -810,6 +943,7 @@ const openInstall = async () => {
         settingsTab.value = 'upgrade';
         settingsVisible.value = false;
         installVisible.value = true;
+        if (!versionsLoading.value) void loadAppVersions();
     } finally {
         busy.value = false;
     }
@@ -833,6 +967,7 @@ const reloadInstallation = async () => {
             copyInstallation(copyMCPSettings(response.data), upgrading);
             drawerMode.value = upgrading ? 'settings' : 'installation';
             settingsTab.value = 'upgrade';
+            void loadAppVersions();
         }
     } finally {
         busy.value = false;
@@ -885,13 +1020,12 @@ const saveSettings = async () => {
             );
         }
         if (!isCurrentPage(version) || !canEditService.value) return;
-        const { runtimeType, dockerImage, enabled, revision } = savedSettings.value;
+        const { runtimeType, enabled, revision } = savedSettings.value;
         const { listenPort, externalUrl, accessPolicy } = settings;
         const allowedIPs = accessPolicy === 'restricted' ? [...settings.allowedIPs] : [];
         const savedDraftVersion = settingsDraftVersion;
         await savePanelMCPSettings({
             runtimeType,
-            dockerImage,
             enabled,
             listenPort,
             externalUrl,
@@ -937,6 +1071,8 @@ const operate = async (operation: PanelMCP.Operation) => {
 };
 const install = async () => {
     if (busy.value || installConflict.value || !canEditService.value || !installSnapshot.value) return;
+    const release = selectedVersion.value;
+    if (versionsLoading.value || !release) return;
     const version = pageVersion;
     busy.value = true;
     try {
@@ -947,7 +1083,7 @@ const install = async () => {
             if (!(await websiteRef.value?.validate())) return;
         }
         if (!isCurrentPage(version) || !canEditService.value) return;
-        const { dockerImage, deleteOldImage } = installation;
+        const { deleteOldImage } = installation;
         const source = installIsUpgrade.value ? installSnapshot.value : installation;
         const { listenPort, externalUrl, revision, accessPolicy } = source;
         const allowedIPs = accessPolicy === 'restricted' ? [...source.allowedIPs] : [];
@@ -967,7 +1103,8 @@ const install = async () => {
                   }
                 : undefined;
         const response = await installPanelMCPService({
-            dockerImage,
+            appVersion: release.version,
+            releaseId: release.releaseId,
             deleteOldImage: installIsUpgrade.value && deleteOldImage,
             listenPort,
             externalUrl,
@@ -992,7 +1129,15 @@ const install = async () => {
         await nextTick();
         if (isCurrentPage(version)) openInstallLogs();
     } catch (error) {
-        if (isCurrentPage(version)) installConflict.value = isMCPRevisionConflict(error);
+        if (isCurrentPage(version)) {
+            installConflict.value = isMCPRevisionConflict(error);
+            if (getMCPConflict(error)?.reason === 'mcp_version_unavailable') {
+                installation.releaseId = '';
+                selectionChanged.value = true;
+                selectInitialVersion = false;
+                void loadAppVersions();
+            }
+        }
     } finally {
         busy.value = false;
         if (isCurrentPage(version)) await refresh();
@@ -1064,6 +1209,7 @@ const clearManagementState = () => {
     pageVersion++;
     settingsReadVersion++;
     clearLogState();
+    cancelVersionsRequest();
     installTaskLog.value?.handleClose();
     settingsVisible.value = installVisible.value = logsVisible.value = false;
     savedSettings.value = installSnapshot.value = undefined;
@@ -1077,9 +1223,14 @@ const clearManagementState = () => {
     Object.assign(settings, defaultSettings());
     allowedIPsText.value = '';
     installAllowedIPsText.value = '';
-    const { dockerImage, listenPort, externalUrl, revision, accessPolicy } = settings;
+    appVersions.value = [];
+    versionLoadError.value = '';
+    selectionChanged.value = false;
+    selectInitialVersion = false;
+    defaultReleaseId = '';
+    const { listenPort, externalUrl, revision, accessPolicy } = settings;
     Object.assign(installation, {
-        dockerImage,
+        releaseId: '',
         deleteOldImage: false,
         listenPort,
         externalUrl,

@@ -14,6 +14,7 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/mount"
+	"github.com/docker/go-connections/nat"
 )
 
 func (c *Controller) pullImage(ctx context.Context, cli DockerClient, req Request, progress func(PullProgress) error) error {
@@ -89,8 +90,11 @@ func (c *Controller) pullImage(ctx context.Context, cli DockerClient, req Reques
 	if err != nil {
 		return err
 	}
-	_, err = c.verify(ctx, cli, img.ID)
+	verified, err := c.verify(ctx, cli, img.ID)
 	if err != nil {
+		return err
+	}
+	if err = verified.metadata.validateRelease(req.Image); err != nil {
 		return err
 	}
 	return reportPullProgress(ctx, progress, PullProgress{Status: "verified_image"})
@@ -139,43 +143,60 @@ func (c *Controller) installRuntime(ctx context.Context, cli DockerClient, req R
 	return nil, errors.Join(errors.New("installed MCP container could not be left stopped"), restoreErr)
 }
 
-func runtimeConfig(id string, req Request, version string) (*container.Config, *container.HostConfig) {
-	config, host := safeConfig(id, []string{"--mode=panel", "--listen=127.0.0.1:" + strconv.Itoa(req.Port), "--panel-socket=" + CoreSocket})
+func runtimeConfig(id string, req Request, version string, mode container.NetworkMode) (*container.Config, *container.HostConfig) {
+	args := []string{"--mode=panel", "--listen=127.0.0.1:" + strconv.Itoa(req.Port), "--panel-socket=" + CoreSocket}
+	if !mode.IsHost() {
+		args = []string{"--mode=panel", "--panel-bridge", "--listen=0.0.0.0:8000", "--panel-socket=" + CoreSocket}
+	}
+	config, host := safeConfig(id, args)
 	config.NetworkDisabled = false
 	config.Labels[imageLabel] = req.Image
 	config.Labels[portLabel] = strconv.Itoa(req.Port)
 	config.Labels[versionLabel] = version
-	host.NetworkMode = "host"
+	host.NetworkMode = mode
+	if !mode.IsHost() {
+		config.ExposedPorts = nat.PortSet{bridgePort: {}}
+		host.PortBindings = bridgeBindings(req.Port)
+	}
 	host.RestartPolicy = container.RestartPolicy{Name: container.RestartPolicyUnlessStopped}
 	host.Mounts = []mount.Mount{{Type: mount.TypeBind, Source: SocketDirectory, Target: SocketDirectory, ReadOnly: true, BindOptions: &mount.BindOptions{Propagation: mount.PropagationRPrivate}}}
 	host.LogConfig.Config = map[string]string{"max-size": "1m", "max-file": "3"}
 	return config, host
 }
 
-func matchesRuntime(info *container.InspectResponse, id string, req Request, version string) bool {
+func matchesRuntime(info *container.InspectResponse, id string, req Request, meta metadata) bool {
 	if info == nil || info.ContainerJSONBase == nil || info.Config == nil || info.HostConfig == nil || info.Image != id {
 		return false
 	}
-	wantConfig, wantHost := runtimeConfig(id, req, version)
-	cfg, host := info.Config, info.HostConfig
-	if cfg.Labels[versionLabel] != version || cfg.Labels[imageLabel] != req.Image || cfg.Labels[portLabel] != strconv.Itoa(req.Port) || cfg.User != wantConfig.User || cfg.Tty || !reflect.DeepEqual(cfg.Entrypoint, wantConfig.Entrypoint) || !reflect.DeepEqual(cfg.Cmd, wantConfig.Cmd) {
+	if !matchesNetwork(info, req.Port, meta) {
 		return false
 	}
-	if host.NetworkMode != "host" || host.Privileged || !host.ReadonlyRootfs || !reflect.DeepEqual(host.CapDrop, wantHost.CapDrop) || len(host.CapAdd) != 0 || !reflect.DeepEqual(host.SecurityOpt, wantHost.SecurityOpt) || len(host.Binds) != 0 || len(host.VolumesFrom) != 0 || len(host.Devices) != 0 || len(host.DeviceRequests) != 0 || len(host.Mounts) != 1 {
+	wantConfig, wantHost := runtimeConfig(id, req, meta.AdapterVersion, info.HostConfig.NetworkMode)
+	cfg, host := info.Config, info.HostConfig
+	if cfg.Labels[versionLabel] != meta.AdapterVersion || cfg.Labels[imageLabel] != req.Image || cfg.Labels[portLabel] != strconv.Itoa(req.Port) || cfg.User != wantConfig.User || cfg.Tty || !reflect.DeepEqual(cfg.Entrypoint, wantConfig.Entrypoint) || !reflect.DeepEqual(cfg.Cmd, wantConfig.Cmd) {
+		return false
+	}
+	if host.Privileged || !host.ReadonlyRootfs || !reflect.DeepEqual(host.CapDrop, wantHost.CapDrop) || len(host.CapAdd) != 0 || !reflect.DeepEqual(host.SecurityOpt, wantHost.SecurityOpt) || len(host.Binds) != 0 || len(host.VolumesFrom) != 0 || len(host.Devices) != 0 || len(host.DeviceRequests) != 0 || len(host.Mounts) != 1 {
 		return false
 	}
 	m := host.Mounts[0]
 	if m.Type != mount.TypeBind || m.Source != SocketDirectory || m.Target != SocketDirectory || !m.ReadOnly {
 		return false
 	}
-	if host.PidMode != "" || host.UsernsMode != "" || host.UTSMode != "" || (host.IpcMode != "" && host.IpcMode != "private") || host.PublishAllPorts || len(host.PortBindings) != 0 || host.Resources.Memory != wantHost.Memory || host.Resources.MemorySwap != wantHost.MemorySwap || host.Resources.NanoCPUs != wantHost.NanoCPUs || host.Resources.PidsLimit == nil || *host.Resources.PidsLimit != *wantHost.PidsLimit {
+	if host.PidMode != "" || host.UsernsMode != "" || host.UTSMode != "" || (host.IpcMode != "" && host.IpcMode != "private") || host.Resources.Memory != wantHost.Memory || host.Resources.MemorySwap != wantHost.MemorySwap || host.Resources.NanoCPUs != wantHost.NanoCPUs || host.Resources.PidsLimit == nil || *host.Resources.PidsLimit != *wantHost.PidsLimit {
 		return false
 	}
 	return host.RestartPolicy.Name == container.RestartPolicyUnlessStopped
 }
 
-func matchesRuntimeWithCapabilities(ctx context.Context, cli DockerClient, info *container.InspectResponse, id string, req Request, version string) bool {
-	if matchesRuntime(info, id, req, version) {
+func matchesRuntimeWithCapabilities(ctx context.Context, cli DockerClient, info *container.InspectResponse, id string, req Request, meta metadata) bool {
+	if info != nil && info.ContainerJSONBase != nil && info.HostConfig != nil && info.Image == id {
+		mode := runtimeNetwork(info)
+		if mode != panelNetwork && !mode.IsHost() && ensureBridgeNetwork(ctx, cli, mode) != nil {
+			return false
+		}
+	}
+	if matchesRuntime(info, id, req, meta) {
 		return true
 	}
 	if info == nil || info.ContainerJSONBase == nil || info.HostConfig == nil || info.HostConfig.MemorySwap != -1 {
@@ -184,11 +205,11 @@ func matchesRuntimeWithCapabilities(ctx context.Context, cli DockerClient, info 
 	adjusted := *info
 	base := *info.ContainerJSONBase
 	host := *info.HostConfig
-	_, wantHost := runtimeConfig(id, req, version)
+	_, wantHost := runtimeConfig(id, req, meta.AdapterVersion, host.NetworkMode)
 	host.MemorySwap = wantHost.MemorySwap
 	base.HostConfig = &host
 	adjusted.ContainerJSONBase = &base
-	if !matchesRuntime(&adjusted, id, req, version) {
+	if !matchesRuntime(&adjusted, id, req, meta) {
 		return false
 	}
 	daemon, err := cli.Info(ctx)
@@ -233,10 +254,16 @@ func (c *Controller) apply(ctx context.Context, cli DockerClient, req Request) e
 	if err != nil {
 		return err
 	}
-	if matchesRuntimeWithCapabilities(ctx, cli, current, img.ID, req, verified.metadata.AdapterVersion) {
+	if req.Operation == "install" {
+		if err = verified.metadata.validateRelease(req.Image); err != nil {
+			return err
+		}
+	}
+	mode := targetNetwork(current, req, verified.metadata)
+	if matchesRuntimeWithCapabilities(ctx, cli, current, img.ID, req, verified.metadata) && runtimeNetwork(current) == mode {
 		wasRunning := isRunning(current)
 		if wasRunning && !req.Restart {
-			return c.waitHealthy(ctx, cli, current.ID, req, verified.metadata.AdapterVersion)
+			return c.waitHealthy(ctx, cli, current.ID, req, verified.metadata)
 		}
 		if wasRunning {
 			if err = stopContainer(ctx, cli, current.ID); err != nil {
@@ -244,7 +271,7 @@ func (c *Controller) apply(ctx context.Context, cli DockerClient, req Request) e
 			}
 		}
 		if err = cli.ContainerStart(ctx, current.ID, container.StartOptions{}); err == nil {
-			err = c.waitHealthy(ctx, cli, current.ID, req, verified.metadata.AdapterVersion)
+			err = c.waitHealthy(ctx, cli, current.ID, req, verified.metadata)
 		}
 		if err == nil {
 			return nil
@@ -264,8 +291,22 @@ func (c *Controller) apply(ctx context.Context, cli DockerClient, req Request) e
 	if isRunning(previous) {
 		return errors.New("MCP previous container is unexpectedly running; resolve its state before upgrading")
 	}
-	if matchesRuntimeWithCapabilities(ctx, cli, previous, img.ID, req, verified.metadata.AdapterVersion) {
-		return c.restorePrevious(ctx, cli, current, previous, req, verified.metadata.AdapterVersion)
+	canRestore := matchesRuntimeWithCapabilities(ctx, cli, previous, img.ID, req, verified.metadata)
+	// A previous Agent may have stopped after renaming the host container.
+	// Recover its exact configuration before considering a new runtime.
+	if canRestore && req.Operation != "install" && (current == nil || current.Image != img.ID) {
+		mode = runtimeNetwork(previous)
+	}
+	if !mode.IsHost() {
+		if !verified.metadata.supportsBridge() {
+			return errors.New("MCP container has an incompatible network mode")
+		}
+		if err = ensureBridgeNetwork(ctx, cli, mode); err != nil {
+			return err
+		}
+	}
+	if canRestore && runtimeNetwork(previous) == mode {
+		return c.restorePrevious(ctx, cli, current, previous, req, verified.metadata)
 	}
 	if previous != nil {
 		if err = cli.ContainerRemove(ctx, previous.ID, container.RemoveOptions{}); err != nil {
@@ -288,13 +329,13 @@ func (c *Controller) apply(ctx context.Context, cli DockerClient, req Request) e
 			return errors.Join(errors.New("MCP old container could not be retained for rollback"), err)
 		}
 	}
-	config, host := runtimeConfig(img.ID, req, verified.metadata.AdapterVersion)
+	config, host := runtimeConfig(img.ID, req, verified.metadata.AdapterVersion, mode)
 	created, err := cli.ContainerCreate(ctx, config, host, nil, nil, ContainerName)
 	if err == nil {
 		err = cli.ContainerStart(ctx, created.ID, container.StartOptions{})
 	}
 	if err == nil {
-		err = c.waitHealthy(ctx, cli, created.ID, req, verified.metadata.AdapterVersion)
+		err = c.waitHealthy(ctx, cli, created.ID, req, verified.metadata)
 	}
 	if err == nil {
 		return nil
@@ -314,7 +355,7 @@ func (c *Controller) apply(ctx context.Context, cli DockerClient, req Request) e
 	return errors.Join(errors.New("MCP replacement failed to start or become healthy; previous container restored where possible"), rollbackErr)
 }
 
-func (c *Controller) restorePrevious(ctx context.Context, cli DockerClient, current, previous *container.InspectResponse, req Request, version string) error {
+func (c *Controller) restorePrevious(ctx context.Context, cli DockerClient, current, previous *container.InspectResponse, req Request, meta metadata) error {
 	wasRunning := isRunning(current)
 	if wasRunning {
 		if err := stopContainer(ctx, cli, current.ID); err != nil {
@@ -348,7 +389,7 @@ func (c *Controller) restorePrevious(ctx context.Context, cli DockerClient, curr
 	if req.Enabled {
 		err = cli.ContainerStart(ctx, previous.ID, container.StartOptions{})
 		if err == nil {
-			err = c.waitHealthy(ctx, cli, previous.ID, req, version)
+			err = c.waitHealthy(ctx, cli, previous.ID, req, meta)
 		}
 	}
 	if err == nil {
@@ -404,7 +445,7 @@ func (c *Controller) rollback(ctx context.Context, cli DockerClient, req Request
 	if err != nil {
 		return err
 	}
-	if !matchesRuntimeWithCapabilities(ctx, cli, target, req.ImageID, req, verified.metadata.AdapterVersion) {
+	if !matchesRuntimeWithCapabilities(ctx, cli, target, req.ImageID, req, verified.metadata) {
 		return errors.New("the previous MCP runtime configuration is unsafe or incompatible")
 	}
 	if req.Enabled {
@@ -416,7 +457,7 @@ func (c *Controller) rollback(ctx context.Context, cli DockerClient, req Request
 		if isRunning(previous) {
 			return errors.New("MCP previous container is unexpectedly running")
 		}
-		return c.restorePrevious(ctx, cli, current, previous, req, verified.metadata.AdapterVersion)
+		return c.restorePrevious(ctx, cli, current, previous, req, verified.metadata)
 	}
 	if !req.Enabled {
 		if isRunning(current) {
@@ -429,7 +470,7 @@ func (c *Controller) rollback(ctx context.Context, cli DockerClient, req Request
 			return errors.New("MCP rollback instance failed to start")
 		}
 	}
-	return c.waitHealthy(ctx, cli, current.ID, req, verified.metadata.AdapterVersion)
+	return c.waitHealthy(ctx, cli, current.ID, req, verified.metadata)
 }
 
 // rollbackAbsent removes only the fixed owned instance created by a failed
@@ -452,7 +493,7 @@ func (c *Controller) rollbackAbsent(ctx context.Context, cli DockerClient, req R
 	if err != nil {
 		return err
 	}
-	if !matchesRuntimeWithCapabilities(ctx, cli, current, req.ImageID, req, verified.metadata.AdapterVersion) {
+	if !matchesRuntimeWithCapabilities(ctx, cli, current, req.ImageID, req, verified.metadata) {
 		return errors.New("MCP installed runtime configuration is unsafe or incompatible")
 	}
 	if err = cli.ContainerRemove(ctx, current.ID, container.RemoveOptions{Force: true}); err != nil && !errdefs.IsNotFound(err) {
@@ -461,7 +502,7 @@ func (c *Controller) rollbackAbsent(ctx context.Context, cli DockerClient, req R
 	return nil
 }
 
-func (c *Controller) waitHealthy(ctx context.Context, cli DockerClient, id string, req Request, version string) error {
+func (c *Controller) waitHealthy(ctx context.Context, cli DockerClient, id string, req Request, meta metadata) error {
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	for {
@@ -470,11 +511,11 @@ func (c *Controller) waitHealthy(ctx context.Context, cli DockerClient, id strin
 		}
 		info, err := cli.ContainerInspect(ctx, id)
 		if err == nil && isRunning(&info) {
-			if info.Config == nil || info.Config.Labels[ownerLabel] != "true" || !matchesRuntimeWithCapabilities(ctx, cli, &info, req.ImageID, req, version) {
+			if info.Config == nil || info.Config.Labels[ownerLabel] != "true" || !matchesRuntimeWithCapabilities(ctx, cli, &info, req.ImageID, req, meta) {
 				return errors.New("MCP container configuration or metadata does not match the verified image")
 			}
 			health, healthErr := c.health(ctx, req.Port)
-			if healthErr == nil && ctx.Err() == nil && validMetadata(health) && health.Status == "ok" && health.AdapterVersion == version {
+			if healthErr == nil && ctx.Err() == nil && validMetadata(health) && health.Status == "ok" && health.AdapterVersion == meta.AdapterVersion {
 				return nil
 			}
 		}

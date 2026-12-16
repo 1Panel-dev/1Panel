@@ -1,33 +1,10 @@
 import type { PanelMCP } from '@/api/interface/panel-mcp';
 import { isAxiosError } from 'axios';
 
-export const DEFAULT_MCP_DOCKER_IMAGE = '1panel/mcp-server:v2.0.0';
-const dockerPathComponent = '[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*';
-const dockerDomainComponent = '(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])';
-const dockerRegistryHost = `(?:${dockerDomainComponent}(?:\\.${dockerDomainComponent})*|\\[[a-fA-F0-9:]+\\])`;
-const dockerImagePattern = new RegExp(
-    `^((?:${dockerRegistryHost}(?::[0-9]+)?/)?${dockerPathComponent}(?:/${dockerPathComponent})*)(?::([A-Za-z0-9_][A-Za-z0-9_.-]{0,127}))?(?:@(sha256:[a-f0-9]{64}))?$`,
-);
-
-export const isMCPDockerImage = (image: string) => {
-    if (!image || image.length > 512 || /[\s\x00-\x1f\x7f-\x9f]/.test(image)) return false;
-    const match = dockerImagePattern.exec(image);
-    if (!match || (!match[2] && !match[3])) return false;
-    const name = match[1];
-    const slash = name.indexOf('/');
-    const first = slash < 0 ? '' : name.slice(0, slash);
-    const explicitRegistry = first === 'localhost' || /[.:A-Z]/.test(first);
-    const registry = explicitRegistry ? first : 'docker.io';
-    let repository = explicitRegistry ? name.slice(slash + 1) : name;
-    if ((registry === 'docker.io' || registry === 'index.docker.io') && !repository.includes('/')) {
-        repository = `library/${repository}`;
-    }
-    return repository.length <= 255;
-};
-
 export const copyMCPSettings = (settings: PanelMCP.Settings): PanelMCP.Settings => ({
     runtimeType: settings.runtimeType,
     dockerImage: settings.dockerImage,
+    appVersion: settings.appVersion,
     enabled: settings.enabled,
     listenPort: settings.listenPort,
     externalUrl: settings.externalUrl,
