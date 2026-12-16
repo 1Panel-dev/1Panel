@@ -8320,6 +8320,11 @@ const message = {
             menu: 'Resource Sync',
             file: 'File Exchange',
             fileSyncConfirm: 'Do you want to transfer file/folder {1} from node {0} to directory {3} on node {2}?',
+            model: 'Model sync',
+            modelHint:
+                'Models are pushed to the model directory configured on each target node. Existing paths are skipped.',
+            modelAll: 'The following models will be pushed to all worker nodes. Continue?',
+            modelSelected: 'The following models will be pushed to {0}. Continue?',
             fileBatchDesc: 'Select files or folders from any node and distribute them to multiple target nodes.',
             fileSourceTitle: 'Select source files',
             fileSourceNode: 'Source node',
