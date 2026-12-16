@@ -699,6 +699,9 @@ DeviceNotFound: 'Cihaz {{ .name }} bulunamadı'
 DeviceIsMounted: 'Cihaz {{ .name }} bağlandı, önce çıkarın'
 PartitionDiskErr: 'Bölümleme başarısız, {{ .err }}'
 FormatDiskErr: 'Disk biçimlendirme başarısız, {{ .err }}'
+DiskFilesystemUnknown: "Dosya sistemi tanımlanamadı ve bağlama başarısız oldu. Bölümün biçimlendirildiğini ve sistemin bu biçimi desteklediğini doğrulayın."
+DiskFilesystemMountFailed: "{{ .name }} bölümü bağlanamadı. Dosya sistemi bütünlüğünü ve sürücü desteğini kontrol edin."
+DiskAutoMountConfigFailed: "Disk bağlandı ancak açılışta otomatik bağlama ayarları kaydedilemedi. /etc/fstab dosyasını kontrol edin."
 MountDiskErr: 'Disk bağlama başarısız, {{ .err }}'
 XfsNotFound: 'XFS dosya sistemi algılanmadı, lütfen önce xfsprogs''i yükleyin'
 

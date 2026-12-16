@@ -226,7 +226,8 @@ export namespace Host {
     export interface DiskMount {
         device: string;
         mountPoint: string;
-        filesystem?: string;
+        autoMount: boolean;
+        noFail: boolean;
     }
 
     export interface DiskUmount {

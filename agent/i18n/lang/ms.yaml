@@ -699,6 +699,9 @@ DeviceNotFound: 'Peranti {{ .name }} tidak ditemui'
 DeviceIsMounted: 'Peranti {{ .name }} telah dikaitkan, sila nyahkaitkan terlebih dahulu'
 PartitionDiskErr: 'Gagal membahagikan, {{ .err }}'
 FormatDiskErr: 'Gagal memformat cakera, {{ .err }}'
+DiskFilesystemUnknown: "Gagal mengaitkan partition. Sistem fail tidak dapat dikenal pasti. Pastikan partition telah diformat dan sistem menyokong format tersebut."
+DiskFilesystemMountFailed: "Gagal mengaitkan partition {{ .name }}. Semak integriti sistem fail dan sokongan pemacu."
+DiskAutoMountConfigFailed: "Cakera telah dikaitkan tetapi tetapan kaitan automatik semasa but gagal disimpan. Semak /etc/fstab."
 MountDiskErr: 'Gagal mengkaitkan cakera, {{ .err }}'
 XfsNotFound: 'Sistem fail xfs tidak dikesan, sila pasang xfsprogs terlebih dahulu'
 

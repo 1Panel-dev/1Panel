@@ -700,6 +700,9 @@ DeviceNotFound: "دستگاه {{ .name }} یافت نشد"
 DeviceIsMounted: 'دستگاه {{ .name }} متصل است؛ ابتدا قطع اتصال کنید'
 PartitionDiskErr: 'پارتیشن‌بندی ناموفق بود: {{ .err }}'
 FormatDiskErr: 'فرمت کردن ناموفق بود: {{ .err }}'
+DiskFilesystemUnknown: "اتصال ناموفق بود و سیستم فایل شناسایی نشد. بررسی کنید که پارتیشن فرمت شده باشد و سیستم از این قالب پشتیبانی کند."
+DiskFilesystemMountFailed: "اتصال پارتیشن {{ .name }} ناموفق بود. یکپارچگی سیستم فایل و پشتیبانی درایور را بررسی کنید."
+DiskAutoMountConfigFailed: "دیسک متصل شد، اما تنظیمات اتصال خودکار هنگام راه‌اندازی ذخیره نشد. فایل /etc/fstab را بررسی کنید."
 MountDiskErr: 'اتصال ناموفق بود: {{ .err }}'
 XfsNotFound: 'xfs یافت نشد؛ ابتدا xfsprogs را نصب کنید'
 

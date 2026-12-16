@@ -699,6 +699,9 @@ DeviceNotFound: 'デバイス {{ .name }} が見つかりません'
 DeviceIsMounted: 'デバイス {{ .name }} はマウントされています、まずアンマウントしてください'
 PartitionDiskErr: 'パーティションに失敗しました、{{ .err }}'
 FormatDiskErr: 'ディスクのフォーマットに失敗しました、{{ .err }}'
+DiskFilesystemUnknown: "ファイルシステムを識別できず、マウントに失敗しました。パーティションがフォーマット済みで、システムがその形式に対応しているか確認してください。"
+DiskFilesystemMountFailed: "{{ .name }} パーティションをマウントできません。ファイルシステムの整合性とドライバーの対応状況を確認してください。"
+DiskAutoMountConfigFailed: "ディスクはマウントされましたが、起動時の自動マウント設定を保存できませんでした。/etc/fstab を確認してください。"
 MountDiskErr: 'ディスクのマウントに失敗しました、{{ .err }}'
 XfsNotFound: 'xfs ファイルシステムが検出されませんでした、最初に xfsprogs をインストールしてください'
 

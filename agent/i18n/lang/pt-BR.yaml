@@ -699,6 +699,9 @@ DeviceNotFound: 'Dispositivo {{ .name }} não encontrado'
 DeviceIsMounted: 'Dispositivo {{ .name }} está montado desmonte primeiro'
 PartitionDiskErr: 'Falha ao particionar, {{ .err }}'
 FormatDiskErr: 'Falha ao formatar disco, {{ .err }}'
+DiskFilesystemUnknown: "Falha ao montar. Não foi possível identificar o sistema de arquivos. Verifique se a partição está formatada e se o sistema aceita esse formato."
+DiskFilesystemMountFailed: "Não foi possível montar a partição {{ .name }}. Verifique a integridade do sistema de arquivos e o suporte do driver."
+DiskAutoMountConfigFailed: "O disco foi montado, mas não foi possível salvar as configurações de montagem automática na inicialização. Verifique /etc/fstab."
 MountDiskErr: 'Falha ao montar disco, {{ .err }}'
 XfsNotFound: 'Sistema de arquivos xfs não detectado instale xfsprogs primeiro'
 
