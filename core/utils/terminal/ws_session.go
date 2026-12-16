@@ -23,15 +23,14 @@ func (w *safeBuffer) Write(p []byte) (int, error) {
 	defer w.mu.Unlock()
 	return w.buffer.Write(p)
 }
-func (w *safeBuffer) Bytes() []byte {
+
+// Drain returns an independent snapshot and leaves subsequent writes for the next drain.
+func (w *safeBuffer) Drain() []byte {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	return w.buffer.Bytes()
-}
-func (w *safeBuffer) Reset() {
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	data := bytes.Clone(w.buffer.Bytes())
 	w.buffer.Reset()
+	return data
 }
 
 const (
@@ -49,14 +48,15 @@ type WsMsg struct {
 }
 
 type LogicSshWsSession struct {
-	stdinPipe       io.WriteCloser
-	comboOutput     *safeBuffer
-	logBuff         *safeBuffer
-	inputFilterBuff *safeBuffer
-	session         *ssh.Session
-	wsConn          *websocket.Conn
-	isAdmin         bool
-	IsFlagged       bool
+	stdinPipe   io.WriteCloser
+	comboOutput *safeBuffer
+	session     *ssh.Session
+	wsConn      *websocket.Conn
+	wsMu        sync.Mutex
+	done        chan struct{}
+	closeOnce   sync.Once
+	isAdmin     bool
+	IsFlagged   bool
 }
 
 func NewLogicSshWsSession(cols, rows int, sshClient *ssh.Client, wsConn *websocket.Conn, initCmd string) (*LogicSshWsSession, error) {
@@ -71,8 +71,6 @@ func NewLogicSshWsSession(cols, rows int, sshClient *ssh.Client, wsConn *websock
 	}
 
 	comboWriter := new(safeBuffer)
-	logBuf := new(safeBuffer)
-	inputBuf := new(safeBuffer)
 	sshSession.Stdout = comboWriter
 	sshSession.Stderr = comboWriter
 
@@ -92,32 +90,48 @@ func NewLogicSshWsSession(cols, rows int, sshClient *ssh.Client, wsConn *websock
 		_, _ = stdinP.Write([]byte(" clear &&" + initCmd + "\n"))
 	}
 	return &LogicSshWsSession{
-		stdinPipe:       stdinP,
-		comboOutput:     comboWriter,
-		logBuff:         logBuf,
-		inputFilterBuff: inputBuf,
-		session:         sshSession,
-		wsConn:          wsConn,
-		isAdmin:         true,
-		IsFlagged:       false,
+		stdinPipe:   stdinP,
+		comboOutput: comboWriter,
+		session:     sshSession,
+		wsConn:      wsConn,
+		done:        make(chan struct{}),
+		isAdmin:     true,
+		IsFlagged:   false,
 	}, nil
 }
 
 func (sws *LogicSshWsSession) Close() {
-	if sws.session != nil {
-		sws.session.Close()
-	}
-	if sws.logBuff != nil {
-		sws.logBuff = nil
-	}
-	if sws.comboOutput != nil {
-		sws.comboOutput = nil
-	}
+	sws.closeOnce.Do(func() {
+		close(sws.done)
+		if sws.session != nil {
+			_ = sws.session.Close()
+		}
+	})
 }
 
 func (sws *LogicSshWsSession) Start(quitChan chan bool) {
 	go sws.receiveWsMsg(quitChan)
 	go sws.sendComboOutput(quitChan)
+}
+
+func (sws *LogicSshWsSession) writeMessage(data []byte) error {
+	sws.wsMu.Lock()
+	defer sws.wsMu.Unlock()
+	if err := sws.wsConn.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		return err
+	}
+	return sws.wsConn.WriteMessage(websocket.TextMessage, data)
+}
+
+func (sws *LogicSshWsSession) writeControl(messageType int, data []byte) error {
+	sws.wsMu.Lock()
+	defer sws.wsMu.Unlock()
+	return sws.wsConn.WriteControl(messageType, data, time.Now().Add(time.Second))
+}
+
+// WriteClose uses the same write lock as output and heartbeat frames.
+func (sws *LogicSshWsSession) WriteClose() error {
+	return sws.writeControl(websocket.CloseMessage, nil)
 }
 
 func (sws *LogicSshWsSession) receiveWsMsg(exitCh chan bool) {
@@ -128,36 +142,42 @@ func (sws *LogicSshWsSession) receiveWsMsg(exitCh chan bool) {
 	}()
 	wsConn := sws.wsConn
 	defer setQuit(exitCh)
+	wsConn.SetPingHandler(func(data string) error {
+		err := sws.writeControl(websocket.PongMessage, []byte(data))
+		if err == websocket.ErrCloseSent {
+			return nil
+		}
+		return err
+	})
+	wsConn.SetCloseHandler(func(code int, _ string) error {
+		_ = sws.writeControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, ""))
+		return nil
+	})
 	for {
-		select {
-		case <-exitCh:
+		_, wsData, err := wsConn.ReadMessage()
+		if err != nil {
 			return
-		default:
-			_, wsData, err := wsConn.ReadMessage()
-			if err != nil {
-				return
+		}
+		msgObj := WsMsg{}
+		_ = json.Unmarshal(wsData, &msgObj)
+		switch msgObj.Type {
+		case WsMsgResize:
+			if msgObj.Cols > 0 && msgObj.Rows > 0 {
+				if err := sws.session.WindowChange(msgObj.Rows, msgObj.Cols); err != nil {
+					global.LOG.Errorf("ssh pty change windows size failed, err: %v", err)
+				}
 			}
-			msgObj := WsMsg{}
-			_ = json.Unmarshal(wsData, &msgObj)
-			switch msgObj.Type {
-			case WsMsgResize:
-				if msgObj.Cols > 0 && msgObj.Rows > 0 {
-					if err := sws.session.WindowChange(msgObj.Rows, msgObj.Cols); err != nil {
-						global.LOG.Errorf("ssh pty change windows size failed, err: %v", err)
-					}
-				}
-			case WsMsgCmd:
-				decodeBytes, err := base64.StdEncoding.DecodeString(msgObj.Data)
-				if err != nil {
-					global.LOG.Errorf("websock cmd string base64 decoding failed, err: %v", err)
-				}
-				sws.sendWebsocketInputCommandToSshSessionStdinPipe(decodeBytes)
-			case WsMsgHeartbeat:
-				// 接收到心跳包后将心跳包原样返回，可以用于网络延迟检测等情况
-				err = wsConn.WriteMessage(websocket.TextMessage, wsData)
-				if err != nil {
-					global.LOG.Errorf("ssh sending heartbeat to webSocket failed, err: %v", err)
-				}
+		case WsMsgCmd:
+			decodeBytes, err := base64.StdEncoding.DecodeString(msgObj.Data)
+			if err != nil {
+				global.LOG.Errorf("websock cmd string base64 decoding failed, err: %v", err)
+			}
+			sws.sendWebsocketInputCommandToSshSessionStdinPipe(decodeBytes)
+		case WsMsgHeartbeat:
+			// 接收到心跳包后将心跳包原样返回，可以用于网络延迟检测等情况
+			if err := sws.writeMessage(wsData); err != nil {
+				global.LOG.Errorf("ssh sending heartbeat to webSocket failed, err: %v", err)
+				return
 			}
 		}
 	}
@@ -170,7 +190,6 @@ func (sws *LogicSshWsSession) sendWebsocketInputCommandToSshSessionStdinPipe(cmd
 }
 
 func (sws *LogicSshWsSession) sendComboOutput(exitCh chan bool) {
-	wsConn := sws.wsConn
 	defer setQuit(exitCh)
 
 	tick := time.NewTicker(time.Millisecond * time.Duration(60))
@@ -178,35 +197,28 @@ func (sws *LogicSshWsSession) sendComboOutput(exitCh chan bool) {
 	for {
 		select {
 		case <-tick.C:
-			if sws.comboOutput == nil {
+			// Drain releases the buffer lock before any WebSocket writer can block.
+			bs := sws.comboOutput.Drain()
+			if len(bs) == 0 {
+				continue
+			}
+			wsData, err := json.Marshal(WsMsg{
+				Type: WsMsgCmd,
+				Data: base64.StdEncoding.EncodeToString(bs),
+			})
+			if err != nil {
+				global.LOG.Errorf("encoding combo output to json failed, err: %v", err)
+				continue
+			}
+			if err := sws.writeMessage(wsData); err != nil {
+				global.LOG.Errorf("ssh sending combo output to webSocket failed, err: %v", err)
 				return
 			}
-			bs := sws.comboOutput.Bytes()
-			if len(bs) > 0 {
-				wsData, err := json.Marshal(WsMsg{
-					Type: WsMsgCmd,
-					Data: base64.StdEncoding.EncodeToString(bs),
-				})
-				if err != nil {
-					global.LOG.Errorf("encoding combo output to json failed, err: %v", err)
-					continue
-				}
-				err = wsConn.WriteMessage(websocket.TextMessage, wsData)
-				if err != nil {
-					global.LOG.Errorf("ssh sending combo output to webSocket failed, err: %v", err)
-				}
-				_, err = sws.logBuff.Write(bs)
-				if err != nil {
-					global.LOG.Errorf("combo output to log buffer failed, err: %v", err)
-				}
-				sws.comboOutput.buffer.Reset()
-			}
-			if string(bs) == string([]byte{13, 10, 108, 111, 103, 111, 117, 116, 13, 10}) {
-				sws.Close()
+			if string(bs) == "\r\nlogout\r\n" {
 				return
 			}
 
-		case <-exitCh:
+		case <-sws.done:
 			return
 		}
 	}
