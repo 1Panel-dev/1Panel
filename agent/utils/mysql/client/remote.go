@@ -427,6 +427,7 @@ func (r *Remote) SyncDB(version string) ([]SyncDBInfo, error) {
 		for userRows.Next() {
 			var user, host string
 			if err = userRows.Scan(&user, &host); err != nil {
+				_ = userRows.Close()
 				return datas, err
 			}
 			if user == "root" {
@@ -443,6 +444,9 @@ func (r *Remote) SyncDB(version string) ([]SyncDBInfo, error) {
 				permissionItem = append(permissionItem, host)
 			}
 			i++
+		}
+		if err := userRows.Err(); err != nil {
+			return datas, err
 		}
 		if len(dataItem.Username) == 0 {
 			dataItem.Permission = "%"
@@ -485,13 +489,16 @@ func (r *Remote) LoadFormatCollation(timeout uint) ([]dto.MysqlFormatCollationOp
 	defer cancel()
 
 	rows, err := r.Client.QueryContext(ctx, "SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM INFORMATION_SCHEMA.COLLATIONS ORDER BY CHARACTER_SET_NAME, COLLATION_NAME;")
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return nil, buserr.New("ErrExecTimeOut")
-	}
 	if err != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, buserr.New("ErrExecTimeOut")
+		}
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil, buserr.New("ErrExecTimeOut")
+	}
 
 	formatMap := make(map[string][]string)
 	for rows.Next() {
@@ -507,6 +514,9 @@ func (r *Remote) LoadFormatCollation(timeout uint) ([]dto.MysqlFormatCollationOp
 		} else {
 			formatMap[item.Format.String] = append(formatMap[item.Format.String], item.Collation.String)
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	options := []dto.MysqlFormatCollationOption{}
 	for key, val := range formatMap {
@@ -527,17 +537,20 @@ func (r *Remote) ExecSQLForHosts(timeout uint) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer func() { _ = results.Close() }()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nil, buserr.New("ErrExecTimeOut")
 	}
 	var rows []string
-	defer func() { _ = results.Close() }()
 	for results.Next() {
 		var host string
 		if err := results.Scan(&host); err != nil {
-			continue
+			return nil, err
 		}
 		rows = append(rows, host)
+	}
+	if err := results.Err(); err != nil {
+		return nil, err
 	}
 	return rows, nil
 }
