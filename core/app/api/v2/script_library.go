@@ -237,7 +237,6 @@ func (b *BaseApi) RunScript(c *gin.Context) {
 		defer sws.Close()
 		writeClose = sws.WriteClose
 		sws.Start(quitChan)
-		go sws.Wait(quitChan)
 	}
 
 	<-quitChan
