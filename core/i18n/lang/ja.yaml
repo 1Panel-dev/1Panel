@@ -540,6 +540,9 @@ MCPDocumentHTTPWarning: "現在のアドレスは暗号化されていない HTT
 # MCP management
 ErrMCPConflict: "MCP データが競合しています。再読み込みして確認してください。"
 ErrMCPSettingsChanged: "サービス設定が変更されました。再読み込みして確認後、保存してください。"
+ErrMCPAppVersionUnavailable: "選択した MCP アプリのバージョンは利用できません。一覧を更新して選択し直してください。"
+ErrMCPAppVersionChangeRequiresInstall: "MCP アプリのバージョンはバージョンアップ画面で変更してください。"
+ErrMCPAppVersionsUnavailable: "MCP アプリのバージョンを読み込めませんでした。もう一度お試しください。"
 ErrMCPCredentialChanged: "認証情報が変更されました。再読み込みして確認後、送信してください。"
 ErrMCPCredentialRevoked: "認証情報は失効しています。新しく作成してください。"
 ErrMCPCredentialNameExists: "同名の認証情報があります。別の名前にしてください。"
@@ -579,7 +582,6 @@ ErrMCPWebsiteHTTPPortRequired: "HTTPS 連携には OpenResty の HTTP ポート�
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "現在の MCP サービスを確認"
 MCPInstallPullImage: "イメージを確認して取得"
-MCPInstallCatalog: "ツールの契約を検証"
 MCPInstallStarting: "コンテナを起動して正常性を確認"
 MCPInstallSaving: "サービス設定を保存"
 MCPInstallCompleted: "MCP サービスのインストールが完了しました"
@@ -590,8 +592,7 @@ MCPInstallInterrupted: "パネルの再起動でインストールが中断さ�
 MCPInstallFailed: "インストールに失敗しました。Docker、イメージ、パネルログを確認してください。"
 MCPInstallRecoveryFailed: "インストールに失敗し、サービスの復元が不完全です。サービス状態を確認してください。"
 MCPInstallLocalImage: "ローカルにイメージが存在するため、ダウンロードをスキップ"
-MCPInstallVerifyImage: "イメージのバージョンと管理対象サービスの契約を検証"
-MCPInstallVerifiedImage: "イメージの検証に成功しました"
+MCPInstallVerifyImage: "イメージとツールの契約を検証"
 
 PHPExtensionsNoTargets: "ソースノードを除外すると、ターゲットノードが残りません"
 PHPExtensionsSyncTask: "PHP 拡張機能テンプレート [{{ .name }}] を同期"

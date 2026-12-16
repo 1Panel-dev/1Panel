@@ -72,7 +72,7 @@
 <script lang="ts" setup>
 import { useSearchState } from '@/utils/search-reset';
 import { App } from '@/api/interface/app';
-import { toRef, onMounted, reactive, ref } from 'vue';
+import { toRef, onMounted, reactive, ref, watch } from 'vue';
 import {
     searchApp,
     syncApp,
@@ -94,7 +94,7 @@ import DockerStatus from '@/views/container/docker-status/index.vue';
 import NoApp from '@/views/app-store/apps/no-app/index.vue';
 import AppCard from '@/views/app-store/apps/app/index.vue';
 import MainDiv from '@/components/main-div/index.vue';
-import { jumpToInstall } from '@/utils/app';
+import { jumpToInstall, PANEL_MCP_APP_KEY } from '@/utils/app';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 const { isProductPro, isOffline, isMobile, isEnterprise, isMaster, isXpackOrEE, isAdmin } = useGlobalStore();
 
@@ -127,7 +127,6 @@ const loading = ref(false);
 const canUpdate = ref(false);
 const syncing = ref(false);
 const installRef = ref();
-const installKey = ref('');
 const mainHeight = ref(0);
 const detailRef = ref();
 const taskLogRef = ref();
@@ -228,20 +227,23 @@ const searchByName = () => {
     search(req);
 };
 
+watch(
+    () =>
+        router.currentRoute.value.name === 'AppAll' &&
+        String(router.currentRoute.value.query.install || '') === PANEL_MCP_APP_KEY,
+    (requested) => {
+        if (requested) jumpToInstall('', PANEL_MCP_APP_KEY);
+    },
+    { immediate: true },
+);
+
 onMounted(async () => {
     bus.on('refreshApp', () => {
         search(req);
     });
-    if (router.currentRoute.value.query.install) {
-        installKey.value = String(router.currentRoute.value.query.install);
-        const params = {
-            app: {
-                key: installKey.value,
-            },
-        };
-        if (installKey.value !== 'vllm' || !jumpToInstall('', installKey.value)) {
-            installRef.value.acceptParams(params);
-        }
+    const installKey = String(router.currentRoute.value.query.install || '');
+    if (installKey && installKey !== PANEL_MCP_APP_KEY && (installKey !== 'vllm' || !jumpToInstall('', installKey))) {
+        installRef.value.acceptParams({ app: { key: installKey } });
     }
     search(req);
     if (isProductPro.value) {

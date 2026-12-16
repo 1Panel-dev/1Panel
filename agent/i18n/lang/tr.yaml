@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "{{ .name }} veritabanı konteynerinin durumu
 ErrClusterInstallDatabaseNotReady: "Veritabanı hazır olma denetimini geçemedi."
 ErrClusterInstallContainerStartup: "{{ .name }} veritabanı konteyneri başlatıldıktan sonra hazır duruma gelmedi. Konteyner günlüklerini kontrol edin."
 ErrClusterAppOnly: "Bu uygulamayı Uygulama Yüksek Erişilebilirliği bölümünde kurun ve yükseltin."
+ErrPanelMCPAppOnly: "1Panel MCP'yi MCP yönetim bölümünden yükleyin veya yükseltin."
 ErrClusterUpgradeRequest: "Geçersiz küme yükseltme isteği."
 ErrClusterUpgradeMember: "Küme üyesi yükseltilebilmesi için çalışıyor olmalıdır."
 ErrClusterUpgradeMultipleContainers: "Birden fazla kapsayıcısı olan küme üyelerinin yükseltilmesi desteklenmiyor."

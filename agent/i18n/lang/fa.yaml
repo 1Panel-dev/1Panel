@@ -884,6 +884,7 @@ ErrClusterInstallContainerInspect: "خواندن وضعیت کانتینر پا�
 ErrClusterInstallDatabaseNotReady: "پایگاه داده بررسی آمادگی را با موفقیت نگذرانْد."
 ErrClusterInstallContainerStartup: "کانتینر پایگاه دادهٔ {{ .name }} پس از راه‌اندازی آماده نشد. گزارش‌های کانتینر را بررسی کنید."
 ErrClusterAppOnly: "این برنامه را در بخش دسترس‌پذیری بالای برنامه‌ها نصب و به‌روزرسانی کنید."
+ErrPanelMCPAppOnly: "1Panel MCP را از بخش مدیریت MCP نصب یا به‌روزرسانی کنید."
 ErrClusterUpgradeRequest: "درخواست ارتقای خوشه نامعتبر است."
 ErrClusterUpgradeMember: "برای ارتقا، عضو خوشه باید در حال اجرا باشد."
 ErrClusterUpgradeMultipleContainers: "ارتقای عضو خوشه‌ای که چند کانتینر دارد پشتیبانی نمی‌شود."

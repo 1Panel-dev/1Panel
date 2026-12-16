@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "Could not read the status of database contai
 ErrClusterInstallDatabaseNotReady: "The database failed the readiness check."
 ErrClusterInstallContainerStartup: "Database container {{ .name }} did not become ready after startup. Check the container logs."
 ErrClusterAppOnly: "Install and upgrade this application in Application High Availability."
+ErrPanelMCPAppOnly: "Install or upgrade 1Panel MCP from MCP Management."
 ErrClusterUpgradeRequest: "Invalid cluster upgrade request."
 ErrClusterUpgradeMember: "The cluster member must be running before it can be upgraded."
 ErrClusterUpgradeMultipleContainers: "Upgrading a cluster member with multiple containers is not supported."

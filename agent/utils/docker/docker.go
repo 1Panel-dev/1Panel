@@ -132,11 +132,15 @@ func (c Client) ListAllContainersWithContext(ctx context.Context) ([]container.S
 	return containers, nil
 }
 
-func (c Client) CreateNetwork(name string) error {
-	_, err := c.cli.NetworkCreate(context.Background(), name, network.CreateOptions{
+func BridgeNetworkOptions() network.CreateOptions {
+	return network.CreateOptions{
 		Driver:     "bridge",
 		EnableIPv6: new(bool),
-	})
+	}
+}
+
+func (c Client) CreateNetwork(name string) error {
+	_, err := c.cli.NetworkCreate(context.Background(), name, BridgeNetworkOptions())
 	return err
 }
 

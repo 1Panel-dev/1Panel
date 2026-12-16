@@ -25,7 +25,7 @@ func mcpRead(c *gin.Context, value any) bool {
 		err = contract.DecodeObject(data, value)
 	}
 	if err == nil {
-		switch value.(type) {
+		switch request := value.(type) {
 		case *dto.MCPCredentialCreate, *dto.MCPCredentialUpdate:
 			var fields struct {
 				ExpiresAt json.RawMessage `json:"expiresAt"`
@@ -52,7 +52,7 @@ func mcpRead(c *gin.Context, value any) bool {
 					SSLID     json.RawMessage `json:"sslID"`
 				} `json:"website"`
 			}
-			if json.Unmarshal(data, &fields) != nil {
+			if request.AppVersion == "" || request.ReleaseID == "" || json.Unmarshal(data, &fields) != nil {
 				err = contract.Invalid()
 			} else {
 				for _, field := range []json.RawMessage{fields.AccessPolicy, fields.AllowedIPs} {
@@ -335,6 +335,21 @@ func (b *BaseApi) InstallMCPService(c *gin.Context) {
 	result, err := service.NewMCPRuntimeService().SubmitInstall(ctx, req)
 	if err != nil {
 		mcpServiceError(c, err)
+		return
+	}
+	helper.SuccessWithData(c, result)
+}
+func (b *BaseApi) MCPServiceVersions(c *gin.Context) {
+	if _, _, ok := mcpManagement(c, false, true); !ok {
+		return
+	}
+	if c.Request.URL.RawQuery != "" {
+		mcpManagementError(c, contract.Invalid())
+		return
+	}
+	result, err := service.NewMCPRuntimeService().Versions(c.Request.Context())
+	if err != nil {
+		mcpManagementError(c, err)
 		return
 	}
 	helper.SuccessWithData(c, result)

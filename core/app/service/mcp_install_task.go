@@ -40,10 +40,10 @@ func (s *MCPRuntimeService) SubmitInstall(ctx context.Context, req dto.MCPRuntim
 	if err := ctx.Err(); err != nil {
 		return dto.MCPRuntimeInstallTask{}, err
 	}
-	if _, _, err := s.installSettings(ctx, req); err != nil {
+	plan, err := s.prepareInstall(ctx, req)
+	if err != nil {
 		return dto.MCPRuntimeInstallTask{}, err
 	}
-	req.AllowedIPs = append([]string{}, req.AllowedIPs...)
 	if req.Website != nil {
 		website := *req.Website
 		domain, err := normalizeMCPWebsiteDomain(website.Domain)
@@ -90,7 +90,7 @@ func (s *MCPRuntimeService) SubmitInstall(ctx context.Context, req dto.MCPRuntim
 				resultErr = errors.New(i18n.GetMsgByKey("MCPInstallFailed"))
 			}
 		}()
-		return s.executeInstallTask(ctx, req, t)
+		return s.executeInstallTask(ctx, plan, req.Website, t)
 	}, nil, 0, 8*time.Minute)
 	accepted = true
 	go func() {
@@ -114,16 +114,16 @@ func (s *MCPRuntimeService) SubmitInstall(ctx context.Context, req dto.MCPRuntim
 	return dto.MCPRuntimeInstallTask{TaskID: installation.TaskID}, nil
 }
 
-func (s *MCPRuntimeService) executeInstallTask(ctx context.Context, req dto.MCPRuntimeInstall, t *task.Task) error {
+func (s *MCPRuntimeService) executeInstallTask(ctx context.Context, plan mcpRuntimeInstallPlan, website *dto.MCPRuntimeInstallWebsite, t *task.Task) error {
 	report := mcpInstallProgressLogger(t)
 	ctx = mcpruntime.WithProgress(ctx, report)
 	installCtx, cancel := context.WithTimeout(ctx, 6*time.Minute)
-	err := s.install(installCtx, req)
+	err := s.install(installCtx, plan)
 	cancel()
 	if err != nil {
 		return safeMCPInstallTaskError(err)
 	}
-	if req.Website == nil {
+	if website == nil {
 		return nil
 	}
 	t.Log(i18n.GetMsgByKey("MCPInstallBindWebsite"))
@@ -132,8 +132,8 @@ func (s *MCPRuntimeService) executeInstallTask(ctx context.Context, req dto.MCPR
 	settings, err := s.settings(websiteCtx)
 	if err == nil {
 		_, err = s.mutateWebsiteLocked(websiteCtx, dto.MCPWebsitePendingRequest{
-			Operation: "bind", RequestID: uuid.NewString(), Domain: req.Website.Domain,
-			EnableSSL: req.Website.EnableSSL, SSLID: req.Website.SSLID,
+			Operation: "bind", RequestID: uuid.NewString(), Domain: website.Domain,
+			EnableSSL: website.EnableSSL, SSLID: website.SSLID,
 		}, settings.Revision)
 	}
 	if err != nil {
@@ -152,6 +152,13 @@ func safeMCPInstallTaskError(err error) error {
 	if errors.As(err, &operation) {
 		return operation
 	}
+	if errors.Is(err, ErrMCPSettingsRevision) {
+		return errors.New(i18n.GetMsgByKey("ErrMCPSettingsChanged"))
+	}
+	var known *contract.Error
+	if errors.As(err, &known) && known.ManagementReason == "mcp_version_unavailable" {
+		return errors.New(i18n.GetMsgByKey("ErrMCPAppVersionUnavailable"))
+	}
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return err
 	}
@@ -160,10 +167,19 @@ func safeMCPInstallTaskError(err error) error {
 
 func mcpInstallProgressLogger(t *task.Task) func(mcpruntime.Progress) {
 	var mu sync.Mutex
+	var validationLogged bool
 	last := make(map[string]time.Time)
 	return func(progress mcpruntime.Progress) {
 		mu.Lock()
 		defer mu.Unlock()
+		switch progress.Status {
+		case "verifying_image", "verified_image", "catalog":
+			if !validationLogged {
+				validationLogged = true
+				t.Log(i18n.GetMsgByKey("MCPInstallVerifyImage"))
+			}
+			return
+		}
 		key := progress.Status + ":" + progress.ID
 		now := time.Now()
 		if (progress.Status == "downloading" || progress.Status == "extracting") &&
@@ -173,8 +189,7 @@ func mcpInstallProgressLogger(t *task.Task) func(mcpruntime.Progress) {
 		last[key] = now
 		stage := map[string]string{
 			"snapshot": "MCPInstallPrepare", "checking_image": "MCPInstallPullImage",
-			"local_image": "MCPInstallLocalImage", "verifying_image": "MCPInstallVerifyImage", "verified_image": "MCPInstallVerifiedImage",
-			"catalog": "MCPInstallCatalog", "starting": "MCPInstallStarting",
+			"local_image": "MCPInstallLocalImage", "starting": "MCPInstallStarting",
 			"saving": "MCPInstallSaving", "installed": "MCPInstallCompleted", "rollback": "MCPInstallRollback",
 			"cleanup": "MCPInstallCleanup", "cleanup_complete": "MCPInstallOldContainerRemoved",
 			"old_image_removed": "MCPInstallOldImageRemoved", "old_image_kept": "MCPInstallOldImageKept",

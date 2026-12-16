@@ -3,6 +3,7 @@ package dto
 type MCPRuntimeSettings struct {
 	RuntimeType  string   `json:"runtimeType"`
 	DockerImage  string   `json:"dockerImage"`
+	AppVersion   string   `json:"appVersion,omitempty"`
 	Enabled      bool     `json:"enabled"`
 	ListenPort   int      `json:"listenPort"`
 	ExternalURL  string   `json:"externalUrl"`
@@ -14,7 +15,8 @@ type MCPRuntimeSettings struct {
 type MCPRuntimeSettingsUpdate = MCPRuntimeSettings
 
 type MCPRuntimeInstall struct {
-	DockerImage    string                    `json:"dockerImage"`
+	AppVersion     string                    `json:"appVersion"`
+	ReleaseID      string                    `json:"releaseId"`
 	DeleteOldImage bool                      `json:"deleteOldImage"`
 	ListenPort     int                       `json:"listenPort"`
 	ExternalURL    string                    `json:"externalUrl"`
@@ -22,6 +24,16 @@ type MCPRuntimeInstall struct {
 	AccessPolicy   string                    `json:"accessPolicy"`
 	AllowedIPs     []string                  `json:"allowedIPs"`
 	Website        *MCPRuntimeInstallWebsite `json:"website,omitempty"`
+}
+
+type MCPRuntimeVersion struct {
+	Version   string `json:"version"`
+	ReleaseID string `json:"releaseId"`
+}
+
+type MCPRuntimeVersions struct {
+	Versions []MCPRuntimeVersion `json:"versions"`
+	Reason   string              `json:"reason,omitempty"`
 }
 
 type MCPRuntimeInstallWebsite struct {
@@ -37,6 +49,7 @@ type MCPRuntimeInstallTask struct {
 type MCPRuntimeStatus struct {
 	RuntimeType      string            `json:"runtimeType"`
 	DockerImage      string            `json:"dockerImage"`
+	AppVersion       string            `json:"appVersion,omitempty"`
 	ContainerName    string            `json:"containerName"`
 	ImageID          string            `json:"imageId"`
 	Enabled          bool              `json:"enabled"`

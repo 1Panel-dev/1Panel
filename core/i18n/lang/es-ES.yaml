@@ -540,6 +540,9 @@ MCPDocumentHTTPWarning: "Esta dirección utiliza HTTP sin cifrar. Configure HTTP
 # MCP management
 ErrMCPConflict: "Conflicto de datos MCP. Actualice y revise."
 ErrMCPSettingsChanged: "La configuración cambió. Actualice y revise antes de guardar."
+ErrMCPAppVersionUnavailable: "La versión seleccionada de MCP ya no está disponible. Actualice la lista y vuelva a elegir."
+ErrMCPAppVersionChangeRequiresInstall: "Use el formulario de actualización para cambiar la versión de MCP."
+ErrMCPAppVersionsUnavailable: "No se pudieron cargar las versiones de MCP. Inténtelo de nuevo."
 ErrMCPCredentialChanged: "La credencial cambió. Actualice y revise antes de enviar."
 ErrMCPCredentialRevoked: "Credencial revocada. Cree otra."
 ErrMCPCredentialNameExists: "El nombre de credencial ya existe. Elija otro."
@@ -579,7 +582,6 @@ ErrMCPWebsiteHTTPPortRequired: "Use el puerto HTTP de OpenResty para vincular co
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "Comprobar el servicio MCP actual"
 MCPInstallPullImage: "Comprobar y descargar la imagen"
-MCPInstallCatalog: "Validar el contrato de herramientas"
 MCPInstallStarting: "Iniciar el contenedor y comprobar su estado"
 MCPInstallSaving: "Guardar la configuración del servicio"
 MCPInstallCompleted: "Instalación del servicio MCP completada"
@@ -590,8 +592,7 @@ MCPInstallInterrupted: "El reinicio del panel interrumpió la instalación. Veri
 MCPInstallFailed: "Instalación fallida. Revise Docker, la imagen y los registros del panel."
 MCPInstallRecoveryFailed: "Instalación fallida y recuperación incompleta. Verifique el estado del servicio."
 MCPInstallLocalImage: "La imagen ya existe localmente; omitir la descarga"
-MCPInstallVerifyImage: "Validar la versión de la imagen y el contrato del servicio administrado"
-MCPInstallVerifiedImage: "La imagen superó la validación"
+MCPInstallVerifyImage: "Validar la imagen y el contrato de herramientas"
 
 PHPExtensionsNoTargets: "No quedan nodos de destino tras excluir el nodo de origen"
 PHPExtensionsSyncTask: "Sincronizar plantilla de extensiones PHP [{{ .name }}]"

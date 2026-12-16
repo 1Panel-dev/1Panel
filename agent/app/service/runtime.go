@@ -209,6 +209,9 @@ func (r *RuntimeService) Create(create request.RuntimeCreate) (*model.Runtime, e
 	if err != nil {
 		return nil, err
 	}
+	if isPanelMCPApp(app) {
+		return nil, buserr.New("ErrPanelMCPAppOnly")
+	}
 
 	if create.Version == "" {
 		create.Version = appDetail.Version

@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "No se pudo consultar el estado del contenedo
 ErrClusterInstallDatabaseNotReady: "La base de datos no superó la comprobación de disponibilidad."
 ErrClusterInstallContainerStartup: "El contenedor de base de datos {{ .name }} no quedó listo después del inicio. Consulta sus registros."
 ErrClusterAppOnly: "Instale y actualice esta aplicación en Alta disponibilidad de aplicaciones."
+ErrPanelMCPAppOnly: "Instala o actualiza 1Panel MCP desde la sección de gestión de MCP."
 ErrClusterUpgradeRequest: "Solicitud de actualización del clúster no válida."
 ErrClusterUpgradeMember: "El miembro del clúster debe estar en ejecución para poder actualizarlo."
 ErrClusterUpgradeMultipleContainers: "No se admite la actualización de un miembro del clúster con varios contenedores."

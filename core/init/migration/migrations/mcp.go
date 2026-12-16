@@ -15,3 +15,13 @@ var AddPanelMCP = &gormigrate.Migration{
 		return tx.AutoMigrate(&model.MCPCredential{}, &model.MCPGrant{}, &model.MCPInvocation{}, &model.MCPSetting{})
 	},
 }
+
+var AddPanelMCPAppVersion = &gormigrate.Migration{
+	ID: "20261211-panel-mcp-app-version",
+	Migrate: func(tx *gorm.DB) error {
+		if tx.Migrator().HasColumn(&model.MCPSetting{}, "AppVersion") {
+			return nil
+		}
+		return tx.Migrator().AddColumn(&model.MCPSetting{}, "AppVersion")
+	},
+}

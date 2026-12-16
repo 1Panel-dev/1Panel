@@ -98,6 +98,8 @@ type DockerClient interface {
 	Close() error
 	DaemonHost() string
 	Info(context.Context) (system.Info, error)
+	NetworkInspect(context.Context, string, network.InspectOptions) (network.Inspect, error)
+	NetworkCreate(context.Context, string, network.CreateOptions) (network.CreateResponse, error)
 	ImageInspect(context.Context, string, ...client.ImageInspectOption) (image.InspectResponse, error)
 	ImagePull(context.Context, string, image.PullOptions) (io.ReadCloser, error)
 	ImageRemove(context.Context, string, image.RemoveOptions) ([]image.DeleteResponse, error)
@@ -115,6 +117,7 @@ type metadata struct {
 	AdapterVersion  string `json:"adapterVersion"`
 	ContractVersion int    `json:"contractVersion"`
 	Protocol        string `json:"protocol"`
+	PanelBridge     bool   `json:"panelBridge,omitempty"`
 }
 
 type verifiedImage struct {
@@ -233,6 +236,9 @@ func (c *Controller) HandleWithProgress(ctx context.Context, req Request, progre
 		if err == nil {
 			var verified verifiedImage
 			verified, err = c.verify(ctx, cli, img.ID)
+			if err == nil && req.Operation == "candidate_catalog" {
+				err = verified.metadata.validateRelease(req.Image)
+			}
 			if err == nil {
 				return Response{Catalog: append(json.RawMessage(nil), verified.catalog...), ImageID: img.ID}, nil
 			}
@@ -385,7 +391,7 @@ func (c *Controller) status(ctx context.Context, cli DockerClient, req Request) 
 		return Response{State: state}
 	}
 	verified, verifyErr := c.verify(ctx, cli, current.Image)
-	if verifyErr != nil || !matchesRuntimeWithCapabilities(ctx, cli, current, img.ID, req, verified.metadata.AdapterVersion) {
+	if verifyErr != nil || !matchesRuntimeWithCapabilities(ctx, cli, current, img.ID, req, verified.metadata) {
 		state.Status = "unhealthy"
 		state.Reason = "MCP container configuration or metadata does not match the verified image"
 		return Response{State: state}

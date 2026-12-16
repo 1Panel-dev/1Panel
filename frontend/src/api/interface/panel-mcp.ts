@@ -70,9 +70,8 @@ export namespace PanelMCP {
         isLocal: boolean;
     }
     export type RuntimeType = 'docker';
-    export interface Settings {
+    export interface SettingsUpdate {
         runtimeType: RuntimeType;
-        dockerImage: string;
         enabled: boolean;
         listenPort: number;
         externalUrl: string;
@@ -80,9 +79,14 @@ export namespace PanelMCP {
         accessPolicy: 'inherit' | 'restricted' | 'all';
         allowedIPs: string[];
     }
+    export interface Settings extends SettingsUpdate {
+        dockerImage: string;
+        appVersion?: string;
+    }
     export interface ServiceStatus {
         runtimeType: RuntimeType;
         dockerImage: string;
+        appVersion?: string;
         containerName: string;
         imageId: string;
         enabled: boolean;
@@ -144,8 +148,17 @@ export namespace PanelMCP {
         enableSSL: boolean;
         sslID: number;
     }
+    export interface VersionOption {
+        version: string;
+        releaseId: string;
+    }
+    export interface VersionOptions {
+        versions: VersionOption[];
+        reason?: 'catalog_unavailable' | 'no_compatible_versions';
+    }
     export interface Installation {
-        dockerImage: string;
+        appVersion: string;
+        releaseId: string;
         deleteOldImage: boolean;
         listenPort: number;
         externalUrl: string;

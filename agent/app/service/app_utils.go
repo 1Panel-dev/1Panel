@@ -1915,7 +1915,7 @@ func handleInstalledWithContext(ctx context.Context, appInstallList []model.AppI
 			continue
 		}
 
-		if installed.Version == "latest" {
+		if installed.Version == "latest" || isPanelMCPApp(installed.App) {
 			if checkUpdate {
 				installDTO.CanUpdate = false
 				installDTO.LinkDB = hasLinkDBFromKeys(resourceKeys)

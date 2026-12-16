@@ -16,6 +16,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/app/model"
 	"github.com/1Panel-dev/1Panel/core/app/repo"
 	"github.com/1Panel-dev/1Panel/core/global"
+	"github.com/1Panel-dev/1Panel/core/utils/common"
 	contract "github.com/1Panel-dev/1Panel/core/utils/mcp"
 	"github.com/1Panel-dev/1Panel/core/utils/mcpruntime"
 	"gorm.io/gorm"
@@ -91,8 +92,9 @@ func (s *MCPRuntimeService) snapshot(ctx context.Context, settings dto.MCPRuntim
 }
 
 type MCPRuntimeService struct {
-	newRuntimeManager func(dto.MCPRuntimeSettings) mcpRuntimeManager
-	websiteTransport  mcpWebsiteTransport
+	newRuntimeManager  func(dto.MCPRuntimeSettings) mcpRuntimeManager
+	websiteTransport   mcpWebsiteTransport
+	readVersionCatalog func(context.Context, string) (mcpVersionCatalog, error)
 }
 
 func (s *MCPRuntimeService) manager(settings dto.MCPRuntimeSettings) mcpRuntimeManager {
@@ -135,7 +137,11 @@ func (s *MCPRuntimeService) settings(ctx context.Context) (dto.MCPRuntimeSetting
 	if err != nil {
 		return settings, err
 	}
-	settings = dto.MCPRuntimeSettings{RuntimeType: saved.RuntimeType, DockerImage: saved.DockerImage, Enabled: saved.Enabled, ListenPort: saved.ListenPort, ExternalURL: saved.ExternalURL, Revision: saved.Revision, AccessPolicy: saved.AccessPolicy, AllowedIPs: entries}
+	settings = dto.MCPRuntimeSettings{
+		RuntimeType: saved.RuntimeType, DockerImage: saved.DockerImage, AppVersion: saved.AppVersion,
+		Enabled: saved.Enabled, ListenPort: saved.ListenPort, ExternalURL: saved.ExternalURL,
+		Revision: saved.Revision, AccessPolicy: saved.AccessPolicy, AllowedIPs: entries,
+	}
 	return settings, validateMCPRuntimeSettings(settings)
 }
 
@@ -165,6 +171,10 @@ func (s *MCPRuntimeService) update(ctx context.Context, req dto.MCPRuntimeSettin
 	if req.Revision != old.Revision {
 		return old, ErrMCPSettingsRevision
 	}
+	if (req.DockerImage != "" && req.DockerImage != old.DockerImage) || (req.AppVersion != "" && req.AppVersion != old.AppVersion) {
+		return old, contract.Conflict("mcp_version_change_requires_install", "Change the MCP app version from the version upgrade form")
+	}
+	req.DockerImage, req.AppVersion = old.DockerImage, old.AppVersion
 	if req.ExternalURL != old.ExternalURL {
 		if row, loadErr := s.websiteSetting(ctx); loadErr != nil {
 			return old, loadErr
@@ -208,7 +218,7 @@ func (s *MCPRuntimeService) persist(req dto.MCPRuntimeSettings, revision uint64)
 			return err
 		}
 		rowsAffected, err := store.UpdateRuntimeSetting(model.MCPSetting{
-			RuntimeType: "docker", DockerImage: req.DockerImage,
+			RuntimeType: "docker", DockerImage: req.DockerImage, AppVersion: req.AppVersion,
 			Enabled: req.Enabled, ListenPort: req.ListenPort, ExternalURL: req.ExternalURL, Revision: revision + 1,
 			AccessPolicy: req.AccessPolicy, AllowedIPs: encodeMCPIPs(req.AllowedIPs),
 		}, revision)
@@ -250,7 +260,7 @@ func (s *MCPRuntimeService) Status(ctx context.Context) (dto.MCPRuntimeStatus, e
 	state := s.manager(settings).Status(ctx, settings.Enabled)
 
 	result := dto.MCPRuntimeStatus{
-		RuntimeType: "docker", DockerImage: settings.DockerImage, ContainerName: mcpruntime.DockerContainerName, ImageID: state.ImageID,
+		RuntimeType: "docker", DockerImage: settings.DockerImage, AppVersion: settings.AppVersion, ContainerName: mcpruntime.DockerContainerName, ImageID: state.ImageID,
 		Enabled: settings.Enabled, Installed: state.Installed, Status: state.Status, Ready: state.Ready, Reason: state.Reason,
 		AdapterVersion: state.AdapterVersion, ContractVersion: mcpruntime.ContractVersion, Protocol: mcpruntime.Protocol, Endpoint: settings.ExternalURL,
 		InternalEndpoint: fmt.Sprintf("http://127.0.0.1:%d/mcp", settings.ListenPort),
@@ -294,48 +304,89 @@ func (s *MCPRuntimeService) Install(ctx context.Context, req dto.MCPRuntimeInsta
 		return dto.MCPRuntimeStatus{}, err
 	}
 	defer mcpRuntimeMutation.Unlock()
-	if err := s.install(ctx, req); err != nil {
+	plan, err := s.prepareInstall(ctx, req)
+	if err != nil {
+		return dto.MCPRuntimeStatus{}, err
+	}
+	if err := s.install(ctx, plan); err != nil {
 		return dto.MCPRuntimeStatus{}, err
 	}
 	return s.Status(ctx)
 }
 
-func (s *MCPRuntimeService) installSettings(ctx context.Context, req dto.MCPRuntimeInstall) (old, next dto.MCPRuntimeSettings, err error) {
-	old, err = s.settings(ctx)
+type mcpRuntimeInstallPlan struct {
+	old            dto.MCPRuntimeSettings
+	next           dto.MCPRuntimeSettings
+	deleteOldImage bool
+}
+
+func (s *MCPRuntimeService) prepareInstall(ctx context.Context, req dto.MCPRuntimeInstall) (mcpRuntimeInstallPlan, error) {
+	old, err := s.settings(ctx)
 	if err != nil {
-		return old, next, err
+		return mcpRuntimeInstallPlan{}, err
 	}
 	if req.Revision != old.Revision {
-		return old, next, ErrMCPSettingsRevision
+		return mcpRuntimeInstallPlan{}, ErrMCPSettingsRevision
 	}
-	next = old
-	next.RuntimeType, next.DockerImage, next.ListenPort, next.ExternalURL = "docker", req.DockerImage, req.ListenPort, req.ExternalURL
+	release, err := s.resolveVersion(ctx, req.AppVersion, req.ReleaseID)
+	if err != nil {
+		return mcpRuntimeInstallPlan{}, err
+	}
+	next := old
+	next.DockerImage, next.AppVersion = release.Image, release.Version
+	next.ListenPort, next.ExternalURL = req.ListenPort, req.ExternalURL
 	next.AccessPolicy, next.AllowedIPs = req.AccessPolicy, append([]string{}, req.AllowedIPs...)
 	if next.ExternalURL != old.ExternalURL {
 		if row, loadErr := s.websiteSetting(ctx); loadErr != nil {
-			return old, next, loadErr
+			return mcpRuntimeInstallPlan{}, loadErr
 		} else if row.WebsiteID != 0 || row.WebsiteBindingID != "" {
-			return old, next, contract.Conflict("endpoint_managed_by_website", "The website controls the MCP endpoint")
+			return mcpRuntimeInstallPlan{}, contract.Conflict("endpoint_managed_by_website", "The website controls the MCP endpoint")
 		}
 	}
 	if err := validateMCPRuntimeSettings(next); err != nil {
-		return old, next, contract.Fail("MCP_INVALID_ARGUMENTS", 400, err.Error())
+		return mcpRuntimeInstallPlan{}, contract.Fail("MCP_INVALID_ARGUMENTS", 400, err.Error())
 	}
 	if err := normalizeMCPAccessSettings(&next); err != nil {
-		return old, next, contract.Fail("MCP_INVALID_ARGUMENTS", 400, err.Error())
+		return mcpRuntimeInstallPlan{}, contract.Fail("MCP_INVALID_ARGUMENTS", 400, err.Error())
 	}
-	return old, next, nil
+	plan := mcpRuntimeInstallPlan{old: old, next: next, deleteOldImage: req.DeleteOldImage}
+	if plan.onlyWhenUninstalled() {
+		snapshot, err := s.snapshot(ctx, old)
+		if err != nil {
+			return mcpRuntimeInstallPlan{}, err
+		}
+		if snapshot.installed {
+			return mcpRuntimeInstallPlan{}, mcpVersionUnavailable()
+		}
+	}
+	return plan, nil
 }
 
-func (s *MCPRuntimeService) install(ctx context.Context, req dto.MCPRuntimeInstall) error {
-	old, next, err := s.installSettings(ctx, req)
+func (p mcpRuntimeInstallPlan) onlyWhenUninstalled() bool {
+	if p.old.AppVersion == "" {
+		return false
+	}
+	next := strings.TrimPrefix(p.next.AppVersion, "v")
+	current := strings.TrimPrefix(p.old.AppVersion, "v")
+	return !isMCPStableVersion(p.old.AppVersion) || !common.ComparePanelVersion(next, current)
+}
+
+func (s *MCPRuntimeService) install(ctx context.Context, plan mcpRuntimeInstallPlan) error {
+	old, next := plan.old, plan.next
+	current, err := s.settings(ctx)
 	if err != nil {
 		return err
+	}
+	if current.Revision != old.Revision {
+		return ErrMCPSettingsRevision
 	}
 	mcpruntime.ReportProgress(ctx, mcpruntime.Progress{Status: "snapshot"})
 	snapshot, err := s.snapshot(ctx, old)
 	if err != nil {
 		return err
+	}
+	if snapshot.installed && plan.onlyWhenUninstalled() {
+		return mcpVersionUnavailable()
 	}
 	if !snapshot.installed {
 		next.Enabled = true
@@ -390,7 +441,7 @@ func (s *MCPRuntimeService) install(ctx context.Context, req dto.MCPRuntimeInsta
 		return recoverFailure(err)
 	}
 	cleanupCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	if cleanupErr := finalizeMCPRuntime(cleanupCtx, manager, req.DeleteOldImage); cleanupErr != nil {
+	if cleanupErr := finalizeMCPRuntime(cleanupCtx, manager, plan.deleteOldImage); cleanupErr != nil {
 		mcpruntime.ReportProgress(ctx, mcpruntime.Progress{Status: "cleanup_failed"})
 	}
 	cancel()

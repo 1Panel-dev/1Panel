@@ -540,6 +540,9 @@ MCPDocumentHTTPWarning: "ທີ່ຢູ່ນີ້ໃຊ້ HTTP ທີ່ບ�
 # MCP management
 ErrMCPConflict: "ຂໍ້ມູນ MCP ຂັດແຍ່ງ. ໂຫຼດໃໝ່ແລ້ວກວດສອບ."
 ErrMCPSettingsChanged: "ການຕັ້ງຄ່າບໍລິການປ່ຽນແລ້ວ. ໂຫຼດໃໝ່ແລະກວດກ່ອນບັນທຶກ."
+ErrMCPAppVersionUnavailable: "ບໍ່ສາມາດໃຊ້ເວີຊັນ MCP ທີ່ເລືອກໄດ້. ໂຫຼດລາຍການເວີຊັນໃໝ່ແລ້ວເລືອກອີກຄັ້ງ."
+ErrMCPAppVersionChangeRequiresInstall: "ໃຊ້ແບບຟອມອັບເກຣດເພື່ອປ່ຽນເວີຊັນ MCP."
+ErrMCPAppVersionsUnavailable: "ໂຫຼດເວີຊັນ MCP ບໍ່ສຳເລັດ. ລອງອີກຄັ້ງ."
 ErrMCPCredentialChanged: "ຂໍ້ມູນຢັ້ງຢືນປ່ຽນແລ້ວ. ໂຫຼດໃໝ່ແລະກວດກ່ອນສົ່ງ."
 ErrMCPCredentialRevoked: "ຂໍ້ມູນຢັ້ງຢືນຖືກຖອນແລ້ວ. ກະລຸນາສ້າງໃໝ່."
 ErrMCPCredentialNameExists: "ຊື່ຂໍ້ມູນຢັ້ງຢືນມີແລ້ວ. ກະລຸນາໃຊ້ຊື່ອື່ນ."
@@ -579,7 +582,6 @@ ErrMCPWebsiteHTTPPortRequired: "ໃຊ້ພອດ HTTP ຂອງ OpenResty ເ�
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "ກວດສອບບໍລິການ MCP ປັດຈຸບັນ"
 MCPInstallPullImage: "ກວດສອບ ແລະ ດຶງອິມເມດ"
-MCPInstallCatalog: "ກວດສອບສັນຍາຂອງເຄື່ອງມື"
 MCPInstallStarting: "ເລີ່ມຄອນເທນເນີ ແລະ ກວດສອບສຸຂະພາບ"
 MCPInstallSaving: "ບັນທຶກການຕັ້ງຄ່າບໍລິການ"
 MCPInstallCompleted: "ຕິດຕັ້ງບໍລິການ MCP ສຳເລັດແລ້ວ"
@@ -590,8 +592,7 @@ MCPInstallInterrupted: "ການເລີ່ມແຜງໃໝ່ຂັດຈ�
 MCPInstallFailed: "ຕິດຕັ້ງບໍ່ສຳເລັດ. ກວດ Docker, ອິມເມຈ ແລະບັນທຶກແຜງ."
 MCPInstallRecoveryFailed: "ຕິດຕັ້ງບໍ່ສຳເລັດແລະກູ້ຄືນບໍລິການບໍ່ຄົບ. ກວດສະຖານະບໍລິການ."
 MCPInstallLocalImage: "ມີອິມເມດຢູ່ໃນເຄື່ອງແລ້ວ; ຂ້າມການດາວໂຫຼດ"
-MCPInstallVerifyImage: "ກວດສອບເວີຊັນອິມເມດ ແລະ ສັນຍາບໍລິການທີ່ຈັດການ"
-MCPInstallVerifiedImage: "ກວດສອບອິມເມດຜ່ານແລ້ວ"
+MCPInstallVerifyImage: "ກວດສອບອິມເມດ ແລະ ສັນຍາຂອງເຄື່ອງມື"
 
 PHPExtensionsNoTargets: "ບໍ່ມີໂນດປາຍທາງເຫຼືອຫຼັງຈາກຍົກເວັ້ນໂນດຕົ້ນທາງ"
 PHPExtensionsSyncTask: "ຊິງແມ່ແບບສ່ວນຂະຫຍາຍ PHP [{{ .name }}]"

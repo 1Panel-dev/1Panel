@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "Status kontena pangkalan data {{ .name }} ti
 ErrClusterInstallDatabaseNotReady: "Pangkalan data gagal dalam semakan kesediaan."
 ErrClusterInstallContainerStartup: "Kontena pangkalan data {{ .name }} belum sedia selepas dimulakan. Semak log kontena."
 ErrClusterAppOnly: "Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi."
+ErrPanelMCPAppOnly: "Pasang atau naik taraf 1Panel MCP dari bahagian Pengurusan MCP."
 ErrClusterUpgradeRequest: "Permintaan naik taraf kluster tidak sah."
 ErrClusterUpgradeMember: "Ahli kluster mesti sedang berjalan sebelum boleh dinaik taraf."
 ErrClusterUpgradeMultipleContainers: "Naik taraf ahli kluster yang mempunyai berbilang bekas tidak disokong."

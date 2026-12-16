@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "Не удалось получить сос�
 ErrClusterInstallDatabaseNotReady: "База данных не прошла проверку готовности."
 ErrClusterInstallContainerStartup: "Контейнер базы данных {{ .name }} не перешёл в состояние готовности после запуска. Проверьте журналы контейнера."
 ErrClusterAppOnly: "Устанавливайте и обновляйте это приложение в разделе высокой доступности приложений."
+ErrPanelMCPAppOnly: "Установите или обновите 1Panel MCP в разделе управления MCP."
 ErrClusterUpgradeRequest: "Недопустимый запрос на обновление кластера."
 ErrClusterUpgradeMember: "Для обновления участник кластера должен быть запущен."
 ErrClusterUpgradeMultipleContainers: "Обновление участника кластера с несколькими контейнерами не поддерживается."

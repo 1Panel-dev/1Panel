@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "無法讀取資料庫容器 {{ .name }} 的�
 ErrClusterInstallDatabaseNotReady: "資料庫未通過就緒檢查。"
 ErrClusterInstallContainerStartup: "資料庫容器 {{ .name }} 啟動後未就緒。請查看容器日誌。"
 ErrClusterAppOnly: "請在「應用高可用」中安裝或升級此應用。"
+ErrPanelMCPAppOnly: "請在 MCP 管理中安裝或升級 1Panel MCP。"
 ErrClusterUpgradeRequest: "叢集升級請求無效。"
 ErrClusterUpgradeMember: "叢集成員必須處於執行狀態才能升級。"
 ErrClusterUpgradeMultipleContainers: "目前的叢集成員包含多個容器，暫不支援升級。"

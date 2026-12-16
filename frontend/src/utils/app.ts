@@ -2,6 +2,8 @@ import { jumpToPath } from './router';
 import router from '@/routers';
 import { GlobalStore } from '@/store';
 
+export const PANEL_MCP_APP_KEY = '1panel-mcp';
+
 export const jumpToInstall = (type: string, key: string) => {
     const globalStore = GlobalStore();
     switch (type) {
@@ -15,6 +17,9 @@ export const jumpToInstall = (type: string, key: string) => {
             return true;
     }
     switch (key) {
+        case PANEL_MCP_APP_KEY:
+            jumpToPath(router, '/ai/mcp/1panel');
+            return true;
         case 'openclaw':
             jumpToPath(router, '/ai/agents/agent');
             return true;

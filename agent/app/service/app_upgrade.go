@@ -133,6 +133,9 @@ func UpgradeAppWithHooks(probeCtx context.Context, req request.AppInstallUpgrade
 	if err != nil {
 		return err
 	}
+	if isPanelMCPApp(install.App) {
+		return buserr.New("ErrPanelMCPAppOnly")
+	}
 	if load == nil && constant.IsClusterApp(install.App.Key) {
 		return buserr.New("ErrClusterAppOnly")
 	}

@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "Não foi possível consultar o status do con
 ErrClusterInstallDatabaseNotReady: "O banco de dados falhou na verificação de prontidão."
 ErrClusterInstallContainerStartup: "O contêiner de banco de dados {{ .name }} não ficou pronto após a inicialização. Consulte os logs do contêiner."
 ErrClusterAppOnly: "Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos."
+ErrPanelMCPAppOnly: "Instale ou atualize o 1Panel MCP na seção de gerenciamento do MCP."
 ErrClusterUpgradeRequest: "Solicitação de atualização do cluster inválida."
 ErrClusterUpgradeMember: "O membro do cluster precisa estar em execução para ser atualizado."
 ErrClusterUpgradeMultipleContainers: "A atualização de membros do cluster com vários contêineres não é compatível."

@@ -883,6 +883,7 @@ ErrClusterInstallContainerInspect: "无法读取数据库容器 {{ .name }} 的�
 ErrClusterInstallDatabaseNotReady: "数据库未通过就绪检查。"
 ErrClusterInstallContainerStartup: "数据库容器 {{ .name }} 启动后未就绪。请查看容器日志。"
 ErrClusterAppOnly: "请在「应用高可用」中安装或升级此应用。"
+ErrPanelMCPAppOnly: "请在 MCP 管理中安装或升级 1Panel MCP。"
 ErrClusterUpgradeRequest: "集群升级请求无效。"
 ErrClusterUpgradeMember: "集群成员必须处于运行状态才能升级。"
 ErrClusterUpgradeMultipleContainers: "当前集群成员包含多个容器，暂不支持升级。"
