@@ -54,6 +54,7 @@ type LogicSshWsSession struct {
 	wsConn      *websocket.Conn
 	wsMu        sync.Mutex
 	done        chan struct{}
+	sshDone     chan struct{}
 	closeOnce   sync.Once
 	isAdmin     bool
 	IsFlagged   bool
@@ -64,6 +65,12 @@ func NewLogicSshWsSession(cols, rows int, sshClient *ssh.Client, wsConn *websock
 	if err != nil {
 		return nil, err
 	}
+	started := false
+	defer func() {
+		if !started {
+			_ = sshSession.Close()
+		}
+	}()
 
 	stdinP, err := sshSession.StdinPipe()
 	if err != nil {
@@ -85,6 +92,7 @@ func NewLogicSshWsSession(cols, rows int, sshClient *ssh.Client, wsConn *websock
 	if err := sshSession.Shell(); err != nil {
 		return nil, err
 	}
+	started = true
 	if len(initCmd) != 0 {
 		time.Sleep(100 * time.Millisecond)
 		_, _ = stdinP.Write([]byte(" clear &&" + initCmd + "\n"))
@@ -95,6 +103,7 @@ func NewLogicSshWsSession(cols, rows int, sshClient *ssh.Client, wsConn *websock
 		session:     sshSession,
 		wsConn:      wsConn,
 		done:        make(chan struct{}),
+		sshDone:     make(chan struct{}),
 		isAdmin:     true,
 		IsFlagged:   false,
 	}, nil
@@ -112,6 +121,16 @@ func (sws *LogicSshWsSession) Close() {
 func (sws *LogicSshWsSession) Start(quitChan chan bool) {
 	go sws.receiveWsMsg(quitChan)
 	go sws.sendComboOutput(quitChan)
+	if sws.session != nil {
+		go func() {
+			// Wait returns after the stdout and stderr copy goroutines finish,
+			// including when the remote process exits with status 0.
+			_ = sws.session.Wait()
+			if sws.sshDone != nil {
+				close(sws.sshDone)
+			}
+		}()
+	}
 }
 
 func (sws *LogicSshWsSession) writeMessage(data []byte) error {
@@ -197,37 +216,37 @@ func (sws *LogicSshWsSession) sendComboOutput(exitCh chan bool) {
 	for {
 		select {
 		case <-tick.C:
-			// Drain releases the buffer lock before any WebSocket writer can block.
-			bs := sws.comboOutput.Drain()
-			if len(bs) == 0 {
-				continue
-			}
-			wsData, err := json.Marshal(WsMsg{
-				Type: WsMsgCmd,
-				Data: base64.StdEncoding.EncodeToString(bs),
-			})
-			if err != nil {
-				global.LOG.Errorf("encoding combo output to json failed, err: %v", err)
-				continue
-			}
-			if err := sws.writeMessage(wsData); err != nil {
-				global.LOG.Errorf("ssh sending combo output to webSocket failed, err: %v", err)
+			if err := sws.flushComboOutput(); err != nil {
 				return
 			}
-			if string(bs) == "\r\nlogout\r\n" {
-				return
-			}
-
+		case <-sws.sshDone:
+			_ = sws.flushComboOutput()
+			return
 		case <-sws.done:
 			return
 		}
 	}
 }
 
-func (sws *LogicSshWsSession) Wait(quitChan chan bool) {
-	if err := sws.session.Wait(); err != nil {
-		setQuit(quitChan)
+func (sws *LogicSshWsSession) flushComboOutput() error {
+	// Drain releases the buffer lock before any WebSocket writer can block.
+	bs := sws.comboOutput.Drain()
+	if len(bs) == 0 {
+		return nil
 	}
+	wsData, err := json.Marshal(WsMsg{
+		Type: WsMsgCmd,
+		Data: base64.StdEncoding.EncodeToString(bs),
+	})
+	if err != nil {
+		global.LOG.Errorf("encoding combo output to json failed, err: %v", err)
+		return err
+	}
+	err = sws.writeMessage(wsData)
+	if err != nil {
+		global.LOG.Errorf("ssh sending combo output to webSocket failed, err: %v", err)
+	}
+	return err
 }
 
 func setQuit(ch chan bool) {
