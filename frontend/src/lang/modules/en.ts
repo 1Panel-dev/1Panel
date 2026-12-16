@@ -205,6 +205,7 @@ const message = {
             selectColumn: 'Select column',
             local: 'Local',
             serialNumber: 'No.',
+            setGroup: 'Set Group',
             manageGroup: 'Manage Groups',
             backToList: 'Back to List',
             keepEdit: 'Continue Editing',

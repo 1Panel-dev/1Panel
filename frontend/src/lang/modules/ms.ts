@@ -201,6 +201,7 @@ const message = {
             selectColumn: 'Pilih lajur',
             local: 'Tempatan',
             serialNumber: 'Nombor siri',
+            setGroup: 'Tetapkan Kumpulan',
             manageGroup: 'Urus Kumpulan',
             backToList: 'Kembali ke Senarai',
             keepEdit: 'Teruskan Mengedit',

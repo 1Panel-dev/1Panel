@@ -201,6 +201,7 @@ const message = {
             selectColumn: 'ເລືອກຄໍລຳ',
             local: 'ໂລຄໍ',
             serialNumber: 'ລຳດັບ',
+            setGroup: 'ກຳນົດກຸ່ມ',
             manageGroup: 'ຈັດການກຸ່ມ',
             backToList: 'ກັບຄືນໄປລາຍການ',
             keepEdit: 'ແກ້ໄຂຕໍ່',

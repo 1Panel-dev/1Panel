@@ -199,6 +199,7 @@ const message = {
             selectColumn: '列を選択します',
             local: 'ローカル',
             serialNumber: 'シリアル番号',
+            setGroup: 'グループを設定',
             manageGroup: 'グループ管理',
             backToList: 'リストに戻る',
             keepEdit: '編集を続ける',

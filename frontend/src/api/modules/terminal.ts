@@ -51,6 +51,9 @@ export const editHost = (params: Host.HostOperate) => {
 export const editHostGroup = (params: Host.GroupChange) => {
     return http.postLocalNode(`/hosts/update/group`, params);
 };
+export const batchUpdateHostGroup = (params: { ids: number[]; groupID: number }) => {
+    return http.postLocalNode(`/hosts/batch/group`, params);
+};
 export const deleteHost = (params: { ids: number[] }) => {
     return http.postLocalNode(`/hosts/del`, params);
 };
