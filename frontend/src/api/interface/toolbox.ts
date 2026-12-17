@@ -2,14 +2,18 @@ import { ReqPage } from '.';
 import { Cronjob } from './cronjob';
 
 export namespace Toolbox {
-    export type NetworkTool = 'ping' | 'traceroute' | 'dns' | 'http';
-    export interface NetworkCheck {
-        type: NetworkTool;
-        target: string;
-        count: number;
-        recordType: string;
-    }
+    export type NetworkCheck = { target: string } & (
+        | { type: 'ping'; count: number }
+        | { type: 'traceroute' }
+        | { type: 'tcp'; port: number }
+        | { type: 'dns'; recordType: string; dnsServer: string }
+        | { type: 'http'; followRedirects: boolean }
+    );
+    export type NetworkTool = NetworkCheck['type'];
     export interface NetworkResult {
+        hops?: { host: string; statusCode: number; dns: number; tcp: number; tls: number; ttfb: number }[];
+        statusCode?: number;
+        protocol?: string;
         status: 'completed' | 'failed' | 'timeout';
         output: string;
         error: string;

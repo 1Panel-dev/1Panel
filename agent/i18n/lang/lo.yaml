@@ -1000,3 +1000,9 @@ ProxyCacheSummary: "ລ້າງແລ້ວ {{ .cleared }}, ບໍ່ມີແ�
 ProxyCacheReloadFailed: "ລ້າງແຄຊແລ້ວ ແຕ່ໂຫຼດ OpenResty ຄືນໃໝ່ບໍ່ສຳເລັດ"
 
 PartedNotFound: 'ບໍ່ພົບ parted ຫຼື partprobe; ກະລຸນາຕິດຕັ້ງແພັກເກດ parted ກ່ອນ'
+
+ErrDiagnosticTarget: "ເປົ້າໝາຍບໍ່ຖືກຕ້ອງ"
+ErrDiagnosticBusy: "ລະບົບກຳລັງຫຍຸ້ງ ລອງໃໝ່ພາຍຫຼັງ"
+ErrDiagnosticNXDomain: "ບໍ່ພົບໂດເມນ"
+ErrDiagnosticNoRecord: "ບໍ່ພົບບັນທຶກປະເພດນີ້"
+ErrDiagnosticFailed: "ການກວດສອບລົ້ມເຫຼວ: {{ .detail }}"

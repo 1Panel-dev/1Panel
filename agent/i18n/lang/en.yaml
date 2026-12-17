@@ -1009,3 +1009,9 @@ ProxyCacheSummary: "Cleared {{ .cleared }}, nothing to clear {{ .skipped }}, fai
 ProxyCacheReloadFailed: "Caches cleared, OpenResty reload failed"
 
 PartedNotFound: 'Missing parted or partprobe; install the parted package first'
+
+ErrDiagnosticTarget: "Invalid diagnostic target"
+ErrDiagnosticBusy: "Diagnostics are busy. Try again later."
+ErrDiagnosticNXDomain: "Domain does not exist"
+ErrDiagnosticNoRecord: "No records of the requested type"
+ErrDiagnosticFailed: "Check failed: {{ .detail }}"

@@ -88,14 +88,31 @@ type HostNetworkOverview struct {
 }
 
 type NetworkCheck struct {
-	Type       string `json:"type"`
-	Target     string `json:"target"`
-	Count      int    `json:"count"`
-	RecordType string `json:"recordType"`
+	Port            int    `json:"port"`
+	DNSServer       string `json:"dnsServer"`
+	FollowRedirects bool   `json:"followRedirects"`
+	Type            string `json:"type"`
+	Target          string `json:"target"`
+	Count           int    `json:"count"`
+	RecordType      string `json:"recordType"`
 }
+
+// NetworkHop reports milliseconds relative to one HTTP request. TTFB includes connection setup.
+type NetworkHop struct {
+	Host       string `json:"host"`
+	StatusCode int    `json:"statusCode"`
+	DNS        int64  `json:"dns"`
+	TCP        int64  `json:"tcp"`
+	TLS        int64  `json:"tls"`
+	TTFB       int64  `json:"ttfb"`
+}
+
 type NetworkResult struct {
-	Status   string `json:"status"`
-	Output   string `json:"output"`
-	Error    string `json:"error"`
-	Duration int64  `json:"duration"`
+	Hops       []NetworkHop `json:"hops,omitempty"`
+	StatusCode int          `json:"statusCode,omitempty"`
+	Protocol   string       `json:"protocol,omitempty"`
+	Status     string       `json:"status"`
+	Output     string       `json:"output"`
+	Error      string       `json:"error"`
+	Duration   int64        `json:"duration"`
 }

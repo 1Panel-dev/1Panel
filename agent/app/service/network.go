@@ -4,81 +4,123 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"net"
-	"net/http"
 	"net/url"
 	"os/exec"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
+	"github.com/1Panel-dev/1Panel/agent/utils/re"
+	"github.com/miekg/dns"
 )
 
 var networkSlots = make(chan struct{}, 4)
-var networkHost = regexp.MustCompile(`^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9.])?$`)
 
 type networkOutput struct {
 	sync.Mutex
-	bytes.Buffer
+	// Embedding bytes.Buffer would let io.Copy bypass Write via ReadFrom.
+	buf       bytes.Buffer
 	truncated bool
+	emit      func(string)
 }
 
 func (b *networkOutput) Write(p []byte) (int, error) {
 	b.Lock()
 	defer b.Unlock()
 	n := len(p)
-	if len(p) > 65536-b.Len() {
+	const limit = 64 << 10
+	remaining := limit - b.buf.Len()
+	if n > remaining {
 		b.truncated = true
+		p = p[:remaining]
 	}
-	if remaining := 65536 - b.Len(); remaining > 0 {
-		if len(p) > remaining {
-			p = p[:remaining]
+	if len(p) > 0 {
+		b.buf.Write(p)
+		if b.emit != nil {
+			b.emit(string(p))
 		}
-		_, _ = b.Buffer.Write(p)
 	}
 	return n, nil
 }
 
+var networkRecords = map[string]uint16{
+	"A": dns.TypeA, "AAAA": dns.TypeAAAA, "TXT": dns.TypeTXT, "CNAME": dns.TypeCNAME, "NS": dns.TypeNS, "MX": dns.TypeMX,
+	"PTR": dns.TypePTR, "CAA": dns.TypeCAA, "SRV": dns.TypeSRV,
+}
+
+func validNetworkName(name string, record bool) bool {
+	name = strings.TrimSuffix(name, ".")
+	if name == "" || len(name) > 253 {
+		return false
+	}
+	if net.ParseIP(name) != nil {
+		return !record
+	}
+	if re.NetworkIPv4Shape.MatchString(name) {
+		return false
+	}
+	label := re.NetworkHostLabel
+	if record {
+		label = re.NetworkDNSLabel
+	}
+	for _, part := range strings.Split(name, ".") {
+		if !label.MatchString(part) {
+			return false
+		}
+	}
+	return true
+}
+
 func ValidateNetworkCheck(req dto.NetworkCheck) error {
-	req.Target = strings.TrimSpace(req.Target)
-	if req.Target == "" || len(req.Target) > 2048 {
-		return fmt.Errorf("invalid target")
+	target := strings.TrimSpace(req.Target)
+	if target == "" || len(target) > 2048 {
+		return buserr.New("ErrDiagnosticTarget")
 	}
 	switch req.Type {
-	case "ping", "traceroute", "dns":
-		if len(req.Target) > 253 || (net.ParseIP(req.Target) == nil && !networkHost.MatchString(req.Target)) {
-			return fmt.Errorf("invalid host")
+	case "ping", "traceroute", "tcp":
+		if req.Type == "tcp" && (req.Port < 1 || req.Port > 65535) {
+			return errors.New("port (1–65535)")
+		}
+		if !validNetworkName(target, false) {
+			return buserr.New("ErrDiagnosticTarget")
+		}
+		if req.Type == "ping" && (req.Count < 1 || req.Count > 20) {
+			return errors.New("count (1–20)")
+		}
+	case "dns":
+		if req.DNSServer != "" && net.ParseIP(req.DNSServer) == nil {
+			return buserr.New("ErrDiagnosticTarget")
+		}
+		if !validNetworkName(target, true) && !(req.RecordType == "PTR" && net.ParseIP(target) != nil) {
+			return buserr.New("ErrDiagnosticTarget")
+		}
+		if _, ok := networkRecords[req.RecordType]; !ok {
+			return errors.New("recordType")
 		}
 	case "http":
-		u, err := url.Parse(req.Target)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
-			return fmt.Errorf("invalid HTTP URL")
+		u, err := url.Parse(target)
+		if err != nil || strings.ContainsAny(target, " \\") || !validNetworkURL(u) {
+			return buserr.New("ErrDiagnosticTarget")
 		}
 	default:
-		return fmt.Errorf("invalid diagnostic type")
-	}
-	if req.Type == "ping" && (req.Count < 1 || req.Count > 20) {
-		return fmt.Errorf("ping count must be between 1 and 20")
-	}
-	if req.Type == "dns" && req.RecordType != "A" && req.RecordType != "CNAME" && req.RecordType != "MX" && req.RecordType != "NS" && req.RecordType != "TXT" {
-		return fmt.Errorf("invalid DNS record type")
+		return errors.New("type")
 	}
 	return nil
 }
 
-func CheckNetwork(ctx context.Context, req dto.NetworkCheck) (dto.NetworkResult, error) {
+func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) (dto.NetworkResult, error) {
 	result := dto.NetworkResult{Status: "completed"}
 	req.Target = strings.TrimSpace(req.Target)
 	select {
 	case networkSlots <- struct{}{}:
 		defer func() { <-networkSlots }()
 	default:
-		return result, fmt.Errorf("network diagnostics are busy")
+		return result, buserr.New("ErrDiagnosticBusy")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
@@ -86,83 +128,44 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck) (dto.NetworkResult,
 	var err error
 	switch req.Type {
 	case "ping", "traceroute":
-		name := "ping"
+		name := req.Type
 		args := []string{"-c", strconv.Itoa(req.Count), "-W", "2", req.Target}
-		if req.Type == "traceroute" {
-			name = "traceroute"
+		_, lookupErr := exec.LookPath(name)
+		if name == "traceroute" {
 			args = []string{"-n", "-m", "20", "-q", "1", "-w", "1", req.Target}
-			if _, e := exec.LookPath(name); errors.Is(e, exec.ErrNotFound) {
+			if errors.Is(lookupErr, exec.ErrNotFound) {
 				name = "tracepath"
 				args = []string{"-n", "-m", "20", req.Target}
+				_, lookupErr = exec.LookPath(name)
 			}
 		}
-		if _, e := exec.LookPath(name); e != nil {
-			if errors.Is(e, exec.ErrNotFound) {
-				return result, fmt.Errorf("required command %s is not installed", name)
+		if errors.Is(lookupErr, exec.ErrNotFound) {
+			if name == "tracepath" {
+				name = "traceroute / tracepath"
 			}
-			return result, e
+			return result, buserr.WithName("ErrCmdNotFound", name)
 		}
-		out := &networkOutput{}
+		if lookupErr != nil {
+			return result, lookupErr
+		}
+		out := &networkOutput{emit: emit}
 		err = cmd.NewCommandMgr(cmd.WithContext(ctx)).RunWithWriters(out, out, name, args...)
-		result.Output = name + "\n" + out.String()
+		result.Output = name + "\n" + out.buf.String()
 		if out.truncated {
 			result.Output += "\n[Output truncated at 64 KiB]"
 		}
 	case "dns":
-		resolver := net.DefaultResolver
-		var records []string
-		switch req.RecordType {
-		case "A":
-			var addresses []net.IP
-			addresses, err = resolver.LookupIP(ctx, "ip4", req.Target)
-			for _, address := range addresses {
-				records = append(records, address.String())
-			}
-
-		case "CNAME":
-			var v string
-			v, err = resolver.LookupCNAME(ctx, req.Target)
-			if err == nil {
-				records = []string{v}
-			}
-		case "TXT":
-			records, err = resolver.LookupTXT(ctx, req.Target)
-		case "MX":
-			var values []*net.MX
-			values, err = resolver.LookupMX(ctx, req.Target)
-			for _, v := range values {
-				records = append(records, fmt.Sprintf("%d %s", v.Pref, v.Host))
-			}
-		case "NS":
-			var values []*net.NS
-			values, err = resolver.LookupNS(ctx, req.Target)
-			for _, v := range values {
-				records = append(records, v.Host)
-			}
-		}
-		result.Output = strings.Join(records, "\n")
-		if err == nil && len(records) == 0 {
-			err = fmt.Errorf("no records found")
+		result.Output, err = queryNetworkDNS(ctx, req.Target, networkRecords[req.RecordType], req.DNSServer)
+	case "tcp":
+		dialer := net.Dialer{Timeout: 5 * time.Second}
+		var conn net.Conn
+		conn, err = dialer.DialContext(ctx, "tcp", net.JoinHostPort(req.Target, strconv.Itoa(req.Port)))
+		if err == nil {
+			result.Output = "TCP " + conn.RemoteAddr().String()
+			_ = conn.Close()
 		}
 	case "http":
-		transport := http.DefaultTransport.(*http.Transport).Clone()
-		transport.Proxy = nil
-		transport.MaxResponseHeaderBytes = 65536
-		defer transport.CloseIdleConnections()
-		client := http.Client{Transport: transport, Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		request, e := http.NewRequestWithContext(ctx, http.MethodGet, req.Target, nil)
-		if e != nil {
-			return result, e
-		}
-		response, e := client.Do(request)
-		err = e
-		if response != nil {
-			defer response.Body.Close()
-			var out strings.Builder
-			out.WriteString(response.Status + "\n")
-			_ = response.Header.Write(&out)
-			result.Output = out.String()
-		}
+		err = checkNetworkHTTP(ctx, req, &result)
 	}
 	result.Duration = time.Since(start).Milliseconds()
 	if err != nil {
