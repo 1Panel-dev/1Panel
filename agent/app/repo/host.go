@@ -76,7 +76,7 @@ func (h *HostRepo) WithByInfo(info string) DBOption {
 			return g
 		}
 		infoStr := "%" + info + "%"
-		return g.Where("name LIKE ? OR addr LIKE ?", infoStr, infoStr)
+		return g.Where("(name LIKE ? OR addr LIKE ? OR description LIKE ?)", infoStr, infoStr, infoStr)
 	}
 }
 

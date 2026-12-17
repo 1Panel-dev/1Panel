@@ -225,6 +225,8 @@ export namespace Container {
         order: string;
     }
     export interface ImageInfo {
+        description: string;
+        isPinned: boolean;
         id: string;
         createdAt: Date;
         name: string;

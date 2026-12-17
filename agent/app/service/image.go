@@ -2,6 +2,7 @@ package service
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -10,7 +11,7 @@ import (
 	"io"
 	"os"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -54,106 +55,75 @@ func NewIImageService() IImageService {
 	return &ImageService{}
 }
 func (u *ImageService) Page(req dto.PageImage) (int64, interface{}, error) {
-	var (
-		list      []image.Summary
-		records   []dto.ImageInfo
-		backDatas []dto.ImageInfo
-	)
 	client, err := docker.NewDockerClient()
 	if err != nil {
 		return 0, nil, err
 	}
 	defer client.Close()
-	list, err = client.ImageList(context.Background(), image.ListOptions{})
+	list, err := client.ImageList(context.Background(), image.ListOptions{})
 	if err != nil {
 		return 0, nil, err
 	}
 	containers, _ := client.ContainerList(context.Background(), container.ListOptions{All: true})
-	if len(req.Name) != 0 {
-		length, count := len(list), 0
-		for count < length {
-			hasTag := false
-			for _, tag := range list[count].RepoTags {
-				if strings.Contains(tag, req.Name) {
-					hasTag = true
-					break
+	total, records := pageImages(req, list, containers)
+	return total, records, nil
+}
+
+func pageImages(req dto.PageImage, list []image.Summary, containers []container.Summary) (int64, []dto.ImageInfo) {
+	byID := loadDescriptionsByID("image")
+	used := usedImageIDs(containers)
+	records := make([]dto.ImageInfo, 0, len(list))
+	for _, image := range list {
+		desc := byID[strings.TrimPrefix(image.ID, "sha256:")]
+		if req.Name != "" && !strings.Contains(desc.Description, req.Name) && !slices.ContainsFunc(image.RepoTags, func(tag string) bool {
+			return strings.Contains(tag, req.Name)
+		}) {
+			continue
+		}
+		records = append(records, dto.ImageInfo{
+			Description: desc.Description,
+			IsPinned:    desc.IsPinned,
+			ID:          image.ID,
+			Tags:        image.RepoTags,
+			IsUsed:      used[image.ID],
+			CreatedAt:   time.Unix(image.Created, 0),
+			Size:        image.Size,
+		})
+	}
+	slices.SortFunc(records, func(a, b dto.ImageInfo) int {
+		if a.IsPinned != b.IsPinned {
+			if a.IsPinned {
+				return -1
+			}
+			return 1
+		}
+		var order int
+		switch req.OrderBy {
+		case "size":
+			order = cmp.Compare(a.Size, b.Size)
+		case "isUsed":
+			if a.IsUsed != b.IsUsed {
+				if a.IsUsed {
+					order = 1
+				} else {
+					order = -1
 				}
 			}
-			if !hasTag {
-				list = append(list[:count], list[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
+		case "tags":
+			order = strings.Compare(firstImageTag(a), firstImageTag(b))
+		default:
+			order = a.CreatedAt.Compare(b.CreatedAt)
 		}
-	}
-
-	for _, image := range list {
-		records = append(records, dto.ImageInfo{
-			ID:        image.ID,
-			Tags:      image.RepoTags,
-			IsUsed:    checkUsed(image.ID, containers),
-			CreatedAt: time.Unix(image.Created, 0),
-			Size:      image.Size,
-		})
-	}
-	switch req.OrderBy {
-	case "size":
-		sort.Slice(records, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return records[i].Size < records[j].Size
-			}
-			return records[i].Size > records[j].Size
-		})
-	case "isUsed":
-		sort.Slice(records, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return !records[i].IsUsed
-			}
-			return records[i].IsUsed
-		})
-	case "tags":
-		sort.Slice(records, func(i, j int) bool {
-			if len(records[i].Tags) == 0 || len(records[j].Tags) == 0 {
-				return true
-			}
-			if req.Order == constant.OrderAsc {
-				return records[i].Tags[0] < records[j].Tags[0]
-			}
-			return records[i].Tags[0] > records[j].Tags[0]
-		})
-	default:
-		sort.Slice(records, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return records[i].CreatedAt.Before(records[j].CreatedAt)
-			}
-			return records[i].CreatedAt.After(records[j].CreatedAt)
-		})
-	}
-
-	imageDescriptions, _ := settingRepo.GetDescriptionList(repo.WithByType("image"))
-	for i := 0; i < len(list); i++ {
-		for _, desc := range imageDescriptions {
-			if "sha256:"+desc.ID == records[i].ID {
-				records[i].Description = desc.Description
-				records[i].IsPinned = desc.IsPinned
-			}
+		if order == 0 {
+			return strings.Compare(a.ID, b.ID)
 		}
-	}
-	sort.Slice(records, func(i, j int) bool {
-		return records[i].IsPinned && !records[j].IsPinned
+		if req.Order == constant.OrderAsc {
+			return order
+		}
+		return -order
 	})
 	total, start, end := len(records), (req.Page-1)*req.PageSize, req.Page*req.PageSize
-	if start > total {
-		backDatas = make([]dto.ImageInfo, 0)
-	} else {
-		if end >= total {
-			end = total
-		}
-		backDatas = records[start:end]
-	}
-
-	return int64(total), backDatas, nil
+	return int64(total), records[min(start, total):min(end, total)]
 }
 
 func (u *ImageService) ListAll() ([]dto.ImageInfo, error) {
@@ -168,11 +138,12 @@ func (u *ImageService) ListAll() ([]dto.ImageInfo, error) {
 		return nil, err
 	}
 	containers, _ := client.ContainerList(context.Background(), container.ListOptions{All: true})
+	used := usedImageIDs(containers)
 	for _, image := range list {
 		records = append(records, dto.ImageInfo{
 			ID:        image.ID,
 			Tags:      image.RepoTags,
-			IsUsed:    checkUsed(image.ID, containers),
+			IsUsed:    used[image.ID],
 			CreatedAt: time.Unix(image.Created, 0),
 			Size:      image.Size,
 		})
@@ -555,13 +526,19 @@ func (u *ImageService) ImageRemove(req dto.BatchDelete) error {
 	return nil
 }
 
-func checkUsed(imageID string, containers []container.Summary) bool {
-	for _, container := range containers {
-		if container.ImageID == imageID {
-			return true
-		}
+func usedImageIDs(containers []container.Summary) map[string]bool {
+	used := make(map[string]bool, len(containers))
+	for _, item := range containers {
+		used[item.ImageID] = true
 	}
-	return false
+	return used
+}
+
+func firstImageTag(item dto.ImageInfo) string {
+	if len(item.Tags) == 0 {
+		return ""
+	}
+	return item.Tags[0]
 }
 
 func (u *ImageService) SearchRemoteImages(ctx context.Context, req dto.ImageRemoteSearch) (dockerhub.SearchResult, error) {

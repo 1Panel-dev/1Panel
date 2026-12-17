@@ -77,7 +77,7 @@ type IVMService interface {
 	EnableEnvironment() error
 	SyncResourcesOnStartup() error
 	SyncVMs() error
-	Search(req dto.SearchWithPage) (int64, interface{}, error)
+	Search(req dto.VMSearch) (int64, interface{}, error)
 	Get(name string, checkDisks bool) (dto.VMInfo, error)
 	GetStats(name string) (dto.VMStats, error)
 	Create(req dto.VMCreate, limit int) (dto.VMTaskResp, error)
@@ -372,10 +372,12 @@ func vmSyncMetadataMap(item dto.VMInfo) map[string]interface{} {
 	return vars
 }
 
-func (v *VMService) Search(req dto.SearchWithPage) (int64, interface{}, error) {
+func (v *VMService) Search(req dto.VMSearch) (int64, interface{}, error) {
 	options := []repo.DBOption{repo.WithOrderDesc("created_at")}
-	if req.Info != "" {
+	if req.ExactName && req.Info != "" {
 		options = append(options, repo.WithByName(req.Info))
+	} else {
+		options = append(options, repo.WithByLikeNameOrDescription(req.Info))
 	}
 	total, records, err := vmRepo.Page(req.Page, req.PageSize, options...)
 	if err != nil {

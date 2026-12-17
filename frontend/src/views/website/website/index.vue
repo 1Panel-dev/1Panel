@@ -61,7 +61,12 @@
                     <el-option :label="$t('commons.table.all')" :value="0"></el-option>
                     <el-option v-for="item in groups" :key="item.id" :label="item.name" :value="item.id" />
                 </el-select>
-                <TableSearch @search="search()" v-model:searchName="req.name" :disabled="disabledConfig" />
+                <TableSearch
+                    :placeholder="$t('website.domain') + ' / ' + $t('home.alias') + ' / ' + $t('website.remark')"
+                    @search="search()"
+                    v-model:searchName="req.name"
+                    :disabled="disabledConfig"
+                />
                 <TableRefresh @search="search()" :disabled="disabledConfig" />
                 <fu-table-column-select
                     :columns="columns"

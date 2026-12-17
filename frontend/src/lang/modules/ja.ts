@@ -161,6 +161,9 @@ const message = {
             delete: '削除',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '時間開始',
             timeEnd: 'タイムエンド',
             timeRange: 'に',
@@ -4773,7 +4776,7 @@ const message = {
         ftpPassword: 'FTPパスワード',
         ftpHelper:
             'Webサイトを作成すると、対応するFTPアカウントが作成され、FTPディレクトリがWebサイトディレクトリにリンクされます。',
-        remark: '述べる',
+        remark: '備考',
         groupSetting: 'グループ管理',
         createGroup: 'グループを作成します',
         appNew: '新しいアプリケーション',

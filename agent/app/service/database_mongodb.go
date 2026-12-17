@@ -45,7 +45,7 @@ func (u *MongodbService) SearchWithPage(search dto.MongodbDBSearch) (int64, inte
 		search.Page,
 		search.PageSize,
 		mongodbRepo.WithByMongodbName(search.Database),
-		repo.WithByLikeName(search.Info),
+		repo.WithByLikeNameOrDescription(search.Info),
 		repo.WithOrderRuleBy(search.OrderBy, search.Order),
 	)
 	var dtoMongodbs []dto.MongodbDBInfo

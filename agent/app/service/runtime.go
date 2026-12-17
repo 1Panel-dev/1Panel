@@ -321,13 +321,8 @@ func markRuntimeCreateFailed(runtime *model.Runtime, err error) error {
 }
 
 func (r *RuntimeService) Page(req request.RuntimeSearch) (int64, []response.RuntimeDTO, error) {
-	var (
-		opts []repo.DBOption
-		res  []response.RuntimeDTO
-	)
-	if req.Name != "" {
-		opts = append(opts, repo.WithByLikeName(req.Name))
-	}
+	var res []response.RuntimeDTO
+	opts := []repo.DBOption{repo.WithByLikeNameOrRemark(req.Name)}
 	if req.Status != "" {
 		if req.Type == constant.TypePhp {
 			opts = append(opts, runtimeRepo.WithNormalStatus(req.Status))

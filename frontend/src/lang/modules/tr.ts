@@ -164,6 +164,9 @@ const message = {
             delete: 'Sil',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Başlangıç zamanı',
             timeEnd: 'Bitiş zamanı',
             timeRange: 'İle',

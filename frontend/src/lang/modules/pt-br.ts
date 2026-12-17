@@ -162,6 +162,9 @@ const message = {
             delete: 'Excluir',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Hora inicial',
             timeEnd: 'Hora final',
             timeRange: 'Até',

@@ -159,6 +159,9 @@ const message = {
             delete: 'ລຶບ',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'ເວລາເລີ່ມຕົ້ນ',
             timeEnd: 'ເວລາສິ້ນສຸດ',
             timeRange: 'ເຖິງ',

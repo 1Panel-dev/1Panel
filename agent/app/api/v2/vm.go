@@ -58,14 +58,14 @@ func (b *BaseApi) EnableVMEnvironment(c *gin.Context) {
 // @Summary Page virtual machines
 // @Description Returns the VM list and the target node quota: 1 for Community, 5 for Professional, and 0 for unlimited Enterprise.
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.VMSearch true "request"
 // @Produce json
 // @Success 200 {object} dto.VMSearchResult{items=[]dto.VMInfo}
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /vms/search [post]
 func (b *BaseApi) SearchVM(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.VMSearch
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}

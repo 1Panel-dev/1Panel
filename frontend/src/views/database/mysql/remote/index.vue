@@ -7,11 +7,16 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrDescription')"
+                    @search="search()"
+                    v-model:searchName="searchName"
+                />
             </template>
             <template #main>
                 <ComplexTable
                     :cache-pagination="false"
+                    :selection-context="() => [searchName]"
                     :pagination-config="paginationConfig"
                     @sort-change="search"
                     @search="search"

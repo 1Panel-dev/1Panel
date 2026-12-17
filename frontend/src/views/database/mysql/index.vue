@@ -146,13 +146,18 @@
                         </el-button>
                     </el-option-group>
                 </el-select>
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrDescription')"
+                    @search="search()"
+                    v-model:searchName="searchName"
+                />
                 <TableRefresh @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     v-if="currentDB"
                     :cache-pagination="false"
+                    :selection-context="() => [searchName]"
                     :pagination-config="paginationConfig"
                     :class="{ mask: maskShow }"
                     @sort-change="search"

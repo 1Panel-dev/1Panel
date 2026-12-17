@@ -93,9 +93,9 @@ func (w *WebsiteRepo) WithSearchKeyword(keyword string, ids []uint) DBOption {
 		}
 		keyword = "%" + keyword + "%"
 		if len(ids) == 0 {
-			return db.Where("(primary_domain like ? OR alias like ?)", keyword, keyword)
+			return db.Where("(primary_domain like ? OR alias like ? OR remark like ?)", keyword, keyword, keyword)
 		}
-		return db.Where("(primary_domain like ? OR alias like ? OR id in (?))", keyword, keyword, ids)
+		return db.Where("(primary_domain like ? OR alias like ? OR remark like ? OR id in (?))", keyword, keyword, keyword, ids)
 	}
 }
 

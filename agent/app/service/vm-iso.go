@@ -14,12 +14,9 @@ import (
 )
 
 func (v *VMService) SearchIso(req dto.SearchPageWithType) (int64, interface{}, error) {
-	options := []repo.DBOption{repo.WithOrderDesc("created_at"), repo.WithOrderDesc("id")}
+	options := []repo.DBOption{repo.WithOrderDesc("created_at"), repo.WithOrderDesc("id"), repo.WithByLikeNameOrDescription(req.Info)}
 	if req.Type != "" {
 		options = append(options, repo.WithByType(req.Type))
-	}
-	if req.Info != "" {
-		options = append(options, repo.WithByLikeName(req.Info))
 	}
 	total, isos, err := vmRepo.PageIso(req.Page, req.PageSize, options...)
 	if err != nil {

@@ -62,7 +62,17 @@
             </template>
             <template #rightToolBar>
                 <TableViewSwitch v-model="viewMode" storage-key="container" />
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    v-model:searchName="searchName"
+                    :placeholder="
+                        $t('commons.table.name') +
+                        ' / ' +
+                        $t('container.image') +
+                        ' / ' +
+                        $t('commons.table.description')
+                    "
+                    @search="search"
+                />
                 <el-tooltip
                     :content="includeAppStore ? $t('container.includeAppstore') : $t('container.excludeAppstore')"
                 >
@@ -846,7 +856,6 @@ const loadContainers = async (background = false, column?: any) => {
 };
 
 const search = (column?: any) => loadContainers(false, column);
-
 const imageCheckUpdateStatus = ref<ContainerImageCheckUpdateStatus>();
 const imageCheckUpdateBusy = ref(false);
 let imageCheckUpdateTimer: ReturnType<typeof setTimeout> | undefined;

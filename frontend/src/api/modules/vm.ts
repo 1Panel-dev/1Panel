@@ -11,7 +11,7 @@ export const enableVMEnvironment = () => {
     return http.post('/vms/environment/enable', {}, TimeoutEnum.T_5M);
 };
 
-export const searchVMs = (params: SearchWithPage) => {
+export const searchVMs = (params: SearchWithPage & { exactName?: boolean }) => {
     return http.post<ResPage<VM.Item> & { limit: number }>('/vms/search', params);
 };
 

@@ -17,12 +17,18 @@
                 </el-button>
             </template>
             <template #rightToolBar>
+                <TableSearch
+                    v-model:searchName="req.name"
+                    :placeholder="$t('commons.search.nameOrRemark')"
+                    @search="search"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="php-runtime-refresh" @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     :cache-pagination="false"
+                    :selection-context="() => [req.name]"
                     :pagination-config="paginationConfig"
                     :data="items"
                     @search="search()"
@@ -203,20 +209,21 @@ const paginationConfig = reactive({
     pageSize: 20,
     total: 0,
 });
-useSearchState(
-    'website/runtime/php/index',
-    {
-        page: toRef(paginationConfig, 'currentPage'),
-        pageSize: toRef(paginationConfig, 'pageSize'),
-    },
-    { onRevisit: () => search() },
-);
 let req = reactive<Runtime.RuntimeReq>({
     name: '',
     page: 1,
     pageSize: 40,
     type: 'php',
 });
+useSearchState(
+    'website/runtime/php/index',
+    {
+        search: toRef(req, 'name'),
+        page: toRef(paginationConfig, 'currentPage'),
+        pageSize: toRef(paginationConfig, 'pageSize'),
+    },
+    { onRevisit: () => search() },
+);
 const logRef = ref();
 const extensionsRef = ref();
 const extManagementRef = ref();
