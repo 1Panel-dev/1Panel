@@ -699,6 +699,9 @@ DeviceNotFound: "Device {{ .name }} not found"
 DeviceIsMounted: 'Device {{ .name }} is mounted; unmount first'
 PartitionDiskErr: 'Partition failed: {{ .err }}'
 FormatDiskErr: 'Format failed: {{ .err }}'
+DiskFilesystemUnknown: "Mount failed. The filesystem could not be identified. Check that the partition is formatted and the system supports its filesystem."
+DiskFilesystemMountFailed: "Could not mount the {{ .name }} partition. Check filesystem integrity and driver support."
+DiskAutoMountConfigFailed: "The disk is mounted, but the automatic mount settings could not be saved. Check /etc/fstab."
 MountDiskErr: 'Mount failed: {{ .err }}'
 XfsNotFound: 'xfs not found; install xfsprogs first'
 

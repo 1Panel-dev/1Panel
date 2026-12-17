@@ -699,6 +699,9 @@ DeviceNotFound: '裝置 {{ .name }} 未找到'
 DeviceIsMounted: '裝置 {{ .name }} 已掛載，請先移除'
 PartitionDiskErr: '分區失敗，{{ .err }}'
 FormatDiskErr: '格式化磁碟失敗，{{ .err }}'
+DiskFilesystemUnknown: "掛載失敗，無法辨識檔案系統。請確認分割區已格式化，且系統支援該檔案系統。"
+DiskFilesystemMountFailed: "無法掛載 {{ .name }} 分割區。請檢查檔案系統是否完整，以及系統是否支援此格式。"
+DiskAutoMountConfigFailed: "磁碟已掛載，但無法儲存開機自動掛載設定。請檢查 /etc/fstab。"
 MountDiskErr: '掛載磁碟失敗，{{ .err }}'
 XfsNotFound: '未偵測到 xfs 檔案系統，請先安裝 xfsprogs'
 

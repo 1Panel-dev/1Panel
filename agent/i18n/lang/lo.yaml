@@ -689,6 +689,9 @@ DeviceNotFound: "ບໍ່ພົບອຸປະກອນ {{ .name }}"
 DeviceIsMounted: 'ອຸປະກອນ {{ .name }} ຖືກ Mount ຢູ່; ກະລຸນາຍົກເລີກການ Mount ກ່ອນ'
 PartitionDiskErr: 'ການແບ່ງພາທິຊັນລົ້ມເຫຼວ: {{ .err }}'
 FormatDiskErr: 'ການຟໍແມັດລົ້ມເຫຼວ: {{ .err }}'
+DiskFilesystemUnknown: "ການ Mount ລົ້ມເຫຼວ ແລະ ບໍ່ສາມາດລະບຸລະບົບໄຟລ໌ໄດ້. ກວດສອບວ່າພາທິຊັນຖືກຟໍແມັດແລ້ວ ແລະ ລະບົບຮອງຮັບຮູບແບບນີ້."
+DiskFilesystemMountFailed: "ບໍ່ສາມາດ Mount ພາທິຊັນ {{ .name }} ໄດ້. ກວດສອບຄວາມສົມບູນຂອງລະບົບໄຟລ໌ ແລະ ການຮອງຮັບຂອງໄດຣເວີ."
+DiskAutoMountConfigFailed: "Mount ດິສກ໌ສຳເລັດແລ້ວ ແຕ່ບໍ່ສາມາດບັນທຶກການຕັ້ງຄ່າ Mount ອັດຕະໂນມັດເມື່ອເລີ່ມລະບົບ. ກະລຸນາກວດສອບ /etc/fstab."
 MountDiskErr: 'ການ Mount ລົ້ມເຫຼວ: {{ .err }}'
 XfsNotFound: 'ບໍ່ພົບ xfs; ກະລຸນາຕິດຕັ້ງ xfsprogs ກ່ອນ'
 

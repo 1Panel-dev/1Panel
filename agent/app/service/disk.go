@@ -113,11 +113,10 @@ func (s *DiskService) PartitionDisk(req request.DiskPartitionRequest) (string, e
 		mountReq := request.DiskMountRequest{
 			Device:     partition,
 			MountPoint: req.MountPoint,
-			Filesystem: req.Filesystem,
 			AutoMount:  req.AutoMount,
 		}
 		if err := s.MountDisk(mountReq); err != nil {
-			return "", buserr.WithErr("MountDiskErr", err)
+			return "", err
 		}
 	}
 
@@ -125,7 +124,7 @@ func (s *DiskService) PartitionDisk(req request.DiskPartitionRequest) (string, e
 }
 
 func (s *DiskService) MountDisk(req request.DiskMountRequest) error {
-	if cmd.CheckIllegal(req.Device, req.MountPoint, req.Filesystem) {
+	if cmd.CheckIllegal(req.Device, req.MountPoint) {
 		return buserr.New("ErrCmdIllegal")
 	}
 	if !deviceExists(req.Device) {
@@ -136,31 +135,26 @@ func (s *DiskService) MountDisk(req request.DiskMountRequest) error {
 		return err
 	}
 
-	fileSystem, err := getFilesystemType(req.Device)
-	if err != nil {
-		return err
-	}
-	if fileSystem == "" {
-		formatReq := dto.DiskFormatRequest{
-			Device:     req.Device,
-			Filesystem: req.Filesystem,
-		}
-		if err := formatDisk(formatReq); err != nil {
-			return buserr.WithErr("FormatDiskErr", err)
-		}
+	// A missing signature does not imply that the device is safe to format.
+	fsType, probeErr := getFilesystemType(req.Device)
+	if probeErr != nil {
+		global.LOG.Warnf("blkid failed for %q, trying automatic mount at %q: %v", req.Device, req.MountPoint, probeErr)
+	} else if fsType == "" {
+		global.LOG.Warnf("blkid detected no filesystem on %q, trying automatic mount at %q", req.Device, req.MountPoint)
 	}
 
 	cmdMgr := cmd.NewCommandMgr(cmd.WithTimeout(1 * time.Minute))
-	if err := cmdMgr.Run("mount", "-t", req.Filesystem, req.Device, req.MountPoint); err != nil {
-		return buserr.WithErr("MountDiskErr", err)
+	if err := cmdMgr.Run("mount", "--", req.Device, req.MountPoint); err != nil {
+		global.LOG.Errorf("automatic mount of %q at %q failed (blkid type=%q): %v", req.Device, req.MountPoint, fsType, err)
+		if fsType == "" {
+			return buserr.New("DiskFilesystemUnknown")
+		}
+		return buserr.WithName("DiskFilesystemMountFailed", fsType)
 	}
 	if req.AutoMount {
-		options := ""
-		if req.NoFail {
-			options = "defaults,nofail"
-		}
-		if err := addToFstabWithOptions(req.Device, req.MountPoint, req.Filesystem, options); err != nil {
-			return buserr.WithErr("MountDiskErr", err)
+		if err := addToFstab(req.Device, req.MountPoint, req.NoFail); err != nil {
+			global.LOG.Errorf("mounted %q at %q but failed to update /etc/fstab: %v", req.Device, req.MountPoint, err)
+			return buserr.New("DiskAutoMountConfigFailed")
 		}
 	}
 

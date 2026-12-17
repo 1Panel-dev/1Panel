@@ -488,26 +488,18 @@ func isPointMounted(mountPoint string) bool {
 	return false
 }
 
-func addToFstabWithOptions(device, mountPoint, filesystem, options string) error {
+func addToFstab(device, mountPoint string, noFail bool) error {
 	uuid, err := getDeviceUUID(device)
 	if err != nil {
 		return fmt.Errorf("failed to get UUID for device %s: %v", device, err)
 	}
 
-	if filesystem == "" {
-		fsType, err := getFilesystemType(device)
-		if err != nil {
-			filesystem = "auto"
-		} else {
-			filesystem = fsType
-		}
+	options := "defaults"
+	if noFail {
+		options += ",nofail"
 	}
 
-	if options == "" {
-		options = "defaults"
-	}
-
-	entry := fmt.Sprintf("UUID=%s %s %s %s 0 2\n", uuid, mountPoint, filesystem, options)
+	entry := fmt.Sprintf("UUID=%s %s auto %s 0 2\n", uuid, mountPoint, options)
 
 	file, err := os.OpenFile("/etc/fstab", os.O_APPEND|os.O_WRONLY, 0644)
 	if err != nil {
