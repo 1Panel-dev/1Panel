@@ -43,13 +43,6 @@ func (r *ringBuffer) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// Oldest is the offset of the oldest byte still retained.
-func (r *ringBuffer) Oldest() uint64 {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return r.oldestLocked()
-}
-
 func (r *ringBuffer) oldestLocked() uint64 {
 	if capacity := uint64(len(r.buf)); r.written > capacity {
 		return r.written - capacity
@@ -59,8 +52,7 @@ func (r *ringBuffer) oldestLocked() uint64 {
 
 // ReadFrom returns every byte from offset onward and the offset to continue from.
 // If offset was already overwritten, reading starts at the oldest retained byte
-// and lost is true. Whenever the start is not the true beginning of output the
-// result is aligned to the next '\n' so replay never begins mid escape sequence.
+// and lost is true.
 func (r *ringBuffer) ReadFrom(offset uint64) (data []byte, next uint64, lost bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -82,7 +74,7 @@ func (r *ringBuffer) ReadFrom(offset uint64) (data []byte, next uint64, lost boo
 	if k < n {
 		copy(out[k:], r.buf[:n-k])
 	}
-	if offset == oldest && oldest > 0 {
+	if lost {
 		if idx := bytes.IndexByte(out, '\n'); idx >= 0 && idx+1 < len(out) {
 			out = out[idx+1:]
 		}
