@@ -16,7 +16,9 @@ def resolve_qr_login():
     # Older Hermes releases bundle Weixin in one of these locations.
     for module_name in ('plugins.platforms.weixin.adapter', 'gateway.platforms.weixin'):
         try:
-            return import_module(module_name).qr_login
+            login = getattr(import_module(module_name), 'qr_login', None)
+            if callable(login):
+                return login
         except ModuleNotFoundError as exc:
             if not exc.name or (exc.name != module_name and not module_name.startswith(exc.name + '.')):
                 raise
