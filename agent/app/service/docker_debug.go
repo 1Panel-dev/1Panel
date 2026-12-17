@@ -4,28 +4,22 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/utils/controller"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
-	"github.com/docker/docker/client"
 )
 
 // Serialize daemon.json read-modify-write operations through verification and rollback.
 var dockerConfigMu sync.Mutex
-
-func dockerDebugState(cli *client.Client) (bool, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	info, err := cli.Info(ctx)
-	return info.Debug, err
-}
 
 func dockerDaemonService() string {
 	if constant.DaemonJsonPath == "/var/snap/docker/current/config/daemon.json" {
@@ -36,7 +30,7 @@ func dockerDaemonService() string {
 
 func updateDockerDebug(value string) error {
 	if value != "enable" && value != "disable" {
-		return fmt.Errorf("unsupported Docker debug setting %q", value)
+		return buserr.New("ErrInvalidParams")
 	}
 	cli, err := docker.NewDockerClient()
 	if err != nil {
@@ -44,41 +38,60 @@ func updateDockerDebug(value string) error {
 	}
 	defer cli.Close()
 	if cli.DaemonHost() != "unix:///var/run/docker.sock" {
-		return fmt.Errorf("Docker debug requires the default local Docker socket")
+		return buserr.New("ErrDockerDebugLocal")
 	}
 	dockerConfigMu.Lock()
 	defer dockerConfigMu.Unlock()
-	before, err := dockerDebugState(cli)
-	if err != nil {
-		return fmt.Errorf("read Docker debug status: %w", err)
+	read := func(ctx context.Context) (bool, error) {
+		info, err := cli.Info(ctx)
+		return info.Debug, err
 	}
-	return applyDockerDebug(value == "enable", before, func(want bool) error {
-		return reloadDockerDebug(cli, want)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	before, err := read(ctx)
+	cancel()
+	if err != nil {
+		return buserr.New("ErrDockerFailed")
+	}
+	reload := func(want bool) error {
+		if err := controller.Handle("reload", dockerDaemonService()); err != nil {
+			return err
+		}
+		return verifyDockerDebug(read, want, 5*time.Second)
+	}
+	return applyDockerDebug(value == "enable", before, reload, func() error {
+		return verifyDockerDebug(read, before, 2*time.Second)
 	})
 }
 
-func reloadDockerDebug(cli *client.Client, want bool) error {
-	if err := controller.Handle("reload", dockerDaemonService()); err != nil {
-		return fmt.Errorf("reload Docker: %w", err)
-	}
-	// The service manager may return before dockerd processes SIGHUP.
-	deadline := time.Now().Add(5 * time.Second)
+// SIGHUP is asynchronous. Require a stable state even when the first sample
+// already matches the rollback target.
+func verifyDockerDebug(read func(context.Context) (bool, error), want bool, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	ticker := time.NewTicker(200 * time.Millisecond)
+	defer ticker.Stop()
+	var since time.Time
 	for {
-		got, err := dockerDebugState(cli)
-		if err == nil && got == want {
+		got, err := read(ctx)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil || got != want {
+			since = time.Time{}
+		} else if since.IsZero() {
+			since = time.Now()
+		} else if time.Since(since) >= time.Second {
 			return nil
 		}
-		if time.Now().After(deadline) {
-			if err != nil {
-				return fmt.Errorf("verify Docker debug status: %w", err)
-			}
-			return fmt.Errorf("Docker debug mode did not change to %t", want)
+		select {
+		case <-ctx.Done():
+			return errors.Join(ctx.Err(), err)
+		case <-ticker.C:
 		}
-		time.Sleep(200 * time.Millisecond)
 	}
 }
 
-func applyDockerDebug(enabled, running bool, reload func(bool) error) error {
+func applyDockerDebug(enabled, running bool, reload func(bool) error, verifyRestored func() error) error {
 	target := constant.DaemonJsonPath
 	original, err := os.ReadFile(target)
 	existed := err == nil
@@ -86,23 +99,24 @@ func applyDockerDebug(enabled, running bool, reload func(bool) error) error {
 		return err
 	}
 	config := make(map[string]json.RawMessage)
-	if existed {
-		if err := json.Unmarshal(original, &config); err != nil {
-			return fmt.Errorf("parse Docker configuration: %w", err)
-		}
-		if config == nil {
-			return fmt.Errorf("Docker configuration must be a JSON object")
-		}
+	if existed && (json.Unmarshal(original, &config) != nil || config == nil) {
+		return buserr.New("ErrConfigParse")
 	}
 	var configured bool
 	if raw, ok := config["debug"]; ok {
 		if string(raw) == "null" || json.Unmarshal(raw, &configured) != nil {
-			return fmt.Errorf("Docker debug must be a boolean")
+			return buserr.New("ErrConfigParse")
 		}
 	}
-	if enabled {
-		if raw, ok := config["log-level"]; ok && string(raw) != `"info"` && string(raw) != `"debug"` {
-			return fmt.Errorf("Docker debug requires log-level info or debug")
+	if raw, ok := config["log-level"]; enabled && ok {
+		var level *string
+		if json.Unmarshal(raw, &level) != nil || level == nil {
+			return buserr.New("ErrDockerDebugLevel")
+		}
+		switch strings.ToLower(*level) {
+		case "", "info", "debug":
+		default:
+			return buserr.New("ErrDockerDebugLevel")
 		}
 	}
 	if configured == enabled && running == enabled {
@@ -126,35 +140,48 @@ func applyDockerDebug(enabled, running bool, reload func(bool) error) error {
 	if cause == nil {
 		return nil
 	}
-	current, err := os.ReadFile(target)
-	if err != nil || !bytes.Equal(current, updated) {
-		return fmt.Errorf("%w; cannot safely restore changed Docker configuration", cause)
+	unconfirmed := func(detail error) error {
+		failure := errors.Join(cause, detail)
+		return buserr.WithDetail("ErrDockerDebugRecovery", failure, failure)
+	}
+	checkFile := func(expected []byte) error {
+		current, err := os.ReadFile(target)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(current, expected) {
+			return errors.New("daemon.json changed during rollback")
+		}
+		return nil
+	}
+	if err := checkFile(updated); err != nil {
+		return unconfirmed(err)
 	}
 	// Restore the live value explicitly. The original file may omit debug or
 	// contain a pending change that must not be applied during recovery.
 	config["debug"] = json.RawMessage(strconv.FormatBool(running))
 	recovery, err := json.MarshalIndent(config, "", "\t")
 	if err != nil {
-		return fmt.Errorf("%w; prepare Docker recovery: %v", cause, err)
+		return unconfirmed(err)
 	}
 	if err := writeDockerDaemonConfig(recovery, false); err != nil {
-		return fmt.Errorf("%w; restore Docker configuration: %v", cause, err)
+		return unconfirmed(err)
 	}
 	reloadErr := reload(running)
-	current, err = os.ReadFile(target)
-	if err != nil || !bytes.Equal(current, recovery) {
-		return fmt.Errorf("%w; configuration changed during Docker recovery", cause)
+	if err := checkFile(recovery); err != nil {
+		return unconfirmed(errors.Join(reloadErr, err))
 	}
 	if existed {
 		err = writeDockerDaemonConfig(original, false)
 	} else {
 		err = os.Remove(target)
 	}
-	if err != nil {
-		return fmt.Errorf("%w; restore original Docker configuration: %v", cause, err)
+	if err != nil || reloadErr != nil {
+		return unconfirmed(errors.Join(reloadErr, err))
 	}
-	if reloadErr != nil {
-		return fmt.Errorf("%w; configuration restored but runtime recovery unconfirmed: %v", cause, reloadErr)
+	// The original file may omit debug. Check the runtime again without reloading it.
+	if err := verifyRestored(); err != nil {
+		return unconfirmed(err)
 	}
-	return fmt.Errorf("%w; previous configuration restored", cause)
+	return buserr.WithDetail("ErrDockerDebugRestored", cause, cause)
 }

@@ -2564,7 +2564,10 @@ const message = {
         viewDaemonLog: 'ເບິ່ງບັນທຶກ',
         daemonDebug: 'ໂໝດດີບັກ',
         daemonDebugHelp: 'ບັນທຶກລາຍລະອຽດ Docker Engine. ປິດຫຼັງແກ້ໄຂບັນຫາເພື່ອຈຳກັດຂະໜາດບັນທຶກ.',
-        debugConfirm: '{0}ໂໝດດີບັກ ແລະ ໂຫຼດຄ່າໃໝ່ໂດຍບໍ່ເລີ່ມ Docker ໃໝ່ບໍ?',
+        debugConfirm:
+            '{0}ໂໝດດີບັກ ແລະ ໂຫຼດຄ່າໃໝ່ໂດຍບໍ່ເລີ່ມ Docker ໃໝ່ບໍ? ການປ່ຽນແປງອື່ນທີ່ຮອງຮັບການໂຫຼດໃໝ່ອາດມີຜົນນຳ.',
+        debugLevelConflict: 'ຕັ້ງ log-level ເປັນ info ຫຼື debug ກ່ອນເປີດໂໝດດີບັກ.',
+        debugLevelWarning: 'ຖ້າ log-level ເປັນ debug, Docker ອາດບັນທຶກຂໍ້ຄວາມດີບັກຫຼັງເລີ່ມໃໝ່ ເຖິງວ່າປິດໂໝດດີບັກແລ້ວ.',
         debugUnavailable: 'ອ່ານຄ່າ ຫຼື ສະຖານະບໍ່ໄດ້. ກວດສອບ Docker ແລະ ໄຟລ໌ຕັ້ງຄ່າ.',
         debugMismatch: 'ສະວິດສະແດງສະຖານະປັດຈຸບັນທີ່ຕ່າງຈາກໄຟລ໌ຕັ້ງຄ່າ.',
         nvidiaSupport: 'ຮອງຮັບ NVIDIA GPU',

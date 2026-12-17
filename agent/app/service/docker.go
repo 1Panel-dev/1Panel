@@ -14,12 +14,14 @@ import (
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/controller"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
+	"github.com/docker/docker/api/types/swarm"
 
 	dockerfirewall "github.com/1Panel-dev/1Panel/agent/utils/firewall/docker_guard"
 )
@@ -222,6 +224,25 @@ func readDockerDaemonConfig() (map[string]interface{}, error) {
 	return daemonMap, nil
 }
 
+func dockerSwarmStatus(state swarm.LocalNodeState) (active, unknown bool) {
+	return state == swarm.LocalNodeStateActive, state != swarm.LocalNodeStateActive && state != swarm.LocalNodeStateInactive
+}
+
+func checkLiveRestore() error {
+	cli, err := docker.NewDockerClient()
+	if err != nil {
+		return buserr.New("ErrDockerFailed")
+	}
+	defer cli.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	info, err := cli.Info(ctx)
+	if err != nil || info.Swarm.LocalNodeState != swarm.LocalNodeStateInactive {
+		return buserr.New("ErrDockerLiveRestoreSwarm")
+	}
+	return nil
+}
+
 func (u *DockerService) LoadDockerConf() (*dto.DaemonJsonConf, error) {
 	ctx := context.Background()
 	var data dto.DaemonJsonConf
@@ -237,13 +258,21 @@ func (u *DockerService) LoadDockerConf() (*dto.DaemonJsonConf, error) {
 	if local {
 		data.DaemonService = dockerDaemonService() + ".service"
 	}
-	infoCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	if info, err := client.Info(infoCtx); err == nil {
+	infoCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	info, infoErr := client.Info(infoCtx)
+	cancel()
+	if infoErr == nil {
 		data.Version = info.ServerVersion
-		data.IsSwarm = info.Swarm.LocalNodeState == "active"
+		data.IsSwarm, data.SwarmUnknown = dockerSwarmStatus(info.Swarm.LocalNodeState)
 		if local {
 			data.DebugRunning = &info.Debug
+		}
+	} else {
+		data.SwarmUnknown = true
+		versionCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		if version, err := client.ServerVersion(versionCtx); err == nil {
+			data.Version = version.Version
 		}
 	}
 	daemonMap, err := readDockerDaemonConfig()
@@ -254,6 +283,7 @@ func (u *DockerService) LoadDockerConf() (*dto.DaemonJsonConf, error) {
 		return &data, nil
 	}
 	if daemonMap != nil {
+		data.LogLevel, _ = daemonMap["log-level"].(string)
 		if raw, exists := daemonMap["debug"]; !exists {
 			data.Debug = new(bool)
 		} else if enabled, ok := raw.(bool); ok {
@@ -303,6 +333,11 @@ func (u *DockerService) UpdateConf(req dto.SettingUpdate, withRestart bool) erro
 	}
 	dockerConfigMu.Lock()
 	defer dockerConfigMu.Unlock()
+	if req.Key == "LiveRestore" && req.Value != "disable" {
+		if err := checkLiveRestore(); err != nil {
+			return err
+		}
+	}
 	err := createIfNotExistDaemonJsonFile()
 	if err != nil {
 		return err
@@ -536,7 +571,7 @@ func (u *DockerService) OperateDocker(req dto.DockerOperation) error {
 		}
 	}
 	if req.Operation == "restart" {
-		if err := validateDockerConfig(constant.DaemonJsonPath); err != nil {
+		if err := validateDockerRestartConfig(constant.DaemonJsonPath); err != nil {
 			return err
 		}
 	}
@@ -596,6 +631,17 @@ func changeLogOption(daemonMap map[string]interface{}, logMaxFile, logMaxSize st
 			daemonMap["log-opts"] = optsMap
 		}
 	}
+}
+
+func validateDockerRestartConfig(file string) error {
+	// Docker can start with built-in defaults. Do not create a configuration just to restart.
+	if _, err := os.Lstat(file); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	return validateDockerConfig(file)
 }
 
 func validateDockerConfig(file string) error {

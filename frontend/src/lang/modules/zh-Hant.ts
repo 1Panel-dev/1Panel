@@ -2463,7 +2463,10 @@ const message = {
         viewDaemonLog: '檢視日誌',
         daemonDebug: '偵錯模式',
         daemonDebugHelp: '記錄 Docker 引擎的詳細日誌。日誌量會增加，建議排查後關閉。',
-        debugConfirm: '將重新載入 Docker 設定，無需重新啟動服務。確認{0}偵錯模式？',
+        debugConfirm:
+            '將重新載入 Docker 設定，無需重新啟動服務。確認{0}偵錯模式？其他支援熱載入的設定變更也會一併生效。',
+        debugLevelConflict: '啟用偵錯模式前，請將 log-level 設為 info 或 debug。',
+        debugLevelWarning: 'log-level 為 debug，關閉偵錯模式後重新啟動 Docker 仍可能輸出偵錯日誌。',
         debugUnavailable: '無法讀取設定或執行狀態，請檢查 Docker 服務與設定檔。',
         debugMismatch: '開關顯示目前執行狀態，與設定檔不一致。',
         nvidiaSupport: 'NVIDIA GPU 支援',

@@ -166,6 +166,11 @@ ErrCustomApps: 'Ada aplikasi yang dipasang, sila nyahpasangnya dahulu'
 ErrCustomRuntimes: 'Terdapat persekitaran masa jalan yang dipasang, sila padamkannya dahulu'
 ErrAppStoreSwitchBlocked: "Alih keluar item yang dipasang pada nod ini sebelum menukar repositori (persekitaran masa jalan: {{.runtimes}}, aplikasi bukan setempat: {{.apps}})."
 ErrAppVersionDeprecated: 'Aplikasi {{ .name }} tidak sesuai dengan versi 1Panel saat ini, dilewati'
+ErrDockerDebugLocal: "Hanya soket Docker tempatan lalai disokong."
+ErrDockerLiveRestoreSwarm: "Pastikan Swarm tidak aktif sebelum mengaktifkan Live Restore."
+ErrDockerDebugLevel: "Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat."
+ErrDockerDebugRestored: "Perubahan gagal. Tetapan dan status nyahpepijat asal telah dipulihkan. {{ .detail }}"
+ErrDockerDebugRecovery: "Pemulihan tidak dapat disahkan. Semak daemon.json dan status Docker. {{ .detail }}"
 ErrDockerFailed: 'Keadaan Docker tidak normal, sila periksa status perkhidmatan'
 ErrDockerComposeCmdNotFound: 'Perintah Docker Compose tidak wujud, sila pasang perintah ini di mesin tuan terlebih dahulu'
 UseExistImage: 'Imej sudah wujud, menggunakan imej sedia ada'

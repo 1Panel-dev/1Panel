@@ -2664,7 +2664,11 @@ const message = {
         daemonDebug: 'Hata ayıklama modu',
         daemonDebugHelp:
             'Docker Engine ayrıntılı günlük tutar. Günlük boyutunu sınırlamak için işlemden sonra kapatın.',
-        debugConfirm: 'Hata ayıklama modu: {0}. Docker yeniden başlatılmadan ayarlar yeniden yüklensin mi?',
+        debugConfirm:
+            'Hata ayıklama modu: {0}. Docker yeniden başlatılmadan ayarlar yeniden yüklensin mi? Yeniden yüklemeyi destekleyen diğer değişiklikler de uygulanabilir.',
+        debugLevelConflict: 'Hata ayıklamayı açmadan önce log-level değerini info veya debug olarak ayarlayın.',
+        debugLevelWarning:
+            'log-level debug ise hata ayıklama kapalı olsa bile Docker yeniden başlatıldığında hata ayıklama günlükleri yazılabilir.',
         debugUnavailable: 'Ayarlar veya durum okunamadı. Docker hizmetini ve ayar dosyasını kontrol edin.',
         debugMismatch: 'Anahtar, ayar dosyasından farklı olan çalışma durumunu gösterir.',
         nvidiaSupport: 'NVIDIA GPU desteği',

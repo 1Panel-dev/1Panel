@@ -2592,7 +2592,11 @@ const message = {
         viewDaemonLog: '로그 보기',
         daemonDebug: '디버그 모드',
         daemonDebugHelp: 'Docker 엔진의 상세 로그를 기록합니다. 로그가 늘어나므로 문제 해결 후 끄세요.',
-        debugConfirm: '디버그 모드를 {0}하고 Docker를 재시작하지 않고 설정을 다시 불러올까요?',
+        debugConfirm:
+            '디버그 모드를 {0}하고 Docker를 재시작하지 않고 설정을 다시 불러올까요? 다시 로드할 수 있는 다른 변경 사항도 적용될 수 있습니다.',
+        debugLevelConflict: '디버그 모드를 켜기 전에 log-level을 info 또는 debug로 설정하세요.',
+        debugLevelWarning:
+            'log-level이 debug이면 디버그 모드를 꺼도 Docker 재시작 후 디버그 로그가 출력될 수 있습니다.',
         debugUnavailable: '설정 또는 실행 상태를 읽을 수 없습니다. Docker 서비스와 설정 파일을 확인하세요.',
         debugMismatch: '스위치에 표시된 실행 상태가 설정 파일과 다릅니다.',
         nvidiaSupport: 'NVIDIA GPU 지원',

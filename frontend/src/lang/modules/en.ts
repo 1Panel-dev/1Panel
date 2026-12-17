@@ -2639,7 +2639,11 @@ const message = {
         viewDaemonLog: 'View logs',
         daemonDebug: 'Debug mode',
         daemonDebugHelp: 'Log detailed Docker Engine activity. Turn off after troubleshooting to limit log growth.',
-        debugConfirm: '{0} debug mode and reload Docker configuration without restarting the service?',
+        debugConfirm:
+            '{0} debug mode and reload Docker configuration without restarting the service? Other pending changes that support live reload may also take effect.',
+        debugLevelConflict: 'Set log-level to info or debug before enabling debug mode.',
+        debugLevelWarning:
+            'With log-level set to debug, Docker may log debug messages after a restart even when debug mode is off.',
         debugUnavailable:
             'Cannot read configuration or runtime status. Check the Docker service and configuration file.',
         debugMismatch: 'The switch shows the running state, which differs from the configuration file.',

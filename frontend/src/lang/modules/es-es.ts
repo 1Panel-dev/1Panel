@@ -2678,7 +2678,11 @@ const message = {
         daemonDebug: 'Modo de depuración',
         daemonDebugHelp:
             'Registra la actividad detallada de Docker Engine. Desactívalo después del diagnóstico para limitar los registros.',
-        debugConfirm: '¿{0} el modo de depuración y recargar la configuración sin reiniciar Docker?',
+        debugConfirm:
+            '¿{0} el modo de depuración y recargar la configuración sin reiniciar Docker? También pueden aplicarse otros cambios pendientes compatibles con la recarga en caliente.',
+        debugLevelConflict: 'Establece log-level en info o debug antes de activar la depuración.',
+        debugLevelWarning:
+            'Con log-level en debug, Docker puede registrar mensajes de depuración al reiniciarse incluso con la depuración desactivada.',
         debugUnavailable: 'No se puede leer la configuración o el estado. Revisa Docker y su configuración.',
         debugMismatch: 'El interruptor muestra el estado actual, que difiere del archivo de configuración.',
         nvidiaSupport: 'Compatibilidad con GPU NVIDIA',

@@ -147,11 +147,25 @@
 
                             <el-form-item v-if="form.debugSupported !== undefined" :label="$t('container.daemonDebug')">
                                 <el-switch
+                                    v-if="form.debugRunning != null"
                                     v-permission
-                                    :model-value="form.debugRunning ?? false"
-                                    :disabled="!debugAvailable || loading"
+                                    :model-value="form.debugRunning"
+                                    :disabled="debugUnknown || levelConflict || loading"
                                     @change="handleDebug"
                                 />
+                                <el-tag v-else-if="form.debugSupported" type="info">
+                                    {{ $t('commons.status.unknown') }}
+                                </el-tag>
+                                <el-button
+                                    v-if="form.debugSupported && debugUnknown"
+                                    class="ml-3"
+                                    link
+                                    type="primary"
+                                    :loading="loading"
+                                    @click="refreshStatus"
+                                >
+                                    {{ $t('commons.button.retry') }}
+                                </el-button>
                                 <el-button
                                     v-if="form.debugSupported"
                                     class="ml-3"
@@ -164,11 +178,17 @@
                                 <span v-if="!form.debugSupported" class="input-help">
                                     {{ $t('container.nvidiaLocalOnly') }}
                                 </span>
-                                <span v-else-if="!debugAvailable" class="input-help">
+                                <span v-else-if="debugUnknown" class="input-help">
                                     {{ $t('container.debugUnavailable') }}
                                 </span>
                                 <template v-else>
-                                    <span class="input-help">{{ $t('container.daemonDebugHelp') }}</span>
+                                    <span v-if="levelConflict" class="input-help text-warning">
+                                        {{ $t('container.debugLevelConflict') }}
+                                    </span>
+                                    <span v-else class="input-help">{{ $t('container.daemonDebugHelp') }}</span>
+                                    <span v-if="form.logLevel === 'debug'" class="input-help text-warning">
+                                        {{ $t('container.debugLevelWarning') }}
+                                    </span>
                                     <span v-if="form.debug !== form.debugRunning" class="input-help text-warning">
                                         {{ $t('container.debugMismatch') }}
                                     </span>
@@ -193,12 +213,18 @@
                             <el-form-item label="Live restore" prop="liveRestore">
                                 <el-switch
                                     v-permission
-                                    :disabled="form.isSwarm"
+                                    :disabled="form.isSwarm || form.swarmUnknown"
                                     v-model="form.liveRestore"
                                     @change="handleLive"
                                 ></el-switch>
                                 <span class="input-help">{{ $t('container.liveHelper') }}</span>
-                                <span v-if="form.isSwarm" class="input-help">
+                                <span v-if="form.swarmUnknown" class="input-help text-warning">
+                                    Swarm · {{ $t('commons.status.unknown') }}
+                                    <el-button link type="primary" :loading="loading" @click="refreshStatus">
+                                        {{ $t('commons.button.retry') }}
+                                    </el-button>
+                                </span>
+                                <span v-else-if="form.isSwarm" class="input-help">
                                     {{ $t('container.liveWithSwarmHelper') }}
                                 </span>
                             </el-form-item>
@@ -350,6 +376,8 @@ const sockPathRef = ref();
 
 const form = reactive({
     isSwarm: false,
+    swarmUnknown: true,
+    logLevel: '',
     isActive: false,
     version: '',
     mirrors: '',
@@ -466,9 +494,18 @@ const onSubmitOpenIPtable = () => {
     save('IPtables', 'enable');
 };
 
-const debugAvailable = computed(() => form.debugSupported && form.debug != null && form.debugRunning != null);
+const debugUnknown = computed(() => form.debug == null || form.debugRunning == null);
+const levelConflict = computed(() => form.debugRunning === false && !['', 'info', 'debug'].includes(form.logLevel));
+const refreshStatus = async () => {
+    loading.value = true;
+    try {
+        await search();
+    } finally {
+        loading.value = false;
+    }
+};
 const handleDebug = async () => {
-    if (!debugAvailable.value) return;
+    if (!form.debugSupported || debugUnknown.value || levelConflict.value) return;
     const enable = !form.debugRunning;
     const action = i18n.global.t(enable ? 'commons.button.enable' : 'commons.button.disable');
     try {
@@ -528,7 +565,7 @@ const save = async (key: string, value: string) => {
         // The HTTP interceptor displays the error. Refresh even after a failed update.
     } finally {
         if (key === 'Debug') form.debugRunning = null;
-        await search().finally(() => (loading.value = false));
+        await refreshStatus();
     }
 };
 
@@ -594,6 +631,8 @@ const changeMode = async () => {
 const search = async () => {
     const res = await loadDaemonJson();
     form.isSwarm = res.data.isSwarm;
+    form.swarmUnknown = res.data.swarmUnknown ?? false;
+    form.logLevel = res.data.logLevel?.toLowerCase() ?? '';
     form.version = res.data.version;
     form.cgroupDriver = res.data.cgroupDriver || 'cgroupfs';
     form.liveRestore = res.data.liveRestore;

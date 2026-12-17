@@ -2666,7 +2666,11 @@ const message = {
         viewDaemonLog: 'Lihat log',
         daemonDebug: 'Mod nyahpepijat',
         daemonDebugHelp: 'Rekod log terperinci Docker Engine. Matikan selepas diagnosis untuk mengehadkan saiz log.',
-        debugConfirm: '{0} mod nyahpepijat dan muat semula tetapan tanpa memulakan semula Docker?',
+        debugConfirm:
+            '{0} mod nyahpepijat dan muat semula tetapan tanpa memulakan semula Docker? Perubahan lain yang menyokong muat semula juga mungkin berkuat kuasa.',
+        debugLevelConflict: 'Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat.',
+        debugLevelWarning:
+            'Jika log-level ialah debug, Docker mungkin merekodkan log nyahpepijat selepas dimulakan semula walaupun mod ini dimatikan.',
         debugUnavailable: 'Tetapan atau status tidak dapat dibaca. Semak perkhidmatan Docker dan fail konfigurasi.',
         debugMismatch: 'Suis menunjukkan status semasa yang berbeza daripada fail konfigurasi.',
         nvidiaSupport: 'Sokongan GPU NVIDIA',

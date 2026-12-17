@@ -423,6 +423,8 @@ export namespace Container {
         debug?: boolean | null;
         debugRunning?: boolean | null;
         debugSupported?: boolean;
+        logLevel?: string;
+        swarmUnknown?: boolean;
         daemonService?: string;
         nvidia: boolean;
         nvidiaSupported: boolean;
