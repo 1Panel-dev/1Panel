@@ -152,6 +152,7 @@ export namespace App {
     }
 
     export interface AppInstallSearch extends ReqPage {
+        syncDatabases?: boolean;
         appStore?: boolean;
         name?: string;
         tags?: string[];

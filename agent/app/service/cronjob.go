@@ -179,7 +179,10 @@ func (u *CronjobService) Export(req dto.OperateByIDs) (string, error) {
 			if cronjob.DBName == "all" {
 				break
 			}
-			databases := loadDbsForJob(cronjob)
+			databases, err := loadDbsForJob(cronjob)
+			if err != nil {
+				return "", err
+			}
 			for _, db := range databases {
 				item.DBNames = append(item.DBNames, dto.TransHelper{Name: db.Database, DetailName: db.Name})
 			}
@@ -258,6 +261,7 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 		pending = append(pending, item)
 	}
 	req = pending
+	databaseIDs := make(map[string]map[dto.TransHelper]uint)
 	selectionWarnings := make(map[int][]string)
 	var warnings []string
 	selections := make(map[int]string)
@@ -405,34 +409,26 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 				cronjob.DBName = "all"
 				break
 			}
+			byName := databaseIDs[cronjob.DBType]
+			if byName == nil {
+				items, err := listDatabaseItems(cronjob.DBType, nil)
+				if err != nil {
+					return nil, err
+				}
+				byName = make(map[dto.TransHelper]uint, len(items))
+				for _, target := range items {
+					byName[dto.TransHelper{Name: target.Database, DetailName: target.Name}] = target.ID
+				}
+				databaseIDs[cronjob.DBType] = byName
+			}
 			var dbIDs []string
-			if strings.Contains(cronjob.DBType, "postgresql") || cronjob.DBType == constant.AppPgvector {
-				for _, db := range item.DBNames {
-					dbItem, err := postgresqlRepo.Get(postgresqlRepo.WithByPostgresqlName(db.Name), repo.WithByName(db.DetailName))
-					if err != nil {
-						hasNotFound = true
-						continue
-					}
-					dbIDs = append(dbIDs, fmt.Sprintf("%v", dbItem.ID))
+			for _, db := range item.DBNames {
+				id, ok := byName[db]
+				if !ok {
+					hasNotFound = true
+					continue
 				}
-			} else if cronjob.DBType == constant.AppMongodb {
-				for _, db := range item.DBNames {
-					dbItem, err := mongodbRepo.Get(mongodbRepo.WithByMongodbName(db.Name), repo.WithByName(db.DetailName))
-					if err != nil {
-						hasNotFound = true
-						continue
-					}
-					dbIDs = append(dbIDs, fmt.Sprintf("%v", dbItem.ID))
-				}
-			} else {
-				for _, db := range item.DBNames {
-					dbItem, err := mysqlRepo.Get(mysqlRepo.WithByMysqlName(db.Name), repo.WithByName(db.DetailName))
-					if err != nil {
-						hasNotFound = true
-						continue
-					}
-					dbIDs = append(dbIDs, fmt.Sprintf("%v", dbItem.ID))
-				}
+				dbIDs = append(dbIDs, strconv.FormatUint(uint64(id), 10))
 			}
 			cronjob.DBName = strings.Join(dbIDs, ",")
 		case "shell":

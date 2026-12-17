@@ -152,6 +152,11 @@ func (a *AppInstallService) PageWithContext(ctx context.Context, req request.App
 		}
 	}
 
+	if req.AppStore && req.SyncDatabases && req.Sync && !req.Update {
+		if err := repo.RegisterPgvectorDatabases(global.DB.WithContext(ctx)); err != nil {
+			return 0, nil, err
+		}
+	}
 	installDTOs, err := handleInstalledWithContext(ctx, installs, req.Update, req.Sync, req.CheckUpdate)
 	if err != nil {
 		return 0, nil, err

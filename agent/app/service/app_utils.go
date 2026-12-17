@@ -472,10 +472,6 @@ func deleteAppInstall(deleteReq request.AppInstallDelete) error {
 			}
 		}
 
-		if DatabaseKeys[install.App.Key] > 0 {
-			_ = databaseRepo.Delete(ctx, databaseRepo.WithAppInstallID(install.ID))
-		}
-
 		switch install.App.Key {
 		case constant.AppMysql, constant.AppMariaDB, constant.AppMysqlCluster:
 			if err = databaseUserGrantRepo.DeleteBy(
@@ -496,10 +492,14 @@ func deleteAppInstall(deleteReq request.AppInstallDelete) error {
 		case constant.AppMongodb:
 			_ = mongodbRepo.Delete(ctx, mongodbRepo.WithByMongodbName(install.Name))
 		case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
-			if err := databaseUserRepo.DeleteBy(ctx, repo.WithByType("postgresql"), databaseUserRepo.WithByDatabase(install.Name)); err != nil {
+			if err := repo.DeleteInstalledPostgresqlRecords(ctx, install); err != nil {
 				return err
 			}
-			_ = postgresqlRepo.Delete(ctx, postgresqlRepo.WithByPostgresqlName(install.Name))
+		}
+		if DatabaseKeys[install.App.Key] > 0 {
+			if err := databaseRepo.Delete(ctx, databaseRepo.WithAppInstallID(install.ID)); err != nil {
+				return err
+			}
 		}
 
 		_ = backupRepo.DeleteRecord(ctx, repo.WithByType("app"), repo.WithByName(install.App.Key), repo.WithByDetailName(install.Name))
