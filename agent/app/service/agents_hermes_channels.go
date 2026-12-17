@@ -8,14 +8,40 @@ import (
 )
 
 const hermesWeixinLoginScript = `import asyncio
-try:
-    from plugins.platforms.weixin.adapter import qr_login
-except ModuleNotFoundError as exc:
-    if exc.name not in ('plugins', 'plugins.platforms', 'plugins.platforms.weixin', 'plugins.platforms.weixin.adapter'):
-        raise
-    from gateway.platforms.weixin import qr_login
+from importlib import import_module
 from hermes_cli.config import save_env_value
 
+
+def resolve_qr_login():
+    # Older Hermes releases bundle Weixin in one of these locations.
+    for module_name in ('plugins.platforms.weixin.adapter', 'gateway.platforms.weixin'):
+        try:
+            login = getattr(import_module(module_name), 'qr_login', None)
+            if callable(login):
+                return login
+        except ModuleNotFoundError as exc:
+            if not exc.name or (exc.name != module_name and not module_name.startswith(exc.name + '.')):
+                raise
+
+    # Catalog plugins have a profile-specific namespace assigned by Hermes.
+    # Resolve the registered setup module instead of guessing its import path.
+    from hermes_cli.plugins import discover_plugins
+    from gateway.platform_registry import platform_registry
+
+    discover_plugins()
+    entry = platform_registry.get('weixin')
+    if entry is None or entry.setup_fn is None:
+        raise RuntimeError(
+            'Weixin plugin is unavailable. Install it with "hermes plugins install weixin", '
+            'enable it, and check "hermes plugins list" for loading errors.'
+        )
+    login = getattr(import_module(entry.setup_fn.__module__), 'qr_login', None)
+    if not callable(login):
+        raise RuntimeError('This Weixin plugin does not expose qr_login; check its Hermes compatibility.')
+    return login
+
+
+qr_login = resolve_qr_login()
 creds = asyncio.run(qr_login('/opt/data'))
 
 if not creds:
