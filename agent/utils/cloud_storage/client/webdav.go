@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
 
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage/client/helper/webdav"
@@ -73,21 +74,46 @@ func (s webDAVClient) Download(src, target string) (bool, error) {
 		return false, err
 	}
 	targetStat, err := os.Stat(target)
-	if err == nil {
-		if info.Size() == targetStat.Size() {
-			return true, nil
-		}
+	if err != nil && !os.IsNotExist(err) {
+		return false, err
 	}
-	file, err := os.Create(target)
+	if targetStat != nil && targetStat.Mode().IsRegular() && info.Size() == targetStat.Size() {
+		return true, nil
+	}
+	reader, err := s.client.ReadStream(srcPath)
 	if err != nil {
 		return false, err
 	}
-	defer file.Close()
-	reader, _ := s.client.ReadStream(srcPath)
-	if _, err := io.Copy(file, reader); err != nil {
+	defer reader.Close()
+
+	tmpFile, err := os.CreateTemp(filepath.Dir(target), ".webdav-*")
+	if err != nil {
 		return false, err
 	}
-	return true, err
+	tmpPath := tmpFile.Name()
+	published := false
+	defer func() {
+		if !published {
+			_ = tmpFile.Close()
+			_ = os.Remove(tmpPath)
+		}
+	}()
+	if _, err := io.Copy(tmpFile, reader); err != nil {
+		return false, err
+	}
+	if targetStat != nil && targetStat.Mode().IsRegular() {
+		if err := tmpFile.Chmod(targetStat.Mode().Perm()); err != nil {
+			return false, err
+		}
+	}
+	if err := tmpFile.Close(); err != nil {
+		return false, err
+	}
+	if err := os.Rename(tmpPath, target); err != nil {
+		return false, err
+	}
+	published = true
+	return true, nil
 }
 
 func (s webDAVClient) Exist(pathItem string) (bool, error) {
