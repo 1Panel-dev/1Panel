@@ -56,7 +56,7 @@ func NewIPostgresqlService() IPostgresqlService {
 func (u *PostgresqlService) SearchWithPage(search dto.PostgresqlDBSearch) (int64, interface{}, error) {
 	total, postgresqls, err := postgresqlRepo.Page(search.Page, search.PageSize,
 		postgresqlRepo.WithByPostgresqlName(search.Database),
-		repo.WithByLikeName(search.Info),
+		repo.WithByLikeNameOrDescription(search.Info),
 		repo.WithOrderRuleBy(search.OrderBy, search.Order),
 	)
 	var dtoPostgresqls []dto.PostgresqlDBInfo

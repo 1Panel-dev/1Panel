@@ -28,7 +28,11 @@
                             </el-radio-button>
                         </el-tooltip>
                     </el-radio-group>
-                    <TableSearch v-model:searchName="searchName" @search="search" />
+                    <TableSearch
+                        :placeholder="$t('commons.search.nameOrDescription')"
+                        v-model:searchName="searchName"
+                        @search="searchByKeyword"
+                    />
                     <TableRefresh @search="refreshPage" />
                 </template>
                 <template #main>
@@ -482,7 +486,7 @@ import { useSearchState } from '@/utils/search-reset';
 
 import { TABLE_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { computed, reactive, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
 import { MsgError, MsgSuccess } from '@/utils/message';
@@ -546,6 +550,7 @@ const snapshotRef = ref();
 const disksRef = ref();
 const globalStore = GlobalStore();
 const route = useRoute();
+const router = useRouter();
 const consoleVisible = ref(false);
 const consoleTitle = ref('');
 const consolePath = ref('');
@@ -555,12 +560,7 @@ const templateRef = ref();
 const renameRef = ref();
 const deleteRef = ref();
 
-const getQueryName = () => {
-    const name = route.query.name;
-    return Array.isArray(name) ? name[0] || '' : String(name || '');
-};
-
-if (typeof route.query.name === 'string') searchName.value = getQueryName();
+if (typeof route.query.name === 'string') searchName.value = route.query.name;
 
 const paginationConfig = reactive({
     currentPage: 1,
@@ -697,6 +697,14 @@ const storageUsedPercent = (item: VM.StorageItem) => {
     return ((item.capacity - (item.available || 0)) / item.capacity) * 100;
 };
 
+const searchByKeyword = () => {
+    paginationConfig.currentPage = 1;
+    if (typeof route.query.name === 'string') {
+        return router.replace({ query: { ...route.query, name: undefined } });
+    }
+    return search();
+};
+
 const search = async () => {
     if (vmUnavailable.value) {
         items.value = [];
@@ -707,6 +715,7 @@ const search = async () => {
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
         info: searchName.value,
+        exactName: !!searchName.value && route.query.name === searchName.value,
     })
         .then((res) => {
             items.value = res.data.items || [];
@@ -969,7 +978,7 @@ watch(
 watch(
     () => route.query.name,
     () => {
-        if (typeof route.query.name === 'string') searchName.value = getQueryName();
+        if (typeof route.query.name === 'string') searchName.value = route.query.name;
         paginationConfig.currentPage = 1;
         if (props.vmEnvironmentLoaded && !vmUnavailable.value) {
             search();

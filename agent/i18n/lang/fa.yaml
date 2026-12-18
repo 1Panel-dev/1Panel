@@ -166,6 +166,11 @@ ErrCustomApps: 'برنامه‌های نصب شده شناسایی شدند؛ ا
 ErrCustomRuntimes: 'محیط‌های اجرایی نصب شده شناسایی شدند؛ ابتدا حذف کنید'
 ErrAppStoreSwitchBlocked: "پیش از تغییر مخزن، موارد نصب‌شده روی این گره را حذف کنید (محیط‌های اجرا: {{.runtimes}}، برنامه‌های غیرمحلی: {{.apps}})."
 ErrAppVersionDeprecated: "برنامه {{ .name }} با نسخه فعلی 1Panel سازگار نیست، رد شد"
+ErrDockerDebugLocal: "فقط سوکت محلی پیش‌فرض Docker پشتیبانی می‌شود."
+ErrDockerLiveRestoreSwarm: "برای فعال کردن Live Restore باید غیرفعال بودن Swarm تأیید شود."
+ErrDockerDebugLevel: "پیش از فعال کردن اشکال‌زدایی، log-level را روی info یا debug تنظیم کنید."
+ErrDockerDebugRestored: "تغییر ناموفق بود. تنظیمات و وضعیت قبلی اشکال‌زدایی بازیابی شدند. {{ .detail }}"
+ErrDockerDebugRecovery: "بازیابی تأیید نشد. daemon.json و وضعیت Docker را بررسی کنید. {{ .detail }}"
 ErrDockerFailed: 'Docker غیرعادی است؛ وضعیت سرویس را بررسی کنید'
 ErrDockerComposeCmdNotFound: 'Docker Compose روی میزبان یافت نشد'
 UseExistImage: 'تصویر وجود دارد؛ استفاده از تصویر موجود'
@@ -1014,3 +1019,9 @@ ProxyCacheSummary: "پاک‌شده: {{ .cleared }}، بدون نیاز به پ�
 ProxyCacheReloadFailed: "کش پاک شد، اما بارگذاری مجدد OpenResty ناموفق بود"
 
 PartedNotFound: 'parted یا partprobe یافت نشد؛ ابتدا بسته parted را نصب کنید'
+
+ErrDiagnosticTarget: "هدف نامعتبر است"
+ErrDiagnosticBusy: "سامانه مشغول است. بعداً تلاش کنید."
+ErrDiagnosticNXDomain: "دامنه وجود ندارد"
+ErrDiagnosticNoRecord: "رکوردی از نوع درخواستی یافت نشد"
+ErrDiagnosticFailed: "بررسی ناموفق بود: {{ .detail }}"

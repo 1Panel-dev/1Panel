@@ -30,13 +30,18 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <TableSearch @search="search()" v-model:searchName="paginationConfig.name" />
+                <TableSearch
+                    v-model:searchName="paginationConfig.name"
+                    :placeholder="$t('container.tag') + ' / ' + $t('commons.table.description')"
+                    @search="search"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="image-refresh" @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     :cache-pagination="false"
+                    :selection-context="() => [paginationConfig.name]"
                     :pagination-config="paginationConfig"
                     :data="data"
                     @sort-change="search"
@@ -61,7 +66,7 @@
                                         size="large"
                                         :type="row.isPinned ? 'warning' : 'info'"
                                         v-permission
-                                        @click="changePinned(row, true)"
+                                        @click="saveDescription(row, true)"
                                     >
                                         <svg-icon iconName="p-pushpin" className="image-pin-icon" />
                                     </el-button>
@@ -92,6 +97,21 @@
                             >
                                 {{ item }}
                             </el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column
+                        :label="$t('commons.table.description')"
+                        prop="description"
+                        min-width="160"
+                        show-overflow-tooltip
+                    >
+                        <template #default="{ row }">
+                            <fu-input-rw-switch
+                                v-model="row.description"
+                                v-permission
+                                @enter="saveDescription(row)"
+                                @blur="saveDescription(row)"
+                            />
                         </template>
                     </el-table-column>
                     <el-table-column :label="$t('container.size')" prop="size" min-width="60" fix sortable="custom">
@@ -331,17 +351,14 @@ const onSubmitDelete = async () => {
         });
 };
 
-const changePinned = (row: any, isPinned: boolean) => {
-    let params = {
+const saveDescription = (row: Container.ImageInfo, togglePin = false) => {
+    const params = {
         id: row.id.replaceAll('sha256:', ''),
         type: 'image',
         detailType: '',
-        isPinned: !row.isPinned,
+        isPinned: togglePin ? !row.isPinned : row.isPinned,
         description: row.description || '',
     };
-    if (isPinned) {
-        params.isPinned = !row.isPinned;
-    }
     updateCommonDescription(params).then(() => {
         search();
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));

@@ -11,7 +11,11 @@
             </template>
             <template #rightToolBar>
                 <TableViewSwitch v-model="viewMode" storage-key="ai-agent" />
-                <TableSearch v-model:searchName="searchName" @search="search" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrRemark')"
+                    v-model:searchName="searchName"
+                    @search="search"
+                />
                 <TableRefresh @search="search" />
             </template>
             <template #main>
@@ -21,6 +25,7 @@
                     v-model:view-mode="viewMode"
                     :data="items"
                     :cache-pagination="false"
+                    :selection-context="() => [searchName]"
                     :pagination-config="paginationConfig"
                     @search="search"
                 >

@@ -166,6 +166,11 @@ ErrCustomApps: '存在已安裝的應用程式，請先解除安裝'
 ErrCustomRuntimes: '存在已安裝的運作環境，請先刪除'
 ErrAppStoreSwitchBlocked: "無法切換儲存庫。目前節點已安裝 {{.runtimes}} 個執行環境、{{.apps}} 個非本機應用程式，請先移除後再試。"
 ErrAppVersionDeprecated: '{{ .name }} 應用不適配目前 1Panel 版本，跳過'
+ErrDockerDebugLocal: "僅支援預設的本機 Docker 通訊端。"
+ErrDockerLiveRestoreSwarm: "無法確認 Swarm 已停用，無法啟用 Live Restore。"
+ErrDockerDebugLevel: "啟用偵錯模式前，請將 log-level 設為 info 或 debug。"
+ErrDockerDebugRestored: "切換失敗，已還原原始設定與偵錯狀態。 {{ .detail }}"
+ErrDockerDebugRecovery: "無法確認還原結果，請檢查 daemon.json 和 Docker 執行狀態。 {{ .detail }}"
 ErrDockerFailed: 'Docker 狀態異常，請檢查服務狀態'
 ErrDockerComposeCmdNotFound: 'Docker Compose 指令不存在，請先在宿主機安裝此指令'
 UseExistImage: '映像已存在，使用現有映像'
@@ -1013,3 +1018,9 @@ ProxyCacheSummary: "已清空 {{ .cleared }} 個，無需清理 {{ .skipped }} �
 ProxyCacheReloadFailed: "快取已清空，OpenResty 重新載入失敗"
 
 PartedNotFound: '未偵測到 parted 分割工具，請先安裝'
+
+ErrDiagnosticTarget: "檢測目標格式不正確"
+ErrDiagnosticBusy: "檢測工作已滿，請稍後重試"
+ErrDiagnosticNXDomain: "網域不存在"
+ErrDiagnosticNoRecord: "找不到指定類型的記錄"
+ErrDiagnosticFailed: "檢測失敗: {{ .detail }}"

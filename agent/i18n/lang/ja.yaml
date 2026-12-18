@@ -166,6 +166,11 @@ ErrCustomApps: 'インストールされているアプリケーションがあ�
 ErrCustomRuntimes: 'ランタイム環境がインストールされています。まずそれを削除してください'
 ErrAppStoreSwitchBlocked: "リポジトリを切り替える前に、このノードにインストールされているランタイム（{{.runtimes}} 件）とローカル以外のアプリ（{{.apps}} 件）を削除してください。"
 ErrAppVersionDeprecated: '{{ .name }} アプリケーションは現在の 1Panel バージョンと互換性がありません、スキップしました'
+ErrDockerDebugLocal: "ローカルの既定の Docker ソケットのみ対応しています。"
+ErrDockerLiveRestoreSwarm: "Live Restore を有効にするには Swarm が停止中であることを確認してください。"
+ErrDockerDebugLevel: "デバッグを有効にする前に log-level を info または debug に設定してください。"
+ErrDockerDebugRestored: "変更に失敗し、元の設定とデバッグ状態に戻しました。 {{ .detail }}"
+ErrDockerDebugRecovery: "復旧を確認できません。daemon.json と Docker の稼働状態を確認してください。 {{ .detail }}"
 ErrDockerFailed: 'Docker の状態が異常です。サービス状態を確認してください'
 ErrDockerComposeCmdNotFound: 'Docker Compose コマンドは存在しません。ホストマシンにこのコマンドを先にインストールしてください'
 UseExistImage: 'イメージは既に存在します。既存のイメージを使用します'
@@ -1013,3 +1018,9 @@ ProxyCacheSummary: "消去済み {{ .cleared }} 件、消去不要 {{ .skipped }
 ProxyCacheReloadFailed: "キャッシュは消去されましたが、OpenResty の再読み込みに失敗しました"
 
 PartedNotFound: 'parted または partprobe が見つかりません。先に parted パッケージをインストールしてください'
+
+ErrDiagnosticTarget: "検査対象の形式が無効です"
+ErrDiagnosticBusy: "検査が混み合っています。後でもう一度お試しください"
+ErrDiagnosticNXDomain: "ドメインが存在しません"
+ErrDiagnosticNoRecord: "指定した種類のレコードがありません"
+ErrDiagnosticFailed: "検査に失敗しました: {{ .detail }}"

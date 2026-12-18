@@ -162,6 +162,9 @@ const message = {
             delete: 'Удалить',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: 'Имя пользователя / @:commons.table.description',
             timeStart: 'Время начала',
             timeEnd: 'Время окончания',
             timeRange: 'До',
@@ -1401,8 +1404,7 @@ const message = {
                 rtxPro5000:
                     'Специальная версия для NVIDIA RTX Pro 5000, оптимизированная для DeepSeek-V4.1-Flash-1017. Образ поддерживается 1Panel.',
                 dspark: 'Специальная версия для двух устройств NVIDIA GB10, оптимизированная для DeepSeek-V4-Flash. Образ поддерживается 1Panel.',
-                dspark4:
-                    'Специальная версия для четырёх устройств NVIDIA GB10, оптимизированная для DeepSeek-V4.1-Flash.',
+                dspark4: 'Специальная версия для четырёх устройств NVIDIA GB10, оптимизированная для {model}.',
             },
             syncModelAccount: 'Синхронизировать с сервисом модели',
             modelAccountAddressHelper:
@@ -1417,7 +1419,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Поддерживаются только DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp. На обоих устройствах нужны полная модель по одинаковому пути.',
             vllmGB10FourNodeModelHelper:
-                'Поддерживается только DeepSeek-V4.1-Flash. На всех четырёх устройствах нужны полная модель по одинаковому пути.',
+                'Поддерживается только {model}. На всех четырёх устройствах нужны полная модель по одинаковому пути.',
             modelDirectoryPlaceholder: 'Найти модель или ввести полный путь',
             selectModel: 'Выбрать модель',
             selectModelDirectory: 'Выбрать каталог',
@@ -2676,6 +2678,17 @@ const message = {
             'Поток журналов отключён. Подключитесь повторно, чтобы загрузить последние записи и возобновить получение журналов.',
         logsUnavailable:
             'Контейнер не существует или был удалён. Журналы контейнера недоступны. Создайте контейнер заново и повторите попытку.',
+        daemonLogLevel: 'Уровень лога',
+        viewDaemonLog: 'Посмотреть логи',
+        daemonDebug: 'Режим отладки',
+        daemonDebugHelp: 'Подробный журнал Docker Engine занимает больше места. Отключите режим после диагностики.',
+        debugConfirm:
+            '{0} режим отладки и перечитать настройки без перезапуска Docker? Другие изменения, поддерживающие горячую перезагрузку, также могут вступить в силу.',
+        debugLevelConflict: 'Перед включением отладки задайте log-level равным info или debug.',
+        debugLevelWarning:
+            'Если log-level задан как debug, после перезапуска Docker возможны отладочные записи даже при отключённой отладке.',
+        debugUnavailable: 'Не удалось прочитать настройки или состояние. Проверьте службу Docker и файл конфигурации.',
+        debugMismatch: 'Переключатель показывает текущее состояние, которое отличается от настроек в файле.',
         nvidiaSupport: 'Поддержка GPU NVIDIA',
         nvidiaHelper:
             'Регистрирует среду выполнения контейнеров NVIDIA. Сначала установите NVIDIA Container Toolkit. Назначайте GPU каждому контейнеру отдельно.',
@@ -2990,7 +3003,7 @@ const message = {
         ipv6TablesHelper: 'Автоматическая настройка Docker IPv6 для правил iptables.',
         experimentalHelper:
             'Включение ip6tables требует включения этой конфигурации; в противном случае ip6tables будет игнорироваться',
-        cutLog: 'Опция логирования',
+        cutLog: 'Ротация логов контейнеров',
         cutLogHelper1: 'Текущая конфигурация будет влиять только на вновь созданные контейнеры.',
         cutLogHelper2: 'Существующие контейнеры необходимо пересоздать для применения конфигурации.',
         cutLogHelper3:
@@ -9079,6 +9092,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Результат',
+        title: 'Диагностика сети',
+        target: 'Целевой адрес',
+        run: 'Начать проверку',
+        count: 'Количество пакетов',
+        record: 'Тип записи',
+        empty: 'Введите целевой адрес и запустите проверку, чтобы увидеть результаты.',
+        recent: 'Недавние проверки',
+        clear: 'Очистить',
+        server: 'IP DNS-сервера',
+        redirect: 'Следовать перенаправлениям (до 5)',
+        hint: 'Проверки выполняются с текущего узла. HTTP использует GET.',
+        completed: 'Завершено',
+        failed: 'Ошибка',
+        timeout: 'Время ожидания истекло',
+    },
     ...getFuLocaleMessage('ru'),
     ...message,
 };

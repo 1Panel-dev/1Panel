@@ -389,7 +389,7 @@ func syncDatabaseUserGrants(dbType, database string, grants []client.GrantInfo) 
 func (u *MysqlService) SearchWithPage(search dto.MysqlDBSearch) (int64, interface{}, error) {
 	total, mysqls, err := mysqlRepo.Page(search.Page, search.PageSize,
 		mysqlRepo.WithByMysqlName(search.Database),
-		repo.WithByLikeName(search.Info),
+		repo.WithByLikeNameOrDescription(search.Info),
 		repo.WithOrderRuleBy(search.OrderBy, search.Order),
 	)
 	var dtoMysqls []dto.MysqlDBInfo

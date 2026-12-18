@@ -9,12 +9,18 @@
                 </el-button>
             </template>
             <template #rightToolBar>
+                <TableSearch
+                    v-model:searchName="req.name"
+                    :placeholder="$t('commons.search.nameOrRemark')"
+                    @search="search"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="node-runtime-refresh" @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     :cache-pagination="false"
+                    :selection-context="() => [req.name]"
                     :pagination-config="paginationConfig"
                     :data="items"
                     @search="search()"
@@ -153,20 +159,21 @@ const paginationConfig = reactive({
     pageSize: 20,
     total: 0,
 });
-useSearchState(
-    'website/runtime/node/index',
-    {
-        page: toRef(paginationConfig, 'currentPage'),
-        pageSize: toRef(paginationConfig, 'pageSize'),
-    },
-    { onRevisit: () => search() },
-);
 const req = reactive<Runtime.RuntimeReq>({
     name: '',
     page: 1,
     pageSize: 40,
     type: 'node',
 });
+useSearchState(
+    'website/runtime/node/index',
+    {
+        search: toRef(req, 'name'),
+        page: toRef(paginationConfig, 'currentPage'),
+        pageSize: toRef(paginationConfig, 'pageSize'),
+    },
+    { onRevisit: () => search() },
+);
 const buttons = [
     {
         label: i18n.global.t('runtime.module'),

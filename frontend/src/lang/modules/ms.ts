@@ -163,6 +163,9 @@ const message = {
             delete: 'Padam',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Masa mula',
             timeEnd: 'Masa tamat',
             timeRange: 'Hingga',
@@ -1414,7 +1417,7 @@ const message = {
                 rtxPro5000:
                     'Versi tersuai untuk NVIDIA RTX Pro 5000, dioptimumkan untuk DeepSeek-V4.1-Flash-1017. Imej diselenggara oleh 1Panel.',
                 dspark: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk DeepSeek-V4-Flash. Imej diselenggara oleh 1Panel.',
-                dspark4: 'Versi tersuai untuk empat peranti NVIDIA GB10, dioptimumkan untuk DeepSeek-V4.1-Flash.',
+                dspark4: 'Versi tersuai untuk empat peranti NVIDIA GB10, dioptimumkan untuk {model}.',
             },
             syncModelAccount: 'Segerakkan ke perkhidmatan model',
             modelAccountAddressHelper:
@@ -1429,7 +1432,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Hanya DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp disokong. Kedua-dua peranti memerlukan model lengkap pada laluan yang sama.',
             vllmGB10FourNodeModelHelper:
-                'Hanya DeepSeek-V4.1-Flash disokong. Keempat-empat peranti memerlukan model lengkap pada laluan yang sama.',
+                'Hanya {model} disokong. Keempat-empat peranti memerlukan model lengkap pada laluan yang sama.',
             modelDirectoryPlaceholder: 'Cari model atau masukkan laluan penuh',
             selectModel: 'Pilih model',
             selectModelDirectory: 'Pilih direktori',
@@ -2675,6 +2678,17 @@ const message = {
             'Sambungan strim log telah terputus. Sambung semula untuk memuatkan log terkini dan meneruskan penstriman.',
         logsUnavailable:
             'Kontena tidak wujud atau telah dipadamkan. Log kontena tidak tersedia. Cipta semula kontena dan cuba lagi.',
+        daemonLogLevel: 'Tahap log',
+        viewDaemonLog: 'Lihat log',
+        daemonDebug: 'Mod nyahpepijat',
+        daemonDebugHelp: 'Rekod log terperinci Docker Engine. Matikan selepas diagnosis untuk mengehadkan saiz log.',
+        debugConfirm:
+            '{0} mod nyahpepijat dan muat semula tetapan tanpa memulakan semula Docker? Perubahan lain yang menyokong muat semula juga mungkin berkuat kuasa.',
+        debugLevelConflict: 'Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat.',
+        debugLevelWarning:
+            'Jika log-level ialah debug, Docker mungkin merekodkan log nyahpepijat selepas dimulakan semula walaupun mod ini dimatikan.',
+        debugUnavailable: 'Tetapan atau status tidak dapat dibaca. Semak perkhidmatan Docker dan fail konfigurasi.',
+        debugMismatch: 'Suis menunjukkan status semasa yang berbeza daripada fail konfigurasi.',
         nvidiaSupport: 'Sokongan GPU NVIDIA',
         nvidiaHelper:
             'Daftarkan runtime kontena NVIDIA. Pasang NVIDIA Container Toolkit dahulu. Peruntukkan GPU kepada setiap kontena secara berasingan.',
@@ -2988,7 +3002,7 @@ const message = {
         ipv6TablesHelper: 'Konfigurasi automatik Docker IPv6 untuk peraturan iptables.',
         experimentalHelper:
             'Mengaktifkan ip6tables memerlukan konfigurasi ini dihidupkan; jika tidak, ip6tables akan diabaikan.',
-        cutLog: 'Pilihan log',
+        cutLog: 'Putaran log bekas',
         cutLogHelper1: 'Konfigurasi semasa hanya akan mempengaruhi kontena yang baru dicipta.',
         cutLogHelper2: 'Kontena sedia ada perlu dicipta semula agar konfigurasi berkuat kuasa.',
         cutLogHelper3:
@@ -9052,6 +9066,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Hasil',
+        title: 'Diagnostik rangkaian',
+        target: 'Sasaran',
+        run: 'Mulakan semakan',
+        count: 'Bilangan paket',
+        record: 'Jenis rekod',
+        empty: 'Masukkan sasaran dan mulakan semakan untuk melihat hasil.',
+        recent: 'Semakan terkini',
+        clear: 'Kosongkan',
+        server: 'IP pelayan DNS',
+        redirect: 'Ikut pengalihan (maksimum 5)',
+        hint: 'Semakan dijalankan dari nod semasa. HTTP menggunakan GET.',
+        completed: 'Selesai',
+        failed: 'Gagal',
+        timeout: 'Tamat masa',
+    },
     ...getFuLocaleMessage('ms'),
     ...message,
 };

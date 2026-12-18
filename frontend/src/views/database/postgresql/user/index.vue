@@ -13,6 +13,7 @@
                 class="authorization-hint"
             />
             <div class="drawer-toolbar">
+                <TableSearch v-model:searchName="searchName" :placeholder="$t('commons.search.userOrDescription')" />
                 <el-button v-if="!name" v-permission type="primary" @click="openEdit()">
                     {{ $t('commons.button.create') }}
                 </el-button>
@@ -20,7 +21,7 @@
                     {{ $t('database.addUserAuthorization') }}
                 </el-button>
             </div>
-            <ComplexTable :data="displayed" :heightDiff="260">
+            <ComplexTable :data="filteredUsers" :heightDiff="260">
                 <el-table-column :label="$t('commons.table.user')" prop="username" min-width="180">
                     <template #default="{ row }">
                         <div class="user-name-row">
@@ -331,7 +332,17 @@ const load = async () => {
         loading.value = false;
     }
 };
+const searchName = ref('');
+const filteredUsers = computed(() => {
+    const keyword = searchName.value.trim().toLowerCase();
+    if (!keyword) return displayed.value;
+    return displayed.value.filter(
+        (user) => user.username.toLowerCase().includes(keyword) || user.description?.toLowerCase().includes(keyword),
+    );
+});
+
 const acceptParams = async (params: { database: string; name?: string }) => {
+    searchName.value = '';
     database.value = params.database;
     name.value = params.name || '';
     users.value = [];

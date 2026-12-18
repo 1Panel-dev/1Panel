@@ -156,6 +156,9 @@ const message = {
             delete: '刪除',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '開始時間',
             timeEnd: '結束時間',
             timeRange: '至',
@@ -1295,7 +1298,7 @@ const message = {
                 default: 'vLLM 官方社群標準版本，CUDA 13.0，適用於新驅動程式和新架構顯示卡。',
                 rtxPro5000: 'NVIDIA RTX Pro 5000 客製版，針對 DeepSeek-V4.1-Flash-1017 最佳化，映像由 1Panel 維護。',
                 dspark: 'NVIDIA GB10 雙裝置客製版，針對 DeepSeek-V4-Flash 最佳化，映像由 1Panel 維護。',
-                dspark4: 'NVIDIA GB10 四裝置客製版，針對 DeepSeek-V4.1-Flash 最佳化。',
+                dspark4: 'NVIDIA GB10 四裝置客製版，針對 {model} 最佳化。',
             },
             syncModelAccount: '同步到模型服務',
             modelAccountAddressHelper:
@@ -1307,7 +1310,7 @@ const message = {
             vllmGB10Qwen38ModelHelper: '僅支援 Qwen3.8-Flash-Next-NVFP4，兩台裝置需在相同路徑放置完整模型。',
             vllmGB10DualNodeModelHelper:
                 '僅支援 DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp，兩台裝置須在相同路徑放置完整模型。',
-            vllmGB10FourNodeModelHelper: '僅支援 DeepSeek-V4.1-Flash，四台裝置須在相同路徑放置完整模型。',
+            vllmGB10FourNodeModelHelper: '僅支援 {model}，四台裝置須在相同路徑放置完整模型。',
             modelDirectoryPlaceholder: '搜尋模型或輸入完整路徑',
             selectModel: '選擇模型',
             selectModelDirectory: '選擇目錄',
@@ -2472,6 +2475,16 @@ const message = {
     container: {
         logDisconnected: '日誌串流已中斷，請重新連接以載入最近日誌並繼續接收即時日誌。',
         logsUnavailable: '容器不存在或已被刪除，暫無可檢視的容器日誌。請重新建立容器後再試。',
+        daemonLogLevel: '日誌層級',
+        viewDaemonLog: '檢視日誌',
+        daemonDebug: '偵錯模式',
+        daemonDebugHelp: '記錄 Docker 引擎的詳細日誌。日誌量會增加，建議排查後關閉。',
+        debugConfirm:
+            '將重新載入 Docker 設定，無需重新啟動服務。確認{0}偵錯模式？其他支援熱載入的設定變更也會一併生效。',
+        debugLevelConflict: '啟用偵錯模式前，請將 log-level 設為 info 或 debug。',
+        debugLevelWarning: 'log-level 為 debug，關閉偵錯模式後重新啟動 Docker 仍可能輸出偵錯日誌。',
+        debugUnavailable: '無法讀取設定或執行狀態，請檢查 Docker 服務與設定檔。',
+        debugMismatch: '開關顯示目前執行狀態，與設定檔不一致。',
         nvidiaSupport: 'NVIDIA GPU 支援',
         nvidiaHelper: '註冊 NVIDIA 容器執行環境，需先安裝 NVIDIA Container Toolkit。各容器仍需個別分配 GPU。',
         nvidiaLocalOnly: '僅支援本機預設 Docker Socket。',
@@ -2759,7 +2772,7 @@ const message = {
         ipv6CidrHelper: '容器的 IPv6 位址池範圍',
         ipv6TablesHelper: 'Docker IPv6 對 iptables 規則的自動設定',
         experimentalHelper: '開啟 ip6tables 必須開啟此設定，否則 ip6tables 會被忽略',
-        cutLog: '日誌切割',
+        cutLog: '容器日誌切割',
         cutLogHelper1: '目前設定只會影響新建立的容器；',
         cutLogHelper2: '已經建立的容器需要重新建立使設定生效；',
         cutLogHelper3:
@@ -8236,6 +8249,23 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '檢測結果',
+        title: '網路檢測',
+        target: '檢測目標',
+        run: '開始檢測',
+        count: '探測次數',
+        record: '記錄類型',
+        empty: '輸入目標並開始檢測，結果將在這裡顯示。',
+        recent: '最近檢測',
+        clear: '清空',
+        server: 'DNS 伺服器 IP',
+        redirect: '跟隨重新導向（最多 5 次）',
+        hint: '檢測從目前節點發起，HTTP 使用 GET。',
+        completed: '已完成',
+        failed: '檢測失敗',
+        timeout: '檢測逾時',
+    },
     ...getFuLocaleMessage('zh-Hant'),
     ...message,
 };

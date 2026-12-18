@@ -51,11 +51,7 @@ func NewIAIToolService() IAIToolService {
 
 func (u *AIToolService) Search(req dto.SearchWithPage) (int64, []dto.OllamaModelInfo, error) {
 	syncErr := syncOllamaModels()
-	var options []repo.DBOption
-	if len(req.Info) != 0 {
-		options = append(options, repo.WithByLikeName(req.Info))
-	}
-	total, list, err := aiRepo.Page(req.Page, req.PageSize, options...)
+	total, list, err := aiRepo.Page(req.Page, req.PageSize, repo.WithByLikeNameOrDescription(req.Info))
 	if err != nil {
 		return 0, nil, err
 	}

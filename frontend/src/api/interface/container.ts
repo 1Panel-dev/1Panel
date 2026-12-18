@@ -228,6 +228,8 @@ export namespace Container {
         order: string;
     }
     export interface ImageInfo {
+        description: string;
+        isPinned: boolean;
         id: string;
         createdAt: Date;
         name: string;
@@ -423,6 +425,12 @@ export namespace Container {
         isExist: boolean;
     }
     export interface DaemonJsonConf {
+        debug?: boolean | null;
+        debugRunning?: boolean | null;
+        debugSupported?: boolean;
+        logLevel?: string;
+        swarmUnknown?: boolean;
+        daemonService?: string;
         nvidia: boolean;
         nvidiaSupported: boolean;
         isSwarm: boolean;

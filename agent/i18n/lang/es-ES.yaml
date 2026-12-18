@@ -166,6 +166,11 @@ ErrCustomApps: 'Hay una aplicación instalada, desinstálela primero'
 ErrCustomRuntimes: 'Hay un entorno de ejecución instalado, elimínelo primero'
 ErrAppStoreSwitchBlocked: "Antes de cambiar de repositorio, elimina los elementos instalados en este nodo (entornos de ejecución: {{.runtimes}}, aplicaciones no locales: {{.apps}})."
 ErrAppVersionDeprecated: 'La aplicación {{ .name }} no es compatible con la versión actual de 1Panel, omitida'
+ErrDockerDebugLocal: "Solo se admite el socket local predeterminado de Docker."
+ErrDockerLiveRestoreSwarm: "Para activar Live Restore, confirma que Swarm esté inactivo."
+ErrDockerDebugLevel: "Establece log-level en info o debug antes de activar la depuración."
+ErrDockerDebugRestored: "El cambio falló. Se restauraron la configuración y el estado de depuración anteriores. {{ .detail }}"
+ErrDockerDebugRecovery: "No se pudo confirmar la recuperación. Revisa daemon.json y el estado de Docker. {{ .detail }}"
 ErrDockerFailed: 'El estado de Docker es anómalo, revise el servicio'
 ErrDockerComposeCmdNotFound: 'El comando Docker Compose no existe instálelo primero en el host'
 UseExistImage: 'La imagen ya existe, usando imagen existente'
@@ -1013,3 +1018,9 @@ ProxyCacheSummary: "Sitios con caché vaciada: {{ .cleared }}. Sin caché que va
 ProxyCacheReloadFailed: "Se ha vaciado la caché, pero no se ha podido recargar OpenResty"
 
 PartedNotFound: 'No se encontró parted o partprobe; instale primero el paquete parted'
+
+ErrDiagnosticTarget: "Destino no válido"
+ErrDiagnosticBusy: "Diagnósticos ocupados. Inténtelo más tarde."
+ErrDiagnosticNXDomain: "El dominio no existe"
+ErrDiagnosticNoRecord: "No hay registros del tipo solicitado"
+ErrDiagnosticFailed: "Error de diagnóstico: {{ .detail }}"

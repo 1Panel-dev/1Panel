@@ -161,6 +161,9 @@ const message = {
             delete: '削除',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '時間開始',
             timeEnd: 'タイムエンド',
             timeRange: 'に',
@@ -1381,7 +1384,7 @@ const message = {
                 rtxPro5000:
                     'NVIDIA RTX Pro 5000 向けカスタム版。DeepSeek-V4.1-Flash-1017 向けに最適化されており、イメージは 1Panel が保守しています。',
                 dspark: 'NVIDIA GB10 の 2 台構成向けカスタム版。DeepSeek-V4-Flash 向けに最適化されており、イメージは 1Panel が保守しています。',
-                dspark4: 'NVIDIA GB10 の 4 台構成向けカスタム版。DeepSeek-V4.1-Flash 向けに最適化されています。',
+                dspark4: 'NVIDIA GB10 の 4 台構成向けカスタム版。{model} 向けに最適化されています。',
             },
             syncModelAccount: 'モデルサービスに同期',
             modelAccountAddressHelper:
@@ -1395,8 +1398,7 @@ const message = {
                 'Qwen3.8-Flash-Next-NVFP4 のみ対応しています。両方のデバイスで同じパスに完全なモデルを配置してください。',
             vllmGB10DualNodeModelHelper:
                 'DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp のみ対応。2 台とも同じパスに完全なモデルを配置してください。',
-            vllmGB10FourNodeModelHelper:
-                'DeepSeek-V4.1-Flash のみ対応。4 台すべての同じパスに完全なモデルを配置してください。',
+            vllmGB10FourNodeModelHelper: '{model} のみ対応。4 台すべての同じパスに完全なモデルを配置してください。',
             modelDirectoryPlaceholder: 'モデルを検索するかフルパスを入力',
             selectModel: 'モデルを選択',
             selectModelDirectory: 'ディレクトリを選択',
@@ -2631,6 +2633,17 @@ const message = {
             'ログストリームが切断されました。再接続して最近のログを読み込み、リアルタイムのログ受信を再開してください。',
         logsUnavailable:
             'コンテナが存在しないか、削除されています。コンテナのログは表示できません。コンテナを再作成してから、もう一度お試しください。',
+        daemonLogLevel: 'ログレベル',
+        viewDaemonLog: 'ログを表示',
+        daemonDebug: 'デバッグモード',
+        daemonDebugHelp: 'Docker エンジンの詳細ログを記録します。ログが増えるため、調査後は無効にしてください。',
+        debugConfirm:
+            'デバッグモードを{0}にし、Docker を再起動せずに設定を再読み込みしますか？再読み込みに対応する他の変更も反映される場合があります。',
+        debugLevelConflict: 'デバッグを有効にする前に log-level を info または debug に設定してください。',
+        debugLevelWarning:
+            'log-level が debug の場合、デバッグを無効にしても Docker の再起動後にデバッグログが出力されることがあります。',
+        debugUnavailable: '設定または稼働状態を取得できません。Docker と設定ファイルを確認してください。',
+        debugMismatch: 'スイッチは現在の稼働状態を示しており、設定ファイルと異なります。',
         nvidiaSupport: 'NVIDIA GPU サポート',
         nvidiaHelper:
             'NVIDIA コンテナーランタイムを登録します。先に NVIDIA Container Toolkit をインストールしてください。GPU はコンテナーごとに割り当てる必要があります。',
@@ -2937,7 +2950,7 @@ const message = {
         ipv6TablesHelper: 'iptablesルール用のDocker IPv6の自動構成。',
         experimentalHelper:
             'IP6Tablesを有効にするには、この構成をオンにする必要があります。それ以外の場合、IP6テーブルは無視されます',
-        cutLog: 'ログオプション',
+        cutLog: 'コンテナログのローテーション',
         cutLogHelper1: '現在の構成は、新しく作成されたコンテナのみに影響します。',
         cutLogHelper2: '構成を有効にするために、既存のコンテナを再作成する必要があります。',
         cutLogHelper3:
@@ -4775,7 +4788,7 @@ const message = {
         ftpPassword: 'FTPパスワード',
         ftpHelper:
             'Webサイトを作成すると、対応するFTPアカウントが作成され、FTPディレクトリがWebサイトディレクトリにリンクされます。',
-        remark: '述べる',
+        remark: '備考',
         groupSetting: 'グループ管理',
         createGroup: 'グループを作成します',
         appNew: '新しいアプリケーション',
@@ -8905,6 +8918,23 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '結果',
+        title: 'ネットワーク診断',
+        target: '診断対象',
+        run: '診断を開始',
+        count: 'パケット数',
+        record: 'レコードタイプ',
+        empty: '診断対象を入力して診断を開始すると、結果が表示されます。',
+        recent: '最近の診断',
+        clear: 'クリア',
+        server: 'DNS サーバーの IP',
+        redirect: 'リダイレクトを許可（最大 5 回）',
+        hint: '現在のノードから診断します。HTTP は GET を使用します。',
+        completed: '完了',
+        failed: '失敗',
+        timeout: 'タイムアウト',
+    },
     ...getFuLocaleMessage('ja'),
     ...message,
 };

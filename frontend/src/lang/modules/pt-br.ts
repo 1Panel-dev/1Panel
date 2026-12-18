@@ -162,6 +162,9 @@ const message = {
             delete: 'Excluir',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Hora inicial',
             timeEnd: 'Hora final',
             timeRange: 'Até',
@@ -1410,8 +1413,7 @@ const message = {
                 rtxPro5000:
                     'Versão personalizada para NVIDIA RTX Pro 5000, otimizada para DeepSeek-V4.1-Flash-1017. A imagem é mantida pelo 1Panel.',
                 dspark: 'Versão personalizada para dois dispositivos NVIDIA GB10, otimizada para DeepSeek-V4-Flash. A imagem é mantida pelo 1Panel.',
-                dspark4:
-                    'Versão personalizada para quatro dispositivos NVIDIA GB10, otimizada para DeepSeek-V4.1-Flash.',
+                dspark4: 'Versão personalizada para quatro dispositivos NVIDIA GB10, otimizada para {model}.',
             },
             syncModelAccount: 'Sincronizar com serviço de modelo',
             modelAccountAddressHelper:
@@ -1426,7 +1428,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Somente DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp é compatível. Os dois dispositivos precisam do modelo completo no mesmo caminho.',
             vllmGB10FourNodeModelHelper:
-                'Somente DeepSeek-V4.1-Flash é compatível. Os quatro dispositivos precisam do modelo completo no mesmo caminho.',
+                'Somente {model} é compatível. Os quatro dispositivos precisam do modelo completo no mesmo caminho.',
             modelDirectoryPlaceholder: 'Buscar modelos ou inserir um caminho completo',
             selectModel: 'Selecionar modelo',
             selectModelDirectory: 'Selecionar diretório',
@@ -2686,6 +2688,17 @@ const message = {
             'O fluxo de logs foi desconectado. Reconecte para carregar os logs recentes e retomar a transmissão.',
         logsUnavailable:
             'O contêiner não existe ou foi excluído. Os logs do contêiner não estão disponíveis. Recrie o contêiner e tente novamente.',
+        daemonLogLevel: 'Nível de log',
+        viewDaemonLog: 'Ver logs',
+        daemonDebug: 'Modo de depuração',
+        daemonDebugHelp: 'Registra detalhes do Docker Engine. Desative após o diagnóstico para limitar os logs.',
+        debugConfirm:
+            '{0} o modo de depuração e recarregar a configuração sem reiniciar o Docker? Outras alterações pendentes compatíveis com a recarga também podem entrar em vigor.',
+        debugLevelConflict: 'Defina log-level como info ou debug antes de ativar a depuração.',
+        debugLevelWarning:
+            'Com log-level em debug, o Docker pode gerar logs de depuração após reiniciar mesmo com a depuração desativada.',
+        debugUnavailable: 'Não foi possível ler a configuração ou o estado. Verifique o Docker e sua configuração.',
+        debugMismatch: 'O botão mostra o estado atual, que difere do arquivo de configuração.',
         nvidiaSupport: 'Suporte a GPU NVIDIA',
         nvidiaHelper:
             'Registra o runtime de contêiner NVIDIA. Instale primeiro o NVIDIA Container Toolkit. Atribua GPUs a cada contêiner separadamente.',
@@ -3004,7 +3017,7 @@ const message = {
         ipv6TablesHelper: 'Configuração automática do Docker IPv6 para regras do iptables.',
         experimentalHelper:
             'Habilitar ip6tables requer que esta configuração esteja ativada; caso contrário, ip6tables será ignorado',
-        cutLog: 'Opção de log',
+        cutLog: 'Rotação de logs de contêiner',
         cutLogHelper1: 'A configuração atual afetará apenas containers recém-criados.',
         cutLogHelper2: 'Containers existentes precisam ser recriados para que a configuração tenha efeito.',
         cutLogHelper3:
@@ -9117,6 +9130,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Resultado',
+        title: 'Diagnóstico de rede',
+        target: 'Destino',
+        run: 'Iniciar verificação',
+        count: 'Quantidade de pacotes',
+        record: 'Tipo de registro',
+        empty: 'Insira um destino e inicie uma verificação para ver os resultados.',
+        recent: 'Verificações recentes',
+        clear: 'Limpar',
+        server: 'IP do servidor DNS',
+        redirect: 'Seguir redirecionamentos (até 5)',
+        hint: 'As verificações são executadas a partir do nó atual. HTTP usa GET.',
+        completed: 'Concluído',
+        failed: 'Falha',
+        timeout: 'Tempo limite excedido',
+    },
     ...getFuLocaleMessage('pt-BR'),
     ...message,
 };

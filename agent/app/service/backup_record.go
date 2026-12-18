@@ -213,7 +213,7 @@ func (u *BackupRecordService) LoadRecordSize(req dto.SearchForSize) ([]dto.Recor
 	var list []backupSizeHelper
 	switch req.Type {
 	case "snapshot":
-		_, records, err := snapshotRepo.Page(req.Page, req.PageSize, repo.WithByLikeName(req.Info), repo.WithOrderRuleBy(req.OrderBy, req.Order))
+		_, records, err := snapshotRepo.Page(req.Page, req.PageSize, repo.WithByLikeNameOrDescription(req.Info), repo.WithOrderRuleBy(req.OrderBy, req.Order))
 		if err != nil {
 			return nil, err
 		}

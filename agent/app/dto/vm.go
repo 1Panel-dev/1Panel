@@ -4,6 +4,12 @@ import (
 	"time"
 )
 
+type VMSearch struct {
+	PageInfo
+	Info      string `json:"info"`
+	ExactName bool   `json:"exactName"`
+}
+
 type VMSearchResult struct {
 	PageResult
 	Limit int `json:"limit"` // Maximum VM count for the target node; 0 means unlimited.

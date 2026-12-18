@@ -156,6 +156,9 @@ const message = {
             delete: '删除',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '开始时间',
             timeEnd: '结束时间',
             timeRange: '至',
@@ -1307,7 +1310,7 @@ const message = {
                 default: 'vLLM 官方社区标准版本，CUDA 13.0，适用于新驱动和新架构显卡。',
                 rtxPro5000: 'NVIDIA RTX Pro 5000 定制版，针对 DeepSeek-V4.1-Flash-1017 优化，镜像由 1Panel 维护。',
                 dspark: 'NVIDIA GB10 双设备定制版，针对 DeepSeek-V4-Flash 优化，镜像由 1Panel 维护。',
-                dspark4: 'NVIDIA GB10 四设备定制版，针对 DeepSeek-V4.1-Flash 优化。',
+                dspark4: 'NVIDIA GB10 四设备定制版，针对 {model} 优化。',
             },
             syncModelAccount: '同步到模型服务',
             modelAccountAddressHelper:
@@ -1319,7 +1322,7 @@ const message = {
             vllmGB10Qwen38ModelHelper: '仅支持 Qwen3.8-Flash-Next-NVFP4，两台设备需在相同路径放置完整模型。',
             vllmGB10DualNodeModelHelper:
                 '仅支持 DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp，两台设备需在相同路径放置完整模型。',
-            vllmGB10FourNodeModelHelper: '仅支持 DeepSeek-V4.1-Flash，四台设备需在相同路径放置完整模型。',
+            vllmGB10FourNodeModelHelper: '仅支持 {model}，四台设备需在相同路径放置完整模型。',
             modelDirectoryPlaceholder: '搜索模型或输入完整路径',
             selectModel: '选择模型',
             selectModelDirectory: '选择目录',
@@ -2479,6 +2482,15 @@ const message = {
     container: {
         logDisconnected: '日志流已断开，请重新连接以加载最近日志并继续接收实时日志。',
         logsUnavailable: '容器不存在或已被删除，暂无可查看的容器日志。请重新创建容器后再试。',
+        daemonLogLevel: '日志级别',
+        viewDaemonLog: '查看日志',
+        daemonDebug: '调试模式',
+        daemonDebugHelp: '记录 Docker 引擎的详细日志。日志量会增加，建议排查后关闭。',
+        debugConfirm: '将重新加载 Docker 配置，无需重启服务。确认{0}调试模式？其他支持热加载的配置更改也会一并生效。',
+        debugLevelConflict: '开启调试模式前，请将 log-level 设为 info 或 debug。',
+        debugLevelWarning: 'log-level 为 debug，关闭调试模式后重启 Docker 仍可能输出调试日志。',
+        debugUnavailable: '无法读取配置或运行状态，请检查 Docker 服务和配置文件。',
+        debugMismatch: '开关显示当前运行状态，与配置文件不一致。',
         nvidiaSupport: 'NVIDIA GPU 支持',
         nvidiaHelper: '注册 NVIDIA 容器运行时，需要先安装 NVIDIA Container Toolkit。具体容器仍需单独分配 GPU。',
         nvidiaLocalOnly: '仅支持本机默认 Docker Socket。',
@@ -2778,7 +2790,7 @@ const message = {
         ipv6CidrHelper: '容器的 IPv6 地址池范围',
         ipv6TablesHelper: 'Docker IPv6 对 iptables 规则的自动配置',
         experimentalHelper: '开启 ip6tables 必须开启此配置，否则 ip6tables 会被忽略',
-        cutLog: '日志切割',
+        cutLog: '容器日志切割',
         cutLogHelper1: '当前配置只会影响新创建的容器；',
         cutLogHelper2: '已经创建的容器需要重新创建使配置生效；',
         cutLogHelper3:
@@ -8288,6 +8300,23 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '检测结果',
+        title: '网络检测',
+        target: '检测目标',
+        run: '开始检测',
+        count: '探测次数',
+        record: '记录类型',
+        empty: '输入目标并开始检测，结果将在这里显示。',
+        recent: '最近检测',
+        clear: '清空',
+        server: 'DNS 服务器 IP',
+        redirect: '跟随重定向（最多 5 次）',
+        hint: '检测从当前节点发起，HTTP 使用 GET。',
+        completed: '已完成',
+        failed: '检测失败',
+        timeout: '检测超时',
+    },
     ...getFuLocaleMessage('zh'),
     ...message,
 };

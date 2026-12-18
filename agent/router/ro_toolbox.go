@@ -11,6 +11,7 @@ func (s *ToolboxRouter) InitRouter(Router *gin.RouterGroup) {
 	toolboxRouter := Router.Group("toolbox")
 	baseApi := v2.ApiGroupApp.BaseApi
 	{
+		toolboxRouter.POST("/network/check", baseApi.CheckNetwork)
 		toolboxRouter.POST("/device/base", baseApi.LoadDeviceBaseInfo)
 		toolboxRouter.GET("/device/users", baseApi.LoadUsers)
 		toolboxRouter.GET("/device/zone/options", baseApi.LoadTimeOption)

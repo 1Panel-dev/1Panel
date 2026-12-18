@@ -166,6 +166,11 @@ ErrCustomApps: 'Yüklü bir uygulama var, lütfen önce kaldırın'
 ErrCustomRuntimes: 'Yüklü bir çalışma ortamı var, lütfen önce silin'
 ErrAppStoreSwitchBlocked: "Depoyu değiştirmeden önce bu düğümde kurulu olan öğeleri kaldırın (çalışma ortamı: {{.runtimes}}, yerel olmayan uygulama: {{.apps}})."
 ErrAppVersionDeprecated: '{{ .name }} uygulaması mevcut 1Panel sürümü ile uyumlu değil, atlandı'
+ErrDockerDebugLocal: "Yalnızca varsayılan yerel Docker soketi desteklenir."
+ErrDockerLiveRestoreSwarm: "Live Restore için Swarm devre dışı olmalıdır. Durumu doğrulayın."
+ErrDockerDebugLevel: "Hata ayıklamayı açmadan önce log-level değerini info veya debug olarak ayarlayın."
+ErrDockerDebugRestored: "Değişiklik başarısız oldu. Önceki yapılandırma ve hata ayıklama durumu geri yüklendi. {{ .detail }}"
+ErrDockerDebugRecovery: "Kurtarma doğrulanamadı. daemon.json dosyasını ve Docker durumunu kontrol edin. {{ .detail }}"
 ErrDockerFailed: 'Docker durumu anormal, lütfen servis durumunu kontrol edin'
 ErrDockerComposeCmdNotFound: 'Docker Compose komutu mevcut değil, lütfen önce bu komutu host makinesine yükleyin'
 UseExistImage: 'Görüntü zaten mevcut, mevcut görüntü kullanılıyor'
@@ -1013,3 +1018,9 @@ ProxyCacheSummary: "Temizlenen: {{ .cleared }}, temizlenecek önbelleği olmayan
 ProxyCacheReloadFailed: "Önbellek temizlendi ancak OpenResty yeniden yüklenemedi"
 
 PartedNotFound: 'parted veya partprobe bulunamadı; önce parted paketini yükleyin'
+
+ErrDiagnosticTarget: "Geçersiz hedef"
+ErrDiagnosticBusy: "Tanılama meşgul. Daha sonra tekrar deneyin."
+ErrDiagnosticNXDomain: "Alan adı mevcut değil"
+ErrDiagnosticNoRecord: "İstenen türde kayıt yok"
+ErrDiagnosticFailed: "Kontrol başarısız: {{ .detail }}"

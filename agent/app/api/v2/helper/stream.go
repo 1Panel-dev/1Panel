@@ -1,16 +1,21 @@
 package helper
 
 import (
-	"github.com/gin-gonic/gin"
 	"io"
 	"net/http"
+
+	"github.com/gin-gonic/gin"
 )
 
-func StreamResponse(c *gin.Context, response *http.Response) {
-	defer response.Body.Close()
+func SetSSEHeaders(c *gin.Context) {
 	c.Header("Content-Type", "text/event-stream")
 	c.Header("Cache-Control", "no-cache")
 	c.Header("X-Accel-Buffering", "no")
+}
+
+func StreamResponse(c *gin.Context, response *http.Response) {
+	defer response.Body.Close()
+	SetSSEHeaders(c)
 	c.Writer.Flush()
 	buffer := make([]byte, 8192)
 	for {

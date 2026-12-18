@@ -162,6 +162,9 @@ const message = {
             delete: 'حذف',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'زمان شروع',
             timeEnd: 'زمان پایان',
             timeRange: 'تا',
@@ -1379,7 +1382,7 @@ const message = {
                 rtxPro5000:
                     'نسخه سفارشی برای NVIDIA RTX Pro 5000، بهینه‌شده برای DeepSeek-V4.1-Flash-1017. ایمیج توسط 1Panel نگهداری می‌شود.',
                 dspark: 'نسخه سفارشی برای دو دستگاه NVIDIA GB10، بهینه‌شده برای DeepSeek-V4-Flash. ایمیج توسط 1Panel نگهداری می‌شود.',
-                dspark4: 'نسخه سفارشی برای چهار دستگاه NVIDIA GB10، بهینه‌شده برای DeepSeek-V4.1-Flash.',
+                dspark4: 'نسخه سفارشی برای چهار دستگاه NVIDIA GB10، بهینه‌شده برای {model}.',
             },
             syncModelAccount: 'همگام‌سازی با سرویس مدل',
             modelAccountAddressHelper:
@@ -1394,7 +1397,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'فقط DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp پشتیبانی می‌شود. هر دو دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
             vllmGB10FourNodeModelHelper:
-                'فقط DeepSeek-V4.1-Flash پشتیبانی می‌شود. هر چهار دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
+                'فقط {model} پشتیبانی می‌شود. هر چهار دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
             modelDirectoryPlaceholder: 'جستجوی مدل یا وارد کردن مسیر کامل',
             selectModel: 'انتخاب مدل',
             selectModelDirectory: 'انتخاب پوشه',
@@ -2624,6 +2627,18 @@ const message = {
             'جریان گزارش قطع شده است. برای بارگیری گزارش‌های اخیر و ادامه دریافت گزارش‌ها، دوباره متصل شوید.',
         logsUnavailable:
             'کانتینر وجود ندارد یا حذف شده است. لاگ‌های کانتینر در دسترس نیستند. کانتینر را دوباره ایجاد کنید و مجدداً تلاش کنید.',
+        daemonLogLevel: 'سطح گزارش',
+        viewDaemonLog: 'مشاهده گزارش‌ها',
+        daemonDebug: 'حالت اشکال\u200cزدایی',
+        daemonDebugHelp:
+            'جزئیات موتور Docker ثبت می\u200cشود. پس از عیب\u200cیابی برای کاهش حجم گزارش\u200cها آن را خاموش کنید.',
+        debugConfirm:
+            'حالت اشکال\u200cزدایی: {0}. تنظیمات بدون راه\u200cاندازی مجدد Docker بارگذاری شود؟ سایر تغییرات قابل بارگذاری مجدد نیز ممکن است اعمال شوند.',
+        debugLevelConflict: 'پیش از فعال کردن اشکال‌زدایی، log-level را روی info یا debug تنظیم کنید.',
+        debugLevelWarning:
+            'اگر log-level روی debug باشد، پس از راه‌اندازی مجدد Docker حتی با غیرفعال بودن اشکال‌زدایی نیز ممکن است پیام‌های اشکال‌زدایی ثبت شوند.',
+        debugUnavailable: 'خواندن تنظیمات یا وضعیت ممکن نیست. سرویس Docker و فایل تنظیمات را بررسی کنید.',
+        debugMismatch: 'کلید وضعیت فعلی را نشان می\u200cدهد که با فایل تنظیمات متفاوت است.',
         nvidiaSupport: 'پشتیبانی از GPU انویدیا',
         nvidiaHelper:
             'محیط اجرای کانتینر NVIDIA را ثبت می‌کند. ابتدا NVIDIA Container Toolkit را نصب کنید. GPU را جداگانه به هر کانتینر اختصاص دهید.',
@@ -2934,7 +2949,7 @@ const message = {
         ipv6TablesHelper: 'پیکربندی خودکار IPv6 Docker برای قوانین iptables.',
         experimentalHelper:
             'فعال‌سازی ip6tables نیاز به روشن بودن این پیکربندی دارد؛ در غیر این صورت ip6tables نادیده گرفته می‌شود',
-        cutLog: 'گزینه لاگ',
+        cutLog: 'چرخش گزارش‌های کانتینر',
         cutLogHelper1: 'پیکربندی فعلی فقط بر کانتینرهای تازه ایجاد شده تأثیر می‌گذارد.',
         cutLogHelper2: 'کانتینرهای موجود باید برای اعمال پیکربندی مجدداً ایجاد شوند.',
         cutLogHelper3:
@@ -8871,6 +8886,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'نتیجه',
+        title: 'عیب‌یابی شبکه',
+        target: 'مقصد',
+        run: 'شروع بررسی',
+        count: 'تعداد بسته‌ها',
+        record: 'نوع رکورد',
+        empty: 'مقصد را وارد کنید و بررسی را اجرا کنید تا نتایج نمایش داده شوند.',
+        recent: 'بررسی‌های اخیر',
+        clear: 'پاک کردن',
+        server: 'نشانی IP سرور DNS',
+        redirect: 'دنبال کردن تغییر مسیرها (حداکثر ۵)',
+        hint: 'بررسی‌ها از گره فعلی انجام می‌شوند. HTTP از GET استفاده می‌کند.',
+        completed: 'تکمیل شد',
+        failed: 'ناموفق',
+        timeout: 'مهلت پایان یافت',
+    },
     ...getFuLocaleMessage('fa'),
     ...message,
 };

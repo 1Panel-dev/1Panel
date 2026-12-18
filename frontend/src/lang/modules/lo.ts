@@ -159,6 +159,9 @@ const message = {
             delete: 'ລຶບ',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'ເວລາເລີ່ມຕົ້ນ',
             timeEnd: 'ເວລາສິ້ນສຸດ',
             timeRange: 'ເຖິງ',
@@ -1354,7 +1357,7 @@ const message = {
                 rtxPro5000:
                     'ເວີຊັນປັບແຕ່ງສຳລັບ NVIDIA RTX Pro 5000, ປັບໃຫ້ເໝາະກັບ DeepSeek-V4.1-Flash-1017. ອິມເມຈດູແລໂດຍ 1Panel.',
                 dspark: 'ເວີຊັນປັບແຕ່ງສຳລັບ NVIDIA GB10 ສອງອຸປະກອນ, ປັບໃຫ້ເໝາະກັບ DeepSeek-V4-Flash. ອິມເມຈດູແລໂດຍ 1Panel.',
-                dspark4: 'ເວີຊັນປັບແຕ່ງສຳລັບ NVIDIA GB10 ສີ່ອຸປະກອນ, ປັບໃຫ້ເໝາະກັບ DeepSeek-V4.1-Flash.',
+                dspark4: 'ເວີຊັນປັບແຕ່ງສຳລັບ NVIDIA GB10 ສີ່ອຸປະກອນ, ປັບໃຫ້ເໝາະກັບ {model}.',
             },
             syncModelAccount: 'ຊິ້ງຄ໌ໄປຍັງບໍລິການໂມເດວ',
             modelAccountAddressHelper:
@@ -1368,8 +1371,7 @@ const message = {
                 'ຮອງຮັບສະເພາະໂມເດວ Qwen3.8-Flash-Next-NVFP4. ທັງສອງເຄື່ອງຕ້ອງມີໂມເດວຄົບຖ້ວນຢູ່ໃນເສັ້ນທາງດຽວກັນ.',
             vllmGB10DualNodeModelHelper:
                 'ຮອງຮັບສະເພາະ DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp. ທັງສອງອຸປະກອນຕ້ອງມີໂມເດວຄົບຊຸດໃນເສັ້ນທາງດຽວກັນ.',
-            vllmGB10FourNodeModelHelper:
-                'ຮອງຮັບສະເພາະ DeepSeek-V4.1-Flash. ທັງສີ່ອຸປະກອນຕ້ອງມີໂມເດວຄົບຊຸດໃນເສັ້ນທາງດຽວກັນ.',
+            vllmGB10FourNodeModelHelper: 'ຮອງຮັບສະເພາະ {model}. ທັງສີ່ອຸປະກອນຕ້ອງມີໂມເດວຄົບຊຸດໃນເສັ້ນທາງດຽວກັນ.',
             modelDirectoryPlaceholder: 'ຄົ້ນຫາໂມເດວ ຫຼື ປ້ອນເສັ້ນທາງເຕັມ',
             selectModel: 'ເລືອກໂມເດວ',
             selectModelDirectory: 'ເລືອກໄດເຣັກທໍຣີ',
@@ -2573,6 +2575,16 @@ const message = {
             'ການເຊື່ອມຕໍ່ສະຕຣີມບັນທຶກຖືກຕັດ. ກະລຸນາເຊື່ອມຕໍ່ໃໝ່ເພື່ອໂຫຼດບັນທຶກຫຼ້າສຸດ ແລະ ຮັບບັນທຶກແບບເວລາຈິງຕໍ່.',
         logsUnavailable:
             'ຄອນເທນເນີບໍ່ມີຢູ່ ຫຼື ຖືກລຶບແລ້ວ. ບໍ່ສາມາດເບິ່ງບັນທຶກຂອງຄອນເທນເນີໄດ້. ກະລຸນາສ້າງຄອນເທນເນີໃໝ່ ແລ້ວລອງອີກຄັ້ງ.',
+        daemonLogLevel: 'ລະດັບບັນທຶກ',
+        viewDaemonLog: 'ເບິ່ງບັນທຶກ',
+        daemonDebug: 'ໂໝດດີບັກ',
+        daemonDebugHelp: 'ບັນທຶກລາຍລະອຽດ Docker Engine. ປິດຫຼັງແກ້ໄຂບັນຫາເພື່ອຈຳກັດຂະໜາດບັນທຶກ.',
+        debugConfirm:
+            '{0}ໂໝດດີບັກ ແລະ ໂຫຼດຄ່າໃໝ່ໂດຍບໍ່ເລີ່ມ Docker ໃໝ່ບໍ? ການປ່ຽນແປງອື່ນທີ່ຮອງຮັບການໂຫຼດໃໝ່ອາດມີຜົນນຳ.',
+        debugLevelConflict: 'ຕັ້ງ log-level ເປັນ info ຫຼື debug ກ່ອນເປີດໂໝດດີບັກ.',
+        debugLevelWarning: 'ຖ້າ log-level ເປັນ debug, Docker ອາດບັນທຶກຂໍ້ຄວາມດີບັກຫຼັງເລີ່ມໃໝ່ ເຖິງວ່າປິດໂໝດດີບັກແລ້ວ.',
+        debugUnavailable: 'ອ່ານຄ່າ ຫຼື ສະຖານະບໍ່ໄດ້. ກວດສອບ Docker ແລະ ໄຟລ໌ຕັ້ງຄ່າ.',
+        debugMismatch: 'ສະວິດສະແດງສະຖານະປັດຈຸບັນທີ່ຕ່າງຈາກໄຟລ໌ຕັ້ງຄ່າ.',
         nvidiaSupport: 'ຮອງຮັບ NVIDIA GPU',
         nvidiaHelper:
             'ລົງທະບຽນ NVIDIA runtime ສຳລັບຄອນເທນເນີ. ຕິດຕັ້ງ NVIDIA Container Toolkit ກ່ອນ ແລະ ຈັດສັນ GPU ໃຫ້ແຕ່ລະຄອນເທນເນີແຍກກັນ.',
@@ -2873,7 +2885,7 @@ const message = {
         ipv6CidrHelper: 'ຊ່ວງ IPv6 address pool ສຳລັບຄອນເທນເນີ',
         ipv6TablesHelper: 'ກຳນົດຄ່າ Docker IPv6 ສຳລັບກົດ iptables ອັດຕະໂນມັດ.',
         experimentalHelper: 'ການເປີດໃຊ້ ip6tables ຕ້ອງເປີດການກຳນົດຄ່ານີ້; ບໍ່ດັ່ງນັ້ນ ip6tables ຈະຖືກລະເວັ້ນ',
-        cutLog: 'ຕົວເລືອກບັນທຶກ (Log)',
+        cutLog: 'ການໝູນວຽນບັນທຶກຄອນເທນເນີ',
         cutLogHelper1: 'ການກຳນົດຄ່າປັດຈຸບັນຈະມີຜົນກັບຄອນເທນເນີທີ່ສ້າງໃໝ່ເທົ່ານັ້ນ.',
         cutLogHelper2: 'ຄອນເທນເນີທີ່ມີຢູ່ແລ້ວຕ້ອງຖືກສ້າງໃໝ່ເພື່ອໃຫ້ການຕັ້ງຄ່າມີຜົນ.',
         cutLogHelper3: 'ກະລຸນາຮັບຊາບວ່າການສ້າງຄອນເທນເນີໃໝ່ອາດເຮັດໃຫ້ຂໍ້ມູນສູນຫາຍ. ຖ້າມີຂໍ້ມູນສຳຄັນ ໃຫ້ສຳຮອງຂໍ້ມູນກ່ອນ.',
@@ -8616,6 +8628,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'ຜົນການກວດສອບ',
+        title: 'ການວິນິດໄສເຄືອຂ່າຍ',
+        target: 'ເປົ້າໝາຍ',
+        run: 'ເລີ່ມກວດສອບ',
+        count: 'ຈຳນວນແພັກເກັດ',
+        record: 'ປະເພດລະບຽນ',
+        empty: 'ປ້ອນເປົ້າໝາຍ ແລະ ເລີ່ມກວດສອບເພື່ອເບິ່ງຜົນ.',
+        recent: 'ການກວດສອບຫຼ້າສຸດ',
+        clear: 'ລ້າງ',
+        server: 'IP ຂອງເຊີບເວີ DNS',
+        redirect: 'ຕິດຕາມການປ່ຽນທິດທາງ (ສູງສຸດ 5 ຄັ້ງ)',
+        hint: 'ການກວດສອບເຮັດຈາກໂນດປັດຈຸບັນ. HTTP ໃຊ້ GET.',
+        completed: 'ສຳເລັດ',
+        failed: 'ລົ້ມເຫຼວ',
+        timeout: 'ໝົດເວລາ',
+    },
     ...getFuLocaleMessage('lo'),
     ...message,
 };

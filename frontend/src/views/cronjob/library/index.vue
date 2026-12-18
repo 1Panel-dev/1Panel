@@ -61,7 +61,11 @@
                     <template #prefix>{{ $t('commons.table.group') }}</template>
                     <el-option v-for="item in groupOptions" :key="item.id" :label="item.name" :value="item.id" />
                 </el-select>
-                <TableSearch @search="search()" v-model:searchName="searchInfo" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrDescription')"
+                    @search="search()"
+                    v-model:searchName="searchInfo"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="script-refresh" @search="search()" />
             </template>

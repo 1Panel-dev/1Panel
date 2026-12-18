@@ -162,6 +162,9 @@ const message = {
             delete: 'Eliminar',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Hora de inicio',
             timeEnd: 'Hora de fin',
             timeRange: 'Hasta',
@@ -1406,8 +1409,7 @@ const message = {
                 rtxPro5000:
                     'Versión personalizada para NVIDIA RTX Pro 5000, optimizada para DeepSeek-V4.1-Flash-1017. La imagen es mantenida por 1Panel.',
                 dspark: 'Versión personalizada para dos dispositivos NVIDIA GB10, optimizada para DeepSeek-V4-Flash. La imagen es mantenida por 1Panel.',
-                dspark4:
-                    'Versión personalizada para cuatro dispositivos NVIDIA GB10, optimizada para DeepSeek-V4.1-Flash.',
+                dspark4: 'Versión personalizada para cuatro dispositivos NVIDIA GB10, optimizada para {model}.',
             },
             syncModelAccount: 'Sincronizar con servicio de modelo',
             modelAccountAddressHelper:
@@ -1422,7 +1424,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Solo se admite DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp. Los dos dispositivos necesitan el modelo completo en la misma ruta.',
             vllmGB10FourNodeModelHelper:
-                'Solo se admite DeepSeek-V4.1-Flash. Los cuatro dispositivos necesitan el modelo completo en la misma ruta.',
+                'Solo se admite {model}. Los cuatro dispositivos necesitan el modelo completo en la misma ruta.',
             modelDirectoryPlaceholder: 'Buscar modelos o introducir una ruta completa',
             selectModel: 'Seleccionar modelo',
             selectModelDirectory: 'Seleccionar directorio',
@@ -2686,6 +2688,18 @@ const message = {
             'El flujo de registros se ha desconectado. Vuelve a conectarte para cargar los registros recientes y reanudar la transmisión.',
         logsUnavailable:
             'El contenedor no existe o se ha eliminado. Los registros del contenedor no están disponibles. Vuelva a crear el contenedor e inténtelo de nuevo.',
+        daemonLogLevel: 'Nivel de registro',
+        viewDaemonLog: 'Ver registros',
+        daemonDebug: 'Modo de depuración',
+        daemonDebugHelp:
+            'Registra la actividad detallada de Docker Engine. Desactívalo después del diagnóstico para limitar los registros.',
+        debugConfirm:
+            '¿{0} el modo de depuración y recargar la configuración sin reiniciar Docker? También pueden aplicarse otros cambios pendientes compatibles con la recarga en caliente.',
+        debugLevelConflict: 'Establece log-level en info o debug antes de activar la depuración.',
+        debugLevelWarning:
+            'Con log-level en debug, Docker puede registrar mensajes de depuración al reiniciarse incluso con la depuración desactivada.',
+        debugUnavailable: 'No se puede leer la configuración o el estado. Revisa Docker y su configuración.',
+        debugMismatch: 'El interruptor muestra el estado actual, que difiere del archivo de configuración.',
         nvidiaSupport: 'Compatibilidad con GPU NVIDIA',
         nvidiaHelper:
             'Registra el entorno de ejecución de NVIDIA. Instala primero NVIDIA Container Toolkit. Asigna las GPU a cada contenedor por separado.',
@@ -3015,7 +3029,7 @@ const message = {
         ipv6TablesHelper: 'Configuración automática de reglas iptables para Docker IPv6.',
         experimentalHelper:
             'Para habilitar ip6tables, debe activar esta configuración; de lo contrario, se ignorará ip6tables.',
-        cutLog: 'Opción de logs',
+        cutLog: 'Rotación de logs de contenedores',
         cutLogHelper1: 'La configuración actual solo afectará a los contenedores nuevos.',
         cutLogHelper2: 'Los contenedores existentes deben ser recreados para que la configuración surta efecto.',
         cutLogHelper3:
@@ -9099,6 +9113,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Resultado',
+        title: 'Diagnóstico de red',
+        target: 'Destino',
+        run: 'Iniciar comprobación',
+        count: 'Número de paquetes',
+        record: 'Tipo de registro',
+        empty: 'Introduce un destino e inicia una comprobación para ver los resultados.',
+        recent: 'Comprobaciones recientes',
+        clear: 'Borrar',
+        server: 'IP del servidor DNS',
+        redirect: 'Seguir redirecciones (máx. 5)',
+        hint: 'Las comprobaciones se ejecutan desde el nodo actual. HTTP utiliza GET.',
+        completed: 'Completado',
+        failed: 'Error',
+        timeout: 'Tiempo de espera agotado',
+    },
     ...getFuLocaleMessage('es-ES'),
     ...message,
 };

@@ -65,7 +65,10 @@ func (a *attachment) Run() {
 		}
 		_ = a.ws.SetReadDeadline(time.Now().Add(pongWait))
 		msgObj := WsMsg{}
-		_ = json.Unmarshal(wsData, &msgObj)
+		if err := json.Unmarshal(wsData, &msgObj); err != nil {
+			global.LOG.Errorf("websocket message JSON decoding failed, err: %v", err)
+			continue
+		}
 		switch msgObj.Type {
 		case WsMsgResize:
 			if msgObj.Cols > 0 && msgObj.Rows > 0 {
@@ -75,6 +78,7 @@ func (a *attachment) Run() {
 			decodeBytes, err := base64.StdEncoding.DecodeString(msgObj.Data)
 			if err != nil {
 				global.LOG.Errorf("websock cmd string base64 decoding failed, err: %v", err)
+				continue
 			}
 			if isEnterInput(decodeBytes) {
 				interceptor := a.sess.ensureAIInterceptor()
