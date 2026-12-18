@@ -4159,6 +4159,31 @@
 		"formatZH": "清理系统垃圾文件",
 		"formatEN": "Clean system junk files"
 	},
+	"/toolbox/device/language/switch": {
+		"bodyKeys": [
+			"value"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "切换服务器语言 [value]",
+		"formatEN": "Switch server language to [value]"
+	},
+	"/toolbox/device/language/install": {
+		"bodyKeys": [
+			"value"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "安装服务器语言 [value]",
+		"formatEN": "Install server language [value]"
+	},
+	"/toolbox/device/language/command": {
+		"bodyKeys": [],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "执行自定义语言安装命令",
+		"formatEN": "Run custom locale installation command"
+	},
 	"/toolbox/device/update/conf": {
 		"bodyKeys": [
 			"key",

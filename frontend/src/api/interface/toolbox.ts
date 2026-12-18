@@ -20,7 +20,14 @@ export namespace Toolbox {
         duration: number;
     }
 
+    export interface DeviceLanguage {
+        current: string;
+        installed: string[];
+        missingPacks?: Record<string, string>;
+        canExecute: boolean;
+    }
     export interface DeviceBaseInfo {
+        language: string;
         dns: Array<string>;
         hosts: Array<HostHelper>;
         hostname: string;

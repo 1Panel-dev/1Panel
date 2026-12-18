@@ -3429,6 +3429,25 @@ const message = {
             swapOff: 'Saiz minimum partition adalah 40 KB. Menetapkannya kepada 0 akan mematikan partition Swap.',
         },
         device: {
+            language: 'Bahasa pelayan',
+            installLanguagePack: 'Pasang terjemahan yang tiada ({0})',
+            confirmLanguagePack: 'Pasang {0}? Bahasa pelayan tidak akan berubah.',
+            legacyLanguage:
+                'Tetapan tempat semasa ({0}) tidak menyatakan UTF-8. Pilih tetapan tempat UTF-8 supaya aksara dipaparkan dengan betul dalam terminal.',
+            languageHint:
+                'Pilih tetapan tempat UTF-8 untuk terminal. Selepas menukar bahasa, buka sesi terminal baharu. Sesetengah perkhidmatan mungkin perlu dimulakan semula.',
+            switchLanguage: 'Tukar',
+            currentLanguage: 'Bahasa semasa: {0}',
+            switchConfirm: 'Tukar bahasa pelayan kepada {0}?',
+            addLanguage: 'Tambah',
+            newLanguage: 'Tambah bahasa',
+            chooseLanguage: 'Pilih bahasa',
+            installedLanguage: 'Dipasang',
+            manualCommand: 'Masukkan arahan pemasangan secara manual',
+            commandPlaceholder: 'Masukkan arahan pemasangan',
+            commandWarning: 'Semak arahan sebelum menjalankannya secara langsung pada pelayan ini.',
+            noLanguages: 'Tiada bahasa yang tersedia untuk pemasangan automatik.',
+            commandAdmin: 'Hanya pentadbir super boleh menjalankan arahan tersuai.',
             dnsHelper: 'Pelayan DNS',
             dnsAlert:
                 'Perhatian! Mengubah konfigurasi fail /etc/resolv.conf akan mengembalikan fail ke nilai lalai selepas sistem dimulakan semula.',
