@@ -2683,6 +2683,17 @@ const message = {
             'O fluxo de logs foi desconectado. Reconecte para carregar os logs recentes e retomar a transmissão.',
         logsUnavailable:
             'O contêiner não existe ou foi excluído. Os logs do contêiner não estão disponíveis. Recrie o contêiner e tente novamente.',
+        daemonLogLevel: 'Nível de log',
+        viewDaemonLog: 'Ver logs',
+        daemonDebug: 'Modo de depuração',
+        daemonDebugHelp: 'Registra detalhes do Docker Engine. Desative após o diagnóstico para limitar os logs.',
+        debugConfirm:
+            '{0} o modo de depuração e recarregar a configuração sem reiniciar o Docker? Outras alterações pendentes compatíveis com a recarga também podem entrar em vigor.',
+        debugLevelConflict: 'Defina log-level como info ou debug antes de ativar a depuração.',
+        debugLevelWarning:
+            'Com log-level em debug, o Docker pode gerar logs de depuração após reiniciar mesmo com a depuração desativada.',
+        debugUnavailable: 'Não foi possível ler a configuração ou o estado. Verifique o Docker e sua configuração.',
+        debugMismatch: 'O botão mostra o estado atual, que difere do arquivo de configuração.',
         nvidiaSupport: 'Suporte a GPU NVIDIA',
         nvidiaHelper:
             'Registra o runtime de contêiner NVIDIA. Instale primeiro o NVIDIA Container Toolkit. Atribua GPUs a cada contêiner separadamente.',
@@ -3001,7 +3012,7 @@ const message = {
         ipv6TablesHelper: 'Configuração automática do Docker IPv6 para regras do iptables.',
         experimentalHelper:
             'Habilitar ip6tables requer que esta configuração esteja ativada; caso contrário, ip6tables será ignorado',
-        cutLog: 'Opção de log',
+        cutLog: 'Rotação de logs de contêiner',
         cutLogHelper1: 'A configuração atual afetará apenas containers recém-criados.',
         cutLogHelper2: 'Containers existentes precisam ser recriados para que a configuração tenha efeito.',
         cutLogHelper3:

@@ -2683,6 +2683,18 @@ const message = {
             'El flujo de registros se ha desconectado. Vuelve a conectarte para cargar los registros recientes y reanudar la transmisión.',
         logsUnavailable:
             'El contenedor no existe o se ha eliminado. Los registros del contenedor no están disponibles. Vuelva a crear el contenedor e inténtelo de nuevo.',
+        daemonLogLevel: 'Nivel de registro',
+        viewDaemonLog: 'Ver registros',
+        daemonDebug: 'Modo de depuración',
+        daemonDebugHelp:
+            'Registra la actividad detallada de Docker Engine. Desactívalo después del diagnóstico para limitar los registros.',
+        debugConfirm:
+            '¿{0} el modo de depuración y recargar la configuración sin reiniciar Docker? También pueden aplicarse otros cambios pendientes compatibles con la recarga en caliente.',
+        debugLevelConflict: 'Establece log-level en info o debug antes de activar la depuración.',
+        debugLevelWarning:
+            'Con log-level en debug, Docker puede registrar mensajes de depuración al reiniciarse incluso con la depuración desactivada.',
+        debugUnavailable: 'No se puede leer la configuración o el estado. Revisa Docker y su configuración.',
+        debugMismatch: 'El interruptor muestra el estado actual, que difiere del archivo de configuración.',
         nvidiaSupport: 'Compatibilidad con GPU NVIDIA',
         nvidiaHelper:
             'Registra el entorno de ejecución de NVIDIA. Instala primero NVIDIA Container Toolkit. Asigna las GPU a cada contenedor por separado.',
@@ -3012,7 +3024,7 @@ const message = {
         ipv6TablesHelper: 'Configuración automática de reglas iptables para Docker IPv6.',
         experimentalHelper:
             'Para habilitar ip6tables, debe activar esta configuración; de lo contrario, se ignorará ip6tables.',
-        cutLog: 'Opción de logs',
+        cutLog: 'Rotación de logs de contenedores',
         cutLogHelper1: 'La configuración actual solo afectará a los contenedores nuevos.',
         cutLogHelper2: 'Los contenedores existentes deben ser recreados para que la configuración surta efecto.',
         cutLogHelper3:

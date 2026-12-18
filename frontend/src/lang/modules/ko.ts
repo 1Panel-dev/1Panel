@@ -2598,6 +2598,17 @@ const message = {
             '로그 스트림 연결이 끊어졌습니다. 다시 연결하여 최근 로그를 불러오고 실시간 로그 수신을 재개하세요.',
         logsUnavailable:
             '컨테이너가 존재하지 않거나 삭제되었습니다. 컨테이너 로그를 확인할 수 없습니다. 컨테이너를 다시 생성한 후 재시도하세요.',
+        daemonLogLevel: '로그 수준',
+        viewDaemonLog: '로그 보기',
+        daemonDebug: '디버그 모드',
+        daemonDebugHelp: 'Docker 엔진의 상세 로그를 기록합니다. 로그가 늘어나므로 문제 해결 후 끄세요.',
+        debugConfirm:
+            '디버그 모드를 {0}하고 Docker를 재시작하지 않고 설정을 다시 불러올까요? 다시 로드할 수 있는 다른 변경 사항도 적용될 수 있습니다.',
+        debugLevelConflict: '디버그 모드를 켜기 전에 log-level을 info 또는 debug로 설정하세요.',
+        debugLevelWarning:
+            'log-level이 debug이면 디버그 모드를 꺼도 Docker 재시작 후 디버그 로그가 출력될 수 있습니다.',
+        debugUnavailable: '설정 또는 실행 상태를 읽을 수 없습니다. Docker 서비스와 설정 파일을 확인하세요.',
+        debugMismatch: '스위치에 표시된 실행 상태가 설정 파일과 다릅니다.',
         nvidiaSupport: 'NVIDIA GPU 지원',
         nvidiaHelper:
             'NVIDIA 컨테이너 런타임을 등록합니다. 먼저 NVIDIA Container Toolkit을 설치하세요. GPU는 각 컨테이너에 별도로 할당해야 합니다.',
@@ -2901,7 +2912,7 @@ const message = {
         ipv6CidrHelper: '컨테이너를 위한 IPv6 주소 풀 범위',
         ipv6TablesHelper: 'ip6tables 규칙에 대해 Docker IPv6 을 자동 구성합니다.',
         experimentalHelper: 'ip6tables 를 활성화하려면 이 구성을 켜야 합니다. 그렇지 않으면 ip6tables가 무시됩니다.',
-        cutLog: '로그 옵션',
+        cutLog: '컨테이너 로그 순환',
         cutLogHelper1: '현재 구성은 새로 생성된 컨테이너에만 영향을 미칩니다.',
         cutLogHelper2: '기존 컨테이너는 재생성해야 구성이 적용됩니다.',
         cutLogHelper3:

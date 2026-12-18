@@ -166,6 +166,11 @@ ErrCustomApps: 'Установлено приложение. Сначала уд
 ErrCustomRuntimes: 'Установлена среда выполнения. Сначала удалите ее'
 ErrAppStoreSwitchBlocked: "Перед сменой репозитория удалите установленные на этом узле компоненты (среды выполнения: {{.runtimes}}, нелокальные приложения: {{.apps}})."
 ErrAppVersionDeprecated: 'Приложение {{ .name }} несовместимо с текущей версией 1Panel, пропущено'
+ErrDockerDebugLocal: "Поддерживается только стандартный локальный сокет Docker."
+ErrDockerLiveRestoreSwarm: "Для включения Live Restore необходимо убедиться, что Swarm неактивен."
+ErrDockerDebugLevel: "Перед включением отладки задайте log-level равным info или debug."
+ErrDockerDebugRestored: "Изменение не удалось. Прежние настройки и состояние отладки восстановлены. {{ .detail }}"
+ErrDockerDebugRecovery: "Восстановление не подтверждено. Проверьте daemon.json и состояние Docker. {{ .detail }}"
 ErrDockerFailed: 'Состояние Docker аномально, проверьте состояние сервиса'
 ErrDockerComposeCmdNotFound: 'Команда Docker Compose отсутствует, пожалуйста, установите эту команду на хост-машине сначала'
 UseExistImage: 'Образ уже существует, используется существующий образ'

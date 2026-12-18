@@ -2670,6 +2670,18 @@ const message = {
             'Günlük akışının bağlantısı kesildi. Son günlükleri yüklemek ve akışı sürdürmek için yeniden bağlanın.',
         logsUnavailable:
             'Konteyner mevcut değil veya silinmiş. Konteyner günlükleri kullanılamıyor. Konteyneri yeniden oluşturup tekrar deneyin.',
+        daemonLogLevel: 'Günlük düzeyi',
+        viewDaemonLog: 'Günlükleri görüntüle',
+        daemonDebug: 'Hata ayıklama modu',
+        daemonDebugHelp:
+            'Docker Engine ayrıntılı günlük tutar. Günlük boyutunu sınırlamak için işlemden sonra kapatın.',
+        debugConfirm:
+            'Hata ayıklama modu: {0}. Docker yeniden başlatılmadan ayarlar yeniden yüklensin mi? Yeniden yüklemeyi destekleyen diğer değişiklikler de uygulanabilir.',
+        debugLevelConflict: 'Hata ayıklamayı açmadan önce log-level değerini info veya debug olarak ayarlayın.',
+        debugLevelWarning:
+            'log-level debug ise hata ayıklama kapalı olsa bile Docker yeniden başlatıldığında hata ayıklama günlükleri yazılabilir.',
+        debugUnavailable: 'Ayarlar veya durum okunamadı. Docker hizmetini ve ayar dosyasını kontrol edin.',
+        debugMismatch: 'Anahtar, ayar dosyasından farklı olan çalışma durumunu gösterir.',
         nvidiaSupport: 'NVIDIA GPU desteği',
         nvidiaHelper:
             'NVIDIA konteyner çalışma zamanını kaydeder. Önce NVIDIA Container Toolkit kurun. GPU’ları her konteynere ayrı ayrı atayın.',
@@ -2990,7 +3002,7 @@ const message = {
         ipv6TablesHelper: 'iptables kuralları için Docker IPv6nın otomatik yapılandırması.',
         experimentalHelper:
             'ip6tablesı etkinleştirmek bu yapılandırmanın açılmasını gerektirir; aksi takdirde ip6tables yok sayılacaktır',
-        cutLog: 'Log seçeneği',
+        cutLog: 'Konteyner günlük döndürme',
         cutLogHelper1: 'Mevcut yapılandırma yalnızca yeni oluşturulan konteynerleri etkileyecektir.',
         cutLogHelper2: 'Mevcut konteynerler yapılandırmanın etkili olması için yeniden oluşturulmalıdır.',
         cutLogHelper3:
