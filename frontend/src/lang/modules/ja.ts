@@ -3366,6 +3366,25 @@ const message = {
             swapOff: '最小パーティションサイズは40 kbです。0に設定すると、スワップパーティションが無効になります。',
         },
         device: {
+            language: 'サーバーの言語',
+            installLanguagePack: '不足している翻訳をインストール（{0}）',
+            confirmLanguagePack: '{0} をインストールしますか？サーバーの言語は変更されません。',
+            legacyLanguage:
+                '現在のロケール（{0}）では UTF-8 が指定されていません。ターミナルでの文字化けを防ぐため、UTF-8 のロケールに切り替えてください。',
+            languageHint:
+                'ターミナルには UTF-8 のロケールを選択してください。切り替え後は新しいターミナルセッションを開始してください。一部のサービスは再起動が必要な場合があります。',
+            switchLanguage: '切り替え',
+            currentLanguage: '現在の言語：{0}',
+            switchConfirm: 'サーバーの言語を {0} に切り替えますか？',
+            addLanguage: '追加',
+            newLanguage: '言語を追加',
+            chooseLanguage: '言語を選択してください',
+            installedLanguage: 'インストール済み',
+            manualCommand: 'インストールコマンドを手動で入力',
+            commandPlaceholder: 'インストールコマンドを入力してください',
+            commandWarning: 'このサーバー上で直接実行されます。実行前にコマンドを確認してください。',
+            noLanguages: '自動でインストールできる言語はありません。',
+            commandAdmin: 'カスタムコマンドを実行できるのはスーパー管理者のみです。',
             dnsHelper: 'DNSサーバー',
             dnsAlert:
                 '注意！/etc/resolv.confファイルの構成を変更すると、システムが再起動した後、ファイルがデフォルト値に復元されます。',
