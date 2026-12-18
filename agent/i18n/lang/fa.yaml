@@ -1019,3 +1019,9 @@ ProxyCacheSummary: "پاک‌شده: {{ .cleared }}، بدون نیاز به پ�
 ProxyCacheReloadFailed: "کش پاک شد، اما بارگذاری مجدد OpenResty ناموفق بود"
 
 PartedNotFound: 'parted یا partprobe یافت نشد؛ ابتدا بسته parted را نصب کنید'
+
+ErrDiagnosticTarget: "هدف نامعتبر است"
+ErrDiagnosticBusy: "سامانه مشغول است. بعداً تلاش کنید."
+ErrDiagnosticNXDomain: "دامنه وجود ندارد"
+ErrDiagnosticNoRecord: "رکوردی از نوع درخواستی یافت نشد"
+ErrDiagnosticFailed: "بررسی ناموفق بود: {{ .detail }}"

@@ -8919,6 +8919,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Result',
+        title: 'Network diagnostics',
+        target: 'Target',
+        run: 'Run check',
+        count: 'Packet count',
+        record: 'Record type',
+        empty: 'Enter a target and run a check to see results.',
+        recent: 'Recent checks',
+        clear: 'Clear',
+        server: 'DNS server IP',
+        redirect: 'Follow redirects (up to 5)',
+        hint: 'Checks run from the current node. HTTP uses GET.',
+        completed: 'Completed',
+        failed: 'Failed',
+        timeout: 'Timed out',
+    },
     ...getFuLocaleMessage('en'),
     ...message,
 };

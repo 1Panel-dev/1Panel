@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "Кэш очищен: {{ .cleared }}, кэш пуст: {{ .sk
 ProxyCacheReloadFailed: "Кэш очищен, но не удалось перезагрузить конфигурацию OpenResty"
 
 PartedNotFound: 'Не найден parted или partprobe. Сначала установите пакет parted'
+
+ErrDiagnosticTarget: "Неверный адрес проверки"
+ErrDiagnosticBusy: "Все проверки заняты. Повторите позже."
+ErrDiagnosticNXDomain: "Домен не существует"
+ErrDiagnosticNoRecord: "Нет записей запрошенного типа"
+ErrDiagnosticFailed: "Ошибка проверки: {{ .detail }}"

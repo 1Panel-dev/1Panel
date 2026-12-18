@@ -8913,6 +8913,23 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '結果',
+        title: 'ネットワーク診断',
+        target: '診断対象',
+        run: '診断を開始',
+        count: 'パケット数',
+        record: 'レコードタイプ',
+        empty: '診断対象を入力して診断を開始すると、結果が表示されます。',
+        recent: '最近の診断',
+        clear: 'クリア',
+        server: 'DNS サーバーの IP',
+        redirect: 'リダイレクトを許可（最大 5 回）',
+        hint: '現在のノードから診断します。HTTP は GET を使用します。',
+        completed: '完了',
+        failed: '失敗',
+        timeout: 'タイムアウト',
+    },
     ...getFuLocaleMessage('ja'),
     ...message,
 };

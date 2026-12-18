@@ -9061,6 +9061,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Hasil',
+        title: 'Diagnostik rangkaian',
+        target: 'Sasaran',
+        run: 'Mulakan semakan',
+        count: 'Bilangan paket',
+        record: 'Jenis rekod',
+        empty: 'Masukkan sasaran dan mulakan semakan untuk melihat hasil.',
+        recent: 'Semakan terkini',
+        clear: 'Kosongkan',
+        server: 'IP pelayan DNS',
+        redirect: 'Ikut pengalihan (maksimum 5)',
+        hint: 'Semakan dijalankan dari nod semasa. HTTP menggunakan GET.',
+        completed: 'Selesai',
+        failed: 'Gagal',
+        timeout: 'Tamat masa',
+    },
     ...getFuLocaleMessage('ms'),
     ...message,
 };

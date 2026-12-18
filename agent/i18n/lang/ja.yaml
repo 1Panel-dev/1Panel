@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "消去済み {{ .cleared }} 件、消去不要 {{ .skipped }
 ProxyCacheReloadFailed: "キャッシュは消去されましたが、OpenResty の再読み込みに失敗しました"
 
 PartedNotFound: 'parted または partprobe が見つかりません。先に parted パッケージをインストールしてください'
+
+ErrDiagnosticTarget: "検査対象の形式が無効です"
+ErrDiagnosticBusy: "検査が混み合っています。後でもう一度お試しください"
+ErrDiagnosticNXDomain: "ドメインが存在しません"
+ErrDiagnosticNoRecord: "指定した種類のレコードがありません"
+ErrDiagnosticFailed: "検査に失敗しました: {{ .detail }}"

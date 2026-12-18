@@ -8244,6 +8244,23 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '檢測結果',
+        title: '網路檢測',
+        target: '檢測目標',
+        run: '開始檢測',
+        count: '探測次數',
+        record: '記錄類型',
+        empty: '輸入目標並開始檢測，結果將在這裡顯示。',
+        recent: '最近檢測',
+        clear: '清空',
+        server: 'DNS 伺服器 IP',
+        redirect: '跟隨重新導向（最多 5 次）',
+        hint: '檢測從目前節點發起，HTTP 使用 GET。',
+        completed: '已完成',
+        failed: '檢測失敗',
+        timeout: '檢測逾時',
+    },
     ...getFuLocaleMessage('zh-Hant'),
     ...message,
 };

@@ -9108,6 +9108,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Resultado',
+        title: 'Diagnóstico de red',
+        target: 'Destino',
+        run: 'Iniciar comprobación',
+        count: 'Número de paquetes',
+        record: 'Tipo de registro',
+        empty: 'Introduce un destino e inicia una comprobación para ver los resultados.',
+        recent: 'Comprobaciones recientes',
+        clear: 'Borrar',
+        server: 'IP del servidor DNS',
+        redirect: 'Seguir redirecciones (máx. 5)',
+        hint: 'Las comprobaciones se ejecutan desde el nodo actual. HTTP utiliza GET.',
+        completed: 'Completado',
+        failed: 'Error',
+        timeout: 'Tiempo de espera agotado',
+    },
     ...getFuLocaleMessage('es-ES'),
     ...message,
 };

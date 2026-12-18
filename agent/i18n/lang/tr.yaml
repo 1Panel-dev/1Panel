@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "Temizlenen: {{ .cleared }}, temizlenecek önbelleği olmayan
 ProxyCacheReloadFailed: "Önbellek temizlendi ancak OpenResty yeniden yüklenemedi"
 
 PartedNotFound: 'parted veya partprobe bulunamadı; önce parted paketini yükleyin'
+
+ErrDiagnosticTarget: "Geçersiz hedef"
+ErrDiagnosticBusy: "Tanılama meşgul. Daha sonra tekrar deneyin."
+ErrDiagnosticNXDomain: "Alan adı mevcut değil"
+ErrDiagnosticNoRecord: "İstenen türde kayıt yok"
+ErrDiagnosticFailed: "Kontrol başarısız: {{ .detail }}"

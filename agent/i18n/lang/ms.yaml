@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "Dikosongkan: {{ .cleared }}, tiada cache untuk dikosongkan: 
 ProxyCacheReloadFailed: "Cache telah dikosongkan, tetapi OpenResty gagal dimuat semula"
 
 PartedNotFound: 'parted atau partprobe tidak ditemui; pasang pakej parted terlebih dahulu'
+
+ErrDiagnosticTarget: "Sasaran tidak sah"
+ErrDiagnosticBusy: "Diagnostik sibuk. Cuba lagi kemudian."
+ErrDiagnosticNXDomain: "Domain tidak wujud"
+ErrDiagnosticNoRecord: "Tiada rekod jenis yang diminta"
+ErrDiagnosticFailed: "Semakan gagal: {{ .detail }}"

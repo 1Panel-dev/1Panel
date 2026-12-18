@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "已清空 {{ .cleared }} 個，無需清理 {{ .skipped }} �
 ProxyCacheReloadFailed: "快取已清空，OpenResty 重新載入失敗"
 
 PartedNotFound: '未偵測到 parted 分割工具，請先安裝'
+
+ErrDiagnosticTarget: "檢測目標格式不正確"
+ErrDiagnosticBusy: "檢測工作已滿，請稍後重試"
+ErrDiagnosticNXDomain: "網域不存在"
+ErrDiagnosticNoRecord: "找不到指定類型的記錄"
+ErrDiagnosticFailed: "檢測失敗: {{ .detail }}"

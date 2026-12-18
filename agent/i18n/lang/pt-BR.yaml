@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "Sites com cache limpo: {{ .cleared }}. Sem cache para limpar
 ProxyCacheReloadFailed: "O cache foi limpo, mas houve uma falha ao recarregar o OpenResty"
 
 PartedNotFound: 'parted ou partprobe não encontrado; instale primeiro o pacote parted'
+
+ErrDiagnosticTarget: "Destino inválido"
+ErrDiagnosticBusy: "Diagnósticos ocupados. Tente novamente mais tarde."
+ErrDiagnosticNXDomain: "Domínio inexistente"
+ErrDiagnosticNoRecord: "Nenhum registro do tipo solicitado"
+ErrDiagnosticFailed: "Falha na verificação: {{ .detail }}"

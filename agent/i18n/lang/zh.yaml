@@ -1018,3 +1018,9 @@ ProxyCacheSummary: "已清空 {{ .cleared }} 个，无需清理 {{ .skipped }} �
 ProxyCacheReloadFailed: "缓存已清空，OpenResty 重载失败"
 
 PartedNotFound: '未检测到 parted 分区工具，请先安装'
+
+ErrDiagnosticTarget: "检测目标格式不正确"
+ErrDiagnosticBusy: "当前检测任务已满，请稍后重试"
+ErrDiagnosticNXDomain: "域名不存在"
+ErrDiagnosticNoRecord: "未找到指定类型的记录"
+ErrDiagnosticFailed: "检测失败: {{ .detail }}"

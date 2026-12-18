@@ -8735,6 +8735,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: '결과',
+        title: '네트워크 진단',
+        target: '진단 대상',
+        run: '진단 시작',
+        count: '패킷 수',
+        record: '레코드 유형',
+        empty: '대상을 입력하고 진단을 시작하면 결과가 표시됩니다.',
+        recent: '최근 검사',
+        clear: '지우기',
+        server: 'DNS 서버 IP',
+        redirect: '리디렉션 따르기 (최대 5회)',
+        hint: '현재 노드에서 검사합니다. HTTP는 GET을 사용합니다.',
+        completed: '완료',
+        failed: '실패',
+        timeout: '시간 초과',
+    },
     ...getFuLocaleMessage('ko'),
     ...message,
 };
