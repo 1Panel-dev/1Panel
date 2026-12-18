@@ -274,7 +274,7 @@ func (a *AppInstallRepo) LoadBaseInfo(key string, name string) (*RootInfo, error
 		if ok {
 			info.Password = password
 		}
-	case "mongodb", constant.AppPostgresql, constant.AppPostgresqlCluster:
+	case "mongodb", constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
 		user, ok := envMap["PANEL_DB_ROOT_USER"].(string)
 		if ok {
 			info.UserName = user

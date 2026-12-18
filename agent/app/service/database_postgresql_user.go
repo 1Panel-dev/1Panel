@@ -385,7 +385,7 @@ func checkPostgresqlUserUsage(database, username, dbName string) error {
 	if err != nil {
 		return err
 	}
-	websites, err := websiteRepo.List(websiteRepo.WithDBTypes([]string{constant.AppPostgresql, constant.AppPostgresqlCluster}))
+	websites, err := websiteRepo.List(websiteRepo.WithDBTypes([]string{constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster}))
 	if err != nil {
 		return err
 	}
