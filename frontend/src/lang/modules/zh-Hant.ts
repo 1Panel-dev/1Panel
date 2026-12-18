@@ -1293,7 +1293,7 @@ const message = {
                 default: 'vLLM 官方社群標準版本，CUDA 13.0，適用於新驅動程式和新架構顯示卡。',
                 rtxPro5000: 'NVIDIA RTX Pro 5000 客製版，針對 DeepSeek-V4.1-Flash-1017 最佳化，映像由 1Panel 維護。',
                 dspark: 'NVIDIA GB10 雙裝置客製版，針對 DeepSeek-V4-Flash 最佳化，映像由 1Panel 維護。',
-                dspark4: 'NVIDIA GB10 四裝置客製版，針對 DeepSeek-V4.1-Flash 最佳化。',
+                dspark4: 'NVIDIA GB10 四裝置客製版，針對 {model} 最佳化。',
             },
             syncModelAccount: '同步到模型服務',
             modelAccountAddressHelper:
@@ -1305,7 +1305,7 @@ const message = {
             vllmGB10Qwen38ModelHelper: '僅支援 Qwen3.8-Flash-Next-NVFP4，兩台裝置需在相同路徑放置完整模型。',
             vllmGB10DualNodeModelHelper:
                 '僅支援 DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp，兩台裝置須在相同路徑放置完整模型。',
-            vllmGB10FourNodeModelHelper: '僅支援 DeepSeek-V4.1-Flash，四台裝置須在相同路徑放置完整模型。',
+            vllmGB10FourNodeModelHelper: '僅支援 {model}，四台裝置須在相同路徑放置完整模型。',
             modelDirectoryPlaceholder: '搜尋模型或輸入完整路徑',
             selectModel: '選擇模型',
             selectModelDirectory: '選擇目錄',
