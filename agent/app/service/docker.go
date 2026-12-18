@@ -230,7 +230,7 @@ func (u *DockerService) LoadDockerConf() (*dto.DaemonJsonConf, error) {
 		return &data, err
 	}
 	defer client.Close()
-	data.NVIDIASupported = client.DaemonHost() == "unix:///var/run/docker.sock"
+	data.NVIDIASupported = client.DaemonHost() == docker.DefaultSocket
 	itemVersion, err := client.ServerVersion(ctx)
 	if err == nil {
 		data.Version = itemVersion.Version
@@ -594,7 +594,7 @@ func updateDockerNVIDIA(value string, withRestart bool) error {
 		return err
 	}
 	defer client.Close()
-	if client.DaemonHost() != "unix:///var/run/docker.sock" {
+	if client.DaemonHost() != docker.DefaultSocket {
 		return fmt.Errorf("NVIDIA configuration is only supported for the local default Docker socket")
 	}
 	enabled := value == "enable"

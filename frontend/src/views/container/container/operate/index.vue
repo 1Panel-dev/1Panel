@@ -132,7 +132,7 @@
                                 </el-form-item>
                             </el-card>
 
-                            <el-tabs type="border-card" class="mt-5">
+                            <el-tabs @tab-change="onTabChange" type="border-card" class="mt-5">
                                 <el-tab-pane :label="$t('container.network')">
                                     <Network ref="networkRef" :networks="form.networks" />
                                     <el-divider border-style="dashed" />
@@ -217,7 +217,7 @@
                                     </el-form-item>
                                 </el-tab-pane>
 
-                                <el-tab-pane :label="$t('container.resource')">
+                                <el-tab-pane name="resource" :label="$t('container.resource')">
                                     <el-form-item :label="$t('container.cpuShare')" prop="cpuShares">
                                         <el-input class="mini-form-item" v-model.number="form.cpuShares" />
                                         <span class="input-help">{{ $t('container.cpuShareHelper') }}</span>
@@ -249,6 +249,33 @@
                                             {{ $t('container.limitHelper', [limits.memory]) }}MB
                                         </span>
                                     </el-form-item>
+                                    <el-alert
+                                        v-if="form.gpuReadOnly"
+                                        :closable="false"
+                                        type="info"
+                                        :title="$t('aiTools.model.gpuCustomReadOnly')"
+                                    />
+                                    <GPUConfig
+                                        v-else-if="resourceOpened && form.gpu"
+                                        v-model="form.gpu"
+                                        container-mode
+                                        :unchanged="!gpuChanged"
+                                        @ready="onGPUReady"
+                                    >
+                                        <template #device-meta="{ device }">
+                                            <span v-if="device.memoryTotal || device.memoryUsed" class="input-help">
+                                                {{
+                                                    $t(
+                                                        device.sharedMemory
+                                                            ? 'aiTools.gpu.systemMemory'
+                                                            : 'aiTools.gpu.memory',
+                                                    )
+                                                }}
+                                                {{ formatGPUMemory(device.memoryUsed) }} /
+                                                {{ formatGPUMemory(device.memoryTotal) }}
+                                            </span>
+                                        </template>
+                                    </GPUConfig>
                                     <el-form-item>
                                         <el-checkbox v-model="form.privileged">
                                             {{ $t('container.privileged') }}
@@ -345,10 +372,12 @@
 </template>
 
 <script lang="ts" setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import { isEqual } from 'lodash-es';
 import { Rules, checkFloatNumberRange, checkNumberRange } from '@/global/form-rules';
 import i18n from '@/lang';
 import { ElForm } from 'element-plus';
+import GPUConfig from '@/views/ai/components/gpu-config/index.vue';
 import Confirm from '@/views/container/container/operate/confirm.vue';
 import Volume from '@/views/container/container/operate/volume.vue';
 import Network from '@/views/container/container/operate/network.vue';
@@ -365,6 +394,7 @@ import { Container } from '@/api/interface/container';
 import { MsgError } from '@/utils/message';
 import TaskLog from '@/components/log/task/index.vue';
 import { checkIpV4V6, checkPort } from '@/utils/validate';
+import { computeSizeForDocker } from '@/utils/size';
 import { newUUID } from '@/utils/id';
 import router from '@/routers';
 import TerminalDialog from '@/views/host/file-management/terminal/index.vue';
@@ -376,6 +406,14 @@ const { isAdminOrNodeAdmin } = useGlobalStore();
 const loading = ref(false);
 const isCreate = ref();
 const confirmRef = ref();
+const formatGPUMemory = (value?: string) => {
+    const bytes = value?.match(/^(\d+) B$/);
+    return bytes ? computeSizeForDocker(Number(bytes[1])) : value || '—';
+};
+const resourceOpened = ref(false);
+const onTabChange = (name: string | number) => {
+    if (name === 'resource') resourceOpened.value = true;
+};
 const volumeRef = ref();
 const networkRef = ref();
 const form = reactive<Container.ContainerHelper>({
@@ -410,6 +448,27 @@ const form = reactive<Container.ContainerHelper>({
     env: [],
     restartPolicy: 'no',
 });
+// Snapshot only Docker fields after the picker resolves legacy indices to UUIDs.
+const gpuSelection = computed(() => {
+    const gpu = form.gpu;
+    if (!gpu) return undefined;
+    return {
+        enabled: gpu.enabled,
+        mode: gpu.mode,
+        count: gpu.mode === 'count' ? gpu.count : undefined,
+        deviceIDs: gpu.mode === 'devices' ? [...gpu.deviceIDs] : [],
+        capabilities: [...gpu.capabilities],
+    };
+});
+const originalGPU = ref<Container.ContainerHelper['gpu']>();
+let gpuNode: string;
+const onGPUReady = (node: string) => {
+    if (originalGPU.value && gpuNode === node) return;
+    gpuNode = node;
+    originalGPU.value = gpuSelection.value;
+};
+const gpuChanged = computed(() => !!originalGPU.value && !isEqual(originalGPU.value, gpuSelection.value));
+
 const search = async () => {
     if (!isCreate.value) {
         loading.value = true;
@@ -427,6 +486,8 @@ const search = async () => {
                 form.publishAllPorts = res.data.publishAllPorts;
                 form.nanoCPUs = res.data.nanoCPUs;
                 form.cpuShares = res.data.cpuShares;
+                form.gpuReadOnly = res.data.gpuReadOnly;
+                form.gpu = res.data.gpu;
                 form.privileged = res.data.privileged;
                 form.autoRemove = res.data.autoRemove;
                 form.restartPolicy = res.data.restartPolicy;
@@ -472,6 +533,7 @@ const search = async () => {
                 loading.value = false;
             });
     }
+    form.gpu ??= { enabled: false, mode: 'all', deviceIDs: [], capabilities: ['gpu'] };
     loadLimit();
     loadImageOptions();
 };
@@ -590,8 +652,9 @@ const submit = async () => {
     form.nanoCPUs = Number(form.nanoCPUs);
 
     loading.value = true;
+    const payload = { ...form, gpu: gpuChanged.value ? gpuSelection.value : undefined };
     if (isCreate.value) {
-        await createContainer(form)
+        await createContainer(payload)
             .then(() => {
                 loading.value = false;
                 openTaskLog(form.taskID);
@@ -600,7 +663,7 @@ const submit = async () => {
                 loading.value = false;
             });
     } else {
-        await updateContainer(form)
+        await updateContainer(payload)
             .then(() => {
                 loading.value = false;
                 openTaskLog(form.taskID);

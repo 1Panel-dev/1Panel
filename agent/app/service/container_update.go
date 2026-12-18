@@ -63,6 +63,9 @@ func (u *ContainerService) ContainerUpdate(req dto.ContainerOperate) error {
 				return err
 			}
 			config, hostConf, networkConf, err := loadConfigInfo(false, req, &oldContainer)
+			if err == nil {
+				err = applyContainerGPU(hostConf, req.GPU, client.DaemonHost())
+			}
 			taskItem.LogWithStatus(i18n.GetMsgByKey("ContainerLoadInfo"), err)
 			if err != nil {
 				return err

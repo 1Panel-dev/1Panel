@@ -1242,6 +1242,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Configure las capacidades de NVIDIA GPU del contenedor. Se recomienda mantener las opciones predeterminadas.\n• gpu: Permite al contenedor acceder a la GPU. Obligatorio.\n• utility: Permite consultar y supervisar el estado de la GPU, por ejemplo, con nvidia-smi.\n• compute: Permite realizar cálculos en la GPU, como CUDA. Suele ser necesario para la inferencia de modelos.',
             gpuSelectRequired: 'Seleccione al menos un dispositivo GPU disponible.',
+            gpuCustomReadOnly: 'Se conservará la configuración personalizada de GPU del contenedor al editarlo.',
+            gpuDriverUnavailable: 'Se detectó una GPU NVIDIA, pero no está disponible. Compruebe el controlador.',
             gpuUnsupported: 'No compatible',
             gpuNotDetected: 'No se detectaron aceleradores compatibles',
             gpuMissing: 'No disponible',

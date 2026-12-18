@@ -1247,6 +1247,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Kapsayıcı için NVIDIA GPU yeteneklerini yapılandırın. Genellikle varsayılan seçenekleri korumanız önerilir.\n• gpu: Kapsayıcının GPU erişimine izin verir. Zorunludur.\n• utility: nvidia-smi gibi araçlarla GPU durum sorgularını ve izlemeyi destekler.\n• compute: CUDA dahil GPU hesaplamalarını destekler. Genellikle model çıkarımı için gereklidir.',
             gpuSelectRequired: 'En az bir kullanılabilir GPU aygıtı seçin.',
+            gpuCustomReadOnly: 'Düzenleme sırasında konteynerin özel GPU ayarları korunur.',
+            gpuDriverUnavailable: 'NVIDIA GPU algılandı ancak kullanılamıyor. Sürücüyü kontrol edin.',
             gpuUnsupported: 'Desteklenmiyor',
             gpuNotDetected: 'Desteklenen hızlandırıcı algılanmadı',
             gpuMissing: 'Kullanılamıyor',

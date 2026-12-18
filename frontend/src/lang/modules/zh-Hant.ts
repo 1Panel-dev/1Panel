@@ -1157,6 +1157,8 @@ const message = {
             gpuCapabilitiesHelper:
                 '設定容器使用 NVIDIA GPU 的能力，通常建議保留預設選項。\n• gpu：允許容器存取 GPU，必選。\n• utility：支援 GPU 狀態查詢和監控，例如 nvidia-smi。\n• compute：支援 CUDA 等 GPU 運算，模型推論通常需要啟用。',
             gpuSelectRequired: '請選擇至少一個目前可用的 GPU 裝置',
+            gpuCustomReadOnly: '此容器使用自訂 GPU 設定，編輯時將保留原設定。',
+            gpuDriverUnavailable: '偵測到 NVIDIA GPU，但裝置無法使用，請檢查驅動程式。',
             gpuUnsupported: '不支援',
             gpuNotDetected: '未偵測到可用加速卡',
             gpuMissing: '無法使用',

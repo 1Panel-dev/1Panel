@@ -1223,6 +1223,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'コンテナーで使用する NVIDIA GPU の機能を設定します。通常は既定の設定を維持することを推奨します。\n• gpu：コンテナーによる GPU へのアクセスを許可します。必須です。\n• utility：nvidia-smi などによる GPU の状態確認と監視をサポートします。\n• compute：CUDA などの GPU 計算をサポートします。通常、モデル推論に必要です。',
             gpuSelectRequired: '使用可能な GPU を少なくとも 1 つ選択してください。',
+            gpuCustomReadOnly: 'このコンテナのカスタム GPU 設定は編集時も保持されます。',
+            gpuDriverUnavailable: 'NVIDIA GPU が検出されましたが、使用できません。ドライバーを確認してください。',
             gpuUnsupported: '非対応',
             gpuNotDetected: '対応するアクセラレーターが検出されませんでした',
             gpuMissing: '利用不可',
