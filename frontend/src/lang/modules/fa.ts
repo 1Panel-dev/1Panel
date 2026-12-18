@@ -1377,7 +1377,7 @@ const message = {
                 rtxPro5000:
                     'نسخه سفارشی برای NVIDIA RTX Pro 5000، بهینه‌شده برای DeepSeek-V4.1-Flash-1017. ایمیج توسط 1Panel نگهداری می‌شود.',
                 dspark: 'نسخه سفارشی برای دو دستگاه NVIDIA GB10، بهینه‌شده برای DeepSeek-V4-Flash. ایمیج توسط 1Panel نگهداری می‌شود.',
-                dspark4: 'نسخه سفارشی برای چهار دستگاه NVIDIA GB10، بهینه‌شده برای DeepSeek-V4.1-Flash.',
+                dspark4: 'نسخه سفارشی برای چهار دستگاه NVIDIA GB10، بهینه‌شده برای {model}.',
             },
             syncModelAccount: 'همگام‌سازی با سرویس مدل',
             modelAccountAddressHelper:
@@ -1392,7 +1392,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'فقط DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp پشتیبانی می‌شود. هر دو دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
             vllmGB10FourNodeModelHelper:
-                'فقط DeepSeek-V4.1-Flash پشتیبانی می‌شود. هر چهار دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
+                'فقط {model} پشتیبانی می‌شود. هر چهار دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
             modelDirectoryPlaceholder: 'جستجوی مدل یا وارد کردن مسیر کامل',
             selectModel: 'انتخاب مدل',
             selectModelDirectory: 'انتخاب پوشه',
