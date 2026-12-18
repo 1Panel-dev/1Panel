@@ -952,8 +952,7 @@ func (b *BaseApi) ContainerStreamLogs(c *gin.Context) {
 		helper.Success(c)
 		return
 	}
-	c.Header("Content-Type", "text/event-stream")
-	c.Header("Cache-Control", "no-cache")
+	helper.SetSSEHeaders(c)
 	c.Header("Connection", "keep-alive")
 	c.Header("Transfer-Encoding", "chunked")
 
