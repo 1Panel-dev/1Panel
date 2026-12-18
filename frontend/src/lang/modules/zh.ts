@@ -1173,6 +1173,8 @@ const message = {
             gpuCapabilitiesHelper:
                 '配置容器使用 NVIDIA GPU 的能力，通常建议保留默认选项。\n• gpu：允许容器访问 GPU，必选。\n• utility：支持 GPU 状态查询和监控，例如 nvidia-smi。\n• compute：支持 CUDA 等 GPU 计算，模型推理通常需要启用。',
             gpuSelectRequired: '请选择至少一个当前可用的 GPU 设备',
+            gpuCustomReadOnly: '当前容器使用自定义 GPU 配置，编辑时将保留原配置。',
+            gpuDriverUnavailable: '检测到 NVIDIA GPU，但设备不可用，请检查驱动。',
             gpuUnsupported: '不支持',
             gpuNotDetected: '未检测到可用加速卡',
             gpuMissing: '不可用',

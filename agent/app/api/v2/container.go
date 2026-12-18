@@ -9,9 +9,19 @@ import (
 
 	"github.com/1Panel-dev/1Panel/agent/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/gin-gonic/gin"
 	"github.com/pkg/errors"
 )
+
+func (b *BaseApi) LoadContainerGPUDevices(c *gin.Context) {
+	devices, err := service.LoadContainerGPUDevices()
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, devices)
+}
 
 // @Tags Container
 // @Summary Page containers

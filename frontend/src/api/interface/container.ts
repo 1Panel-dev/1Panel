@@ -1,3 +1,4 @@
+import type { AI } from './ai';
 import { ReqPage } from '.';
 
 export namespace Container {
@@ -102,6 +103,8 @@ export namespace Container {
         publishAllPorts: boolean;
         exposedPorts: Array<Port>;
         nanoCPUs: number;
+        gpu?: AI.ModelGPUConfig;
+        gpuReadOnly?: boolean;
         cpuShares: number;
         memory: number;
         volumes: Array<Volume>;

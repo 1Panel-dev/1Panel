@@ -1241,6 +1241,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Configure NVIDIA GPU capabilities for the container. Keeping the default options is generally recommended.\n• gpu: Allows the container to access the GPU. Required.\n• utility: Supports GPU status queries and monitoring, such as nvidia-smi.\n• compute: Supports GPU computing, including CUDA. Usually needed for model inference.',
             gpuSelectRequired: 'Select at least one available GPU device.',
+            gpuCustomReadOnly: 'This container uses custom GPU settings. They will be preserved when editing.',
+            gpuDriverUnavailable: 'NVIDIA GPU detected but unavailable. Check the driver.',
             gpuUnsupported: 'Unsupported',
             gpuNotDetected: 'No supported accelerators detected',
             gpuMissing: 'Unavailable',

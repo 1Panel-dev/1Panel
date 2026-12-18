@@ -47,13 +47,7 @@ export const updateBindDomain = (req: AI.BindDomain) => {
 };
 
 export const loadModelGPUDevices = (currentNode?: string, options?: { roce: boolean; signal: AbortSignal }) => {
-    return http.get<{
-        roceAddresses?: { interface: string; ip: string }[];
-        devices: AI.ModelGPUDevice[];
-        warnings: string[];
-        vendorWarnings?: Record<string, string[]>;
-        numaNodes: AI.ModelNUMANode[];
-    }>('/ai/model/gpu/devices', options?.roce ? { roce: true } : {}, {
+    return http.get<AI.ModelGPUDevices>('/ai/model/gpu/devices', options?.roce ? { roce: true } : {}, {
         headers: currentNode ? { CurrentNode: currentNode } : undefined,
         ...(options && { signal: options.signal, errorMessageMode: 'manual', timeout: TimeoutEnum.T_40S }),
     });

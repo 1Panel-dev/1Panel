@@ -1,3 +1,4 @@
+import type { AI } from '../interface/ai';
 import http from '@/api';
 import type { AxiosRequestConfig } from 'axios';
 import { ResPage, SearchWithPage } from '../interface';
@@ -56,6 +57,12 @@ export const loadContainerStatus = (currentNode?: string, containersOnly = false
         signal,
     });
 };
+export const loadContainerGPUDevices = (node?: string) =>
+    http.get<AI.ModelGPUDevices & { detected: boolean; unsupported?: boolean }>('/containers/gpu/devices', undefined, {
+        headers: node ? { CurrentNode: node } : undefined,
+        timeout: TimeoutEnum.T_40S,
+        errorMessageMode: 'manual',
+    });
 export const loadResourceLimit = (node?: string) => {
     return http.get<Container.ResourceLimit>(`/containers/limit`, undefined, { headers: { CurrentNode: node } });
 };

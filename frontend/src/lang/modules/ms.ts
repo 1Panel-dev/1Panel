@@ -1253,6 +1253,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Konfigurasikan keupayaan NVIDIA GPU untuk bekas. Biasanya disyorkan untuk mengekalkan pilihan lalai.\n• gpu: Membenarkan bekas mengakses GPU. Wajib dipilih.\n• utility: Menyokong semakan status dan pemantauan GPU, seperti nvidia-smi.\n• compute: Menyokong pengiraan GPU, termasuk CUDA. Biasanya diperlukan untuk inferens model.',
             gpuSelectRequired: 'Pilih sekurang-kurangnya satu peranti GPU yang tersedia.',
+            gpuCustomReadOnly: 'Tetapan GPU tersuai bekas ini akan dikekalkan semasa penyuntingan.',
+            gpuDriverUnavailable: 'GPU NVIDIA dikesan tetapi tidak tersedia. Semak pemacu.',
             gpuUnsupported: 'Tidak disokong',
             gpuNotDetected: 'Tiada pemecut yang disokong dikesan',
             gpuMissing: 'Tidak tersedia',

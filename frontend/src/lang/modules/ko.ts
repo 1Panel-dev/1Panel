@@ -1215,6 +1215,8 @@ const message = {
             gpuCapabilitiesHelper:
                 '컨테이너에서 사용할 NVIDIA GPU 기능을 설정합니다. 일반적으로 기본 옵션을 유지하는 것이 좋습니다.\n• gpu: 컨테이너의 GPU 접근을 허용합니다. 필수 항목입니다.\n• utility: nvidia-smi 등을 통한 GPU 상태 조회 및 모니터링을 지원합니다.\n• compute: CUDA 등의 GPU 연산을 지원합니다. 일반적으로 모델 추론에 필요합니다.',
             gpuSelectRequired: '사용 가능한 GPU 장치를 하나 이상 선택하세요.',
+            gpuCustomReadOnly: '편집 시 이 컨테이너의 사용자 지정 GPU 설정이 유지됩니다.',
+            gpuDriverUnavailable: 'NVIDIA GPU가 감지되었지만 사용할 수 없습니다. 드라이버를 확인하세요.',
             gpuUnsupported: '지원 안 됨',
             gpuNotDetected: '지원되는 가속기가 감지되지 않았습니다',
             gpuMissing: '사용 불가',

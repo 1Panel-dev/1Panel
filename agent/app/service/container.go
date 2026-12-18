@@ -578,6 +578,9 @@ func (u *ContainerService) ContainerCreate(req dto.ContainerOperate, inThread bo
 
 	taskItem.AddSubTask(i18n.GetWithName("ContainerCreate", req.Name), func(t *task.Task) error {
 		config, hostConf, networkConf, err := loadConfigInfo(true, req, nil)
+		if err == nil {
+			err = applyContainerGPU(hostConf, req.GPU, client.DaemonHost())
+		}
 		taskItem.LogWithStatus(i18n.GetMsgByKey("ContainerLoadInfo"), err)
 		if err != nil {
 			return err
@@ -662,6 +665,8 @@ func (u *ContainerService) ContainerInfo(req dto.OperationWithName) (*dto.Contai
 	data.Tty = oldContainer.Config.Tty
 	data.Entrypoint = oldContainer.Config.Entrypoint
 	data.Env = oldContainer.Config.Env
+	gpu, _, gpuErr := readContainerGPU(oldContainer.HostConfig.DeviceRequests)
+	data.GPU, data.GPUReadOnly = gpu, gpuErr != nil
 	data.CPUShares = oldContainer.HostConfig.CPUShares
 	for key, val := range oldContainer.Config.Labels {
 		data.Labels = append(data.Labels, fmt.Sprintf("%s=%s", key, val))
