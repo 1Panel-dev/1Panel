@@ -11,6 +11,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/jinzhu/copier"
@@ -113,11 +114,16 @@ func (u *BackupRecordService) DownloadRecord(info dto.DownloadRecord) (string, e
 	if len(account.BackupPath) != 0 {
 		srcPath = path.Join(account.BackupPath, srcPath)
 	}
-	if exist, _ := client.Exist(srcPath); exist {
-		isOK, err := client.Download(srcPath, targetPath)
-		if !isOK || err != nil {
-			return "", fmt.Errorf("cloud storage download failed, err: %v", err)
-		}
+	exist, err := client.Exist(srcPath)
+	if err != nil {
+		return "", err
+	}
+	if !exist {
+		return "", buserr.WithName("ErrFileNotFound", srcPath)
+	}
+	isOK, err := client.Download(srcPath, targetPath)
+	if !isOK || err != nil {
+		return "", fmt.Errorf("cloud storage download failed, err: %v", err)
 	}
 	return targetPath, nil
 }
