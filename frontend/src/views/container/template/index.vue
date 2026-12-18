@@ -32,7 +32,11 @@
                 </el-button-group>
             </template>
             <template #rightToolBar>
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrDescription')"
+                    @search="search()"
+                    v-model:searchName="searchName"
+                />
                 <TableRefresh @search="search()" />
                 <TableSetting title="template-refresh" @search="search()" />
             </template>

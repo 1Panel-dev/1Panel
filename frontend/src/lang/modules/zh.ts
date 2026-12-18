@@ -156,6 +156,9 @@ const message = {
             delete: '删除',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '开始时间',
             timeEnd: '结束时间',
             timeRange: '至',

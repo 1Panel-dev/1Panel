@@ -55,10 +55,7 @@ func templateOutputDir(id uint) string {
 }
 
 func (w WebsiteTemplateService) PageTemplate(req request.WebsiteTemplateSearch) (int64, []response.WebsiteTemplateDTO, error) {
-	var opts []repo.DBOption
-	if req.Name != "" {
-		opts = append(opts, websiteTemplateRepo.WithName(req.Name))
-	}
+	opts := []repo.DBOption{repo.WithByLikeNameOrRemark(req.Name)}
 	if req.Type != "" {
 		opts = append(opts, websiteTemplateRepo.WithType(req.Type))
 	}

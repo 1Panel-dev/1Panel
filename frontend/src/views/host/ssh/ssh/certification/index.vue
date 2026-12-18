@@ -13,7 +13,14 @@
             <el-button v-permission v-node-admin plain :disabled="selects.length === 0" @click="onDelete(null)">
                 {{ $t('commons.button.delete') }}
             </el-button>
+            <TableSearch
+                class="mt-2"
+                v-model:searchName="searchName"
+                :placeholder="$t('commons.search.nameOrDescription')"
+                @search="search"
+            />
             <ComplexTable
+                :selection-context="() => [searchName]"
                 :pagination-config="paginationConfig"
                 v-model:selects="selects"
                 :data="data"
@@ -123,7 +130,10 @@ const currentRow = ref();
 const connOpen = ref();
 const currentUser = ref();
 
+const searchName = ref('');
 const acceptParams = async (user: string): Promise<void> => {
+    searchName.value = '';
+    paginationConfig.currentPage = 1;
     search();
     currentUser.value = user || 'root';
     drawerVisible.value = true;
@@ -182,6 +192,7 @@ const onDownload = async (row: Host.RootCertInfo, type: string) => {
 
 const search = async () => {
     let params = {
+        info: searchName.value,
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
     };

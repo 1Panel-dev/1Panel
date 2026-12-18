@@ -161,6 +161,9 @@ const message = {
             delete: '삭제',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '시작 시간',
             timeEnd: '종료 시간',
             timeRange: '부터',

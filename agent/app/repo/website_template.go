@@ -12,7 +12,6 @@ type IWebsiteTemplateRepo interface {
 	Create(template *model.WebsiteTemplate) error
 	Save(template *model.WebsiteTemplate) error
 	DeleteBy(opts ...DBOption) error
-	WithName(name string) DBOption
 	WithType(templateType string) DBOption
 }
 
@@ -21,12 +20,6 @@ func NewIWebsiteTemplateRepo() IWebsiteTemplateRepo {
 }
 
 type WebsiteTemplateRepo struct {
-}
-
-func (w *WebsiteTemplateRepo) WithName(name string) DBOption {
-	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("name like ?", "%"+name+"%")
-	}
 }
 
 func (w *WebsiteTemplateRepo) WithType(templateType string) DBOption {

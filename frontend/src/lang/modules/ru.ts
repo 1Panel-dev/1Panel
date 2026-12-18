@@ -162,6 +162,9 @@ const message = {
             delete: 'Удалить',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: 'Имя пользователя / @:commons.table.description',
             timeStart: 'Время начала',
             timeEnd: 'Время окончания',
             timeRange: 'До',

@@ -759,7 +759,7 @@ func setAgentWebUIParams(params map[string]interface{}, agentType, appVersion st
 func (a AgentService) Page(req dto.SearchWithPage) (int64, []dto.AgentItem, error) {
 	var opts []repo.DBOption
 	if strings.TrimSpace(req.Info) != "" {
-		opts = append(opts, repo.WithByLikeName(req.Info))
+		opts = append(opts, repo.WithByLikeNameOrRemark(req.Info))
 	}
 	count, list, err := agentRepo.Page(req.Page, req.PageSize, opts...)
 	if err != nil {
@@ -1231,7 +1231,7 @@ func (a AgentService) PageAccounts(req dto.AgentAccountSearch) (int64, []dto.Age
 		opts = append(opts, repo.WithTextAPIType())
 	}
 	if strings.TrimSpace(req.Name) != "" {
-		opts = append(opts, repo.WithByLikeName(req.Name))
+		opts = append(opts, repo.WithByLikeNameOrRemark(req.Name))
 	}
 	count, list, err := agentAccountRepo.Page(req.Page, req.PageSize, opts...)
 	if err != nil {

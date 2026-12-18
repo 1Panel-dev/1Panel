@@ -59,7 +59,8 @@ func (w WebsiteSSLRepo) WithByCAID(caID uint) DBOption {
 
 func (w WebsiteSSLRepo) WithByDomain(domain string) DBOption {
 	return func(db *gorm.DB) *gorm.DB {
-		return db.Where("primary_domain Like ? or domains Like ?", "%"+domain+"%", "%"+domain+"%")
+		like := "%" + domain + "%"
+		return db.Where("(primary_domain LIKE ? OR domains LIKE ? OR description LIKE ?)", like, like, like)
 	}
 }
 

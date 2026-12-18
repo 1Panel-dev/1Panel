@@ -44,7 +44,7 @@ func NewIDatabaseService() IDatabaseService {
 func (u *DatabaseService) SearchWithPage(search dto.DatabaseSearch) (int64, interface{}, error) {
 	total, dbs, err := databaseRepo.Page(search.Page, search.PageSize,
 		databaseRepo.WithTypeList(search.Type),
-		repo.WithByLikeName(search.Info),
+		repo.WithByLikeNameOrDescription(search.Info),
 		repo.WithOrderRuleBy(search.OrderBy, search.Order),
 		databaseRepo.WithoutByFrom("local"),
 	)

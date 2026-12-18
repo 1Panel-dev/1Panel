@@ -2116,44 +2116,23 @@ func loadContainerPortForInfo(itemPorts []container.Port) []dto.PortHelper {
 }
 
 func searchWithFilter(req dto.PageContainer, containers []container.Summary) []dto.ContainerInfo {
-	var (
-		records []dto.ContainerInfo
-		list    []container.Summary
-	)
+	byID := loadDescriptionsByID("container")
 
-	if req.ExcludeAppStore {
-		for _, item := range containers {
-			if created, ok := item.Labels[composeCreatedBy]; ok && created == "Apps" {
-				continue
-			}
-			list = append(list, item)
+	list := make([]container.Summary, 0, len(containers))
+	for _, item := range containers {
+		if req.ExcludeAppStore && item.Labels[composeCreatedBy] == "Apps" {
+			continue
 		}
-	} else {
-		list = containers
+		if req.State != "all" && item.State != req.State {
+			continue
+		}
+		if req.Name != "" && !strings.Contains(item.Names[0][1:], req.Name) &&
+			!strings.Contains(item.Image, req.Name) && !strings.Contains(byID[item.ID].Description, req.Name) {
+			continue
+		}
+		list = append(list, item)
 	}
 
-	if len(req.Name) != 0 {
-		length, count := len(list), 0
-		for count < length {
-			if !strings.Contains(list[count].Names[0][1:], req.Name) && !strings.Contains(list[count].Image, req.Name) {
-				list = append(list[:count], list[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
-		}
-	}
-	if req.State != "all" {
-		length, count := len(list), 0
-		for count < length {
-			if list[count].State != req.State {
-				list = append(list[:count], list[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
-		}
-	}
 	switch req.OrderBy {
 	case "name":
 		sort.Slice(list, func(i, j int) bool {
@@ -2170,6 +2149,7 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 			return list[i].Created > list[j].Created
 		})
 	}
+	records := make([]dto.ContainerInfo, 0, len(list))
 	for _, item := range list {
 		IsFromCompose := false
 		if _, ok := item.Labels[composeProjectLabel]; ok {
@@ -2180,7 +2160,10 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 			IsFromApp = true
 		}
 		exposePorts := transPortToStr(item.Ports)
+		desc := byID[item.ID]
 		info := dto.ContainerInfo{
+			Description:   desc.Description,
+			IsPinned:      desc.IsPinned,
 			ContainerID:   item.ID,
 			CreateTime:    time.Unix(item.Created, 0).Format(constant.DateTimeLayout),
 			Name:          item.Names[0][1:],
@@ -2202,16 +2185,7 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 		}
 		records = append(records, info)
 	}
-	descriptions, _ := settingRepo.GetDescriptionList(repo.WithByType("container"))
-	for i := 0; i < len(records); i++ {
-		for _, desc := range descriptions {
-			if desc.ID == records[i].ContainerID {
-				records[i].Description = desc.Description
-				records[i].IsPinned = desc.IsPinned
-			}
-		}
-	}
-	sort.Slice(records, func(i, j int) bool {
+	sort.SliceStable(records, func(i, j int) bool {
 		return records[i].IsPinned && !records[j].IsPinned
 	})
 	return records

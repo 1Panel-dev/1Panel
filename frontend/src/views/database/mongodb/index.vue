@@ -119,7 +119,11 @@
                         </el-button>
                     </el-option-group>
                 </el-select>
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrDescription')"
+                    @search="search()"
+                    v-model:searchName="searchName"
+                />
                 <TableRefresh @search="search()" />
             </template>
 
@@ -128,6 +132,7 @@
                     v-if="currentDB"
                     :class="{ mask: maskShow }"
                     :cache-pagination="false"
+                    :selection-context="() => [searchName]"
                     :pagination-config="paginationConfig"
                     @sort-change="search"
                     @search="search"

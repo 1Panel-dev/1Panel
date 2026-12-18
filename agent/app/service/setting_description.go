@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
+	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/1Panel-dev/1Panel/agent/utils/firewall/filter"
 	"github.com/1Panel-dev/1Panel/agent/utils/firewall/lifecycle"
@@ -111,4 +113,17 @@ func loadHostFirewallDescriptionIDs(ctx context.Context) (map[string]bool, error
 		}
 	}
 	return ids, nil
+}
+
+func loadDescriptionsByID(kind string) map[string]model.CommonDescription {
+	descriptions, err := settingRepo.GetDescriptionList(repo.WithByType(kind))
+	if err != nil {
+		global.LOG.Warnf("load %s descriptions: %v", kind, err)
+		return nil
+	}
+	byID := make(map[string]model.CommonDescription, len(descriptions))
+	for _, desc := range descriptions {
+		byID[desc.ID] = desc
+	}
+	return byID
 }

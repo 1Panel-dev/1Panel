@@ -44,7 +44,8 @@ func (h *FtpRepo) WithLikeUser(user string) DBOption {
 		if len(user) == 0 {
 			return g
 		}
-		return g.Where("user like ?", "%"+user+"%")
+		like := "%" + user + "%"
+		return g.Where("(user LIKE ? OR description LIKE ?)", like, like)
 	}
 }
 

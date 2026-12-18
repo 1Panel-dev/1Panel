@@ -28,7 +28,13 @@
                     <el-option :label="$t('commons.table.all')" value="" />
                     <el-option v-for="name in userList" :key="name" :label="name" :value="name" />
                 </el-select>
-                <TableSearch @search="applyFilters" v-model:searchName="info" />
+                <TableSearch
+                    :placeholder="
+                        $t('commons.table.name') + ' / ' + $t('terminal.ip') + ' / ' + $t('commons.table.description')
+                    "
+                    @search="applyFilters"
+                    v-model:searchName="info"
+                />
                 <TableRefresh @search="refresh" />
                 <fu-table-column-select
                     :columns="columns"
@@ -43,6 +49,7 @@
                     :columns="columns"
                     localKey="terminalHostColumn"
                     :cache-pagination="false"
+                    :selection-context="() => [info]"
                     :pagination-config="paginationConfig"
                     v-model:selects="selects"
                     :data="data"
