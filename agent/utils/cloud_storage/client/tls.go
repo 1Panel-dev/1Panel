@@ -7,7 +7,9 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
+	"time"
 
 	"github.com/go-resty/resty/v2"
 )
@@ -16,7 +18,7 @@ func newStorageHTTPTransport(vars map[string]interface{}) (*http.Transport, erro
 	config := &tls.Config{}
 	value, exists := vars["caCertPEM"]
 	if !exists || value == nil {
-		return &http.Transport{TLSClientConfig: config}, nil
+		return cloneDefaultTransport(config), nil
 	}
 	certificatePEM, ok := value.(string)
 	if !ok {
@@ -24,7 +26,7 @@ func newStorageHTTPTransport(vars map[string]interface{}) (*http.Transport, erro
 	}
 	rest := bytes.TrimSpace([]byte(certificatePEM))
 	if len(rest) == 0 {
-		return &http.Transport{TLSClientConfig: config}, nil
+		return cloneDefaultTransport(config), nil
 	}
 	roots, err := x509.SystemCertPool()
 	if err != nil {
@@ -49,7 +51,25 @@ func newStorageHTTPTransport(vars map[string]interface{}) (*http.Transport, erro
 		rest = bytes.TrimSpace(remaining)
 	}
 	config.RootCAs = roots
-	return &http.Transport{TLSClientConfig: config}, nil
+	return cloneDefaultTransport(config), nil
+}
+
+func cloneDefaultTransport(config *tls.Config) *http.Transport {
+	if base, ok := http.DefaultTransport.(*http.Transport); ok && base != nil {
+		tr := base.Clone()
+		tr.TLSClientConfig = config
+		return tr
+	}
+	return &http.Transport{
+		Proxy:                 http.ProxyFromEnvironment,
+		DialContext:           (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          100,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: time.Second,
+		TLSClientConfig:       config,
+	}
 }
 
 func newALIHTTPClient() *resty.Client {
