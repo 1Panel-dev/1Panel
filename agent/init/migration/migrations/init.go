@@ -269,6 +269,10 @@ var InitPHPExtensions = &gormigrate.Migration{
 				Extensions: "curl,gd,pdo_mysql,mysqli,bz2,exif,yaf,imap",
 			},
 			{
+				Name:       "PbootCMS",
+				Extensions: "gd,imagick,mysqli,pdo_mysql,mbstring,curl,opcache,zip",
+			},
+			{
 				Name:       "SeaCMS",
 				Extensions: "mysqli,pdo_mysql,gd,curl",
 			},
@@ -2055,5 +2059,15 @@ var AddFileShareTargetPath = &gormigrate.Migration{
 			return nil
 		}
 		return migrator.AddColumn(&model.FileShare{}, "TargetPath")
+	},
+}
+
+var AddPbootCMSPHPExtensions = &gormigrate.Migration{
+	ID: "20261220-add-pbootcms-php-extensions",
+	Migrate: func(tx *gorm.DB) error {
+		return tx.Where("name = ?", "PbootCMS").FirstOrCreate(&model.PHPExtensions{
+			Name:       "PbootCMS",
+			Extensions: "gd,imagick,mysqli,pdo_mysql,mbstring,curl,opcache,zip",
+		}).Error
 	},
 }
