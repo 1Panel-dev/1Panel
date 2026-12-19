@@ -186,12 +186,12 @@ func (s sftpClient) Download(src, target string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	defer sshClient.Close()
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
 		return false, err
 	}
 	defer client.Close()
-	defer sshClient.Close()
 
 	srcFile, err := client.Open(src)
 	if err != nil {
@@ -216,12 +216,12 @@ func (s sftpClient) Exist(filePath string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	defer sshClient.Close()
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
 		return false, err
 	}
 	defer client.Close()
-	defer sshClient.Close()
 
 	srcFile, err := client.Open(filePath)
 	if err != nil {
@@ -240,12 +240,12 @@ func (s sftpClient) Size(filePath string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
+	defer sshClient.Close()
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
 		return 0, err
 	}
 	defer client.Close()
-	defer sshClient.Close()
 
 	files, err := client.Stat(filePath)
 	if err != nil {
@@ -259,12 +259,12 @@ func (s sftpClient) Delete(filePath string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	defer sshClient.Close()
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
 		return false, err
 	}
 	defer client.Close()
-	defer sshClient.Close()
 
 	if err := client.Remove(filePath); err != nil {
 		return false, err
@@ -277,12 +277,12 @@ func (s sftpClient) ListObjects(prefix string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer sshClient.Close()
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
 		return nil, err
 	}
 	defer client.Close()
-	defer sshClient.Close()
 
 	files, err := client.ReadDir(prefix)
 	if err != nil {
