@@ -233,7 +233,6 @@ func (t *Task) AddSubTaskWithIgnoreErr(name string, action ActionFunc) {
 }
 
 func (s *SubTask) Execute() error {
-	defer global.RemoveTaskCancel(s.RootTask.TaskID)
 	subTaskName := s.Name
 	if s.Name == "" {
 		subTaskName = i18n.GetMsgByKey("SubTask")
@@ -243,26 +242,32 @@ func (s *SubTask) Execute() error {
 		if i > 0 {
 			s.RootTask.Log(i18n.GetWithName("TaskRetry", strconv.Itoa(i)))
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), s.Timeout)
-		if s.Timeout == 0 {
+		var ctx context.Context
+		var cancel context.CancelFunc
+		if s.Timeout > 0 {
+			ctx, cancel = context.WithTimeout(context.Background(), s.Timeout)
+		} else {
 			ctx, cancel = context.WithCancel(context.Background())
 		}
-		defer cancel()
 
-		done := make(chan error)
+		// A non-VM action may finish after its receiver has timed out.
+		done := make(chan error, 1)
 		go func() {
 			done <- s.Action(s.RootTask)
 		}()
 
 		select {
 		case <-ctx.Done():
+			cancel()
 			s.RootTask.Log(i18n.GetWithName("TaskTimeout", subTaskName))
 			err = errors.New("timeout!")
 			if s.RootTask.Task.Type == TaskScopeVm {
 				<-done
 			}
 		case err = <-done:
-			if s.RootTask.Task.Type == TaskScopeVm && ctx.Err() != nil {
+			vmTimedOut := s.RootTask.Task.Type == TaskScopeVm && ctx.Err() != nil
+			cancel()
+			if vmTimedOut {
 				s.RootTask.Log(i18n.GetWithName("TaskTimeout", subTaskName))
 				err = errors.New("timeout!")
 				break
@@ -337,6 +342,7 @@ func (t *Task) registerExecution() error {
 }
 
 func (t *Task) executeRegistered() error {
+	defer t.Close()
 	var err error
 	t.Log(i18n.GetWithName("TaskStart", t.Name))
 	for i := 0; i < len(t.SubTasks); i++ {
@@ -371,7 +377,6 @@ func (t *Task) executeRegistered() error {
 	t.Log("[TASK-END]")
 	t.Task.EndAt = time.Now()
 	t.updateTask(t.Task)
-	_ = t.logFile.Close()
 	return err
 }
 
