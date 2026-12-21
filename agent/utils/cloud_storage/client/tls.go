@@ -57,11 +57,11 @@ func newStorageHTTPTransport(vars map[string]interface{}) (*http.Transport, erro
 func cloneDefaultTransport(config *tls.Config) *http.Transport {
 	if base, ok := http.DefaultTransport.(*http.Transport); ok && base != nil {
 		tr := base.Clone()
+		tr.Proxy = nil
 		tr.TLSClientConfig = config
 		return tr
 	}
 	return &http.Transport{
-		Proxy:                 http.ProxyFromEnvironment,
 		DialContext:           (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          100,

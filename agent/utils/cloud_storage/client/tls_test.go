@@ -33,6 +33,9 @@ func TestStorageHTTPTransport(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer tr.CloseIdleConnections()
+			if tr.Proxy != nil {
+				t.Fatal("storage requests must bypass environment proxies")
+			}
 			if tr == base || tr.TLSClientConfig == nil || tr.TLSClientConfig == originalTLS {
 				t.Fatal("expected private transport and TLS configuration")
 			}
@@ -52,7 +55,7 @@ func TestStorageHTTPTransport(t *testing.T) {
 				}
 				resp.Body.Close()
 			}
-			if http.DefaultTransport != base || base.TLSClientConfig != originalTLS ||
+			if http.DefaultTransport != base || base.Proxy == nil || base.TLSClientConfig != originalTLS ||
 				base.IdleConnTimeout != baseline.IdleConnTimeout || base.TLSHandshakeTimeout != baseline.TLSHandshakeTimeout {
 				t.Fatal("modified default transport")
 			}
@@ -60,5 +63,18 @@ func TestStorageHTTPTransport(t *testing.T) {
 	}
 	if _, err := newStorageHTTPTransport(map[string]interface{}{"caCertPEM": "invalid"}); err == nil {
 		t.Fatal("expected invalid CA to be rejected")
+	}
+}
+
+func TestStorageHTTPTransportFallback(t *testing.T) {
+	base := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = base })
+	http.DefaultTransport = struct{ http.RoundTripper }{base}
+	tr, err := newStorageHTTPTransport(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tr.Proxy != nil || tr.DialContext == nil || tr.IdleConnTimeout <= 0 || tr.TLSHandshakeTimeout <= 0 {
+		t.Fatal("fallback must connect directly with dial, idle and handshake timeouts")
 	}
 }
