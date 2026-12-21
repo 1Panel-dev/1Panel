@@ -397,7 +397,7 @@ func loadDatabaseInitCmd(c *gin.Context) ([]string, error) {
 			"--password", databaseConn.Password,
 			"--authenticationDatabase", "admin",
 		}...)
-	case "postgresql", "postgresql-cluster":
+	case "postgresql", "pgvector", "postgresql-cluster":
 		commands = []string{"exec", "-e", fmt.Sprintf("PGPASSWORD=%s", databaseConn.Password), "-it", databaseConn.ContainerName, "psql", "-t", "-U", databaseConn.Username}
 	}
 

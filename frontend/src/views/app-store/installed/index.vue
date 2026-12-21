@@ -258,11 +258,15 @@ const sync = async () => {
         tags: searchReq.tags,
         update: false,
         sync: true,
+        syncDatabases: true,
     };
-    const res = await searchAppInstalled(searchItem);
-    loading.value = false;
-    data.value = res.data.items;
-    paginationConfig.total = res.data.total;
+    try {
+        const res = await searchAppInstalled(searchItem);
+        data.value = res.data.items;
+        paginationConfig.total = res.data.total;
+    } finally {
+        loading.value = false;
+    }
 };
 
 const openOperate = (row: any, op: string) => {

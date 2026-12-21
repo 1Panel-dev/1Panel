@@ -148,7 +148,10 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 }
 
 func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Time, taskItem *task.Task) error {
-	dbs := loadDbsForJob(cronjob)
+	dbs, err := loadDbsForJob(cronjob)
+	if err != nil {
+		return err
+	}
 	if len(dbs) == 0 {
 		addSkipTask("Database", taskItem)
 		return nil
@@ -421,80 +424,30 @@ func addSkipTask(source string, taskItem *task.Task) {
 	taskItem.SubTasks[len(taskItem.SubTasks)-1].StepAlias = cronJobSkippedStep
 }
 
-func loadDbsForJob(cronjob model.Cronjob) []DatabaseHelper {
-	var dbs []DatabaseHelper
-	if cronjob.DBName == "all" {
-		if cronjob.DBType == "mysql" || cronjob.DBType == "mariadb" || cronjob.DBType == "mysql-cluster" {
-			databaseService := NewIDatabaseService()
-			mysqlItems, _ := databaseService.LoadItems(cronjob.DBType)
-			for _, mysql := range mysqlItems {
-				dbs = append(dbs, DatabaseHelper{
-					ID:       mysql.ID,
-					DBType:   cronjob.DBType,
-					Database: mysql.Database,
-					Name:     mysql.Name,
-					Args:     strings.Split(cronjob.Args, ","),
-				})
+func loadDbsForJob(cronjob model.Cronjob) ([]DatabaseHelper, error) {
+	var ids []uint
+	if cronjob.DBName != "all" {
+		for _, raw := range strings.Split(cronjob.DBName, ",") {
+			id, err := strconv.ParseUint(raw, 10, strconv.IntSize)
+			if err != nil || id == 0 {
+				return nil, fmt.Errorf("invalid database selection for task %q", cronjob.Name)
 			}
-		} else if cronjob.DBType == constant.AppMongodb {
-			databaseService := NewIDatabaseService()
-			mongodbItems, _ := databaseService.LoadItems(cronjob.DBType)
-			for _, mongodb := range mongodbItems {
-				dbs = append(dbs, DatabaseHelper{
-					ID:       mongodb.ID,
-					DBType:   cronjob.DBType,
-					Database: mongodb.Database,
-					Name:     mongodb.Name,
-					Args:     strings.Split(cronjob.Args, ","),
-				})
-			}
-		} else {
-			pgItems, _ := postgresqlRepo.List()
-			for _, pg := range pgItems {
-				dbs = append(dbs, DatabaseHelper{
-					ID:       pg.ID,
-					DBType:   cronjob.DBType,
-					Database: pg.PostgresqlName,
-					Name:     pg.Name,
-					Args:     strings.Split(cronjob.Args, ","),
-				})
-			}
-		}
-		return dbs
-	}
-	dbNames := strings.Split(cronjob.DBName, ",")
-	for _, name := range dbNames {
-		itemID, _ := strconv.Atoi(name)
-		if cronjob.DBType == "mysql" || cronjob.DBType == "mariadb" || cronjob.DBType == "mysql-cluster" {
-			mysqlItem, _ := mysqlRepo.Get(repo.WithByID(uint(itemID)))
-			dbs = append(dbs, DatabaseHelper{
-				ID:       mysqlItem.ID,
-				DBType:   cronjob.DBType,
-				Database: mysqlItem.MysqlName,
-				Name:     mysqlItem.Name,
-				Args:     strings.Split(cronjob.Args, ","),
-			})
-		} else if cronjob.DBType == constant.AppMongodb {
-			mongodbItem, _ := mongodbRepo.Get(repo.WithByID(uint(itemID)))
-			dbs = append(dbs, DatabaseHelper{
-				ID:       mongodbItem.ID,
-				DBType:   cronjob.DBType,
-				Database: mongodbItem.MongodbName,
-				Name:     mongodbItem.Name,
-				Args:     strings.Split(cronjob.Args, ","),
-			})
-		} else {
-			pgItem, _ := postgresqlRepo.Get(repo.WithByID(uint(itemID)))
-			dbs = append(dbs, DatabaseHelper{
-				ID:       pgItem.ID,
-				DBType:   cronjob.DBType,
-				Database: pgItem.PostgresqlName,
-				Name:     pgItem.Name,
-				Args:     strings.Split(cronjob.Args, ","),
-			})
+			ids = append(ids, uint(id))
 		}
 	}
-	return dbs
+	items, err := listDatabaseItems(cronjob.DBType, ids)
+	if err != nil {
+		return nil, err
+	}
+	if ids != nil && len(items) != len(ids) {
+		return nil, fmt.Errorf("one or more selected %s databases are unavailable for task %q", cronjob.DBType, cronjob.Name)
+	}
+	args := strings.Split(cronjob.Args, ",")
+	dbs := make([]DatabaseHelper, 0, len(items))
+	for _, item := range items {
+		dbs = append(dbs, DatabaseHelper{ID: item.ID, DBType: cronjob.DBType, Database: item.Database, Name: item.Name, Args: args})
+	}
+	return dbs, nil
 }
 
 func handleBackupLogs(taskItem *task.Task, targetDir, fileName string, secret string) error {

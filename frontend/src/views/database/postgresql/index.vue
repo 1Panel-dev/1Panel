@@ -444,7 +444,7 @@ const checkExist = (data: App.CheckInstalled) => {
 
 const loadDBOptions = async () => {
     try {
-        const res = await listDatabases('postgresql,postgresql-cluster');
+        const res = await listDatabases('postgresql,pgvector,postgresql-cluster');
         let datas = res.data || [];
         dbOptionsLocal.value = [];
         dbOptionsRemote.value = [];
