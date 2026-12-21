@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "Some backup copies could not be uploaded."
 ErrClusterBackupPlanCleanup: "The backup succeeded, but old copies could not be cleaned up."
 ErrClusterBackupPlanOwner: "The plan owner cannot manage the primary node."
 ErrClusterBackupPlanRun: "The cluster backup plan could not complete."
+
+SystemNotice: "System notifications"
+SystemNoticeEmpty: "No notifications."
+SystemSecurityNoticeContent: "1Panel detected an issue in its runtime environment that may put your data and system at risk.\n\nCheck the source of your installation. We recommend backing up important data before downloading the installer from an official 1Panel source. This notice does not affect any features."

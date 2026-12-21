@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "Não foi possível enviar algumas cópias de b
 ErrClusterBackupPlanCleanup: "O backup foi concluído, mas algumas cópias antigas não foram removidas."
 ErrClusterBackupPlanOwner: "O proprietário do plano não pode gerenciar o nó primário."
 ErrClusterBackupPlanRun: "Não foi possível concluir o plano de backup do cluster."
+
+SystemNotice: "Notificações do sistema"
+SystemNoticeEmpty: "Nenhuma notificação."
+SystemSecurityNoticeContent: "O 1Panel detectou uma anomalia no ambiente de execução que pode colocar seus dados e o sistema em risco.\n\nVerifique a origem da instalação. Recomendamos fazer backup dos dados importantes antes de baixar o instalador de um canal oficial do 1Panel. Este aviso não afeta as funcionalidades disponíveis."

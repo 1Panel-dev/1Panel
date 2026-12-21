@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "一部のバックアップコピーをアッ�
 ErrClusterBackupPlanCleanup: "バックアップは成功しましたが、一部の古いコピーを削除できませんでした。"
 ErrClusterBackupPlanOwner: "計画の所有者にプライマリーノードの管理権限がありません。"
 ErrClusterBackupPlanRun: "クラスターバックアップ計画を完了できませんでした。"
+
+SystemNotice: "システム通知"
+SystemNoticeEmpty: "通知はありません。"
+SystemSecurityNoticeContent: "1Panel の実行環境で異常を検出しました。データやシステムの安全性に影響する可能性があります。\n\nインストール元を確認してください。重要なデータをバックアップしたうえで、1Panel の公式配布元からインストーラーを入手することをお勧めします。この通知による機能制限はありません。"

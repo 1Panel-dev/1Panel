@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "Bazı yedek kopyalar yüklenemedi."
 ErrClusterBackupPlanCleanup: "Yedekleme tamamlandı ancak bazı eski kopyalar temizlenemedi."
 ErrClusterBackupPlanOwner: "Plan sahibi birincil düğümü yönetemez."
 ErrClusterBackupPlanRun: "Küme yedekleme planı tamamlanamadı."
+
+SystemNotice: "Sistem bildirimleri"
+SystemNoticeEmpty: "Bildirim yok."
+SystemSecurityNoticeContent: "1Panel çalışma ortamında verilerinizin ve sisteminizin güvenliğini etkileyebilecek bir sorun tespit edildi.\n\nKurulum kaynağını kontrol edin. Önce önemli verilerinizi yedeklemenizi, ardından kurulum paketini resmi 1Panel kanallarından indirmenizi öneririz. Bu bildirim mevcut işlevleri etkilemez."

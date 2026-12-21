@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "部分备份副本上传失败。"
 ErrClusterBackupPlanCleanup: "备份成功，部分旧副本未能清理。"
 ErrClusterBackupPlanOwner: "计划创建人已无权管理主库节点。"
 ErrClusterBackupPlanRun: "集群备份计划执行失败。"
+
+SystemNotice: "系统通知"
+SystemNoticeEmpty: "暂无通知。"
+SystemSecurityNoticeContent: "检测到当前 1Panel 运行环境存在异常，可能影响数据和系统安全。\n\n请核实安装来源，建议先备份重要数据，再通过 1Panel 官方渠道获取安装包。此提醒不影响当前功能。"

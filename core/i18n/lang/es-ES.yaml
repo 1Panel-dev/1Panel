@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "No se pudieron subir algunas copias de segurid
 ErrClusterBackupPlanCleanup: "La copia finalizó, pero no se pudieron eliminar algunas copias antiguas."
 ErrClusterBackupPlanOwner: "El propietario del plan no puede administrar el nodo primario."
 ErrClusterBackupPlanRun: "No se pudo completar el plan de copia del clúster."
+
+SystemNotice: "Notificaciones del sistema"
+SystemNoticeEmpty: "No hay notificaciones."
+SystemSecurityNoticeContent: "1Panel ha detectado una anomalía en su entorno de ejecución que podría poner en riesgo tus datos y tu sistema.\n\nComprueba el origen de la instalación. Te recomendamos hacer una copia de seguridad de los datos importantes antes de descargar el instalador desde un canal oficial de 1Panel. Este aviso no afecta a las funciones disponibles."

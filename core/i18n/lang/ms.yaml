@@ -760,3 +760,7 @@ ErrClusterBackupPlanCopyWarning: "Beberapa salinan sandaran gagal dimuat naik."
 ErrClusterBackupPlanCleanup: "Sandaran berjaya, tetapi beberapa salinan lama gagal dibersihkan."
 ErrClusterBackupPlanOwner: "Pemilik pelan tidak dibenarkan mengurus nod utama."
 ErrClusterBackupPlanRun: "Pelan sandaran kluster tidak dapat diselesaikan."
+
+SystemNotice: "Pemberitahuan sistem"
+SystemNoticeEmpty: "Tiada pemberitahuan."
+SystemSecurityNoticeContent: "1Panel mengesan masalah dalam persekitaran masa jalan yang mungkin menjejaskan keselamatan data dan sistem anda.\n\nSemak sumber pemasangan anda. Kami syorkan agar anda menyandarkan data penting sebelum memuat turun pakej pemasangan daripada saluran rasmi 1Panel. Pemberitahuan ini tidak menjejaskan fungsi sedia ada."

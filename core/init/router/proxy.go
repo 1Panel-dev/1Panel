@@ -182,6 +182,8 @@ func isInternalOnlyAgentEndpoint(reqPath string) bool {
 		strings.HasPrefix(normalizedPath, "/api/v2/internal/mcp/") ||
 		strings.HasPrefix(normalizedPath, "/api/v2/internal/ops-report/") ||
 		strings.HasPrefix(normalizedPath, "/api/v2/internal/cluster/") ||
+		normalizedPath == "/api/v2/internal/integrity" ||
+		strings.HasPrefix(normalizedPath, "/api/v2/internal/integrity/") ||
 		normalizedPath == "/api/v2/xpack/alert/offline/webhook" ||
 		normalizedPath == "/api/v2/hosts/firewall/port" ||
 		normalizedPath == "/api/v2/internal/terminal/sessions/revoke" ||

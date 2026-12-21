@@ -231,6 +231,23 @@ func GetLanguage() string {
 	return defaultLang
 }
 
+func ResolveLanguage(header string) string {
+	lang, _, _ := strings.Cut(header, ",")
+	lang, _, _ = strings.Cut(lang, ";")
+	if lang = strings.TrimSpace(lang); lang == "" {
+		lang = GetLanguage()
+	}
+	if _, ok := langFiles[lang]; !ok {
+		return defaultLang
+	}
+	return lang
+}
+
+func GetForLanguage(lang, key string) string {
+	text, _ := i18n.NewLocalizer(bundle, lang, defaultLang).Localize(&i18n.LocalizeConfig{MessageID: key})
+	return text
+}
+
 func SetCachedDBLanguage(lang string) {
 	if lang == "" {
 		lang = defaultLang
