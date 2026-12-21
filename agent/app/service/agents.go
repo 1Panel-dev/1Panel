@@ -966,13 +966,8 @@ func (a AgentService) UpdateModelConfig(req dto.AgentModelConfigUpdateReq) error
 	}
 	modelName := resolvedRuntime.StoredModel
 	apiType := resolvedRuntime.APIType
-	confDir := path.Dir(agent.ConfigPath)
 	if agent.AgentType == constant.AppHermesAgent {
-		cfg, err := readHermesConfig(agent.ConfigPath)
-		if err != nil {
-			return err
-		}
-		if err := writeHermesConfig(confDir, account, modelName, cfg.Timezone); err != nil {
+		if err := writeInstalledHermesModelConfig(agent, account, modelName); err != nil {
 			return err
 		}
 	} else {
@@ -1790,7 +1785,7 @@ func (a AgentService) UpdateOtherConfig(req dto.AgentOtherConfigUpdateReq) error
 		}
 		previousAuth := readAgentDashboardAuthFromInstall(install, agent.AgentType)
 		nextAuth := normalizeAgentDashboardAuth(req.DashboardUsername, req.DashboardPassword)
-		if err := writeHermesConfig(path.Dir(agent.ConfigPath), account, agent.Model, strings.TrimSpace(req.UserTimezone)); err != nil {
+		if err := writeHermesConfig(path.Dir(agent.ConfigPath), install.Version, account, agent.Model, strings.TrimSpace(req.UserTimezone)); err != nil {
 			return err
 		}
 		if err := writeAgentDashboardAuthEnv(install.GetEnvPath(), agent.AgentType, nextAuth, true); err != nil {
@@ -1987,7 +1982,6 @@ func (a AgentService) syncAgentsByAccount(account *model.AgentAccount) error {
 		}
 		modelName := resolvedRuntime.StoredModel
 		apiType := resolvedRuntime.APIType
-		confDir := path.Dir(agent.ConfigPath)
 		switch agent.AgentType {
 		case constant.AppOpenclaw:
 			conf, err := readOpenclawConfig(agent.ConfigPath)
@@ -1999,11 +1993,7 @@ func (a AgentService) syncAgentsByAccount(account *model.AgentAccount) error {
 				return err
 			}
 		case constant.AppHermesAgent:
-			cfg, err := readHermesConfig(agent.ConfigPath)
-			if err != nil {
-				return err
-			}
-			if err := writeHermesConfig(confDir, account, modelName, cfg.Timezone); err != nil {
+			if err := writeInstalledHermesModelConfig(&agent, account, modelName); err != nil {
 				return err
 			}
 		default:
