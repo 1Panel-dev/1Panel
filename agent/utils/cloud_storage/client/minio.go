@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
 
@@ -56,34 +57,36 @@ func (m minIoClient) ListBuckets() ([]interface{}, error) {
 }
 
 func (m minIoClient) Exist(path string) (bool, error) {
-	if _, err := m.client.GetObject(context.Background(), m.bucket, path, minio.GetObjectOptions{}); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), s3DefaultTimeout)
+	defer cancel()
+	if _, err := m.client.StatObject(ctx, m.bucket, path, minio.StatObjectOptions{}); err != nil {
+		resp := minio.ToErrorResponse(err)
+		if resp.Code == minio.NoSuchKey || (resp.StatusCode == http.StatusNotFound && resp.Code != minio.NoSuchBucket) {
+			return false, nil
+		}
 		return false, err
 	}
 	return true, nil
 }
 
 func (m minIoClient) Size(path string) (int64, error) {
-	obj, err := m.client.GetObject(context.Background(), m.bucket, path, minio.GetObjectOptions{})
+	ctx, cancel := context.WithTimeout(context.Background(), s3DefaultTimeout)
+	defer cancel()
+	info, err := m.client.StatObject(ctx, m.bucket, path, minio.StatObjectOptions{})
 	if err != nil {
 		return 0, err
 	}
-	file, err := obj.Stat()
-	if err != nil {
-		return 0, err
-	}
-	return file.Size, nil
+	return info.Size, nil
 }
 
 func (m minIoClient) Delete(path string) (bool, error) {
-	object, err := m.client.GetObject(context.Background(), m.bucket, path, minio.GetObjectOptions{})
+	ctx, cancel := context.WithTimeout(context.Background(), s3DefaultTimeout)
+	defer cancel()
+	info, err := m.client.StatObject(ctx, m.bucket, path, minio.StatObjectOptions{})
 	if err != nil {
 		return false, err
 	}
-	info, err := object.Stat()
-	if err != nil {
-		return false, err
-	}
-	if err = m.client.RemoveObject(context.Background(), m.bucket, path, minio.RemoveObjectOptions{
+	if err = m.client.RemoveObject(ctx, m.bucket, path, minio.RemoveObjectOptions{
 		GovernanceBypass: true,
 		VersionID:        info.VersionID,
 	}); err != nil {
