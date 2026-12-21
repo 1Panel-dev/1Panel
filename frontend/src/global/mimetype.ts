@@ -135,6 +135,7 @@ export const Rewrites = [
     'maccms',
     'mvc',
     'niushop',
+    'pbootcms',
     'phpcms',
     'sablog',
     'seacms',
