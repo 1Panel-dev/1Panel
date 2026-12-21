@@ -4177,6 +4177,8 @@ const message = {
         backupCACertHelp:
             '空欄の場合はシステムの CA を使用します。自前の HTTPS ストレージには CA 証明書を貼り付けてください。証明書の検証は常に有効です。',
         loadBucket: 'バケツを入手してください',
+        ossRegionHelp:
+            '空欄の場合は Endpoint から自動判定します。カスタムドメインまたは転送アクセラレーション用ドメインを使用する場合は、バケットのリージョンを入力してください。',
         accountName: 'アカウント名',
         accountKey: 'アカウントキー',
         address: '住所',

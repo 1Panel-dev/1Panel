@@ -3958,6 +3958,7 @@ const message = {
         backupCACert: 'CA 证书（PEM）',
         backupCACertHelp: '留空时使用系统信任的 CA。自建 HTTPS 存储可粘贴其 CA 证书，证书校验始终开启。',
         loadBucket: '获取桶',
+        ossRegionHelp: '留空时根据 Endpoint 自动识别。使用自定义域名或加速域名时，请填写 Bucket 所在地域。',
         accountName: '账户名称',
         accountKey: '账户密钥',
         address: '地址',

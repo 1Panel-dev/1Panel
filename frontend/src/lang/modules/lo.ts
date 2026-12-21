@@ -4099,6 +4099,8 @@ const message = {
         backupCACertHelp:
             'ປ່ອຍວ່າງເພື່ອໃຊ້ CA ຂອງລະບົບ. ສຳລັບບ່ອນເກັບຂໍ້ມູນ HTTPS ທີ່ໂຮສເອງ ໃຫ້ວາງໃບຢັ້ງຢືນ CA. ການກວດສອບໃບຢັ້ງຢືນຈະເປີດຢູ່ສະເໝີ.',
         loadBucket: 'ຮັບ Bucket',
+        ossRegionHelp:
+            'ປ່ອຍຫວ່າງໄວ້ເພື່ອກວດຫາພາກພື້ນຈາກ Endpoint ອັດຕະໂນມັດ. ຖ້າໃຊ້ໂດເມນກຳນົດເອງ ຫຼື ໂດເມນເລັ່ງຄວາມໄວ ໃຫ້ລະບຸພາກພື້ນຂອງ Bucket.',
         accountName: 'ຊື່ບັນຊີ',
         accountKey: 'Account key',
         address: 'ທີ່ຢູ່',
