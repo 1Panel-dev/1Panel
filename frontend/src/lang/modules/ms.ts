@@ -3443,11 +3443,9 @@ const message = {
             newLanguage: 'Tambah bahasa',
             chooseLanguage: 'Pilih bahasa',
             installedLanguage: 'Dipasang',
-            manualCommand: 'Masukkan arahan pemasangan secara manual',
-            commandPlaceholder: 'Masukkan arahan pemasangan',
-            commandWarning: 'Semak arahan sebelum menjalankannya secara langsung pada pelayan ini.',
             noLanguages: 'Tiada bahasa yang tersedia untuk pemasangan automatik.',
-            commandAdmin: 'Hanya pentadbir super boleh menjalankan arahan tersuai.',
+            removeOverrides: 'Tetapan yang bercanggah akan dialih keluar: {0}.',
+            terminalHint: 'Gunakan terminal untuk memasang bahasa lain.',
             dnsHelper: 'Pelayan DNS',
             dnsAlert:
                 'Perhatian! Mengubah konfigurasi fail /etc/resolv.conf akan mengembalikan fail ke nilai lalai selepas sistem dimulakan semula.',

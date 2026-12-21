@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "当前检测任务已满，请稍后重试"
 ErrDiagnosticNXDomain: "域名不存在"
 ErrDiagnosticNoRecord: "未找到指定类型的记录"
 ErrDiagnosticFailed: "检测失败: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: '服务器语言操作失败。'
+ErrLocaleReview: '无法确认配置已恢复，请检查系统语言配置后再试。'
+ErrLocaleTransaction: '无法验证安装计划或涉及其他软件包，请检查软件包依赖。'
+ErrLocaleBusy: '其他语言操作正在进行，请稍后再试。'
+ErrLocaleConflict: '语言配置已变化或存在冲突，请检查系统配置并重新打开设置。'
+ErrLocaleInvalid: '语言无效或当前操作不支持该语言。'

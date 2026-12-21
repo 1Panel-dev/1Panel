@@ -2,6 +2,7 @@ package locale
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -60,7 +61,7 @@ func missingPacks(ctx context.Context, names []string) (map[string]string, error
 	args := append([]string{"policy"}, slices.Sorted(maps.Keys(byPackage))...)
 	out, err := cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithEnv("LC_ALL=C")).RunWithStdout("apt-cache", args...)
 	if err != nil {
-		return nil, err
+		return nil, errors.New("could not query language packages")
 	}
 
 	missing := map[string]string{}
@@ -93,14 +94,49 @@ func missingPacks(ctx context.Context, names []string) (map[string]string, error
 	return missing, nil
 }
 
+var packName = regexp.MustCompile(`^language-pack-([a-z]{2,3}|zh-hans|zh-hant)$`)
+
 func installLanguagePack(ctx context.Context, pkg string) error {
-	executor := cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithEnv("DEBIAN_FRONTEND=noninteractive"))
-	if _, err := run(executor, "apt-get", "-y", "--no-remove", "--no-install-recommends", "install", pkg); err != nil {
+	if !packName.MatchString(pkg) {
+		return ErrInvalid
+	}
+	executor := cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithEnv("DEBIAN_FRONTEND=noninteractive", "LC_ALL=C"))
+	args := []string{"-y", "--no-remove", "--no-install-recommends", "--no-upgrade", "install", pkg}
+	plan, err := executor.RunWithStdout("apt-get", append([]string{"--simulate"}, args...)...)
+	if err != nil {
+		return ErrTransaction
+	}
+	planned := false
+	for line := range strings.SplitSeq(plan, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 0 {
+			continue
+		}
+		switch fields[0] {
+		case "Remv", "Purg":
+			return ErrTransaction
+		case "Inst", "Conf":
+			if len(fields) < 2 {
+				return ErrTransaction
+			}
+			name, _, _ := strings.Cut(fields[1], ":")
+			if fields[0] == "Inst" && name == pkg {
+				planned = true
+			}
+			if name != pkg && name != pkg+"-base" {
+				return ErrTransaction
+			}
+		}
+	}
+	if !planned {
+		return ErrTransaction
+	}
+	if err := run(executor, "apt-get", args...); err != nil {
 		return err
 	}
 	status, err := executor.RunWithStdout("dpkg-query", "-W", "-f=${db:Status-Status}", pkg)
 	if err != nil {
-		return err
+		return errors.New("could not verify language package")
 	}
 	if strings.TrimSpace(status) != "installed" {
 		return fmt.Errorf("%s was not installed", pkg)

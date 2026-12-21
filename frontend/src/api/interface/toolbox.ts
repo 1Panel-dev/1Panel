@@ -24,7 +24,7 @@ export namespace Toolbox {
         current: string;
         installed: string[];
         missingPacks?: Record<string, string>;
-        canExecute: boolean;
+        conflicts?: Record<string, Record<string, string>>;
     }
     export interface DeviceBaseInfo {
         language: string;

@@ -97,11 +97,12 @@ func Routers() *gin.Engine {
 	Router.Use(middleware.WebSocketOriginGuard())
 	Router.Use(middleware.GlobalLoading())
 	Router.Use(xpack.AuthProvider.CoreAPIAuthMiddleware())
+	Router.Use(middleware.LimitLanguageBody)
 	Router.Use(middleware.OperationLog(middleware.MCPLogPolicy))
 	Router.Use(middleware.PasswordExpired())
 	Router.Use(middleware.CSRFTokenGuard())
 	Router.Use(xpack.AuthProvider.CoreRBACMiddlewares()...)
-	Router.Use(Proxy(languageProxyPolicy(), panelMCPTaskProxyPolicy(), opsReportProxyPolicy()))
+	Router.Use(Proxy(panelMCPTaskProxyPolicy(), opsReportProxyPolicy()))
 
 	PrivateGroup := Router.Group("/api/v2/core")
 	PrivateGroup.Use(middleware.SetPasswordPublicKey())

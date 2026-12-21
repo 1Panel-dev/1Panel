@@ -17,7 +17,6 @@ func (s *ToolboxRouter) InitRouter(Router *gin.RouterGroup) {
 		toolboxRouter.GET("/device/language/options", baseApi.LoadDeviceLanguageOptions)
 		toolboxRouter.POST("/device/language/switch", baseApi.SwitchDeviceLanguage)
 		toolboxRouter.POST("/device/language/install", baseApi.InstallDeviceLanguage)
-		toolboxRouter.POST("/device/language/command", baseApi.RunLanguageCommand)
 		toolboxRouter.GET("/device/users", baseApi.LoadUsers)
 		toolboxRouter.GET("/device/zone/options", baseApi.LoadTimeOption)
 		toolboxRouter.POST("/device/update/conf", baseApi.UpdateDeviceConf)

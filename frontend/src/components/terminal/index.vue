@@ -21,8 +21,7 @@ import { ref, shallowRef, watch, onActivated, onBeforeUnmount, nextTick, compute
 import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { FitAddon } from '@xterm/addon-fit';
-import { encodeBase64 } from '@/utils/base64';
-import { Base64 } from 'js-base64';
+import { decodeBase64, encodeBase64 } from '@/utils/base64';
 import { TerminalStore } from '@/store';
 import { MsgError } from '@/utils/message';
 import { checkStreamAuth } from '@/utils/stream-auth';
@@ -345,9 +344,7 @@ const initWebSocket = async (endpoint_: string, args: string = '') => {
     }
     terminalSocket.value = new WebSocket(conn);
     terminalSocket.value.onopen = runRealTerminal;
-    // A UTF-8 character may span multiple SSH reads. Never share decoder state across sockets.
-    const decoder = new TextDecoder();
-    terminalSocket.value.onmessage = (event) => onWSReceive(event, decoder);
+    terminalSocket.value.onmessage = onWSReceive;
     terminalSocket.value.onclose = closeRealTerminal;
     terminalSocket.value.onerror = errorRealTerminal;
     heartbeatTimer.value = setInterval(() => {
@@ -415,12 +412,12 @@ const flushPromptBuffer = (message: string) => {
     return visible;
 };
 
-const onWSReceive = (message: MessageEvent, decoder: TextDecoder) => {
+const onWSReceive = (message: MessageEvent) => {
     const wsMsg = JSON.parse(message.data);
     switch (wsMsg.type) {
         case 'cmd': {
             if (wsMsg.data) {
-                let receiveMsg = decoder.decode(Base64.toUint8Array(wsMsg.data), { stream: true });
+                let receiveMsg = decodeBase64(wsMsg.data);
                 if (hideInitCmdEcho.value) {
                     receiveMsg = stripInitCmdEchoLine(receiveMsg);
                 }

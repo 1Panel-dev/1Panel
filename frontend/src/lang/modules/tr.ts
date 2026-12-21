@@ -3437,11 +3437,9 @@ const message = {
             newLanguage: 'Dil ekle',
             chooseLanguage: 'Bir dil seçin',
             installedLanguage: 'Yüklü',
-            manualCommand: 'Kurulum komutunu elle gir',
-            commandPlaceholder: 'Kurulum komutunu girin',
-            commandWarning: 'Komut doğrudan bu sunucuda çalıştırılacak. Devam etmeden önce komutu kontrol edin.',
             noLanguages: 'Otomatik olarak yüklenebilecek dil yok.',
-            commandAdmin: 'Yalnızca süper yöneticiler özel komut çalıştırabilir.',
+            removeOverrides: 'Çakışan ayarlar kaldırılacak: {0}.',
+            terminalHint: 'Diğer dilleri terminalden yükleyebilirsiniz.',
             dnsHelper: 'DNS sunucusu',
             dnsAlert:
                 'Dikkat! /etc/resolv.conf dosyasının yapılandırmasını değiştirmek, sistem yeniden başlatıldıktan sonra dosyayı varsayılan değerlerine geri yükleyecektir.',

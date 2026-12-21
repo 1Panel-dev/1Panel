@@ -3380,11 +3380,9 @@ const message = {
             newLanguage: '言語を追加',
             chooseLanguage: '言語を選択してください',
             installedLanguage: 'インストール済み',
-            manualCommand: 'インストールコマンドを手動で入力',
-            commandPlaceholder: 'インストールコマンドを入力してください',
-            commandWarning: 'このサーバー上で直接実行されます。実行前にコマンドを確認してください。',
             noLanguages: '自動でインストールできる言語はありません。',
-            commandAdmin: 'カスタムコマンドを実行できるのはスーパー管理者のみです。',
+            removeOverrides: '切り替えると、競合する設定（{0}）が削除されます。',
+            terminalHint: '他の言語はターミナルからインストールしてください。',
             dnsHelper: 'DNSサーバー',
             dnsAlert:
                 '注意！/etc/resolv.confファイルの構成を変更すると、システムが再起動した後、ファイルがデフォルト値に復元されます。',

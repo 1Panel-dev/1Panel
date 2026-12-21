@@ -3398,11 +3398,9 @@ const message = {
             newLanguage: 'Add language',
             chooseLanguage: 'Select a language',
             installedLanguage: 'Installed',
-            manualCommand: 'Enter installation command manually',
-            commandPlaceholder: 'Enter installation command',
-            commandWarning: 'Check the command before running it directly on this server.',
             noLanguages: 'No languages available for automatic installation.',
-            commandAdmin: 'Only a super administrator can run custom commands.',
+            removeOverrides: 'Switching will remove these conflicting settings: {0}.',
+            terminalHint: 'Use the terminal to install other languages.',
             dnsHelper: 'DNS server',
             dnsAlert:
                 'Attention! Modifying the configuration of /etc/resolv.conf file will restore the file to its default values after system restart.',

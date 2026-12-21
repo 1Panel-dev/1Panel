@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "Diagnósticos ocupados. Inténtelo más tarde."
 ErrDiagnosticNXDomain: "El dominio no existe"
 ErrDiagnosticNoRecord: "No hay registros del tipo solicitado"
 ErrDiagnosticFailed: "Error de diagnóstico: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Error al gestionar el idioma del servidor.'
+ErrLocaleReview: 'No se pudo verificar la restauración. Revisa la configuración regional del sistema.'
+ErrLocaleTransaction: 'El plan de instalación no se pudo verificar o afecta a otros paquetes. Revisa las dependencias.'
+ErrLocaleBusy: 'Hay otra operación de idioma en curso.'
+ErrLocaleConflict: 'La configuración regional cambió o hay conflictos. Revísala y vuelve a abrir los ajustes.'
+ErrLocaleInvalid: 'Idioma no válido o no disponible para esta operación.'

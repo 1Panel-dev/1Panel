@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "検査が混み合っています。後でもう一度お試
 ErrDiagnosticNXDomain: "ドメインが存在しません"
 ErrDiagnosticNoRecord: "指定した種類のレコードがありません"
 ErrDiagnosticFailed: "検査に失敗しました: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'サーバー言語の操作に失敗しました。'
+ErrLocaleReview: '復元を確認できません。システムのロケール設定を確認してください。'
+ErrLocaleTransaction: 'インストール計画を検証できないか、他のパッケージに影響します。依存関係を確認してください。'
+ErrLocaleBusy: '別の言語操作が進行中です。'
+ErrLocaleConflict: 'ロケール設定が変更されたか競合しています。確認して設定を開き直してください。'
+ErrLocaleInvalid: 'ロケールが無効か、この操作には使用できません。'

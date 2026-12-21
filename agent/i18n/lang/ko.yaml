@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "검사가 많습니다. 잠시 후 다시 시도하세요"
 ErrDiagnosticNXDomain: "도메인이 존재하지 않습니다"
 ErrDiagnosticNoRecord: "요청한 유형의 레코드가 없습니다"
 ErrDiagnosticFailed: "검사 실패: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: '서버 언어 작업에 실패했습니다.'
+ErrLocaleReview: '복원 여부를 확인할 수 없습니다. 시스템 로캘 설정을 확인하세요.'
+ErrLocaleTransaction: '설치 계획을 확인할 수 없거나 다른 패키지에 영향을 줍니다. 의존성을 확인하세요.'
+ErrLocaleBusy: '다른 언어 작업이 진행 중입니다.'
+ErrLocaleConflict: '로캘 설정이 변경되었거나 충돌합니다. 확인 후 설정을 다시 여세요.'
+ErrLocaleInvalid: '로캘이 잘못되었거나 이 작업에 사용할 수 없습니다.'

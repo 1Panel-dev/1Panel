@@ -3461,11 +3461,9 @@ const message = {
             newLanguage: 'Adicionar idioma',
             chooseLanguage: 'Selecione um idioma',
             installedLanguage: 'Instalado',
-            manualCommand: 'Digitar o comando de instalação manualmente',
-            commandPlaceholder: 'Digite o comando de instalação',
-            commandWarning: 'Revise o comando antes de executá-lo diretamente neste servidor.',
             noLanguages: 'Não há idiomas disponíveis para instalação automática.',
-            commandAdmin: 'Somente um superadministrador pode executar comandos personalizados.',
+            removeOverrides: 'As configurações conflitantes serão removidas: {0}.',
+            terminalHint: 'Use o terminal para instalar outros idiomas.',
             dnsHelper: 'Servidor DNS',
             dnsAlert: 'Atenção! Alterar /etc/resolv.conf fará o arquivo voltar ao padrão após reiniciar o sistema.',
             dnsHelper1:
