@@ -328,7 +328,7 @@
                                             <template #label>
                                                 <span class="system-label">{{ $t('home.hostname') }}</span>
                                             </template>
-                                            {{ showSensitiveInfo ? baseInfo.hostname : '****' }}
+                                            {{ displaySensitiveInfo(baseInfo.hostname) }}
                                         </el-descriptions-item>
                                         <el-descriptions-item
                                             class-name="system-content"
@@ -370,7 +370,7 @@
                                             <template #label>
                                                 <span class="system-label">{{ $t('home.ip') }}</span>
                                             </template>
-                                            {{ showSensitiveInfo ? baseInfo.ipV4Addr : '****' }}
+                                            {{ displaySensitiveInfo(baseInfo.ipV4Addr) }}
                                         </el-descriptions-item>
                                         <el-descriptions-item
                                             v-if="baseInfo.httpProxy && baseInfo.httpProxy !== 'noProxy'"
@@ -770,6 +770,7 @@ let isActive = ref(true);
 let isCurrentActive = ref(true);
 
 const showSensitiveInfo = ref(true);
+const displaySensitiveInfo = (value: string) => (showSensitiveInfo.value ? value : '****');
 
 const ioReadBytes = ref<Array<number>>([]);
 const ioWriteBytes = ref<Array<number>>([]);
@@ -1154,7 +1155,7 @@ const handleCopy = () => {
     let content =
         i18n.global.t('home.hostname') +
         ': ' +
-        baseInfo.value.hostname +
+        displaySensitiveInfo(baseInfo.value.hostname) +
         '\n' +
         i18n.global.t('home.platformVersion') +
         ': ' +
@@ -1174,7 +1175,7 @@ const handleCopy = () => {
         '\n' +
         i18n.global.t('home.ip') +
         ': ' +
-        baseInfo.value.ipV4Addr +
+        displaySensitiveInfo(baseInfo.value.ipV4Addr) +
         '\n' +
         i18n.global.t('home.uptime') +
         ': ' +
