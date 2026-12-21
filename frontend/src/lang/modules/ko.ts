@@ -4121,6 +4121,8 @@ const message = {
         backupCACertHelp:
             '비워 두면 시스템 CA를 사용합니다. 자체 호스팅 HTTPS 저장소의 CA 인증서를 붙여 넣으세요. 인증서 검증은 항상 활성화됩니다.',
         loadBucket: '버킷 가져오기',
+        ossRegionHelp:
+            '비워 두면 엔드포인트에서 리전을 자동으로 감지합니다. 사용자 지정 도메인이나 전송 가속 도메인을 사용하면 버킷 리전을 입력하세요.',
         accountName: '계정 이름',
         accountKey: '계정 키',
         address: '주소',

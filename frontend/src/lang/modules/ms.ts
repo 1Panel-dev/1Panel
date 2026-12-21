@@ -4275,6 +4275,8 @@ const message = {
         backupCACertHelp:
             'Biarkan kosong untuk menggunakan CA sistem. Untuk storan HTTPS yang dihos sendiri, tampal sijil CA. Pengesahan sijil sentiasa diaktifkan.',
         loadBucket: 'Dapatkan baldi',
+        ossRegionHelp:
+            'Biarkan kosong untuk mengesan rantau daripada titik akhir secara automatik. Untuk domain tersuai atau dipercepat, masukkan rantau baldi.',
         accountName: 'Nama akaun',
         accountKey: 'Kunci akaun',
         address: 'Alamat',

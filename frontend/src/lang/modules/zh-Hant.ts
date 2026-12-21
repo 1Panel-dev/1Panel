@@ -3934,6 +3934,7 @@ const message = {
         backupCACert: 'CA 憑證（PEM）',
         backupCACertHelp: '留空時使用系統信任的 CA。自架 HTTPS 儲存服務可貼上 CA 憑證，憑證驗證始終開啟。',
         loadBucket: '取得桶',
+        ossRegionHelp: '留空時根據 Endpoint 自動辨識。使用自訂網域或加速網域時，請填寫 Bucket 所在區域。',
         accountName: '帳戶名稱',
         accountKey: '帳戶金鑰',
         address: '地址',

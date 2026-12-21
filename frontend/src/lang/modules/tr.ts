@@ -4283,6 +4283,8 @@ const message = {
         backupCACertHelp:
             "Sistem CA'larını kullanmak için boş bırakın. Kendi HTTPS depolamanız için CA sertifikasını yapıştırın. Sertifika doğrulaması her zaman etkindir.",
         loadBucket: 'Kova al',
+        ossRegionHelp:
+            'Bölgenin uç noktadan otomatik algılanması için boş bırakın. Özel veya hızlandırılmış alan adlarında kovanın bölgesini girin.',
         accountName: 'Hesap adı',
         accountKey: 'Hesap anahtarı',
         address: 'Adres',

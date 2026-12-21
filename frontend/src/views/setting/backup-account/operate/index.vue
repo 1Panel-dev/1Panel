@@ -184,6 +184,10 @@
                     </template>
                 </el-input>
             </el-form-item>
+            <el-form-item v-if="dialogData.rowData!.type === 'OSS'" label="Region" prop="varsJson.region">
+                <el-input v-model.trim="dialogData.rowData!.varsJson['region']" clearable placeholder="cn-hangzhou" />
+                <span class="input-help">{{ $t('setting.ossRegionHelp') }}</span>
+            </el-form-item>
             <el-form-item v-if="supportsCustomCA" :label="$t('setting.backupCACert')" prop="varsJson.caCertPEM">
                 <el-input
                     v-model="dialogData.rowData!.varsJson['caCertPEM']"
@@ -523,7 +527,7 @@ const acceptParams = (params: DialogProps): void => {
         }
         let httpItem = splitHttp(itemJson);
         dialogData.value.rowData!.varsJson['endpointItem'] = httpItem.url;
-        domainProto.value = httpItem.proto;
+        domainProto.value = httpItem.proto || (dialogData.value.rowData!.type === 'OSS' ? 'http' : '');
     }
     if (dialogData.value.rowData!.rememberAuth) {
         dialogData.value.rowData!.accessKey = Base64.decode(dialogData.value.rowData!.accessKey);

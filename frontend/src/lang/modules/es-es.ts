@@ -4312,6 +4312,8 @@ const message = {
         backupCACertHelp:
             'Déjelo vacío para usar las CA del sistema. Para almacenamiento HTTPS propio, pegue su certificado CA. La verificación de certificados permanece activa.',
         loadBucket: 'Obtener bucket',
+        ossRegionHelp:
+            'Déjelo en blanco para detectar la región a partir del endpoint. Para dominios personalizados o acelerados, indique la región del bucket.',
         accountName: 'Nombre de la cuenta',
         accountKey: 'Clave de la cuenta',
         address: 'Dirección',
