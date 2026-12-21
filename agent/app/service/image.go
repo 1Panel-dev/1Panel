@@ -369,19 +369,33 @@ func (u *ImageService) ImageSave(req dto.ImageSave) error {
 			return err
 		}
 		defer out.Close()
-		file, err := os.OpenFile(fmt.Sprintf("%s/%s.tar", req.Path, req.Name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, constant.FilePerm)
-		if err != nil {
-			return err
-		}
-		defer file.Close()
-		if _, err = io.Copy(file, out); err != nil {
-			return err
-		}
-		return nil
+		return saveImageToFile(fmt.Sprintf("%s/%s.tar", req.Path, req.Name), out)
 	}, nil)
 	go func() {
 		_ = taskItem.Execute()
 	}()
+	return nil
+}
+
+func saveImageToFile(target string, src io.Reader) error {
+	file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, constant.FilePerm)
+	if err != nil {
+		return err
+	}
+	completed := false
+	defer func() {
+		if !completed {
+			_ = file.Close()
+			_ = os.Remove(target)
+		}
+	}()
+	if _, err := io.Copy(file, src); err != nil {
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	completed = true
 	return nil
 }
 
