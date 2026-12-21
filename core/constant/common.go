@@ -23,6 +23,7 @@ const (
 	Sftp        = "SFTP"
 	OneDrive    = "OneDrive"
 	MinIo       = "MINIO"
+	RustFS      = "RUSTFS"
 	Cos         = "COS"
 	Kodo        = "KODO"
 	WebDAV      = "WebDAV"

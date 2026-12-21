@@ -3887,6 +3887,8 @@ const message = {
         S3: '亚马逊 S3 云存储',
         mode: '模式',
         MINIO: 'MINIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp: '请使用 S3 API 端口（默认 9000）。若 RustFS 部署在本机，请在快照中排除备份数据目录。',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV 连接 Alist 可参考官方文档',

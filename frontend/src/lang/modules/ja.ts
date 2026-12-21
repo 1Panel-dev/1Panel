@@ -4110,6 +4110,9 @@ const message = {
         S3: 'amazonS3',
         mode: 'モード',
         MINIO: 'ミニオ',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API ポート（既定は 9000）を使用してください。同一ホストの場合はバックアップデータのディレクトリをスナップショットから除外してください。',
         SFTP: 'sftp',
         WebDAV: 'webdav',
         WebDAVAlist: 'WebDav Connect Alistは、公式ドキュメントを参照できます',

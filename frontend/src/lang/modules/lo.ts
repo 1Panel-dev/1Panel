@@ -4021,6 +4021,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'ໂໝດ',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'ໃຊ້ພອດ S3 API (ຄ່າເລີ່ມຕົ້ນ 9000). ຖ້າ RustFS ຢູ່ເຄື່ອງດຽວກັນ ໃຫ້ຍົກເວັ້ນໂຟນເດີສຳຮອງຂໍ້ມູນຈາກສະແນັບຊັອດ.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV ເຊື່ອມຕໍ່ Alist ສາມາດເບິ່ງເອກະສານທາງການໄດ້',

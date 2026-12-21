@@ -4150,6 +4150,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mode',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Use the S3 API port (default 9000). For local RustFS, exclude the backup data directory from snapshots.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV connect Alist can refer to the official documentation',

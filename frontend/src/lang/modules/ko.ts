@@ -4056,6 +4056,9 @@ const message = {
         S3: 'Amazon S3',
         mode: '모드',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API 포트(기본값 9000)를 사용하세요. 같은 호스트에서는 백업 데이터 디렉터리를 스냅샷에서 제외하세요.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'Alist 에 WebDAV 를 연결하는 방법은 공식 문서를 참조하십시오.',
