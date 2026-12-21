@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"sync"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
@@ -14,6 +13,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage"
 	"github.com/jinzhu/copier"
 )
 
@@ -252,6 +252,9 @@ func (u *BackupRecordService) LoadRecordSize(req dto.SearchForSize) ([]dto.Recor
 			list = append(list, backupSizeHelper{ID: item.ID, DownloadID: item.DownloadAccountID, FilePath: path.Join(item.FileDir, item.FileName)})
 		}
 	}
+	if len(list) == 0 {
+		return nil, nil
+	}
 	recordMap := make(map[uint]struct{})
 	var recordIds []string
 	for _, record := range list {
@@ -261,35 +264,58 @@ func (u *BackupRecordService) LoadRecordSize(req dto.SearchForSize) ([]dto.Recor
 		}
 	}
 
+	type sizeJob struct {
+		index  int
+		client cloud_storage.CloudStorageClient
+		path   string
+	}
+	type sizeResult struct {
+		index int
+		size  int64
+	}
 	clientMap := NewBackupClientMap(recordIds)
-	var datas []dto.RecordFileSize
-	var wg sync.WaitGroup
+	datas := make([]dto.RecordFileSize, len(list))
+	jobs := make([]sizeJob, 0, len(list))
+	for i, record := range list {
+		datas[i].ID = record.ID
+		account := clientMap[fmt.Sprintf("%v", record.DownloadID)]
+		if !account.isOk {
+			continue
+		}
+		jobs = append(jobs, sizeJob{index: i, client: account.client, path: path.Join(account.backupPath, record.FilePath)})
+	}
+	if len(jobs) == 0 {
+		return datas, nil
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	for i := 0; i < len(list); i++ {
-		datas = append(datas, dto.RecordFileSize{ID: list[i].ID})
-		if val, ok := clientMap[fmt.Sprintf("%v", list[i].DownloadID)]; ok {
-			if !val.isOk {
-				continue
-			}
-			wg.Add(1)
-			go func(index int) {
-				defer wg.Done()
-				done := make(chan struct{}, 1)
-				go func() {
-					datas[index].Size, _ = val.client.Size(path.Join(val.backupPath, list[i].FilePath))
-					defer close(done)
-				}()
-				select {
-				case <-ctx.Done():
-					return
-				case <-done:
+	jobCh := make(chan sizeJob, len(jobs))
+	for _, job := range jobs {
+		jobCh <- job
+	}
+	close(jobCh)
+	// Late results must not block workers after the caller times out.
+	resCh := make(chan sizeResult, len(jobs))
+	for range min(16, len(jobs)) {
+		go func() {
+			for job := range jobCh {
+				if ctx.Err() != nil {
 					return
 				}
-			}(i)
+				size, _ := job.client.Size(job.path)
+				resCh <- sizeResult{index: job.index, size: size}
+			}
+		}()
+	}
+	for range jobs {
+		select {
+		case res := <-resCh:
+			datas[res.index].Size = res.size
+		case <-ctx.Done():
+			return datas, nil
 		}
 	}
-	wg.Wait()
 	return datas, nil
 }
 
