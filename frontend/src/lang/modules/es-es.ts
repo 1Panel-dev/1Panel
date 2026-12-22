@@ -8539,6 +8539,10 @@ const message = {
                 'Los nodos de Community Edition no admiten el envío de modelos y se excluyen. «Todos» incluye solo los nodos secundarios compatibles.',
             modelHint:
                 'Los modelos se envían al directorio configurado en cada nodo de destino. Se omiten las rutas existentes.',
+            transferMode: 'Modo de transferencia',
+            serial: 'Secuencial',
+            parallel: 'En paralelo',
+            concurrentNodes: 'Nodos simultáneos',
             modelAll: 'Se enviarán los siguientes modelos a todos los nodos secundarios. ¿Continuar?',
             modelSelected: 'Se enviarán los siguientes modelos a {0}. ¿Continuar?',
             fileBatchDesc:
