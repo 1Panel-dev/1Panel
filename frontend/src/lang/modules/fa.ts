@@ -4112,6 +4112,9 @@ const message = {
         S3: 'آمازون S3',
         mode: 'حالت',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'از پورت API سرویس S3 (پیش‌فرض ۹۰۰۰) استفاده کنید. اگر RustFS محلی است، پوشه پشتیبان را از اسنپ‌شات‌ها حذف کنید.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'اتصال WebDAV به Alist را می‌توانید در مستندات رسمی مشاهده کنید',

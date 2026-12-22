@@ -4203,6 +4203,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mod',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API bağlantı noktasını kullanın (varsayılan 9000). RustFS yerelse yedek dizinini anlık görüntülerden hariç tutun.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV, Alist bağlantısı için resmi belgelere bakabilirsiniz',

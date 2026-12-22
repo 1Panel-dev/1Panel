@@ -4232,6 +4232,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Modo',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Use el puerto de la API S3 (9000 por defecto). Si RustFS es local, excluya el directorio de copias de las instantáneas.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'La conexión WebDAV a Alist puede consultarse en la documentación oficial',

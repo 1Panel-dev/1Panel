@@ -31,6 +31,8 @@ func NewCloudStorageClient(backupType string, vars map[string]interface{}) (Clou
 		return client.NewSftpClient(vars)
 	case constant.WebDAV:
 		return client.NewWebDAVClient(vars)
+	case constant.RustFS:
+		return client.NewRustFSClient(vars)
 	case constant.MinIo:
 		return client.NewMinIoClient(vars)
 	case constant.Cos:

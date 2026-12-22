@@ -34,6 +34,7 @@
                     <el-option :label="$t('setting.GoogleDrive')" value="GoogleDrive"></el-option>
                     <el-option :label="$t('setting.ALIYUN')" value="ALIYUN"></el-option>
                     <el-option :label="$t('setting.MINIO')" value="MINIO"></el-option>
+                    <el-option :label="$t('setting.RUSTFS')" value="RUSTFS"></el-option>
                     <el-option :label="$t('setting.WebDAV')" value="WebDAV"></el-option>
                     <el-option :label="$t('setting.SFTP')" value="SFTP"></el-option>
                     <el-option :label="$t('setting.KODO')" value="KODO"></el-option>
@@ -162,7 +163,7 @@
                 <el-input v-else v-model.trim="dialogData.rowData!.varsJson['region']" />
             </el-form-item>
             <el-form-item
-                v-if="dialogData.rowData!.type === 'S3'"
+                v-if="['S3', 'RUSTFS'].includes(dialogData.rowData!.type)"
                 label="Region"
                 prop="varsJson.region"
                 :rules="Rules.requiredInput"
@@ -183,6 +184,9 @@
                         </el-select>
                     </template>
                 </el-input>
+                <span v-if="dialogData.rowData!.type === 'RUSTFS'" class="input-help">
+                    {{ $t('setting.rustfsHelp') }}
+                </span>
             </el-form-item>
             <el-form-item v-if="dialogData.rowData!.type === 'OSS'" label="Region" prop="varsJson.region">
                 <el-input v-model.trim="dialogData.rowData!.varsJson['region']" clearable placeholder="cn-hangzhou" />
@@ -431,7 +435,7 @@ import { ElForm } from 'element-plus';
 import { Backup } from '@/api/interface/backup';
 import FileList from '@/components/file-list/index.vue';
 import { addBackup, checkBackup, editBackup, getClientInfo, listBucket } from '@/api/modules/backup';
-import { cities } from './../helper';
+import { cities, objectStorageTypes } from '../helper';
 import { dateFormat } from '@/utils/date';
 import { deepCopy } from '@/utils/misc';
 import { spliceHttp, splitHttp } from '@/utils/validate';
@@ -468,7 +472,7 @@ const dialogData = ref<DialogProps>({
 const supportsCustomCA = computed(() => {
     const row = dialogData.value.rowData;
     if (!row) return false;
-    if (row.type === 'S3' || row.type === 'MINIO') return domainProto.value === 'https';
+    if (['S3', 'MINIO', 'RUSTFS'].includes(row.type)) return domainProto.value === 'https';
     return row.type === 'WebDAV' && /^https:\/\//i.test(String(row.varsJson?.['address'] || '').trim());
 });
 
@@ -621,10 +625,7 @@ const isALIYUNYUN = () => {
     let itemType = dialogData.value.rowData!.type;
     return itemType === 'ALIYUN';
 };
-const hasAccessKey = () => {
-    let itemType = dialogData.value.rowData!.type;
-    return itemType === 'COS' || itemType === 'KODO' || itemType === 'MINIO' || itemType === 'OSS' || itemType === 'S3';
-};
+const hasAccessKey = () => objectStorageTypes.includes(dialogData.value.rowData!.type);
 const hasPassword = () => {
     let itemType = dialogData.value.rowData!.type;
     return itemType === 'SFTP' || itemType === 'WebDAV';
@@ -647,6 +648,9 @@ const changeType = async () => {
         case 'COS':
         case 'OSS':
             dialogData.value.rowData.varsJson['scType'] = 'Standard';
+            break;
+        case 'RUSTFS':
+            dialogData.value.rowData.varsJson['region'] = 'us-east-1';
             break;
         case 'S3':
             dialogData.value.rowData.varsJson['scType'] = 'STANDARD';

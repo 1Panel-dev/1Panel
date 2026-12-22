@@ -4208,6 +4208,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mode',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Gunakan port API S3 (lalai 9000). Jika RustFS setempat, kecualikan direktori sandaran daripada syot kilat.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV sambungkan Alist boleh merujuk kepada dokumentasi rasmi',

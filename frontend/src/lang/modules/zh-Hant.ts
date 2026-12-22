@@ -3863,6 +3863,8 @@ const message = {
         S3: '亞馬遜 S3 雲端儲存',
         mode: '模式',
         MINIO: 'MINIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp: '請使用 S3 API 連接埠（預設 9000）。若 RustFS 部署在本機，請在快照中排除備份資料目錄。',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV 連接 Alist 參考官方文件',
