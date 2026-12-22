@@ -3184,6 +3184,7 @@ const message = {
             newLanguage: '新增语言',
             chooseLanguage: '请选择语言',
             installedLanguage: '已安装',
+            packQueryFailed: '无法查询翻译包状态。仍可生成语言环境，部分系统消息可能保持英文。',
             noLanguages: '未检测到可自动安装的语言。',
             removeOverrides: '切换时将移除以下冲突配置：{0}。',
             terminalHint: '如需安装其他语言，请使用终端。',

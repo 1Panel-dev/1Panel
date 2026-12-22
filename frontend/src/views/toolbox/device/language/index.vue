@@ -8,6 +8,13 @@
             type="warning"
             :closable="false"
         />
+        <el-alert
+            v-if="info.packQueryFailed"
+            class="common-prompt"
+            :title="t('packQueryFailed')"
+            type="warning"
+            :closable="false"
+        />
         <el-form v-loading="busy" label-position="top" @submit.prevent>
             <el-form-item :label="t('language')">
                 <div class="controls">
@@ -60,7 +67,7 @@
                     </el-button>
                 </div>
                 <span class="help-block">{{ t('terminalHint') }}</span>
-                <span v-if="!options.some((item) => !item.installed)" class="help-block">
+                <span v-if="supported && !hasAvailableLanguage" class="help-block">
                     {{ t('noLanguages') }}
                 </span>
             </template>
@@ -101,6 +108,8 @@ const options = computed(() => {
     const codes = new Set([...(supported.value ?? []), ...installed]);
     return Array.from(codes, (code) => ({ code, label: languageLabel(code), installed: installed.has(code) }));
 });
+
+const hasAvailableLanguage = computed(() => options.value.some((item) => !item.installed));
 
 async function addLanguage() {
     adding.value = true;
@@ -147,23 +156,23 @@ async function onSwitch() {
     const items = Object.entries(confirmed).map(([key, entry]) => key + '=' + entry);
     let message = t('switchConfirm', [languageLabel(value)]);
     if (items.length) message += ' ' + t('removeOverrides', [items.join(', ')]);
-    if (await confirmAction(message, t('language'))) await execute('switch', value, confirmed);
+    if (await confirmAction(message)) await execute('switch', value, confirmed);
 }
 
 async function installPack() {
     const value = selected.value;
     if (!missingPack.value) return;
-    if (await confirmAction(t('confirmLanguagePack', [missingPack.value]), t('language'))) {
+    if (await confirmAction(t('confirmLanguagePack', [missingPack.value]))) {
         await execute('install', value);
     }
 }
 
 async function onInstall() {
-    if (await execute('install', chosen.value)) reset();
+    await execute('install', chosen.value);
 }
 
-function confirmAction(message: string, title: string) {
-    return ElMessageBox.confirm(message, title, {
+function confirmAction(message: string) {
+    return ElMessageBox.confirm(message, t('language'), {
         type: 'warning',
         confirmButtonText: i18n.global.t('commons.button.confirm'),
         cancelButtonText: i18n.global.t('commons.button.cancel'),
@@ -176,8 +185,14 @@ async function execute(action: 'switch' | 'install', value: string, confirmed?: 
     try {
         await applyDeviceLanguage(action, value, confirmed);
         MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        await refresh(action === 'install' ? selected.value : undefined);
-        return true;
+    } catch {
+        // The API reports the error. A package or locale may still have been installed.
+    }
+    try {
+        await refresh(action === 'install' ? value : undefined);
+        if (chosen.value && info.value.installed.includes(chosen.value)) reset();
+    } catch {
+        visible.value = false;
     } finally {
         busy.value = false;
     }

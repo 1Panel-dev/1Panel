@@ -3332,6 +3332,8 @@ const message = {
             newLanguage: '언어 추가',
             chooseLanguage: '언어를 선택하세요',
             installedLanguage: '설치됨',
+            packQueryFailed:
+                '번역 패키지를 확인할 수 없습니다. 로캘은 생성할 수 있지만 일부 시스템 메시지는 영어로 표시될 수 있습니다.',
             noLanguages: '자동으로 설치할 수 있는 언어가 없습니다.',
             removeOverrides: '변경하면 충돌하는 설정({0})이 삭제됩니다.',
             terminalHint: '다른 언어는 터미널에서 설치하세요.',

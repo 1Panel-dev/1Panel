@@ -3437,6 +3437,8 @@ const message = {
             newLanguage: 'Dil ekle',
             chooseLanguage: 'Bir dil seçin',
             installedLanguage: 'Yüklü',
+            packQueryFailed:
+                'Çeviri paketleri kontrol edilemedi. Yerel ayarlar oluşturulabilir ancak bazı sistem iletileri İngilizce kalabilir.',
             noLanguages: 'Otomatik olarak yüklenebilecek dil yok.',
             removeOverrides: 'Çakışan ayarlar kaldırılacak: {0}.',
             terminalHint: 'Diğer dilleri terminalden yükleyebilirsiniz.',

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"regexp"
 	"slices"
 	"strings"
@@ -19,10 +20,11 @@ import (
 )
 
 type Info struct {
-	MissingPacks map[string]string   `json:"missingPacks,omitempty"`
-	Current      string              `json:"current"`
-	Installed    []string            `json:"installed"`
-	Conflicts    map[string]settings `json:"conflicts,omitempty"`
+	PackQueryFailed bool                `json:"packQueryFailed,omitempty"`
+	MissingPacks    map[string]string   `json:"missingPacks,omitempty"`
+	Current         string              `json:"current"`
+	Installed       []string            `json:"installed"`
+	Conflicts       map[string]settings `json:"conflicts,omitempty"`
 }
 
 var (
@@ -104,26 +106,32 @@ func rpmOptions(files string) map[string]localeOption {
 	return list
 }
 
-func supported(ctx context.Context) map[string]localeOption {
+func supported(ctx context.Context) (map[string]localeOption, error) {
+	var queryErr error
 	for _, file := range []string{"/usr/share/i18n/SUPPORTED", "/etc/locale.gen"} {
 		if data, err := readConfig(file); err == nil {
 			if list := parseSupported(string(data)); len(list) > 0 {
-				return list
+				return list, nil
 			}
+		} else if !os.IsNotExist(err) {
+			queryErr = err
 		}
 	}
 	if cmd.Which("dnf") {
 		query, cancel := context.WithTimeout(ctx, 15*time.Second)
 		defer cancel()
-		data, err := cmd.NewCommandMgr(cmd.WithContext(query)).RunWithStdout("dnf", "-q", "repoquery", "--list", "glibc-langpack-*")
-		if err == nil {
-			if list := rpmOptions(data); len(list) > 0 {
-				return list
-			}
+		data, err := packageOutput(cmd.NewCommandMgr(cmd.WithContext(query)), "dnf", "-q", "repoquery", "--list", "glibc-langpack-*")
+		if err != nil {
+			queryErr = err
+		} else if list := rpmOptions(data); len(list) > 0 {
+			return list, nil
 		}
 	}
 	list := map[string]localeOption{}
-	entries, _ := os.ReadDir("/usr/share/i18n/locales")
+	entries, err := os.ReadDir("/usr/share/i18n/locales")
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
 	for _, entry := range entries {
 		name := entry.Name()
 		if valid.MatchString(name) && strings.Contains(name, "_") && !strings.HasPrefix(name, "i18n") {
@@ -135,7 +143,10 @@ func supported(ctx context.Context) map[string]localeOption {
 			list[name] = localeOption{Charset: "UTF-8"}
 		}
 	}
-	return list
+	if len(list) == 0 && queryErr != nil {
+		return nil, errors.New("could not query supported locales")
+	}
+	return list, nil
 }
 
 func Load() (Info, error) {
@@ -156,24 +167,29 @@ func Load() (Info, error) {
 			info.Conflicts[name] = conflicts
 		}
 	}
-	if isUbuntu() && cmd.Which("apt-cache") {
+	if isUbuntu() {
 		// Package metadata failures must not prevent switching installed locales.
-		info.MissingPacks, _ = missingPacks(ctx, names)
+		info.MissingPacks, err = missingPacks(ctx, names)
+		info.PackQueryFailed = err != nil
 	}
 	return info, nil
 }
 
-func Options() []string {
+func Options() ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 	defer cancel()
 	names := []string{}
-	for name := range supported(ctx) {
+	list, err := supported(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for name := range list {
 		if selectable(name) {
 			names = append(names, name)
 		}
 	}
 	slices.Sort(names)
-	return names
+	return names, nil
 }
 
 func Apply(action, value string, confirmed map[string]string) error {
@@ -198,43 +214,29 @@ func Apply(action, value string, confirmed map[string]string) error {
 		}
 		return switchLanguage(ctx, localeFile(), value, confirmed, systemFiles)
 	case "install":
-		var source localeOption
-		if !exists {
-			var ok bool
-			source, ok = supported(ctx)[value]
-			if !ok {
-				return ErrInvalid
-			}
-		}
-		var pack string
-		if isUbuntu() {
-			missing, err := missingPacks(ctx, []string{value})
-			if err != nil {
-				return err
-			}
-			pack = missing[value]
-		}
-		return install(ctx, value, source, pack, exists)
+		return install(ctx, value, exists)
 	default:
 		return ErrInvalid
 	}
 }
 
-func install(ctx context.Context, name string, source localeOption, pack string, exists bool) error {
-	if pack != "" {
-		if err := installLanguagePack(ctx, pack); err != nil {
-			return err
-		}
-		// The package post-install script may already have generated this locale.
-		names, err := installed(ctx)
+func install(ctx context.Context, name string, exists bool) error {
+	var source localeOption
+	if !exists {
+		var ok bool
+		list, err := supported(ctx)
 		if err != nil {
 			return err
 		}
-		if slices.Contains(names, name) {
-			return nil
+		source, ok = list[name]
+		if !ok {
+			return ErrInvalid
 		}
-		if exists {
-			return fmt.Errorf("locale %s missing after installing %s", name, pack)
+	}
+	if isUbuntu() {
+		done, err := installUbuntuPack(ctx, name, exists)
+		if err != nil || done {
+			return err
 		}
 	} else if exists {
 		return ErrInvalid
@@ -262,20 +264,25 @@ func generate(ctx context.Context, name string, option localeOption) error {
 		if !rpmLang.MatchString(lang) || option.Package != "glibc-langpack-"+lang {
 			return ErrInvalid
 		}
-		return installAndVerify(ctx, name, "dnf", "-y", "--setopt=install_weak_deps=False", "--setopt=obsoletes=False", "--setopt=*.gpgcheck=True", "install", option.Package)
+		return installRPM(ctx, name, option.Package)
 	}
 	charset := option.Charset
 	if charset != "UTF-8" {
 		return ErrInvalid
 	}
 	const file = "/etc/locale.gen"
-	if cmd.Which("locale-gen") {
-		data, err := readConfig(file)
-		if err == nil {
-			return generateFromFile(ctx, file, data, name, charset)
-		}
-		if !os.IsNotExist(err) {
-			return err
+	// Some implementations rebuild the archive even for unknown options.
+	// Inspect the installed script without executing it as a capability probe.
+	if path, err := exec.LookPath("locale-gen"); err == nil {
+		script, _ := readConfig(path)
+		if bytes.Contains(script, []byte("--keep-existing")) {
+			data, err := readConfig(file)
+			if err == nil {
+				return generateFromFile(ctx, file, data, name, charset)
+			}
+			if !os.IsNotExist(err) {
+				return err
+			}
 		}
 	}
 	source := strings.Replace(name, ".UTF-8", "", 1)
@@ -295,23 +302,25 @@ func generateFromFile(ctx context.Context, file string, data []byte, name, chars
 	if err != nil || !bytes.Equal(current, data) {
 		return errors.Join(ErrConflict, err, f.Close())
 	}
+	entry := "\n" + name + " " + charset + "\n"
 	for line := range strings.SplitSeq(string(current), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) >= 2 && canonical(fields[0]) == name && fields[1] == charset {
-			if err := f.Close(); err != nil {
-				return err
-			}
-			return installAndVerify(ctx, name, "locale-gen")
+			entry = ""
+			break
 		}
 	}
-	entry := "\n" + name + " " + charset + "\n"
-	n, writeErr := io.WriteString(f, entry)
-	err = errors.Join(writeErr, f.Sync(), f.Close())
-	if err == nil {
-		err = installAndVerify(ctx, name, "locale-gen")
+	var n int
+	if entry != "" {
+		n, err = io.WriteString(f, entry)
+		err = errors.Join(err, f.Sync())
 	}
+	err = errors.Join(err, f.Close())
 	if err == nil {
-		return nil
+		err = installAndVerify(ctx, name, "locale-gen", "--keep-existing")
+	}
+	if err == nil || n == 0 {
+		return err
 	}
 	// Reopen after generation and never truncate a replaced or edited file.
 	rollback, e := os.OpenFile(file, os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)

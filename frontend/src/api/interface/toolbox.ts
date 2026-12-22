@@ -23,6 +23,7 @@ export namespace Toolbox {
     export interface DeviceLanguage {
         current: string;
         installed: string[];
+        packQueryFailed?: boolean;
         missingPacks?: Record<string, string>;
         conflicts?: Record<string, Record<string, string>>;
     }

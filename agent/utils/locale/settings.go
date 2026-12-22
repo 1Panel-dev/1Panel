@@ -123,22 +123,14 @@ func Current() string {
 	return cfg.current(file)
 }
 
-func (cfg settings) overrides() settings {
+func (cfg settings) conflicts(target string) settings {
 	out := settings{}
 	for _, key := range []string{"LANGUAGE", "LC_ALL", "LC_MESSAGES", "LC_CTYPE"} {
-		if v := cfg[key]; v != "" {
-			out[key] = v
+		v := cfg[key]
+		if v == "" || v == target || (key == "LC_CTYPE" && utf8.MatchString(v) && utf8.MatchString(target)) {
+			continue
 		}
-	}
-	return out
-}
-
-func (cfg settings) conflicts(target string) settings {
-	out := cfg.overrides()
-	for key, v := range out {
-		if v == target || (key == "LC_CTYPE" && utf8.MatchString(v) && utf8.MatchString(target)) {
-			delete(out, key)
-		}
+		out[key] = v
 	}
 	return out
 }

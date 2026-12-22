@@ -3398,6 +3398,8 @@ const message = {
             newLanguage: 'Add language',
             chooseLanguage: 'Select a language',
             installedLanguage: 'Installed',
+            packQueryFailed:
+                'Could not check translation packages. Locales can still be generated, but some system messages may remain in English.',
             noLanguages: 'No languages available for automatic installation.',
             removeOverrides: 'Switching will remove these conflicting settings: {0}.',
             terminalHint: 'Use the terminal to install other languages.',

@@ -3161,6 +3161,7 @@ const message = {
             newLanguage: '新增語言',
             chooseLanguage: '請選擇語言',
             installedLanguage: '已安裝',
+            packQueryFailed: '無法查詢翻譯套件狀態。仍可產生語言環境，部分系統訊息可能維持英文。',
             noLanguages: '未偵測到可自動安裝的語言。',
             removeOverrides: '切換時將移除以下衝突設定：{0}。',
             terminalHint: '如需安裝其他語言，請使用終端機。',

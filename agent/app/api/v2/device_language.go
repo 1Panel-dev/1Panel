@@ -21,7 +21,12 @@ func (b *BaseApi) LoadDeviceLanguage(c *gin.Context) {
 }
 
 func (b *BaseApi) LoadDeviceLanguageOptions(c *gin.Context) {
-	helper.SuccessWithData(c, locale.Options())
+	options, err := locale.Options()
+	if err != nil {
+		languageError(c, err)
+		return
+	}
+	helper.SuccessWithData(c, options)
 }
 
 // @Router /toolbox/device/language/switch [post]

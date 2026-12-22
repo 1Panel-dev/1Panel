@@ -3461,6 +3461,8 @@ const message = {
             newLanguage: 'Adicionar idioma',
             chooseLanguage: 'Selecione um idioma',
             installedLanguage: 'Instalado',
+            packQueryFailed:
+                'Não foi possível verificar os pacotes de tradução. Ainda é possível gerar localidades, mas algumas mensagens podem continuar em inglês.',
             noLanguages: 'Não há idiomas disponíveis para instalação automática.',
             removeOverrides: 'As configurações conflitantes serão removidas: {0}.',
             terminalHint: 'Use o terminal para instalar outros idiomas.',

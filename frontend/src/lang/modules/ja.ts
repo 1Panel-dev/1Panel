@@ -3380,6 +3380,8 @@ const message = {
             newLanguage: '言語を追加',
             chooseLanguage: '言語を選択してください',
             installedLanguage: 'インストール済み',
+            packQueryFailed:
+                '翻訳パッケージを確認できません。ロケールは生成できますが、一部のシステムメッセージは英語のままになる場合があります。',
             noLanguages: '自動でインストールできる言語はありません。',
             removeOverrides: '切り替えると、競合する設定（{0}）が削除されます。',
             terminalHint: '他の言語はターミナルからインストールしてください。',

@@ -3443,6 +3443,8 @@ const message = {
             newLanguage: 'Tambah bahasa',
             chooseLanguage: 'Pilih bahasa',
             installedLanguage: 'Dipasang',
+            packQueryFailed:
+                'Pakej terjemahan tidak dapat disemak. Tetapan tempat masih boleh dijana, tetapi sesetengah mesej mungkin kekal dalam bahasa Inggeris.',
             noLanguages: 'Tiada bahasa yang tersedia untuk pemasangan automatik.',
             removeOverrides: 'Tetapan yang bercanggah akan dialih keluar: {0}.',
             terminalHint: 'Gunakan terminal untuk memasang bahasa lain.',
