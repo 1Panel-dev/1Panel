@@ -2156,13 +2156,10 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 	}
 	records := make([]dto.ContainerInfo, 0, len(list))
 	for _, item := range list {
-		IsFromCompose := false
-		if _, ok := item.Labels[composeProjectLabel]; ok {
-			IsFromCompose = true
-		}
-		IsFromApp := false
-		if created, ok := item.Labels[composeCreatedBy]; ok && created == "Apps" {
-			IsFromApp = true
+		composeName, isFromCompose := item.Labels[composeProjectLabel]
+		isFromApp := item.Labels[composeCreatedBy] == "Apps"
+		if isFromApp {
+			composeName = ""
 		}
 		exposePorts := transPortToStr(item.Ports)
 		desc := byID[item.ID]
@@ -2177,8 +2174,9 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 			ImageName:     item.Image,
 			State:         item.State,
 			RunTime:       item.Status,
-			IsFromApp:     IsFromApp,
-			IsFromCompose: IsFromCompose,
+			IsFromApp:     isFromApp,
+			IsFromCompose: isFromCompose,
+			ComposeName:   composeName,
 		}
 		if item.NetworkSettings != nil && len(item.NetworkSettings.Networks) > 0 {
 			networks := make([]string, 0, len(item.NetworkSettings.Networks))

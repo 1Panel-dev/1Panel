@@ -154,6 +154,7 @@ export namespace Container {
         ports: Array<string>;
         isFromApp: boolean;
         isFromCompose: boolean;
+        composeName?: string;
 
         hasLoad: boolean;
         cpuPercent: number;
