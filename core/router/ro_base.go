@@ -34,6 +34,7 @@ func (s *BaseRouter) InitRouter(Router *gin.RouterGroup) {
 
 		authRouter.POST("/api/generate", baseApi.GenerateApiKey)
 		authRouter.POST("/api/update", baseApi.UpdateApiConfig)
+		authRouter.POST("/api/ip-preview", baseApi.PreviewAPIKeyIP)
 		authRouter.POST("/api/keys/search", baseApi.SearchAPIKeys)
 		authRouter.POST("/api/keys/create", baseApi.CreateAPIKey)
 		authRouter.POST("/api/keys/update", baseApi.UpdateAPIKey)
