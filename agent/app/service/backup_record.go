@@ -27,7 +27,7 @@ type IBackupRecordService interface {
 	BatchDeleteRecord(ids []uint) error
 	ListAppRecords(name, detailName, fileName string) ([]model.BackupRecord, error)
 
-	ListFiles(req dto.OperateByID) []string
+	ListFiles(req dto.OperateByID) ([]string, error)
 	LoadRecordSize(req dto.SearchForSize) ([]dto.RecordFileSize, error)
 	UpdateDescription(req dto.UpdateDescription) error
 }
@@ -184,10 +184,10 @@ func (u *BackupRecordService) ListAppRecords(name, detailName, fileName string) 
 	return records, err
 }
 
-func (u *BackupRecordService) ListFiles(req dto.OperateByID) []string {
+func (u *BackupRecordService) ListFiles(req dto.OperateByID) ([]string, error) {
 	backupItem, client, err := NewBackupClientWithID(req.ID)
 	if err != nil {
-		return []string{}
+		return nil, err
 	}
 	prefix := "system_snapshot"
 	if len(backupItem.BackupPath) != 0 {
@@ -195,8 +195,7 @@ func (u *BackupRecordService) ListFiles(req dto.OperateByID) []string {
 	}
 	files, err := client.ListObjects(prefix)
 	if err != nil {
-		global.LOG.Debugf("load files failed, err: %v", err)
-		return []string{}
+		return nil, err
 	}
 	var datas []string
 	for _, file := range files {
@@ -205,7 +204,7 @@ func (u *BackupRecordService) ListFiles(req dto.OperateByID) []string {
 			datas = append(datas, path.Base(file))
 		}
 	}
-	return datas
+	return datas, nil
 }
 
 type backupSizeHelper struct {

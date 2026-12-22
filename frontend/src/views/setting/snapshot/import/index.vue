@@ -158,8 +158,11 @@ const loadBackups = async () => {
 
 const loadFiles = async () => {
     form.names = [];
-    const res = await getFilesFromBackup(form.backupAccountID);
-    fileNames.value = res.data || [];
+    fileNames.value = [];
+    const accountID = form.backupAccountID;
+    if (!accountID) return;
+    const res = await getFilesFromBackup(accountID);
+    if (accountID === form.backupAccountID) fileNames.value = res.data || [];
 };
 
 defineExpose({
