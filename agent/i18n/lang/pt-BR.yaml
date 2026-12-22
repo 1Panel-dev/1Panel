@@ -166,6 +166,11 @@ ErrCustomApps: 'Há um aplicativo instalado, desinstale-o primeiro'
 ErrCustomRuntimes: 'Há um ambiente de execução instalado, exclua-o primeiro'
 ErrAppStoreSwitchBlocked: "Antes de trocar de repositório, remova os itens instalados neste nó (ambientes de execução: {{.runtimes}}, aplicativos não locais: {{.apps}})."
 ErrAppVersionDeprecated: 'O aplicativo {{ .name }} não é compatível com a versão atual do 1Panel, ignorado'
+ErrDockerDebugLocal: "Somente o socket local padrão do Docker é compatível."
+ErrDockerLiveRestoreSwarm: "Para ativar Live Restore, confirme que o Swarm está inativo."
+ErrDockerDebugLevel: "Defina log-level como info ou debug antes de ativar a depuração."
+ErrDockerDebugRestored: "Falha na alteração. A configuração e o estado de depuração anteriores foram restaurados. {{ .detail }}"
+ErrDockerDebugRecovery: "Não foi possível confirmar a recuperação. Verifique daemon.json e o estado do Docker. {{ .detail }}"
 ErrDockerFailed: 'O estado do Docker está anormal, verifique o status do serviço'
 ErrDockerComposeCmdNotFound: 'O comando Docker Compose não existe, instale este comando na máquina host primeiro'
 UseExistImage: 'A imagem já existe, usando imagem existente'
@@ -699,6 +704,9 @@ DeviceNotFound: 'Dispositivo {{ .name }} não encontrado'
 DeviceIsMounted: 'Dispositivo {{ .name }} está montado desmonte primeiro'
 PartitionDiskErr: 'Falha ao particionar, {{ .err }}'
 FormatDiskErr: 'Falha ao formatar disco, {{ .err }}'
+DiskFilesystemUnknown: "Falha ao montar. Não foi possível identificar o sistema de arquivos. Verifique se a partição está formatada e se o sistema aceita esse formato."
+DiskFilesystemMountFailed: "Não foi possível montar a partição {{ .name }}. Verifique a integridade do sistema de arquivos e o suporte do driver."
+DiskAutoMountConfigFailed: "O disco foi montado, mas não foi possível salvar as configurações de montagem automática na inicialização. Verifique /etc/fstab."
 MountDiskErr: 'Falha ao montar disco, {{ .err }}'
 XfsNotFound: 'Sistema de arquivos xfs não detectado instale xfsprogs primeiro'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "Não foi possível consultar o status do con
 ErrClusterInstallDatabaseNotReady: "O banco de dados falhou na verificação de prontidão."
 ErrClusterInstallContainerStartup: "O contêiner de banco de dados {{ .name }} não ficou pronto após a inicialização. Consulte os logs do contêiner."
 ErrClusterAppOnly: "Instale e atualize este aplicativo em Alta Disponibilidade de Aplicativos."
+ErrPanelMCPAppOnly: "Instale ou atualize o 1Panel MCP na seção de gerenciamento do MCP."
 ErrClusterUpgradeRequest: "Solicitação de atualização do cluster inválida."
 ErrClusterUpgradeMember: "O membro do cluster precisa estar em execução para ser atualizado."
 ErrClusterUpgradeMultipleContainers: "A atualização de membros do cluster com vários contêineres não é compatível."
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "Sites com cache limpo: {{ .cleared }}. Sem cache para limpar
 ProxyCacheReloadFailed: "O cache foi limpo, mas houve uma falha ao recarregar o OpenResty"
 
 PartedNotFound: 'parted ou partprobe não encontrado; instale primeiro o pacote parted'
+
+ErrDiagnosticTarget: "Destino inválido"
+ErrDiagnosticBusy: "Diagnósticos ocupados. Tente novamente mais tarde."
+ErrDiagnosticNXDomain: "Domínio inexistente"
+ErrDiagnosticNoRecord: "Nenhum registro do tipo solicitado"
+ErrDiagnosticFailed: "Falha na verificação: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Falha ao gerenciar o idioma do servidor.'
+ErrLocaleReview: 'Não foi possível verificar a restauração. Confira as configurações regionais do sistema.'
+ErrLocaleTransaction: 'Não foi possível verificar o plano de instalação ou ele afeta outros pacotes. Confira as dependências.'
+ErrLocaleBusy: 'Outra operação de idioma está em andamento.'
+ErrLocaleConflict: 'As configurações regionais mudaram ou estão em conflito. Confira e reabra as configurações.'
+ErrLocaleInvalid: 'Idioma inválido ou indisponível para esta operação.'

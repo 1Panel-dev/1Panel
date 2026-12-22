@@ -10,6 +10,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	providercatalog "github.com/1Panel-dev/1Panel/agent/app/provider"
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
@@ -52,7 +53,23 @@ func buildHermesDockerExecArgs(containerName string, hermesArgs ...string) []str
 	return buildHermesDockerExecCommandArgs(containerName, "hermes", hermesArgs...)
 }
 
-func writeHermesConfig(confDir string, account *model.AgentAccount, modelName string, timezone string) error {
+func writeInstalledHermesModelConfig(agent *model.Agent, account *model.AgentAccount, modelName string) error {
+	cfg, err := readHermesConfig(agent.ConfigPath)
+	if err != nil {
+		return err
+	}
+	var version string
+	if account.Provider == "custom" {
+		install, err := appInstallRepo.GetFirst(repo.WithByID(agent.AppInstallID))
+		if err != nil {
+			return err
+		}
+		version = install.Version
+	}
+	return writeHermesConfig(path.Dir(agent.ConfigPath), version, account, modelName, cfg.Timezone)
+}
+
+func writeHermesConfig(confDir, version string, account *model.AgentAccount, modelName, timezone string) error {
 	if strings.TrimSpace(confDir) == "" {
 		return fmt.Errorf("config dir is required")
 	}
@@ -83,6 +100,9 @@ func writeHermesConfig(confDir string, account *model.AgentAccount, modelName st
 	if provider == "custom" && account.APIKey != "" {
 		model["api_key"] = "${CUSTOM_API_KEY}"
 	}
+	if err := configureHermesCustomProvider(cfg, model, account, version); err != nil {
+		return err
+	}
 	cfg["model"] = model
 	cfg["terminal"] = map[string]interface{}{
 		"backend": "local",
@@ -99,12 +119,89 @@ func writeHermesConfig(confDir string, account *model.AgentAccount, modelName st
 	return writeHermesModelEnv(path.Join(confDir, ".env"), account)
 }
 
+func configureHermesCustomProvider(cfg, modelConfig map[string]interface{}, account *model.AgentAccount, version string) error {
+	providers, _ := cfg["providers"].(map[string]interface{})
+	for key, value := range providers {
+		entry, _ := value.(map[string]interface{})
+		if strings.HasPrefix(key, "1panel") && entry["managed_by"] == "1panel" {
+			delete(providers, key)
+			if len(providers) == 0 {
+				delete(cfg, "providers")
+			}
+		}
+	}
+	if account.Provider != "custom" {
+		return nil
+	}
+	var transport string
+	switch account.APIType {
+	case "openai-responses":
+		transport = "codex_responses"
+	case "openai-completions":
+		transport = "chat_completions"
+	case "anthropic-messages":
+		transport = "anthropic_messages"
+	default:
+		return nil
+	}
+	if v, ok := hermesComparableVersion(version); !ok || common.CompareVersion("0.12.0", v) {
+		modelConfig["api_mode"] = transport
+		return nil
+	}
+	if providers == nil {
+		if cfg["providers"] != nil {
+			return fmt.Errorf("invalid Hermes providers configuration: expected a mapping")
+		}
+		providers = make(map[string]interface{})
+	}
+	name := hermesCustomProviderName(providers, cfg["custom_providers"])
+	entry := map[string]interface{}{
+		"managed_by": "1panel",
+		"base_url":   account.BaseURL,
+		"transport":  transport,
+	}
+	if account.APIKey != "" {
+		entry["key_env"] = "CUSTOM_API_KEY"
+	}
+	providers[name] = entry
+	cfg["providers"] = providers
+	modelConfig["provider"] = "custom:" + name
+	delete(modelConfig, "base_url")
+	delete(modelConfig, "api_key")
+	return nil
+}
+
+func hermesCustomProviderName(providers map[string]interface{}, legacy interface{}) string {
+	used := make(map[string]bool)
+	reserve := func(value interface{}) {
+		name, _ := value.(string)
+		name = strings.ReplaceAll(strings.ToLower(strings.TrimSpace(name)), " ", "-")
+		used[strings.TrimPrefix(name, "custom:")] = true
+	}
+	for key, value := range providers {
+		entry, _ := value.(map[string]interface{})
+		reserve(key)
+		reserve(entry["name"])
+	}
+	entries, _ := legacy.([]interface{})
+	for _, value := range entries {
+		entry, _ := value.(map[string]interface{})
+		reserve(entry["name"])
+		reserve(entry["provider_key"])
+	}
+	name := "1panel"
+	for i := 2; used[name]; i++ {
+		name = fmt.Sprintf("1panel-%d", i)
+	}
+	return name
+}
+
 func prepareHermesInstallFiles(appInstall *model.AppInstall, account *model.AgentAccount, modelName string) error {
 	if appInstall == nil {
 		return fmt.Errorf("app install is required")
 	}
 	dataDir := path.Join(appInstall.GetPath(), "data")
-	if err := writeHermesConfig(dataDir, account, modelName, normalizeHermesTimezone(common.LoadTimeZoneByCmd())); err != nil {
+	if err := writeHermesConfig(dataDir, appInstall.Version, account, modelName, normalizeHermesTimezone(common.LoadTimeZoneByCmd())); err != nil {
 		return err
 	}
 	return files.NewFileOp().ChownR(dataDir, "1000", "1000", true)

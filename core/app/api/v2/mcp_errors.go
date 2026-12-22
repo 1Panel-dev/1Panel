@@ -6,6 +6,10 @@ func mcpConflictMessageKey(reason string) string {
 	switch reason {
 	case "settings_revision_changed":
 		return "ErrMCPSettingsChanged"
+	case "mcp_version_unavailable":
+		return "ErrMCPAppVersionUnavailable"
+	case "mcp_version_change_requires_install":
+		return "ErrMCPAppVersionChangeRequiresInstall"
 	case "credential_revision_changed":
 		return "ErrMCPCredentialChanged"
 	case "credential_revoked":
@@ -73,6 +77,8 @@ func mcpManagementMessage(code string, reasons ...string) string {
 		key = "ErrMCPPolicyChanged"
 	case "MCP_CATALOG_UNAVAILABLE":
 		key = "ErrMCPCatalogUnavailable"
+	case "MCP_APP_VERSIONS_UNAVAILABLE":
+		key = "ErrMCPAppVersionsUnavailable"
 	case "MCP_DISABLED":
 		key = "ErrMCPDisabled"
 	case "MCP_SECRET_KEY_UNAVAILABLE":

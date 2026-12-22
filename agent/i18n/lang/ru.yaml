@@ -166,6 +166,11 @@ ErrCustomApps: 'Установлено приложение. Сначала уд
 ErrCustomRuntimes: 'Установлена среда выполнения. Сначала удалите ее'
 ErrAppStoreSwitchBlocked: "Перед сменой репозитория удалите установленные на этом узле компоненты (среды выполнения: {{.runtimes}}, нелокальные приложения: {{.apps}})."
 ErrAppVersionDeprecated: 'Приложение {{ .name }} несовместимо с текущей версией 1Panel, пропущено'
+ErrDockerDebugLocal: "Поддерживается только стандартный локальный сокет Docker."
+ErrDockerLiveRestoreSwarm: "Для включения Live Restore необходимо убедиться, что Swarm неактивен."
+ErrDockerDebugLevel: "Перед включением отладки задайте log-level равным info или debug."
+ErrDockerDebugRestored: "Изменение не удалось. Прежние настройки и состояние отладки восстановлены. {{ .detail }}"
+ErrDockerDebugRecovery: "Восстановление не подтверждено. Проверьте daemon.json и состояние Docker. {{ .detail }}"
 ErrDockerFailed: 'Состояние Docker аномально, проверьте состояние сервиса'
 ErrDockerComposeCmdNotFound: 'Команда Docker Compose отсутствует, пожалуйста, установите эту команду на хост-машине сначала'
 UseExistImage: 'Образ уже существует, используется существующий образ'
@@ -699,6 +704,9 @@ DeviceNotFound: 'Устройство {{ .name }} не найдено'
 DeviceIsMounted: 'Устройство {{ .name }} подключено, сначала отключите'
 PartitionDiskErr: 'Не удалось разделить, {{ .err }}'
 FormatDiskErr: 'Не удалось отформатировать диск, {{ .err }}'
+DiskFilesystemUnknown: "Не удалось подключить раздел и определить файловую систему. Проверьте, отформатирован ли раздел и поддерживается ли его файловая система."
+DiskFilesystemMountFailed: "Не удалось подключить раздел {{ .name }}. Проверьте целостность файловой системы и поддержку драйвера."
+DiskAutoMountConfigFailed: "Диск подключён, но сохранить настройки автоматического подключения при загрузке не удалось. Проверьте /etc/fstab."
 MountDiskErr: 'Не удалось подключить диск, {{ .err }}'
 XfsNotFound: 'Файловая система xfs не обнаружена, сначала установите xfsprogs'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "Не удалось получить сос�
 ErrClusterInstallDatabaseNotReady: "База данных не прошла проверку готовности."
 ErrClusterInstallContainerStartup: "Контейнер базы данных {{ .name }} не перешёл в состояние готовности после запуска. Проверьте журналы контейнера."
 ErrClusterAppOnly: "Устанавливайте и обновляйте это приложение в разделе высокой доступности приложений."
+ErrPanelMCPAppOnly: "Установите или обновите 1Panel MCP в разделе управления MCP."
 ErrClusterUpgradeRequest: "Недопустимый запрос на обновление кластера."
 ErrClusterUpgradeMember: "Для обновления участник кластера должен быть запущен."
 ErrClusterUpgradeMultipleContainers: "Обновление участника кластера с несколькими контейнерами не поддерживается."
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "Кэш очищен: {{ .cleared }}, кэш пуст: {{ .sk
 ProxyCacheReloadFailed: "Кэш очищен, но не удалось перезагрузить конфигурацию OpenResty"
 
 PartedNotFound: 'Не найден parted или partprobe. Сначала установите пакет parted'
+
+ErrDiagnosticTarget: "Неверный адрес проверки"
+ErrDiagnosticBusy: "Все проверки заняты. Повторите позже."
+ErrDiagnosticNXDomain: "Домен не существует"
+ErrDiagnosticNoRecord: "Нет записей запрошенного типа"
+ErrDiagnosticFailed: "Ошибка проверки: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Не удалось изменить языковые настройки сервера.'
+ErrLocaleReview: 'Не удалось проверить восстановление. Проверьте настройки локали системы.'
+ErrLocaleTransaction: 'Не удалось проверить план установки или он затрагивает другие пакеты. Проверьте зависимости.'
+ErrLocaleBusy: 'Уже выполняется другая операция с языками.'
+ErrLocaleConflict: 'Настройки локали изменились или конфликтуют. Проверьте их и снова откройте настройки.'
+ErrLocaleInvalid: 'Недопустимая или недоступная для этой операции локаль.'

@@ -162,6 +162,9 @@ const message = {
             delete: 'حذف',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'زمان شروع',
             timeEnd: 'زمان پایان',
             timeRange: 'تا',
@@ -204,6 +207,7 @@ const message = {
             selectColumn: 'انتخاب ستون',
             local: 'محلی',
             serialNumber: 'شماره',
+            setGroup: 'تعیین گروه',
             manageGroup: 'مدیریت گروه‌ها',
             backToList: 'بازگشت به لیست',
             keepEdit: 'ادامه ویرایش',
@@ -1223,6 +1227,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'قابلیت‌های NVIDIA GPU را برای کانتینر تنظیم کنید. معمولاً توصیه می‌شود گزینه‌های پیش‌فرض را حفظ کنید.\n• gpu: دسترسی کانتینر به GPU را مجاز می‌کند. انتخاب آن الزامی است.\n• utility: از بررسی وضعیت و پایش GPU، مانند nvidia-smi، پشتیبانی می‌کند.\n• compute: از محاسبات GPU، از جمله CUDA، پشتیبانی می‌کند. معمولاً برای استنتاج مدل لازم است.',
             gpuSelectRequired: 'حداقل یک دستگاه GPU موجود را انتخاب کنید.',
+            gpuCustomReadOnly: 'تنظیمات سفارشی GPU این کانتینر هنگام ویرایش حفظ می‌شود.',
+            gpuDriverUnavailable: 'پردازنده گرافیکی NVIDIA شناسایی شد اما در دسترس نیست. درایور را بررسی کنید.',
             gpuUnsupported: 'پشتیبانی نمی‌شود',
             gpuNotDetected: 'هیچ شتاب‌دهنده پشتیبانی‌شده‌ای شناسایی نشد',
             gpuMissing: 'در دسترس نیست',
@@ -1376,7 +1382,7 @@ const message = {
                 rtxPro5000:
                     'نسخه سفارشی برای NVIDIA RTX Pro 5000، بهینه‌شده برای DeepSeek-V4.1-Flash-1017. ایمیج توسط 1Panel نگهداری می‌شود.',
                 dspark: 'نسخه سفارشی برای دو دستگاه NVIDIA GB10، بهینه‌شده برای DeepSeek-V4-Flash. ایمیج توسط 1Panel نگهداری می‌شود.',
-                dspark4: 'نسخه سفارشی برای چهار دستگاه NVIDIA GB10، بهینه‌شده برای DeepSeek-V4.1-Flash.',
+                dspark4: 'نسخه سفارشی برای چهار دستگاه NVIDIA GB10، بهینه‌شده برای {model}.',
             },
             syncModelAccount: 'همگام‌سازی با سرویس مدل',
             modelAccountAddressHelper:
@@ -1391,7 +1397,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'فقط DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp پشتیبانی می‌شود. هر دو دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
             vllmGB10FourNodeModelHelper:
-                'فقط DeepSeek-V4.1-Flash پشتیبانی می‌شود. هر چهار دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
+                'فقط {model} پشتیبانی می‌شود. هر چهار دستگاه باید مدل کامل را در مسیر یکسان داشته باشند.',
             modelDirectoryPlaceholder: 'جستجوی مدل یا وارد کردن مسیر کامل',
             selectModel: 'انتخاب مدل',
             selectModelDirectory: 'انتخاب پوشه',
@@ -2331,12 +2337,22 @@ const message = {
         installNow: 'اکنون نصب کنید',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'ارتقای نسخه',
+        upgradeAvailable: 'نسخهٔ {0} در دسترس است. برای ارتقا کلیک کنید.',
         reloadInstallConfirm: 'بارگیری مجدد و بازنویسی تنظیمات ذخیره‌نشده انجام شود؟',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'یک مرجع معتبر برای تصویر Docker با برچسب یا چکیده SHA-256 وارد کنید.',
+        appVersion: 'نسخهٔ برنامه',
+        adapterVersion: 'نسخهٔ محیط اجرا',
+        currentAppVersion: 'نسخهٔ فعلی برنامه',
+        existingImage: 'تصویر موجود',
+        selectAppVersion: 'نسخهٔ برنامه را انتخاب کنید',
+        versionCatalogUnavailable: '1Panel MCP یافت نشد. فروشگاه رسمی را همگام‌سازی و فهرست را تازه‌سازی کنید.',
+        noCompatibleVersions: 'هیچ نسخه‌ای با این پنل و گرهٔ اصلی سازگار نیست.',
+        noUpgradeVersions: 'نسخهٔ جدیدتری از برنامه در دسترس نیست.',
+        versionSelectionChanged: 'نسخهٔ انتخاب‌شده تغییر کرده یا حذف شده است. دوباره نسخه‌ای انتخاب کنید.',
+        versionLoadFailed: 'بارگیری نسخه‌های برنامه ممکن نبود. برای تلاش دوباره فهرست را تازه‌سازی کنید.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2611,6 +2627,18 @@ const message = {
             'جریان گزارش قطع شده است. برای بارگیری گزارش‌های اخیر و ادامه دریافت گزارش‌ها، دوباره متصل شوید.',
         logsUnavailable:
             'کانتینر وجود ندارد یا حذف شده است. لاگ‌های کانتینر در دسترس نیستند. کانتینر را دوباره ایجاد کنید و مجدداً تلاش کنید.',
+        daemonLogLevel: 'سطح گزارش',
+        viewDaemonLog: 'مشاهده گزارش‌ها',
+        daemonDebug: 'حالت اشکال\u200cزدایی',
+        daemonDebugHelp:
+            'جزئیات موتور Docker ثبت می\u200cشود. پس از عیب\u200cیابی برای کاهش حجم گزارش\u200cها آن را خاموش کنید.',
+        debugConfirm:
+            'حالت اشکال\u200cزدایی: {0}. تنظیمات بدون راه\u200cاندازی مجدد Docker بارگذاری شود؟ سایر تغییرات قابل بارگذاری مجدد نیز ممکن است اعمال شوند.',
+        debugLevelConflict: 'پیش از فعال کردن اشکال‌زدایی، log-level را روی info یا debug تنظیم کنید.',
+        debugLevelWarning:
+            'اگر log-level روی debug باشد، پس از راه‌اندازی مجدد Docker حتی با غیرفعال بودن اشکال‌زدایی نیز ممکن است پیام‌های اشکال‌زدایی ثبت شوند.',
+        debugUnavailable: 'خواندن تنظیمات یا وضعیت ممکن نیست. سرویس Docker و فایل تنظیمات را بررسی کنید.',
+        debugMismatch: 'کلید وضعیت فعلی را نشان می\u200cدهد که با فایل تنظیمات متفاوت است.',
         nvidiaSupport: 'پشتیبانی از GPU انویدیا',
         nvidiaHelper:
             'محیط اجرای کانتینر NVIDIA را ثبت می‌کند. ابتدا NVIDIA Container Toolkit را نصب کنید. GPU را جداگانه به هر کانتینر اختصاص دهید.',
@@ -2921,7 +2949,7 @@ const message = {
         ipv6TablesHelper: 'پیکربندی خودکار IPv6 Docker برای قوانین iptables.',
         experimentalHelper:
             'فعال‌سازی ip6tables نیاز به روشن بودن این پیکربندی دارد؛ در غیر این صورت ip6tables نادیده گرفته می‌شود',
-        cutLog: 'گزینه لاگ',
+        cutLog: 'چرخش گزارش‌های کانتینر',
         cutLogHelper1: 'پیکربندی فعلی فقط بر کانتینرهای تازه ایجاد شده تأثیر می‌گذارد.',
         cutLogHelper2: 'کانتینرهای موجود باید برای اعمال پیکربندی مجدداً ایجاد شوند.',
         cutLogHelper3:
@@ -3328,6 +3356,25 @@ const message = {
             swapOff: 'حداقل اندازه پارتیشن ۴۰ کیلوبایت است. تنظیم آن روی ۰ پارتیشن Swap را غیرفعال می‌کند.',
         },
         device: {
+            language: 'زبان سرور',
+            installLanguagePack: 'نصب بستهٔ ترجمهٔ موردنیاز ({0})',
+            confirmLanguagePack: 'آیا {0} نصب شود؟ زبان سرور تغییر نمی‌کند.',
+            legacyLanguage:
+                'در تنظیمات محلی فعلی ({0})، کدگذاری UTF-8 مشخص نشده است. برای نمایش درست متن در ترمینال، یک گزینه با کدگذاری UTF-8 انتخاب کنید.',
+            languageHint:
+                'برای ترمینال گزینه‌ای با کدگذاری UTF-8 انتخاب کنید. پس از تغییر زبان، یک نشست جدید ترمینال باز کنید. ممکن است لازم باشد برخی سرویس‌ها را دوباره راه‌اندازی کنید.',
+            switchLanguage: 'تغییر',
+            currentLanguage: 'زبان فعلی: {0}',
+            switchConfirm: 'زبان سرور به {0} تغییر کند؟',
+            addLanguage: 'افزودن',
+            newLanguage: 'افزودن زبان',
+            chooseLanguage: 'زبانی را انتخاب کنید',
+            installedLanguage: 'نصب‌شده',
+            packQueryFailed:
+                'بررسی بسته‌های ترجمه ممکن نبود. ایجاد تنظیمات محلی همچنان ممکن است، اما برخی پیام‌ها ممکن است انگلیسی بمانند.',
+            noLanguages: 'هیچ زبانی برای نصب خودکار در دسترس نیست.',
+            removeOverrides: 'تنظیمات ناسازگار زیر حذف می‌شوند: {0}.',
+            terminalHint: 'برای نصب زبان‌های دیگر از ترمینال استفاده کنید.',
             dnsHelper: 'سرور DNS',
             dnsAlert:
                 'توجه! تغییر پیکربندی فایل /etc/resolv.conf پس از راه‌اندازی مجدد سیستم، فایل را به مقادیر پیش‌فرض بازمی‌گرداند.',
@@ -4084,6 +4131,9 @@ const message = {
         S3: 'آمازون S3',
         mode: 'حالت',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'از پورت API سرویس S3 (پیش‌فرض ۹۰۰۰) استفاده کنید. اگر RustFS محلی است، پوشه پشتیبان را از اسنپ‌شات‌ها حذف کنید.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'اتصال WebDAV به Alist را می‌توانید در مستندات رسمی مشاهده کنید',
@@ -4163,6 +4213,8 @@ const message = {
         backupCACertHelp:
             'برای استفاده از CAهای سیستم خالی بگذارید. برای فضای ذخیره‌سازی HTTPS خودمیزبان، گواهی CA را وارد کنید. اعتبارسنجی گواهی همیشه فعال است.',
         loadBucket: 'دریافت سطل',
+        ossRegionHelp:
+            'برای تشخیص خودکار منطقه از روی Endpoint، این فیلد را خالی بگذارید. برای دامنه‌های سفارشی یا شتاب‌یافته، منطقه باکت را وارد کنید.',
         accountName: 'نام حساب',
         accountKey: 'کلید حساب',
         address: 'آدرس',
@@ -8860,6 +8912,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'نتیجه',
+        title: 'عیب‌یابی شبکه',
+        target: 'مقصد',
+        run: 'شروع بررسی',
+        count: 'تعداد بسته‌ها',
+        record: 'نوع رکورد',
+        empty: 'مقصد را وارد کنید و بررسی را اجرا کنید تا نتایج نمایش داده شوند.',
+        recent: 'بررسی‌های اخیر',
+        clear: 'پاک کردن',
+        server: 'نشانی IP سرور DNS',
+        redirect: 'دنبال کردن تغییر مسیرها (حداکثر ۵)',
+        hint: 'بررسی‌ها از گره فعلی انجام می‌شوند. HTTP از GET استفاده می‌کند.',
+        completed: 'تکمیل شد',
+        failed: 'ناموفق',
+        timeout: 'مهلت پایان یافت',
+    },
     ...getFuLocaleMessage('fa'),
     ...message,
 };

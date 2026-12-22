@@ -6,7 +6,11 @@
             </el-button>
         </template>
         <template #rightToolBar>
-            <TableSearch v-model:searchName="searchName" @search="search" />
+            <TableSearch
+                :placeholder="$t('commons.search.nameOrDescription')"
+                v-model:searchName="searchName"
+                @search="search"
+            />
             <TableRefresh @search="search" />
         </template>
         <template #main>
@@ -170,7 +174,11 @@ const search = async () => {
         .then((res) => {
             const keyword = searchName.value.trim().toLowerCase();
             items.value = keyword
-                ? (res.data || []).filter((item) => item.name.toLowerCase().includes(keyword))
+                ? (res.data || []).filter(
+                      (item) =>
+                          item.name.toLowerCase().includes(keyword) ||
+                          item.description?.toLowerCase().includes(keyword),
+                  )
                 : res.data || [];
         })
         .finally(() => {

@@ -228,7 +228,7 @@ func (u *BackupService) GetBuckets(req dto.ForBuckets) ([]interface{}, error) {
 	case constant.Sftp, constant.WebDAV:
 		varMap["username"] = req.AccessKey
 		varMap["password"] = req.Credential
-	case constant.OSS, constant.S3, constant.MinIo, constant.Cos, constant.Kodo:
+	case constant.OSS, constant.S3, constant.MinIo, constant.RustFS, constant.Cos, constant.Kodo:
 		varMap["accessKey"] = req.AccessKey
 		varMap["secretKey"] = req.Credential
 	}
@@ -349,6 +349,10 @@ func (u *BackupService) checkBackupConn(backup *model.BackupAccount) (bool, erro
 	client, err := newClient(backup, false)
 	if err != nil {
 		return false, err
+	}
+	if checker, ok := client.(interface{ CheckConnection(string) error }); ok {
+		err := checker.CheckConnection(backup.BackupPath)
+		return err == nil, err
 	}
 	fileItem := path.Join(global.Dir.BaseDir, "1panel/tmp/test/1panel")
 	if _, err := os.Stat(path.Dir(fileItem)); err != nil && os.IsNotExist(err) {
@@ -595,7 +599,7 @@ func newClientWithContext(ctx context.Context, account *model.BackupAccount, isE
 	case constant.Sftp, constant.WebDAV:
 		varMap["username"] = account.AccessKey
 		varMap["password"] = account.Credential
-	case constant.OSS, constant.S3, constant.MinIo, constant.Cos, constant.Kodo:
+	case constant.OSS, constant.S3, constant.MinIo, constant.RustFS, constant.Cos, constant.Kodo:
 		varMap["accessKey"] = account.AccessKey
 		varMap["secretKey"] = account.Credential
 	case constant.UPYUN:

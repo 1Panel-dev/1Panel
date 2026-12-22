@@ -73,6 +73,26 @@ func WithByLowerName(name string) DBOption {
 	}
 }
 
+func WithByLikeNameOrRemark(keyword string) DBOption {
+	return func(db *gorm.DB) *gorm.DB {
+		if keyword == "" {
+			return db
+		}
+		like := "%" + keyword + "%"
+		return db.Where("(name LIKE ? OR remark LIKE ?)", like, like)
+	}
+}
+
+func WithByLikeNameOrDescription(keyword string) DBOption {
+	return func(db *gorm.DB) *gorm.DB {
+		if keyword == "" {
+			return db
+		}
+		like := "%" + keyword + "%"
+		return db.Where("(name LIKE ? OR description LIKE ?)", like, like)
+	}
+}
+
 func WithByLikeName(name string) DBOption {
 	return func(g *gorm.DB) *gorm.DB {
 		if len(name) == 0 {

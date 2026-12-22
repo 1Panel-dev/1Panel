@@ -23,6 +23,7 @@ const (
 	Sftp        = "SFTP"
 	OneDrive    = "OneDrive"
 	MinIo       = "MINIO"
+	RustFS      = "RUSTFS"
 	Cos         = "COS"
 	Kodo        = "KODO"
 	WebDAV      = "WebDAV"
@@ -151,6 +152,7 @@ var WebUrlMap = map[string]struct{}{
 	"/settings/expired":       {},
 
 	"/toolbox":              {},
+	"/toolbox/network":      {},
 	"/toolbox/device":       {},
 	"/toolbox/supervisor":   {},
 	"/toolbox/clam":         {},

@@ -545,6 +545,9 @@ MCPDocumentHTTPWarning: "این نشانی از HTTP بدون رمزنگاری �
 # MCP management
 ErrMCPConflict: "تداخل داده‌های MCP. تازه‌سازی و بررسی کنید."
 ErrMCPSettingsChanged: "تنظیمات سرویس تغییر کرده است. پیش از ذخیره تازه‌سازی و بررسی کنید."
+ErrMCPAppVersionUnavailable: "نسخهٔ انتخاب‌شدهٔ برنامهٔ MCP در دسترس نیست. فهرست نسخه‌ها را تازه‌سازی کنید و دوباره انتخاب کنید."
+ErrMCPAppVersionChangeRequiresInstall: "برای تغییر نسخهٔ برنامهٔ MCP از فرم ارتقای نسخه استفاده کنید."
+ErrMCPAppVersionsUnavailable: "بارگیری نسخه‌های برنامهٔ MCP ممکن نبود. دوباره تلاش کنید."
 ErrMCPCredentialChanged: "اطلاعات ورود تغییر کرده است. پیش از ارسال تازه‌سازی و بررسی کنید."
 ErrMCPCredentialRevoked: "اطلاعات ورود لغو شده است. مورد جدیدی بسازید."
 ErrMCPCredentialNameExists: "نام اطلاعات ورود تکراری است. نام دیگری انتخاب کنید."
@@ -584,7 +587,6 @@ ErrMCPWebsiteHTTPPortRequired: "برای اتصال HTTPS از پورت HTTP د�
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "بررسی سرویس فعلی MCP"
 MCPInstallPullImage: "بررسی و دریافت تصویر"
-MCPInstallCatalog: "اعتبارسنجی قرارداد ابزارها"
 MCPInstallStarting: "راه‌اندازی کانتینر و بررسی سلامت آن"
 MCPInstallSaving: "ذخیره پیکربندی سرویس"
 MCPInstallCompleted: "نصب سرویس MCP تکمیل شد"
@@ -595,8 +597,7 @@ MCPInstallInterrupted: "راه‌اندازی مجدد پنل نصب را قطع
 MCPInstallFailed: "نصب ناموفق بود. Docker، تصویر و گزارش‌های پنل را بررسی کنید."
 MCPInstallRecoveryFailed: "نصب ناموفق و بازیابی سرویس ناقص است. وضعیت سرویس را بررسی کنید."
 MCPInstallLocalImage: "تصویر به‌صورت محلی موجود است؛ دریافت انجام نمی‌شود"
-MCPInstallVerifyImage: "اعتبارسنجی نسخه تصویر و قرارداد سرویس مدیریت‌شده"
-MCPInstallVerifiedImage: "اعتبارسنجی تصویر موفق بود"
+MCPInstallVerifyImage: "اعتبارسنجی تصویر و قرارداد ابزارها"
 
 PHPExtensionsNoTargets: "پس از کنار گذاشتن گره مبدأ، هیچ گره مقصدی باقی نمانده است"
 PHPExtensionsSyncTask: "همگام‌سازی قالب افزونه PHP [{{ .name }}]"

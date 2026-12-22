@@ -152,6 +152,11 @@ func (a *AppInstallService) PageWithContext(ctx context.Context, req request.App
 		}
 	}
 
+	if req.AppStore && req.SyncDatabases && req.Sync && !req.Update {
+		if err := repo.RegisterPgvectorDatabases(global.DB.WithContext(ctx)); err != nil {
+			return 0, nil, err
+		}
+	}
 	installDTOs, err := handleInstalledWithContext(ctx, installs, req.Update, req.Sync, req.CheckUpdate)
 	if err != nil {
 		return 0, nil, err
@@ -850,6 +855,9 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 }
 
 func (a *AppInstallService) SyncAll(systemInit bool) error {
+	if err := repo.RegisterPgvectorDatabases(global.DB); err != nil {
+		return err
+	}
 	allList, err := appInstallRepo.ListBy(context.Background())
 	if err != nil {
 		return err
@@ -902,7 +910,7 @@ func (a *AppInstallService) GetServices(key string) ([]response.AppService, erro
 		case constant.AppMysql:
 			types = []string{constant.AppMysql, constant.AppMysqlCluster}
 		case constant.AppPostgresql:
-			types = []string{constant.AppPostgresql, constant.AppPostgresqlCluster}
+			types = []string{constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster}
 		case constant.AppRedis:
 			types = []string{constant.AppRedis, constant.AppRedisCluster}
 		}
@@ -981,7 +989,7 @@ func (a *AppInstallService) GetUpdateVersions(req request.AppUpdateVersion) ([]d
 
 func getAppUpdateVersions(app model.App, install model.AppInstall, req request.AppUpdateVersion) ([]dto.AppVersion, error) {
 	var versions []dto.AppVersion
-	if constant.IsClusterApp(app.Key) {
+	if constant.IsClusterApp(app.Key) || isPanelMCPApp(app) {
 		return []dto.AppVersion{}, nil
 	}
 	var feishuLegacy, feishuConfigured, feishuChecked bool
@@ -1459,7 +1467,7 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 	envKey := ""
 	switch param {
 	case "password":
-		if appKey == "mysql" || appKey == "mariadb" || appKey == "postgresql" || appKey == "mongodb" {
+		if appKey == "mysql" || appKey == "mariadb" || appKey == "postgresql" || appKey == constant.AppPgvector || appKey == "mongodb" {
 			envKey = "PANEL_DB_ROOT_PASSWORD="
 		} else {
 			envKey = "PANEL_REDIS_ROOT_PASSWORD="
@@ -1500,7 +1508,7 @@ func updateInstallInfoInDB(appKey, appName, param string, value interface{}) err
 			"param": strings.ReplaceAll(appInstall.Param, oldVal, newVal),
 			"env":   strings.ReplaceAll(appInstall.Env, oldVal, newVal),
 		}, repo.WithByID(appInstall.ID))
-		if appKey == "mysql" || appKey == "postgresql" || appKey == "mongodb" {
+		if appKey == "mysql" || appKey == "postgresql" || appKey == constant.AppPgvector || appKey == "mongodb" {
 			return nil
 		}
 	}

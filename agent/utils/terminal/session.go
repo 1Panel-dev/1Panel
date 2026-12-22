@@ -256,7 +256,6 @@ func (s *Session) Attach(ws *websocket.Conn, cols, rows int) (*attachment, error
 		s.rows = rows
 	}
 	cols, rows = s.cols, s.rows
-	att.cursor = s.ring.Oldest()
 	if s.revalidatePending {
 		att.cursor = s.revalidateCursor
 	}

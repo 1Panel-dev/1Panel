@@ -1,5 +1,7 @@
 import i18n from '@/lang';
 
+export const objectStorageTypes = ['COS', 'KODO', 'MINIO', 'RUSTFS', 'OSS', 'S3'];
+
 export const cities = [
     { value: 'ap-beijing-1', label: i18n.global.t('setting.ap_beijing_1') },
     { value: 'ap-beijing', label: i18n.global.t('setting.ap_beijing') },

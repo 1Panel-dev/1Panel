@@ -8,9 +8,6 @@
                 <el-button type="primary" plain @click="onOpenGroupDialog()">
                     {{ $t('commons.table.group') }}
                 </el-button>
-                <el-button type="primary" plain :disabled="selects.length === 0" @click="onBatchDelete(null)">
-                    {{ $t('commons.button.delete') }}
-                </el-button>
             </template>
             <template #rightToolBar>
                 <el-select v-model="group" @change="applyFilters" clearable class="p-w-200">
@@ -31,7 +28,13 @@
                     <el-option :label="$t('commons.table.all')" value="" />
                     <el-option v-for="name in userList" :key="name" :label="name" :value="name" />
                 </el-select>
-                <TableSearch @search="applyFilters" v-model:searchName="info" />
+                <TableSearch
+                    :placeholder="
+                        $t('commons.table.name') + ' / ' + $t('terminal.ip') + ' / ' + $t('commons.table.description')
+                    "
+                    @search="applyFilters"
+                    v-model:searchName="info"
+                />
                 <TableRefresh @search="refresh" />
                 <fu-table-column-select
                     :columns="columns"
@@ -46,6 +49,7 @@
                     :columns="columns"
                     localKey="terminalHostColumn"
                     :cache-pagination="false"
+                    :selection-context="() => [info]"
                     :pagination-config="paginationConfig"
                     v-model:selects="selects"
                     :data="data"
@@ -102,10 +106,56 @@
                         </template>
                     </el-table-column>
                     <fu-table-operations width="200px" :buttons="buttons" :label="$t('commons.table.operate')" fix />
+                    <template #footerLeft="{ selected, toggleSelection }">
+                        <div class="footer-left-button" v-permission>
+                            <el-select v-model="batchOperation" class="p-w-200">
+                                <template #prefix>
+                                    <el-checkbox :model-value="selected" @click.stop @change="toggleSelection" />
+                                </template>
+                                <el-option :label="$t('commons.table.setGroup')" value="group" />
+                                <el-option :label="$t('commons.button.delete')" value="delete" />
+                            </el-select>
+                            <el-button
+                                type="primary"
+                                :disabled="!selects.length || !batchOperation"
+                                @click="runBatchOperation"
+                            >
+                                {{ $t('website.batchOperate') }}
+                                <span v-if="selects.length" class="ml-1">({{ selects.length }})</span>
+                            </el-button>
+                        </div>
+                    </template>
                 </ComplexTable>
             </template>
         </LayoutContent>
 
+        <DrawerPro
+            v-model="batchGroup.visible"
+            :confirm-before-close="batchGroup.loading"
+            :header="$t('commons.table.setGroup')"
+            size="30%"
+        >
+            <el-form label-position="top">
+                <el-form-item :label="$t('commons.table.group')" required>
+                    <el-select v-model="batchGroup.groupID" :disabled="batchGroup.loading" filterable>
+                        <el-option v-for="item in groupList" :key="item.id" :label="item.name" :value="item.id" />
+                    </el-select>
+                </el-form-item>
+            </el-form>
+            <template #footer>
+                <el-button :disabled="batchGroup.loading" @click="batchGroup.visible = false">
+                    {{ $t('commons.button.cancel') }}
+                </el-button>
+                <el-button
+                    type="primary"
+                    :loading="batchGroup.loading"
+                    :disabled="!batchGroup.groupID"
+                    @click="submitGroup"
+                >
+                    {{ $t('commons.button.confirm') }}
+                </el-button>
+            </template>
+        </DrawerPro>
         <OpDialog ref="opRef" @search="refresh" />
         <OperateDialog @search="refresh" ref="dialogRef" />
         <GroupDialog @search="refresh" ref="dialogGroupRef" />
@@ -116,7 +166,7 @@
 import { useSearchState } from '@/utils/search-reset';
 import GroupDialog from '@/components/agent-group/index.vue';
 import OperateDialog from '@/views/terminal/host/operate/index.vue';
-import { deleteHost, editHostGroup, getHostUsers, searchHosts } from '@/api/modules/terminal';
+import { batchUpdateHostGroup, deleteHost, editHostGroup, getHostUsers, searchHosts } from '@/api/modules/terminal';
 import { getAgentGroupList } from '@/api/modules/group';
 import { toRef, reactive, ref } from 'vue';
 import i18n from '@/lang';
@@ -138,7 +188,14 @@ const changeSort = ({ prop, order }: { prop: string; order: string | null }) => 
 const loading = ref();
 const data = ref();
 const groupList = ref();
-const selects = ref<any>([]);
+const selects = ref<Host.Host[]>([]);
+const batchOperation = ref<'group' | 'delete'>();
+const batchGroup = reactive({
+    visible: false,
+    loading: false,
+    groupID: undefined as number | undefined,
+    ids: [] as number[],
+});
 const paginationConfig = reactive({
     currentPage: 1,
     pageSize: 20,
@@ -183,27 +240,37 @@ const onOpenGroupDialog = () => {
     dialogGroupRef.value!.acceptParams({ type: 'host' });
 };
 
-const onBatchDelete = async (row: Host.Host | null) => {
-    let names = [];
-    let ids = [];
-    if (row) {
-        names = [row.name + '[' + row.addr + ']'];
-        ids = [row.id];
-    } else {
-        selects.value.forEach((item: Host.Host) => {
-            names.push(item.name + '[' + item.addr + ']');
-            ids.push(item.id);
-        });
+const runBatchOperation = () => {
+    if (batchOperation.value === 'delete') return onDelete();
+    if (batchOperation.value === 'group') {
+        batchGroup.ids = selects.value.map((host) => host.id);
+        batchGroup.groupID = undefined;
+        batchGroup.visible = true;
     }
+};
+
+const submitGroup = async () => {
+    if (!batchGroup.groupID || batchGroup.loading) return;
+    batchGroup.loading = true;
+    try {
+        await batchUpdateHostGroup({ ids: batchGroup.ids, groupID: batchGroup.groupID });
+        batchGroup.visible = false;
+        MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
+        await search();
+    } finally {
+        batchGroup.loading = false;
+    }
+};
+
+const onDelete = (row?: Host.Host) => {
+    const rows = row ? [row] : selects.value;
+    const title = i18n.global.t('commons.button.delete');
     opRef.value.acceptParams({
-        title: i18n.global.t('commons.button.delete'),
-        names: names,
-        msg: i18n.global.t('commons.msg.operatorHelper', [
-            i18n.global.t('terminal.host'),
-            i18n.global.t('commons.button.delete'),
-        ]),
+        title,
+        names: rows.map((host) => `${host.name}[${host.addr}]`),
+        msg: i18n.global.t('commons.msg.operatorHelper', [i18n.global.t('terminal.host'), title]),
         api: deleteHost,
-        params: { ids: ids },
+        params: { ids: rows.map((host) => host.id) },
     });
 };
 
@@ -220,7 +287,7 @@ const refresh = () => {
     return search();
 };
 
-const updateGroup = async (row: any) => {
+const updateGroup = async (row: Host.Host) => {
     await editHostGroup({ id: row.id, groupID: row.groupID });
     search();
     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
@@ -242,9 +309,7 @@ const buttons = [
     },
     {
         label: i18n.global.t('commons.button.delete'),
-        click: (row: Host.Host) => {
-            onBatchDelete(row);
-        },
+        click: onDelete,
     },
 ];
 

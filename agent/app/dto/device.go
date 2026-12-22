@@ -1,6 +1,7 @@
 package dto
 
 type DeviceBaseInfo struct {
+	Language  string       `json:"language"`
 	DNS       []string     `json:"dns"`
 	Hosts     []HostHelper `json:"hosts"`
 	Hostname  string       `json:"hostname"`

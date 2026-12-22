@@ -166,6 +166,11 @@ ErrCustomApps: 'برنامه‌های نصب شده شناسایی شدند؛ ا
 ErrCustomRuntimes: 'محیط‌های اجرایی نصب شده شناسایی شدند؛ ابتدا حذف کنید'
 ErrAppStoreSwitchBlocked: "پیش از تغییر مخزن، موارد نصب‌شده روی این گره را حذف کنید (محیط‌های اجرا: {{.runtimes}}، برنامه‌های غیرمحلی: {{.apps}})."
 ErrAppVersionDeprecated: "برنامه {{ .name }} با نسخه فعلی 1Panel سازگار نیست، رد شد"
+ErrDockerDebugLocal: "فقط سوکت محلی پیش‌فرض Docker پشتیبانی می‌شود."
+ErrDockerLiveRestoreSwarm: "برای فعال کردن Live Restore باید غیرفعال بودن Swarm تأیید شود."
+ErrDockerDebugLevel: "پیش از فعال کردن اشکال‌زدایی، log-level را روی info یا debug تنظیم کنید."
+ErrDockerDebugRestored: "تغییر ناموفق بود. تنظیمات و وضعیت قبلی اشکال‌زدایی بازیابی شدند. {{ .detail }}"
+ErrDockerDebugRecovery: "بازیابی تأیید نشد. daemon.json و وضعیت Docker را بررسی کنید. {{ .detail }}"
 ErrDockerFailed: 'Docker غیرعادی است؛ وضعیت سرویس را بررسی کنید'
 ErrDockerComposeCmdNotFound: 'Docker Compose روی میزبان یافت نشد'
 UseExistImage: 'تصویر وجود دارد؛ استفاده از تصویر موجود'
@@ -700,6 +705,9 @@ DeviceNotFound: "دستگاه {{ .name }} یافت نشد"
 DeviceIsMounted: 'دستگاه {{ .name }} متصل است؛ ابتدا قطع اتصال کنید'
 PartitionDiskErr: 'پارتیشن‌بندی ناموفق بود: {{ .err }}'
 FormatDiskErr: 'فرمت کردن ناموفق بود: {{ .err }}'
+DiskFilesystemUnknown: "اتصال ناموفق بود و سیستم فایل شناسایی نشد. بررسی کنید که پارتیشن فرمت شده باشد و سیستم از این قالب پشتیبانی کند."
+DiskFilesystemMountFailed: "اتصال پارتیشن {{ .name }} ناموفق بود. یکپارچگی سیستم فایل و پشتیبانی درایور را بررسی کنید."
+DiskAutoMountConfigFailed: "دیسک متصل شد، اما تنظیمات اتصال خودکار هنگام راه‌اندازی ذخیره نشد. فایل /etc/fstab را بررسی کنید."
 MountDiskErr: 'اتصال ناموفق بود: {{ .err }}'
 XfsNotFound: 'xfs یافت نشد؛ ابتدا xfsprogs را نصب کنید'
 
@@ -884,6 +892,7 @@ ErrClusterInstallContainerInspect: "خواندن وضعیت کانتینر پا�
 ErrClusterInstallDatabaseNotReady: "پایگاه داده بررسی آمادگی را با موفقیت نگذرانْد."
 ErrClusterInstallContainerStartup: "کانتینر پایگاه دادهٔ {{ .name }} پس از راه‌اندازی آماده نشد. گزارش‌های کانتینر را بررسی کنید."
 ErrClusterAppOnly: "این برنامه را در بخش دسترس‌پذیری بالای برنامه‌ها نصب و به‌روزرسانی کنید."
+ErrPanelMCPAppOnly: "1Panel MCP را از بخش مدیریت MCP نصب یا به‌روزرسانی کنید."
 ErrClusterUpgradeRequest: "درخواست ارتقای خوشه نامعتبر است."
 ErrClusterUpgradeMember: "برای ارتقا، عضو خوشه باید در حال اجرا باشد."
 ErrClusterUpgradeMultipleContainers: "ارتقای عضو خوشه‌ای که چند کانتینر دارد پشتیبانی نمی‌شود."
@@ -1010,3 +1019,17 @@ ProxyCacheSummary: "پاک‌شده: {{ .cleared }}، بدون نیاز به پ�
 ProxyCacheReloadFailed: "کش پاک شد، اما بارگذاری مجدد OpenResty ناموفق بود"
 
 PartedNotFound: 'parted یا partprobe یافت نشد؛ ابتدا بسته parted را نصب کنید'
+
+ErrDiagnosticTarget: "هدف نامعتبر است"
+ErrDiagnosticBusy: "سامانه مشغول است. بعداً تلاش کنید."
+ErrDiagnosticNXDomain: "دامنه وجود ندارد"
+ErrDiagnosticNoRecord: "رکوردی از نوع درخواستی یافت نشد"
+ErrDiagnosticFailed: "بررسی ناموفق بود: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'عملیات زبان سرور ناموفق بود.'
+ErrLocaleReview: 'بازیابی تأیید نشد. تنظیمات زبان سیستم را بررسی کنید.'
+ErrLocaleTransaction: 'برنامه نصب قابل تأیید نیست یا روی بسته‌های دیگر اثر دارد. وابستگی‌ها را بررسی کنید.'
+ErrLocaleBusy: 'عملیات زبان دیگری در حال اجراست.'
+ErrLocaleConflict: 'تنظیمات زبان تغییر کرده یا ناسازگار است. پس از بررسی، تنظیمات را دوباره باز کنید.'
+ErrLocaleInvalid: 'این زبان نامعتبر است یا برای این عملیات در دسترس نیست.'

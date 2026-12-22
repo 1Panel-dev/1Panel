@@ -20,6 +20,18 @@ const toolboxRouter = {
             meta: {},
             children: [
                 {
+                    path: 'network',
+                    name: 'ToolboxNetwork',
+                    component: () => import('@/views/toolbox/network/index.vue'),
+                    hidden: true,
+                    meta: {
+                        parent: 'menu.toolbox',
+                        title: 'networkCheck.title',
+                        activeMenu: '/toolbox',
+                        permission: 'toolbox_view',
+                    },
+                },
+                {
                     path: 'device',
                     name: 'Device',
                     component: () => import('@/views/toolbox/device/index.vue'),

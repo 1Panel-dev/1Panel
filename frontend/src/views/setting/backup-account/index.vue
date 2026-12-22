@@ -126,6 +126,7 @@ import { useSearchState } from '@/utils/search-reset';
 import { dateFormat } from '@/utils/date';
 import { toRef, onMounted, ref } from 'vue';
 import { searchBackup, deleteBackup, refreshToken } from '@/api/modules/backup';
+import { objectStorageTypes } from './helper';
 import Operate from '@/views/setting/backup-account/operate/index.vue';
 import DetailShow from '@/components/detail-show/index.vue';
 import { Backup } from '@/api/interface/backup';
@@ -187,12 +188,8 @@ const search = async () => {
 };
 
 const loadEndpoint = (row: any) => {
-    if (row.type === 'COS' || row.type === 'MINIO' || row.type === 'OSS' || row.type === 'S3') {
-        return row.varsJson['endpoint'];
-    }
-    if (row.type === 'KODO') {
-        return row.varsJson['domain'];
-    }
+    if (row.type === 'KODO') return row.varsJson['domain'];
+    if (objectStorageTypes.includes(row.type)) return row.varsJson['endpoint'];
     return '';
 };
 
@@ -239,7 +236,7 @@ const onInspect = (row: any) => {
     if (row.type === 'S3') {
         list.push({ label: i18n.global.t('setting.mode'), value: row.varsJson['mode'] });
     }
-    if (row.type === 'COS' || row.type === 'KODO' || row.type === 'MINIO' || row.type === 'OSS' || row.type === 'S3') {
+    if (objectStorageTypes.includes(row.type)) {
         if (row.rememberAuth) {
             list.push({ label: 'Access Key ID', value: Base64.decode(row.accessKey) });
             list.push({ label: 'Secret Key', value: Base64.decode(row.credential) });
@@ -267,13 +264,13 @@ const onInspect = (row: any) => {
             }
         }
     }
-    if (row.type === 'COS' || row.type === 'S3') {
+    if (row.type === 'COS' || row.type === 'S3' || row.type === 'RUSTFS') {
         list.push({ label: 'Region', value: row.varsJson['region'] || '' });
     }
-    if (row.type === 'COS' || row.type === 'KODO' || row.type === 'MINIO' || row.type === 'OSS' || row.type === 'S3') {
+    if (objectStorageTypes.includes(row.type)) {
         list.push({
             label: row.type === 'KODO' ? i18n.global.t('setting.domain') : 'Endpoint',
-            value: row.varsJson['endpoint'] || '',
+            value: loadEndpoint(row) || '',
         });
         list.push({ label: 'Bucket', value: row.bucket });
     }

@@ -162,6 +162,9 @@ const message = {
             delete: 'Eliminar',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Hora de inicio',
             timeEnd: 'Hora de fin',
             timeRange: 'Hasta',
@@ -202,6 +205,7 @@ const message = {
             selectColumn: 'Seleccionar columna',
             local: 'local',
             serialNumber: 'Número de serie',
+            setGroup: 'Asignar grupo',
             manageGroup: 'Gestionar grupos',
             backToList: 'Volver a la lista',
             keepEdit: 'Continuar Editando',
@@ -1241,6 +1245,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Configure las capacidades de NVIDIA GPU del contenedor. Se recomienda mantener las opciones predeterminadas.\n• gpu: Permite al contenedor acceder a la GPU. Obligatorio.\n• utility: Permite consultar y supervisar el estado de la GPU, por ejemplo, con nvidia-smi.\n• compute: Permite realizar cálculos en la GPU, como CUDA. Suele ser necesario para la inferencia de modelos.',
             gpuSelectRequired: 'Seleccione al menos un dispositivo GPU disponible.',
+            gpuCustomReadOnly: 'Se conservará la configuración personalizada de GPU del contenedor al editarlo.',
+            gpuDriverUnavailable: 'Se detectó una GPU NVIDIA, pero no está disponible. Compruebe el controlador.',
             gpuUnsupported: 'No compatible',
             gpuNotDetected: 'No se detectaron aceleradores compatibles',
             gpuMissing: 'No disponible',
@@ -1403,8 +1409,7 @@ const message = {
                 rtxPro5000:
                     'Versión personalizada para NVIDIA RTX Pro 5000, optimizada para DeepSeek-V4.1-Flash-1017. La imagen es mantenida por 1Panel.',
                 dspark: 'Versión personalizada para dos dispositivos NVIDIA GB10, optimizada para DeepSeek-V4-Flash. La imagen es mantenida por 1Panel.',
-                dspark4:
-                    'Versión personalizada para cuatro dispositivos NVIDIA GB10, optimizada para DeepSeek-V4.1-Flash.',
+                dspark4: 'Versión personalizada para cuatro dispositivos NVIDIA GB10, optimizada para {model}.',
             },
             syncModelAccount: 'Sincronizar con servicio de modelo',
             modelAccountAddressHelper:
@@ -1419,7 +1424,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Solo se admite DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp. Los dos dispositivos necesitan el modelo completo en la misma ruta.',
             vllmGB10FourNodeModelHelper:
-                'Solo se admite DeepSeek-V4.1-Flash. Los cuatro dispositivos necesitan el modelo completo en la misma ruta.',
+                'Solo se admite {model}. Los cuatro dispositivos necesitan el modelo completo en la misma ruta.',
             modelDirectoryPlaceholder: 'Buscar modelos o introducir una ruta completa',
             selectModel: 'Seleccionar modelo',
             selectModelDirectory: 'Seleccionar directorio',
@@ -2384,12 +2389,22 @@ const message = {
         installNow: 'Instalar ahora',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Actualización de versión',
+        upgradeAvailable: 'La versión {0} está disponible. Haz clic para actualizar.',
         reloadInstallConfirm: '¿Recargar y sobrescribir los ajustes sin guardar?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Introduzca una referencia de imagen Docker válida con una etiqueta o un resumen SHA-256.',
+        appVersion: 'Versión de la aplicación',
+        adapterVersion: 'Versión del entorno de ejecución',
+        currentAppVersion: 'Versión actual de la aplicación',
+        existingImage: 'Imagen existente',
+        selectAppVersion: 'Seleccione una versión de la aplicación',
+        versionCatalogUnavailable: 'No se encontró 1Panel MCP. Sincronice la tienda oficial y actualice la lista.',
+        noCompatibleVersions: 'No hay versiones compatibles con este panel y el nodo principal.',
+        noUpgradeVersions: 'No hay una versión más reciente disponible.',
+        versionSelectionChanged: 'La versión seleccionada cambió o fue retirada. Seleccione una versión de nuevo.',
+        versionLoadFailed: 'No se pudieron cargar las versiones. Actualice la lista para volver a intentarlo.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2673,6 +2688,18 @@ const message = {
             'El flujo de registros se ha desconectado. Vuelve a conectarte para cargar los registros recientes y reanudar la transmisión.',
         logsUnavailable:
             'El contenedor no existe o se ha eliminado. Los registros del contenedor no están disponibles. Vuelva a crear el contenedor e inténtelo de nuevo.',
+        daemonLogLevel: 'Nivel de registro',
+        viewDaemonLog: 'Ver registros',
+        daemonDebug: 'Modo de depuración',
+        daemonDebugHelp:
+            'Registra la actividad detallada de Docker Engine. Desactívalo después del diagnóstico para limitar los registros.',
+        debugConfirm:
+            '¿{0} el modo de depuración y recargar la configuración sin reiniciar Docker? También pueden aplicarse otros cambios pendientes compatibles con la recarga en caliente.',
+        debugLevelConflict: 'Establece log-level en info o debug antes de activar la depuración.',
+        debugLevelWarning:
+            'Con log-level en debug, Docker puede registrar mensajes de depuración al reiniciarse incluso con la depuración desactivada.',
+        debugUnavailable: 'No se puede leer la configuración o el estado. Revisa Docker y su configuración.',
+        debugMismatch: 'El interruptor muestra el estado actual, que difiere del archivo de configuración.',
         nvidiaSupport: 'Compatibilidad con GPU NVIDIA',
         nvidiaHelper:
             'Registra el entorno de ejecución de NVIDIA. Instala primero NVIDIA Container Toolkit. Asigna las GPU a cada contenedor por separado.',
@@ -3002,7 +3029,7 @@ const message = {
         ipv6TablesHelper: 'Configuración automática de reglas iptables para Docker IPv6.',
         experimentalHelper:
             'Para habilitar ip6tables, debe activar esta configuración; de lo contrario, se ignorará ip6tables.',
-        cutLog: 'Opción de logs',
+        cutLog: 'Rotación de logs de contenedores',
         cutLogHelper1: 'La configuración actual solo afectará a los contenedores nuevos.',
         cutLogHelper2: 'Los contenedores existentes deben ser recreados para que la configuración surta efecto.',
         cutLogHelper3:
@@ -3430,6 +3457,25 @@ const message = {
             swapOff: 'El tamaño mínimo es de 40 KB. Si lo pone en 0, desactivará la partición Swap.',
         },
         device: {
+            language: 'Idioma del servidor',
+            installLanguagePack: 'Instalar traducciones pendientes ({0})',
+            confirmLanguagePack: '¿Instalar {0}? El idioma del servidor no cambiará.',
+            legacyLanguage:
+                'La configuración regional actual ({0}) no especifica UTF-8. Elige una con UTF-8 para evitar caracteres ilegibles en la terminal.',
+            languageHint:
+                'Elige una configuración regional UTF-8 para la terminal. Tras el cambio, abre una nueva sesión. Puede que tengas que reiniciar algunos servicios.',
+            switchLanguage: 'Cambiar',
+            currentLanguage: 'Idioma actual: {0}',
+            switchConfirm: '¿Cambiar el idioma del servidor a {0}?',
+            addLanguage: 'Añadir',
+            newLanguage: 'Añadir idioma',
+            chooseLanguage: 'Selecciona un idioma',
+            installedLanguage: 'Instalado',
+            packQueryFailed:
+                'No se pudieron consultar los paquetes de traducción. Se pueden generar configuraciones regionales, pero algunos mensajes podrían seguir en inglés.',
+            noLanguages: 'No hay idiomas disponibles para la instalación automática.',
+            removeOverrides: 'Se eliminarán los ajustes en conflicto: {0}.',
+            terminalHint: 'Usa la terminal para instalar otros idiomas.',
             dnsHelper: 'Servidor DNS',
             dnsAlert: '¡Atención! Modificar el archivo /etc/resolv.conf lo restaurará tras reiniciar el sistema.',
             dnsHelper1: 'Si hay varios DNS, deben ir en líneas nuevas. Ejemplo:\n114.114.114.114\n8.8.8.8',
@@ -4205,6 +4251,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Modo',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Use el puerto de la API S3 (9000 por defecto). Si RustFS es local, excluya el directorio de copias de las instantáneas.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'La conexión WebDAV a Alist puede consultarse en la documentación oficial',
@@ -4285,6 +4334,8 @@ const message = {
         backupCACertHelp:
             'Déjelo vacío para usar las CA del sistema. Para almacenamiento HTTPS propio, pegue su certificado CA. La verificación de certificados permanece activa.',
         loadBucket: 'Obtener bucket',
+        ossRegionHelp:
+            'Déjelo en blanco para detectar la región a partir del endpoint. Para dominios personalizados o acelerados, indique la región del bucket.',
         accountName: 'Nombre de la cuenta',
         accountKey: 'Clave de la cuenta',
         address: 'Dirección',
@@ -9088,6 +9139,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Resultado',
+        title: 'Diagnóstico de red',
+        target: 'Destino',
+        run: 'Iniciar comprobación',
+        count: 'Número de paquetes',
+        record: 'Tipo de registro',
+        empty: 'Introduce un destino e inicia una comprobación para ver los resultados.',
+        recent: 'Comprobaciones recientes',
+        clear: 'Borrar',
+        server: 'IP del servidor DNS',
+        redirect: 'Seguir redirecciones (máx. 5)',
+        hint: 'Las comprobaciones se ejecutan desde el nodo actual. HTTP utiliza GET.',
+        completed: 'Completado',
+        failed: 'Error',
+        timeout: 'Tiempo de espera agotado',
+    },
     ...getFuLocaleMessage('es-ES'),
     ...message,
 };

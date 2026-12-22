@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 
 	osssdk "github.com/aliyun/aliyun-oss-go-sdk/oss"
 )
@@ -15,20 +17,54 @@ type ossClient struct {
 }
 
 func NewOssClient(vars map[string]interface{}) (*ossClient, error) {
-	endpoint := loadParamFromVars("endpoint", vars)
+	endpoint := strings.TrimSpace(loadParamFromVars("endpoint", vars))
+	if !strings.Contains(endpoint, "://") {
+		endpoint = "http://" + endpoint
+	}
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, fmt.Errorf("invalid OSS endpoint")
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	region, _ := vars["region"].(string)
+	region = strings.TrimSpace(region)
+	if region == "" {
+		region = ossRegionFromHost(host)
+	}
+	if region == "" {
+		return nil, fmt.Errorf("cannot determine OSS region from endpoint, please enter the bucket region (e.g. cn-hangzhou)")
+	}
 	accessKey := loadParamFromVars("accessKey", vars)
 	secretKey := loadParamFromVars("secretKey", vars)
 	bucketStr := loadParamFromVars("bucket", vars)
-	scType := loadParamFromVars("scType", vars)
-	if len(scType) == 0 {
+	scType, _ := vars["scType"].(string)
+	if scType == "" {
 		scType = "Standard"
 	}
-	client, err := osssdk.New(endpoint, accessKey, secretKey)
+	client, err := osssdk.New(endpoint, accessKey, secretKey,
+		osssdk.AuthVersion(osssdk.AuthV4),
+		osssdk.Region(region),
+		osssdk.UseCname(!strings.HasSuffix(host, ".aliyuncs.com")),
+	)
 	if err != nil {
 		return nil, err
 	}
 
 	return &ossClient{scType: scType, bucketStr: bucketStr, client: *client}, nil
+}
+
+func ossRegionFromHost(host string) string {
+	label, domain, _ := strings.Cut(host, ".")
+	switch domain {
+	case "aliyuncs.com":
+		if !strings.HasPrefix(label, "oss-") || strings.HasPrefix(label, "oss-accelerate") {
+			return ""
+		}
+		return strings.TrimSuffix(strings.TrimPrefix(label, "oss-"), "-internal")
+	case "oss.aliyuncs.com":
+		return label
+	}
+	return ""
 }
 
 func (o ossClient) ListBuckets() ([]interface{}, error) {

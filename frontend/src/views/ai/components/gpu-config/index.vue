@@ -13,15 +13,22 @@
                 @click.stop
                 @keydown.stop
                 v-model="model.enabled"
-                :disabled="loading"
+                :disabled="
+                    loading || (containerMode && (loadFailed || unsupported || (!hasSupportedGPU && !model.enabled)))
+                "
                 :aria-label="$t('aiTools.model.gpuAcceleration')"
                 @change="changeEnabled"
             />
-            <el-text v-if="!loading && !hasSupportedGPU && !model.enabled" type="info" size="small">
-                {{ $t(gpuDevices ? 'aiTools.model.gpuNotDetected' : 'aiTools.model.loadFailed') }}
-            </el-text>
+            <el-text v-if="statusMessage" type="info" size="small">{{ statusMessage }}</el-text>
+            <el-button v-if="containerMode && loadFailed" link type="primary" @click.stop.prevent="init(false)">
+                {{ $t('commons.button.retry') }}
+            </el-button>
         </summary>
-        <div v-if="model.enabled || model.error" v-show="!loading" class="form-section-body">
+        <div
+            v-if="(model.enabled || model.error) && (!containerMode || hasSupportedGPU)"
+            v-show="!loading"
+            class="form-section-body"
+        >
             <el-form-item
                 v-show="!groupEditor"
                 prop="gpu.mode"
@@ -113,7 +120,7 @@
                         v-if="model.mode === 'count'"
                         :label="$t('aiTools.model.gpuCount')"
                         prop="gpu.count"
-                        :rules="gpuCountRules"
+                        :rules="unchanged ? [] : gpuCountRules"
                     >
                         <el-input-number
                             v-model="model.count"
@@ -128,7 +135,7 @@
                         v-if="model.mode === 'devices'"
                         :label="$t('aiTools.model.gpuDevices')"
                         prop="gpu.deviceIDs"
-                        :rules="gpuDeviceRules"
+                        :rules="unchanged ? [] : gpuDeviceRules"
                     >
                         <template v-if="groupEditor" #label>
                             <span class="group-device-label">
@@ -154,11 +161,11 @@
                     </el-form-item>
                 </template>
             </div>
-            <p v-if="model.enabled && !numaNodes.length" class="input-help">
+            <p v-if="showNUMA && model.enabled && !numaNodes.length" class="input-help">
                 {{ $t('aiTools.model.numaTopologyUnavailable') }}
             </p>
             <details
-                v-if="model.enabled && model.numa && (numaNodes.length > 1 || numaBound)"
+                v-if="showNUMA && model.enabled && model.numa && (numaNodes.length > 1 || numaBound)"
                 :open="numaBound"
                 class="form-section"
             >
@@ -240,11 +247,11 @@
                             "
                         >
                             <el-option
-                                v-for="node in numaNodes"
-                                :key="node.id"
-                                :value="node.id"
-                                :label="`NUMA ${node.id} · CPU ${node.cpus || '—'}`"
-                                :disabled="!node.cpus || !node.memory"
+                                v-for="numaNode in numaNodes"
+                                :key="numaNode.id"
+                                :value="numaNode.id"
+                                :label="`NUMA ${numaNode.id} · CPU ${numaNode.cpus || '—'}`"
+                                :disabled="!numaNode.cpus || !numaNode.memory"
                             />
                             <el-option
                                 v-for="id in missingNUMANodes"
@@ -257,7 +264,10 @@
                     </el-form-item>
                 </div>
             </details>
-            <p v-if="!groupEditor && model.enabled && model.numa && model.numa.mode !== 'off'" class="input-help">
+            <p
+                v-if="showNUMA && !groupEditor && model.enabled && model.numa && model.numa.mode !== 'off'"
+                class="input-help"
+            >
                 {{ $t('aiTools.model.numaRequirements') }}
             </p>
             <el-form-item
@@ -287,7 +297,7 @@
                 </el-checkbox-group>
             </el-form-item>
         </div>
-        <template v-if="!loading">
+        <template v-if="!loading && !(containerMode && statusMessage)">
             <p v-for="warning in gpuWarnings" :key="warning" class="input-help">{{ warning }}</p>
             <el-alert
                 v-for="warning in vendorWarnings[imageType] || []"
@@ -330,16 +340,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onMounted, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue';
 import { InfoFilled } from '@element-plus/icons-vue';
 import GPUTopology from '@/views/ai/components/gpu-topology/index.vue';
 import { AI } from '@/api/interface/ai';
+import { loadContainerGPUDevices } from '@/api/modules/container';
 import { loadModelGPUDevices, listGPUGroups } from '@/api/modules/ai';
 import i18n from '@/lang';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 
 const props = withDefaults(
-    defineProps<{ node?: string; imageType?: string; collapsed?: boolean; groupEditor?: boolean }>(),
+    defineProps<{
+        node?: string;
+        imageType?: string;
+        collapsed?: boolean;
+        groupEditor?: boolean;
+        containerMode?: boolean;
+        unchanged?: boolean;
+    }>(),
     {
         imageType: 'nvidia',
         collapsed: false,
@@ -353,6 +371,11 @@ const currentNode = computed(() => props.node || pageNode.value);
 const model = defineModel<AI.ModelGPUConfig>({ required: true });
 const sectionRef = ref<HTMLDetailsElement>();
 const loading = ref(false);
+const detected = ref(false);
+const loadFailed = ref(false);
+const emit = defineEmits<{ ready: [node: string] }>();
+const showNUMA = computed(() => !props.containerMode);
+const unsupported = ref(false);
 const gpuWarnings = ref<string[]>([]);
 const vendorWarnings = ref<Record<string, string[]>>({});
 const gpuDevices = ref<AI.ModelGPUDevice[]>();
@@ -375,6 +398,7 @@ const groupSummary = computed(() => {
     const devices = model.value.deviceIDs
         .map((id) => gpuDevices.value?.find((device) => device.id === id)?.name || id)
         .join(', ');
+    if (!showNUMA.value) return devices;
     const config = model.value.numa;
     if (numaNodes.value.length <= 1 && !numaBound.value) return devices;
     const nodes =
@@ -435,6 +459,7 @@ const applyGroup = (id: number) => {
     model.value = {
         ...JSON.parse(JSON.stringify(group.gpu)),
         capabilities: model.value.capabilities,
+
         group: { id: group.id, name: group.name, revision: group.revision },
     };
 };
@@ -457,6 +482,7 @@ const groupCreated = async (name: string) => {
 };
 watch([() => props.imageType, currentNode], () => {
     groupEditorVisible.value = false;
+    if (props.containerMode) init(true);
 });
 const selectedNUMAGPUs = computed(() =>
     (gpuDevices.value || []).filter(
@@ -470,7 +496,7 @@ const missingNUMANodes = computed(() =>
 );
 const numaError = computed(() => {
     const config = model.value.numa;
-    if (!model.value.enabled || !config || config.mode === 'off') return '';
+    if (!showNUMA.value || !model.value.enabled || !config || config.mode === 'off') return '';
     let ids = config.nodes;
     if (config.mode === 'auto') {
         if (model.value.mode === 'count') return i18n.global.t('aiTools.model.numaCount');
@@ -504,6 +530,19 @@ const numaRules = [
 const hasSupportedGPU = computed(() =>
     Boolean(gpuDevices.value?.some((item) => item.type === props.imageType && item.available)),
 );
+const statusMessage = computed(() => {
+    if (loading.value || hasSupportedGPU.value) return '';
+    if (loadFailed.value) return i18n.global.t('aiTools.model.loadFailed');
+    if (unsupported.value) return i18n.global.t('container.nvidiaLocalOnly');
+    if (detected.value) {
+        return (
+            vendorWarnings.value.nvidia?.[0] ||
+            gpuWarnings.value[0] ||
+            i18n.global.t('aiTools.model.gpuDriverUnavailable')
+        );
+    }
+    return !model.value.enabled || props.containerMode ? i18n.global.t('aiTools.model.gpuNotDetected') : '';
+});
 const selectingDevices = computed(() => model.value.enabled && model.value.mode === 'devices');
 const gpuModeRules = [
     {
@@ -593,6 +632,8 @@ const init = async (create: boolean) => {
     groupEditorVisible.value = false;
     loading.value = true;
 
+    detected.value = false;
+    unsupported.value = false;
     gpuDevices.value = undefined;
     gpuWarnings.value = [];
     vendorWarnings.value = {};
@@ -611,8 +652,13 @@ const init = async (create: boolean) => {
     groups.value = [];
     groupsFailed.value = false;
     try {
-        const { data } = await loadModelGPUDevices(props.node);
+        loadFailed.value = false;
+        const { data } = props.containerMode
+            ? await loadContainerGPUDevices(props.node)
+            : await loadModelGPUDevices(props.node);
         if (version !== requestVersion) return;
+        detected.value = 'detected' in data && data.detected === true;
+        unsupported.value = 'unsupported' in data && data.unsupported === true;
         gpuDevices.value = data.devices || [];
         if (props.imageType === 'nvidia' && model.value.mode === 'devices') {
             model.value.deviceIDs = [
@@ -630,10 +676,11 @@ const init = async (create: boolean) => {
                 ),
             ];
         }
+        if (props.containerMode) emit('ready', currentNode.value);
         numaNodes.value = data.numaNodes || [];
         gpuWarnings.value = data.warnings || [];
         vendorWarnings.value = data.vendorWarnings || {};
-        if (create) model.value.enabled = hasSupportedGPU.value;
+        if (create && !props.containerMode) model.value.enabled = hasSupportedGPU.value;
         if (!hasMultipleGPUs.value) {
             selectionMode.value = 'custom';
             model.value.group = undefined;
@@ -647,6 +694,7 @@ const init = async (create: boolean) => {
             }
         }
     } catch {
+        if (version === requestVersion) loadFailed.value = true;
     } finally {
         if (version === requestVersion) {
             loading.value = false;
@@ -658,6 +706,9 @@ onBeforeUnmount(() => {
     requestVersion++;
 });
 
+onMounted(() => {
+    if (props.containerMode) init(false);
+});
 defineExpose({ init, loading: computed(() => loading.value || groupEditorVisible.value) });
 </script>
 

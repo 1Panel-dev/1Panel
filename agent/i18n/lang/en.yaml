@@ -166,6 +166,11 @@ ErrCustomApps: 'Installed apps detected; uninstall first'
 ErrCustomRuntimes: 'Installed runtimes detected; delete first'
 ErrAppStoreSwitchBlocked: "Remove the installed items on this node before switching repositories (runtimes: {{.runtimes}}, non-local apps: {{.apps}})."
 ErrAppVersionDeprecated: "The {{ .name }} application is not compatible with the current 1Panel version, skipped"
+ErrDockerDebugLocal: "Only the default local Docker socket is supported."
+ErrDockerLiveRestoreSwarm: "Live Restore requires confirmation that Swarm is inactive."
+ErrDockerDebugLevel: "Set log-level to info or debug before enabling debug mode."
+ErrDockerDebugRestored: "The change failed. The previous configuration and debug state were restored. {{ .detail }}"
+ErrDockerDebugRecovery: "Recovery could not be confirmed. Check daemon.json and the running Docker daemon. {{ .detail }}"
 ErrDockerFailed: 'Docker is abnormal; check service status'
 ErrDockerComposeCmdNotFound: 'Docker Compose not found on host'
 UseExistImage: 'Image exists; using existing image'
@@ -699,6 +704,9 @@ DeviceNotFound: "Device {{ .name }} not found"
 DeviceIsMounted: 'Device {{ .name }} is mounted; unmount first'
 PartitionDiskErr: 'Partition failed: {{ .err }}'
 FormatDiskErr: 'Format failed: {{ .err }}'
+DiskFilesystemUnknown: "Mount failed. The filesystem could not be identified. Check that the partition is formatted and the system supports its filesystem."
+DiskFilesystemMountFailed: "Could not mount the {{ .name }} partition. Check filesystem integrity and driver support."
+DiskAutoMountConfigFailed: "The disk is mounted, but the automatic mount settings could not be saved. Check /etc/fstab."
 MountDiskErr: 'Mount failed: {{ .err }}'
 XfsNotFound: 'xfs not found; install xfsprogs first'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "Could not read the status of database contai
 ErrClusterInstallDatabaseNotReady: "The database failed the readiness check."
 ErrClusterInstallContainerStartup: "Database container {{ .name }} did not become ready after startup. Check the container logs."
 ErrClusterAppOnly: "Install and upgrade this application in Application High Availability."
+ErrPanelMCPAppOnly: "Install or upgrade 1Panel MCP from MCP Management."
 ErrClusterUpgradeRequest: "Invalid cluster upgrade request."
 ErrClusterUpgradeMember: "The cluster member must be running before it can be upgraded."
 ErrClusterUpgradeMultipleContainers: "Upgrading a cluster member with multiple containers is not supported."
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "Cleared {{ .cleared }}, nothing to clear {{ .skipped }}, fai
 ProxyCacheReloadFailed: "Caches cleared, OpenResty reload failed"
 
 PartedNotFound: 'Missing parted or partprobe; install the parted package first'
+
+ErrDiagnosticTarget: "Invalid diagnostic target"
+ErrDiagnosticBusy: "Diagnostics are busy. Try again later."
+ErrDiagnosticNXDomain: "Domain does not exist"
+ErrDiagnosticNoRecord: "No records of the requested type"
+ErrDiagnosticFailed: "Check failed: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Server language operation failed.'
+ErrLocaleReview: 'Check the system locale files before retrying. Automatic recovery could not be verified.'
+ErrLocaleTransaction: 'Package changes could not be verified or affect other packages. Check the installation plan.'
+ErrLocaleBusy: 'Another language operation is in progress.'
+ErrLocaleConflict: 'Locale settings changed or conflict. Check the system configuration and reopen the drawer.'
+ErrLocaleInvalid: 'This locale is invalid or unavailable for this operation.'

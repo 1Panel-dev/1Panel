@@ -1,0 +1,131 @@
+package service
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"net"
+	"net/http"
+	"net/http/httptrace"
+	"net/url"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/1Panel-dev/1Panel/agent/app/dto"
+	"github.com/1Panel-dev/1Panel/agent/buserr"
+	"golang.org/x/net/idna"
+)
+
+func validNetworkURL(u *url.URL) bool {
+	if (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || strings.HasSuffix(u.Host, ":") {
+		return false
+	}
+	if port := u.Port(); port != "" {
+		n, err := strconv.ParseUint(port, 10, 16)
+		if err != nil || n == 0 {
+			return false
+		}
+	}
+	host := u.Hostname()
+	if ip := net.ParseIP(host); ip != nil {
+		return strings.HasPrefix(u.Host, "[") == strings.Contains(host, ":")
+	}
+	ascii, err := idna.Lookup.ToASCII(host)
+	return err == nil && !strings.HasPrefix(u.Host, "[") && validNetworkName(ascii, false)
+}
+
+// Each redirect gets its own trace. Callbacks can outlive RoundTrip or overlap
+// when the dialer tries more than one address.
+type networkTransport struct {
+	transport *http.Transport
+	hops      []dto.NetworkHop
+}
+
+func (t *networkTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	start := time.Now()
+	var mu sync.Mutex
+	var dnsStart, tlsStart, connectStart time.Time
+	hop := dto.NetworkHop{Host: request.URL.Host}
+	trace := &httptrace.ClientTrace{
+		DNSStart: func(httptrace.DNSStartInfo) { mu.Lock(); dnsStart = time.Now(); mu.Unlock() },
+		DNSDone: func(httptrace.DNSDoneInfo) {
+			mu.Lock()
+			if !dnsStart.IsZero() {
+				hop.DNS = time.Since(dnsStart).Milliseconds()
+			}
+			mu.Unlock()
+		},
+		ConnectStart: func(string, string) {
+			mu.Lock()
+			if connectStart.IsZero() {
+				connectStart = time.Now()
+			}
+			mu.Unlock()
+		},
+		ConnectDone: func(_, _ string, err error) {
+			mu.Lock()
+			if err == nil && !connectStart.IsZero() {
+				hop.TCP = time.Since(connectStart).Milliseconds()
+			}
+			mu.Unlock()
+		},
+		TLSHandshakeStart: func() { mu.Lock(); tlsStart = time.Now(); mu.Unlock() },
+		TLSHandshakeDone: func(tls.ConnectionState, error) {
+			mu.Lock()
+			if !tlsStart.IsZero() {
+				hop.TLS = time.Since(tlsStart).Milliseconds()
+			}
+			mu.Unlock()
+		},
+		GotFirstResponseByte: func() { mu.Lock(); hop.TTFB = time.Since(start).Milliseconds(); mu.Unlock() },
+	}
+	response, err := t.transport.RoundTrip(request.WithContext(httptrace.WithClientTrace(request.Context(), trace)))
+	mu.Lock()
+	if response != nil {
+		hop.StatusCode = response.StatusCode
+	}
+	t.hops = append(t.hops, hop)
+	mu.Unlock()
+	return response, err
+}
+
+func checkNetworkHTTP(ctx context.Context, req dto.NetworkCheck, result *dto.NetworkResult) error {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+	transport.DisableCompression = true
+	transport.MaxResponseHeaderBytes = 65536
+	defer transport.CloseIdleConnections()
+	tracker := &networkTransport{transport: transport}
+	client := http.Client{Transport: tracker, Timeout: 15 * time.Second, CheckRedirect: func(next *http.Request, via []*http.Request) error {
+		if !req.FollowRedirects {
+			return http.ErrUseLastResponse
+		}
+		if len(via) > 5 {
+			return errors.New("HTTP: too many redirects (5)")
+		}
+		if len(next.URL.String()) > 2048 || !validNetworkURL(next.URL) {
+			return buserr.New("ErrDiagnosticTarget")
+		}
+		next.Header.Del("Referer")
+		return nil
+	}}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, req.Target, nil)
+	if err != nil {
+		return err
+	}
+	response, err := client.Do(request)
+	result.Hops = tracker.hops
+	if err != nil {
+		return err
+	}
+	defer response.Body.Close()
+	result.StatusCode = response.StatusCode
+	result.Protocol = response.Proto
+	var out strings.Builder
+	out.WriteString(response.Proto + " " + response.Status + "\n")
+	_ = response.Header.Write(&out)
+	result.Output = out.String()
+	return nil
+}

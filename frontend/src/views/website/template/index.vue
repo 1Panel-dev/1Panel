@@ -11,13 +11,18 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrRemark')"
+                    @search="search()"
+                    v-model:searchName="searchName"
+                />
                 <TableRefresh @search="search()" />
             </template>
             <template #main>
                 <ComplexTable
                     :data="data"
                     :cache-pagination="false"
+                    :selection-context="() => [searchName]"
                     :pagination-config="paginationConfig"
                     @search="search()"
                     v-loading="loading"

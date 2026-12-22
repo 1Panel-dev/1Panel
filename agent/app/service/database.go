@@ -44,7 +44,7 @@ func NewIDatabaseService() IDatabaseService {
 func (u *DatabaseService) SearchWithPage(search dto.DatabaseSearch) (int64, interface{}, error) {
 	total, dbs, err := databaseRepo.Page(search.Page, search.PageSize,
 		databaseRepo.WithTypeList(search.Type),
-		repo.WithByLikeName(search.Info),
+		repo.WithByLikeNameOrDescription(search.Info),
 		repo.WithOrderRuleBy(search.OrderBy, search.Order),
 		databaseRepo.WithoutByFrom("local"),
 	)
@@ -91,43 +91,46 @@ func (u *DatabaseService) List(dbType string) ([]dto.DatabaseOption, error) {
 	return datas, err
 }
 
-func (u *DatabaseService) LoadItems(dbType string) ([]dto.DatabaseItem, error) {
-	dbs, err := databaseRepo.GetList(databaseRepo.WithTypeList(dbType))
-	var datas []dto.DatabaseItem
-	for _, db := range dbs {
-		if db.Type == constant.AppPostgresql || db.Type == constant.AppPostgresqlCluster {
-			items, _ := postgresqlRepo.List(postgresqlRepo.WithByPostgresqlName(db.Name))
-			for _, item := range items {
-				var dItem dto.DatabaseItem
-				if err := copier.Copy(&dItem, &item); err != nil {
-					continue
-				}
-				dItem.Database = db.Name
-				datas = append(datas, dItem)
-			}
-		} else if db.Type == constant.AppMongodb {
-			items, _ := mongodbRepo.List(mongodbRepo.WithByMongodbName(db.Name))
-			for _, item := range items {
-				var dItem dto.DatabaseItem
-				if err := copier.Copy(&dItem, &item); err != nil {
-					continue
-				}
-				dItem.Database = db.Name
-				datas = append(datas, dItem)
-			}
-		} else {
-			items, _ := mysqlRepo.List(mysqlRepo.WithByMysqlName(db.Name))
-			for _, item := range items {
-				var dItem dto.DatabaseItem
-				if err := copier.Copy(&dItem, &item); err != nil {
-					continue
-				}
-				dItem.Database = db.Name
-				datas = append(datas, dItem)
-			}
-		}
+// listDatabaseItems resolves one backup type without loading database passwords.
+func listDatabaseItems(dbType string, ids []uint) ([]dto.DatabaseItem, error) {
+	var table, instanceColumn string
+	switch dbType {
+	case constant.AppPostgresql, constant.AppPgvector, constant.AppPostgresqlCluster:
+		table, instanceColumn = "database_postgresqls", "postgresql_name"
+	case constant.AppMysql, constant.AppMariaDB, constant.AppMysqlCluster:
+		table, instanceColumn = "database_mysqls", "mysql_name"
+	case constant.AppMongodb:
+		table, instanceColumn = "database_mongodbs", "mongodb_name"
+	default:
+		return nil, buserr.New("ErrInvalidParams")
 	}
-	return datas, err
+	query := global.DB.Table(table+" AS db").
+		Select("db.id, db.name, instance.name AS database, db.`from`").
+		Joins("JOIN databases AS instance ON instance.name = db."+instanceColumn).
+		Where("instance.type = ? AND COALESCE(db.is_delete, false) = false", dbType)
+	if ids != nil {
+		query = query.Where("db.id IN ?", ids)
+	}
+	var items []dto.DatabaseItem
+	err := query.Order("db.id").Scan(&items).Error
+	return items, err
+}
+
+func (u *DatabaseService) LoadItems(dbType string) ([]dto.DatabaseItem, error) {
+	var result []dto.DatabaseItem
+	seen := make(map[string]bool)
+	for _, kind := range strings.Split(dbType, ",") {
+		if kind == "" || seen[kind] {
+			continue
+		}
+		seen[kind] = true
+		items, err := listDatabaseItems(kind, nil)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, items...)
+	}
+	return result, nil
 }
 
 func (u *DatabaseService) CheckDatabase(req dto.DatabaseCreate) bool {

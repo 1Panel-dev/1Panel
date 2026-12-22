@@ -163,6 +163,9 @@ const message = {
             delete: 'Delete',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Start time',
             timeEnd: 'End time',
             timeRange: 'To',
@@ -205,6 +208,7 @@ const message = {
             selectColumn: 'Select column',
             local: 'Local',
             serialNumber: 'No.',
+            setGroup: 'Set Group',
             manageGroup: 'Manage Groups',
             backToList: 'Back to List',
             keepEdit: 'Continue Editing',
@@ -1237,6 +1241,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Configure NVIDIA GPU capabilities for the container. Keeping the default options is generally recommended.\n• gpu: Allows the container to access the GPU. Required.\n• utility: Supports GPU status queries and monitoring, such as nvidia-smi.\n• compute: Supports GPU computing, including CUDA. Usually needed for model inference.',
             gpuSelectRequired: 'Select at least one available GPU device.',
+            gpuCustomReadOnly: 'This container uses custom GPU settings. They will be preserved when editing.',
+            gpuDriverUnavailable: 'NVIDIA GPU detected but unavailable. Check the driver.',
             gpuUnsupported: 'Unsupported',
             gpuNotDetected: 'No supported accelerators detected',
             gpuMissing: 'Unavailable',
@@ -1396,7 +1402,7 @@ const message = {
                 rtxPro5000:
                     'Custom version for NVIDIA RTX Pro 5000, optimized for DeepSeek-V4.1-Flash-1017. The image is maintained by 1Panel.',
                 dspark: 'Custom version for two NVIDIA GB10 devices, optimized for DeepSeek-V4-Flash. The image is maintained by 1Panel.',
-                dspark4: 'Custom version for four NVIDIA GB10 devices, optimized for DeepSeek-V4.1-Flash.',
+                dspark4: 'Custom version for four NVIDIA GB10 devices, optimized for {model}.',
             },
             syncModelAccount: 'Sync to model service',
             modelAccountAddressHelper:
@@ -1411,7 +1417,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Only DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp is supported. Both devices need the complete model at the same path.',
             vllmGB10FourNodeModelHelper:
-                'Only DeepSeek-V4.1-Flash is supported. All four devices need the complete model at the same path.',
+                'Only {model} is supported. All four devices need the complete model at the same path.',
             modelDirectoryPlaceholder: 'Search models or enter a full path',
             selectModel: 'Select model',
             selectModelDirectory: 'Select directory',
@@ -2356,12 +2362,22 @@ const message = {
         installNow: 'Install now',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Version upgrade',
+        upgradeAvailable: 'Version {0} is available. Click to upgrade.',
         reloadInstallConfirm: 'Reload and overwrite unsaved settings?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Enter a valid Docker image reference with a tag or SHA-256 digest.',
+        appVersion: 'App version',
+        adapterVersion: 'Runtime version',
+        currentAppVersion: 'Current app version',
+        existingImage: 'Existing image',
+        selectAppVersion: 'Select an app version',
+        versionCatalogUnavailable: '1Panel MCP was not found. Sync the official App Store and refresh.',
+        noCompatibleVersions: 'No app version is compatible with this panel and primary node.',
+        noUpgradeVersions: 'No newer app version is available.',
+        versionSelectionChanged: 'The selected release changed or was withdrawn. Select a version again.',
+        versionLoadFailed: 'Could not load app versions. Refresh to retry.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2635,6 +2651,18 @@ const message = {
         logDisconnected: 'The log stream has disconnected. Reconnect to load recent logs and resume streaming.',
         logsUnavailable:
             'The container does not exist or has been deleted. Container logs are unavailable. Recreate the container and try again.',
+        daemonLogLevel: 'Log level',
+        viewDaemonLog: 'View logs',
+        daemonDebug: 'Debug mode',
+        daemonDebugHelp: 'Log detailed Docker Engine activity. Turn off after troubleshooting to limit log growth.',
+        debugConfirm:
+            '{0} debug mode and reload Docker configuration without restarting the service? Other pending changes that support live reload may also take effect.',
+        debugLevelConflict: 'Set log-level to info or debug before enabling debug mode.',
+        debugLevelWarning:
+            'With log-level set to debug, Docker may log debug messages after a restart even when debug mode is off.',
+        debugUnavailable:
+            'Cannot read configuration or runtime status. Check the Docker service and configuration file.',
+        debugMismatch: 'The switch shows the running state, which differs from the configuration file.',
         nvidiaSupport: 'NVIDIA GPU support',
         nvidiaHelper:
             'Register the NVIDIA container runtime. Install NVIDIA Container Toolkit first. Assign GPUs to each container separately.',
@@ -2947,7 +2975,7 @@ const message = {
         ipv6TablesHelper: 'Automatic configuration of Docker IPv6 for iptables rules.',
         experimentalHelper:
             'Enabling ip6tables requires this configuration to be turned on; otherwise, ip6tables will be ignored',
-        cutLog: 'Log option',
+        cutLog: 'Container log rotation',
         cutLogHelper1: 'The current configuration will only affect newly created containers.',
         cutLogHelper2: 'Existing containers need to be recreated for the configuration to take effect.',
         cutLogHelper3:
@@ -3358,6 +3386,25 @@ const message = {
             swapOff: 'The minimum partition size is 40 KB. Setting it to 0 will disable the Swap partition.',
         },
         device: {
+            language: 'Server language',
+            installLanguagePack: 'Install missing translations ({0})',
+            confirmLanguagePack: 'Install {0}? This will leave the server language unchanged.',
+            legacyLanguage:
+                'The current locale {0} does not specify UTF-8. Switch to a UTF-8 locale to avoid garbled terminal text.',
+            languageHint:
+                'Choose a UTF-8 locale for the terminal. Start a new terminal session after switching. Some services may need a restart.',
+            switchLanguage: 'Switch',
+            currentLanguage: 'Current language: {0}',
+            switchConfirm: 'Switch the server language to {0}?',
+            addLanguage: 'Add',
+            newLanguage: 'Add language',
+            chooseLanguage: 'Select a language',
+            installedLanguage: 'Installed',
+            packQueryFailed:
+                'Could not check translation packages. Locales can still be generated, but some system messages may remain in English.',
+            noLanguages: 'No languages available for automatic installation.',
+            removeOverrides: 'Switching will remove these conflicting settings: {0}.',
+            terminalHint: 'Use the terminal to install other languages.',
             dnsHelper: 'DNS server',
             dnsAlert:
                 'Attention! Modifying the configuration of /etc/resolv.conf file will restore the file to its default values after system restart.',
@@ -4122,6 +4169,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mode',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Use the S3 API port (default 9000). For local RustFS, exclude the backup data directory from snapshots.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV connect Alist can refer to the official documentation',
@@ -4201,6 +4251,8 @@ const message = {
         backupCACertHelp:
             'Leave empty to use system CAs. For self-hosted HTTPS storage, paste its CA certificate. Certificate verification remains enabled.',
         loadBucket: 'Get bucket',
+        ossRegionHelp:
+            'Leave blank to detect the region from the endpoint. For custom or accelerated domains, enter the bucket region.',
         accountName: 'Account name',
         accountKey: 'Account key',
         address: 'Address',
@@ -8898,6 +8950,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Result',
+        title: 'Network diagnostics',
+        target: 'Target',
+        run: 'Run check',
+        count: 'Packet count',
+        record: 'Record type',
+        empty: 'Enter a target and run a check to see results.',
+        recent: 'Recent checks',
+        clear: 'Clear',
+        server: 'DNS server IP',
+        redirect: 'Follow redirects (up to 5)',
+        hint: 'Checks run from the current node. HTTP uses GET.',
+        completed: 'Completed',
+        failed: 'Failed',
+        timeout: 'Timed out',
+    },
     ...getFuLocaleMessage('en'),
     ...message,
 };

@@ -161,6 +161,9 @@ const message = {
             delete: '삭제',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '시작 시간',
             timeEnd: '종료 시간',
             timeRange: '부터',
@@ -199,6 +202,7 @@ const message = {
             selectColumn: '열 선택',
             local: '로컬',
             serialNumber: '일련 번호',
+            setGroup: '그룹 설정',
             manageGroup: '그룹 관리',
             backToList: '목록으로 돌아가기',
             keepEdit: '계속 편집',
@@ -1211,6 +1215,8 @@ const message = {
             gpuCapabilitiesHelper:
                 '컨테이너에서 사용할 NVIDIA GPU 기능을 설정합니다. 일반적으로 기본 옵션을 유지하는 것이 좋습니다.\n• gpu: 컨테이너의 GPU 접근을 허용합니다. 필수 항목입니다.\n• utility: nvidia-smi 등을 통한 GPU 상태 조회 및 모니터링을 지원합니다.\n• compute: CUDA 등의 GPU 연산을 지원합니다. 일반적으로 모델 추론에 필요합니다.',
             gpuSelectRequired: '사용 가능한 GPU 장치를 하나 이상 선택하세요.',
+            gpuCustomReadOnly: '편집 시 이 컨테이너의 사용자 지정 GPU 설정이 유지됩니다.',
+            gpuDriverUnavailable: 'NVIDIA GPU가 감지되었지만 사용할 수 없습니다. 드라이버를 확인하세요.',
             gpuUnsupported: '지원 안 됨',
             gpuNotDetected: '지원되는 가속기가 감지되지 않았습니다',
             gpuMissing: '사용 불가',
@@ -1365,7 +1371,7 @@ const message = {
                 rtxPro5000:
                     'NVIDIA RTX Pro 5000용 맞춤 버전으로, DeepSeek-V4.1-Flash-1017에 최적화되어 있습니다. 이미지는 1Panel이 유지 관리합니다.',
                 dspark: 'NVIDIA GB10 장치 2대 구성용 맞춤 버전으로, DeepSeek-V4-Flash에 최적화되어 있습니다. 이미지는 1Panel이 유지 관리합니다.',
-                dspark4: 'NVIDIA GB10 장치 4대 구성용 맞춤 버전으로, DeepSeek-V4.1-Flash에 최적화되어 있습니다.',
+                dspark4: 'NVIDIA GB10 장치 4대 구성용 맞춤 버전으로, {model}에 최적화되어 있습니다.',
             },
             syncModelAccount: '모델 서비스에 동기화',
             modelAccountAddressHelper:
@@ -1379,8 +1385,7 @@ const message = {
                 'Qwen3.8-Flash-Next-NVFP4 모델만 지원합니다. 두 장치 모두 동일한 경로에 전체 모델이 있어야 합니다.',
             vllmGB10DualNodeModelHelper:
                 'DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp만 지원합니다. 장치 2대 모두 동일한 경로에 전체 모델을 배치하세요.',
-            vllmGB10FourNodeModelHelper:
-                'DeepSeek-V4.1-Flash만 지원합니다. 장치 4대 모두 동일한 경로에 전체 모델을 배치하세요.',
+            vllmGB10FourNodeModelHelper: '{model}만 지원합니다. 장치 4대 모두 동일한 경로에 전체 모델을 배치하세요.',
             modelDirectoryPlaceholder: '모델 검색 또는 전체 경로 입력',
             selectModel: '모델 선택',
             selectModelDirectory: '디렉터리 선택',
@@ -2314,12 +2319,22 @@ const message = {
         installNow: '지금 설치',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: '버전 업그레이드',
+        upgradeAvailable: '새 버전 {0}을(를) 사용할 수 있습니다. 클릭하여 업그레이드하세요.',
         reloadInstallConfirm: '다시 불러와 저장하지 않은 설정을 덮어쓸까요?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: '태그 또는 SHA-256 다이제스트가 포함된 올바른 Docker 이미지 참조를 입력하세요.',
+        appVersion: '앱 버전',
+        adapterVersion: '런타임 버전',
+        currentAppVersion: '현재 앱 버전',
+        existingImage: '기존 이미지',
+        selectAppVersion: '앱 버전을 선택하세요',
+        versionCatalogUnavailable: '1Panel MCP를 찾을 수 없습니다. 공식 앱 스토어를 동기화한 후 새로고침하세요.',
+        noCompatibleVersions: '현재 패널 및 기본 노드와 호환되는 앱 버전이 없습니다.',
+        noUpgradeVersions: '업그레이드할 수 있는 새 버전이 없습니다.',
+        versionSelectionChanged: '선택한 버전이 변경되었거나 철회되었습니다. 버전을 다시 선택하세요.',
+        versionLoadFailed: '앱 버전을 불러올 수 없습니다. 새로고침 후 다시 시도하세요.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2588,6 +2603,17 @@ const message = {
             '로그 스트림 연결이 끊어졌습니다. 다시 연결하여 최근 로그를 불러오고 실시간 로그 수신을 재개하세요.',
         logsUnavailable:
             '컨테이너가 존재하지 않거나 삭제되었습니다. 컨테이너 로그를 확인할 수 없습니다. 컨테이너를 다시 생성한 후 재시도하세요.',
+        daemonLogLevel: '로그 수준',
+        viewDaemonLog: '로그 보기',
+        daemonDebug: '디버그 모드',
+        daemonDebugHelp: 'Docker 엔진의 상세 로그를 기록합니다. 로그가 늘어나므로 문제 해결 후 끄세요.',
+        debugConfirm:
+            '디버그 모드를 {0}하고 Docker를 재시작하지 않고 설정을 다시 불러올까요? 다시 로드할 수 있는 다른 변경 사항도 적용될 수 있습니다.',
+        debugLevelConflict: '디버그 모드를 켜기 전에 log-level을 info 또는 debug로 설정하세요.',
+        debugLevelWarning:
+            'log-level이 debug이면 디버그 모드를 꺼도 Docker 재시작 후 디버그 로그가 출력될 수 있습니다.',
+        debugUnavailable: '설정 또는 실행 상태를 읽을 수 없습니다. Docker 서비스와 설정 파일을 확인하세요.',
+        debugMismatch: '스위치에 표시된 실행 상태가 설정 파일과 다릅니다.',
         nvidiaSupport: 'NVIDIA GPU 지원',
         nvidiaHelper:
             'NVIDIA 컨테이너 런타임을 등록합니다. 먼저 NVIDIA Container Toolkit을 설치하세요. GPU는 각 컨테이너에 별도로 할당해야 합니다.',
@@ -2891,7 +2917,7 @@ const message = {
         ipv6CidrHelper: '컨테이너를 위한 IPv6 주소 풀 범위',
         ipv6TablesHelper: 'ip6tables 규칙에 대해 Docker IPv6 을 자동 구성합니다.',
         experimentalHelper: 'ip6tables 를 활성화하려면 이 구성을 켜야 합니다. 그렇지 않으면 ip6tables가 무시됩니다.',
-        cutLog: '로그 옵션',
+        cutLog: '컨테이너 로그 순환',
         cutLogHelper1: '현재 구성은 새로 생성된 컨테이너에만 영향을 미칩니다.',
         cutLogHelper2: '기존 컨테이너는 재생성해야 구성이 적용됩니다.',
         cutLogHelper3:
@@ -3294,6 +3320,25 @@ const message = {
             swapOff: '최소 파티션 크기는 40 KB입니다. 0으로 설정하면 스왑 파티션이 비활성화됩니다.',
         },
         device: {
+            language: '서버 언어',
+            installLanguagePack: '누락된 번역 설치({0})',
+            confirmLanguagePack: '{0} 패키지를 설치하시겠습니까? 서버 언어는 변경되지 않습니다.',
+            legacyLanguage:
+                '현재 로캘({0})에 UTF-8이 지정되지 않았습니다. 터미널에서 글자가 깨지지 않도록 UTF-8 로캘을 선택하세요.',
+            languageHint:
+                '터미널에는 UTF-8 로캘을 선택하세요. 언어를 변경한 후 새 터미널 세션을 시작하세요. 일부 서비스는 다시 시작해야 할 수 있습니다.',
+            switchLanguage: '변경',
+            currentLanguage: '현재 언어: {0}',
+            switchConfirm: '서버 언어를 {0}(으)로 변경하시겠습니까?',
+            addLanguage: '추가',
+            newLanguage: '언어 추가',
+            chooseLanguage: '언어를 선택하세요',
+            installedLanguage: '설치됨',
+            packQueryFailed:
+                '번역 패키지를 확인할 수 없습니다. 로캘은 생성할 수 있지만 일부 시스템 메시지는 영어로 표시될 수 있습니다.',
+            noLanguages: '자동으로 설치할 수 있는 언어가 없습니다.',
+            removeOverrides: '변경하면 충돌하는 설정({0})이 삭제됩니다.',
+            terminalHint: '다른 언어는 터미널에서 설치하세요.',
             dnsHelper: 'DNS 서버',
             dnsAlert: '/etc/resolv.conf 파일의 구성을 수정하면 시스템 재부팅 후 파일이 기본값으로 복원됩니다.',
             dnsHelper1: 'DNS 항목이 여러 개인 경우 각 항목을 새 줄에 표시해야 합니다. 예:\n114.114.114.114\n8.8.8.8',
@@ -4030,6 +4075,9 @@ const message = {
         S3: 'Amazon S3',
         mode: '모드',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API 포트(기본값 9000)를 사용하세요. 같은 호스트에서는 백업 데이터 디렉터리를 스냅샷에서 제외하세요.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'Alist 에 WebDAV 를 연결하는 방법은 공식 문서를 참조하십시오.',
@@ -4095,6 +4143,8 @@ const message = {
         backupCACertHelp:
             '비워 두면 시스템 CA를 사용합니다. 자체 호스팅 HTTPS 저장소의 CA 인증서를 붙여 넣으세요. 인증서 검증은 항상 활성화됩니다.',
         loadBucket: '버킷 가져오기',
+        ossRegionHelp:
+            '비워 두면 엔드포인트에서 리전을 자동으로 감지합니다. 사용자 지정 도메인이나 전송 가속 도메인을 사용하면 버킷 리전을 입력하세요.',
         accountName: '계정 이름',
         accountKey: '계정 키',
         address: '주소',
@@ -8716,6 +8766,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: '결과',
+        title: '네트워크 진단',
+        target: '진단 대상',
+        run: '진단 시작',
+        count: '패킷 수',
+        record: '레코드 유형',
+        empty: '대상을 입력하고 진단을 시작하면 결과가 표시됩니다.',
+        recent: '최근 검사',
+        clear: '지우기',
+        server: 'DNS 서버 IP',
+        redirect: '리디렉션 따르기 (최대 5회)',
+        hint: '현재 노드에서 검사합니다. HTTP는 GET을 사용합니다.',
+        completed: '완료',
+        failed: '실패',
+        timeout: '시간 초과',
+    },
     ...getFuLocaleMessage('ko'),
     ...message,
 };

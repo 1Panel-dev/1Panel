@@ -10,6 +10,13 @@ type DockerStatus struct {
 }
 
 type DaemonJsonConf struct {
+	Debug          *bool  `json:"debug"`
+	DebugRunning   *bool  `json:"debugRunning"`
+	DaemonService  string `json:"daemonService"`
+	LogLevel       string `json:"logLevel"`
+	SwarmUnknown   bool   `json:"swarmUnknown"`
+	DebugSupported bool   `json:"debugSupported"`
+
 	NVIDIA          bool `json:"nvidia"`
 	NVIDIASupported bool `json:"nvidiaSupported"`
 

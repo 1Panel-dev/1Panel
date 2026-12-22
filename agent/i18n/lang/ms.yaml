@@ -166,6 +166,11 @@ ErrCustomApps: 'Ada aplikasi yang dipasang, sila nyahpasangnya dahulu'
 ErrCustomRuntimes: 'Terdapat persekitaran masa jalan yang dipasang, sila padamkannya dahulu'
 ErrAppStoreSwitchBlocked: "Alih keluar item yang dipasang pada nod ini sebelum menukar repositori (persekitaran masa jalan: {{.runtimes}}, aplikasi bukan setempat: {{.apps}})."
 ErrAppVersionDeprecated: 'Aplikasi {{ .name }} tidak sesuai dengan versi 1Panel saat ini, dilewati'
+ErrDockerDebugLocal: "Hanya soket Docker tempatan lalai disokong."
+ErrDockerLiveRestoreSwarm: "Pastikan Swarm tidak aktif sebelum mengaktifkan Live Restore."
+ErrDockerDebugLevel: "Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat."
+ErrDockerDebugRestored: "Perubahan gagal. Tetapan dan status nyahpepijat asal telah dipulihkan. {{ .detail }}"
+ErrDockerDebugRecovery: "Pemulihan tidak dapat disahkan. Semak daemon.json dan status Docker. {{ .detail }}"
 ErrDockerFailed: 'Keadaan Docker tidak normal, sila periksa status perkhidmatan'
 ErrDockerComposeCmdNotFound: 'Perintah Docker Compose tidak wujud, sila pasang perintah ini di mesin tuan terlebih dahulu'
 UseExistImage: 'Imej sudah wujud, menggunakan imej sedia ada'
@@ -699,6 +704,9 @@ DeviceNotFound: 'Peranti {{ .name }} tidak ditemui'
 DeviceIsMounted: 'Peranti {{ .name }} telah dikaitkan, sila nyahkaitkan terlebih dahulu'
 PartitionDiskErr: 'Gagal membahagikan, {{ .err }}'
 FormatDiskErr: 'Gagal memformat cakera, {{ .err }}'
+DiskFilesystemUnknown: "Gagal mengaitkan partition. Sistem fail tidak dapat dikenal pasti. Pastikan partition telah diformat dan sistem menyokong format tersebut."
+DiskFilesystemMountFailed: "Gagal mengaitkan partition {{ .name }}. Semak integriti sistem fail dan sokongan pemacu."
+DiskAutoMountConfigFailed: "Cakera telah dikaitkan tetapi tetapan kaitan automatik semasa but gagal disimpan. Semak /etc/fstab."
 MountDiskErr: 'Gagal mengkaitkan cakera, {{ .err }}'
 XfsNotFound: 'Sistem fail xfs tidak dikesan, sila pasang xfsprogs terlebih dahulu'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "Status kontena pangkalan data {{ .name }} ti
 ErrClusterInstallDatabaseNotReady: "Pangkalan data gagal dalam semakan kesediaan."
 ErrClusterInstallContainerStartup: "Kontena pangkalan data {{ .name }} belum sedia selepas dimulakan. Semak log kontena."
 ErrClusterAppOnly: "Pasang dan naik taraf aplikasi ini di Ketersediaan Tinggi Aplikasi."
+ErrPanelMCPAppOnly: "Pasang atau naik taraf 1Panel MCP dari bahagian Pengurusan MCP."
 ErrClusterUpgradeRequest: "Permintaan naik taraf kluster tidak sah."
 ErrClusterUpgradeMember: "Ahli kluster mesti sedang berjalan sebelum boleh dinaik taraf."
 ErrClusterUpgradeMultipleContainers: "Naik taraf ahli kluster yang mempunyai berbilang bekas tidak disokong."
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "Dikosongkan: {{ .cleared }}, tiada cache untuk dikosongkan: 
 ProxyCacheReloadFailed: "Cache telah dikosongkan, tetapi OpenResty gagal dimuat semula"
 
 PartedNotFound: 'parted atau partprobe tidak ditemui; pasang pakej parted terlebih dahulu'
+
+ErrDiagnosticTarget: "Sasaran tidak sah"
+ErrDiagnosticBusy: "Diagnostik sibuk. Cuba lagi kemudian."
+ErrDiagnosticNXDomain: "Domain tidak wujud"
+ErrDiagnosticNoRecord: "Tiada rekod jenis yang diminta"
+ErrDiagnosticFailed: "Semakan gagal: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Operasi bahasa pelayan gagal.'
+ErrLocaleReview: 'Pemulihan tidak dapat disahkan. Semak tetapan bahasa sistem.'
+ErrLocaleTransaction: 'Pelan pemasangan tidak dapat disahkan atau menjejaskan pakej lain. Semak kebergantungan.'
+ErrLocaleBusy: 'Operasi bahasa lain sedang berjalan.'
+ErrLocaleConflict: 'Tetapan bahasa berubah atau bercanggah. Semak dan buka semula tetapan.'
+ErrLocaleInvalid: 'Bahasa tidak sah atau tidak tersedia untuk operasi ini.'

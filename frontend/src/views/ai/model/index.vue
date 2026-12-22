@@ -37,7 +37,12 @@
                         <ProviderLabel :provider="item.value" :display-name="item.label" />
                     </el-option>
                 </el-select>
-                <TableSearch v-model:searchName="searchName" class="model-search" @search="resetPageAndSearch" />
+                <TableSearch
+                    :placeholder="$t('commons.search.nameOrDescription')"
+                    v-model:searchName="searchName"
+                    class="model-search"
+                    @search="resetPageAndSearch"
+                />
                 <TableRefresh @search="search" />
                 <fu-table-column-select
                     :columns="accountColumns"

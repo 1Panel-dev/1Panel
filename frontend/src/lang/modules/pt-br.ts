@@ -162,6 +162,9 @@ const message = {
             delete: 'Excluir',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Hora inicial',
             timeEnd: 'Hora final',
             timeRange: 'Até',
@@ -200,6 +203,7 @@ const message = {
             selectColumn: 'Selecionar coluna',
             local: 'Local',
             serialNumber: 'Número de série',
+            setGroup: 'Definir grupo',
             manageGroup: 'Gerenciar Grupos',
             backToList: 'Voltar à Lista',
             keepEdit: 'Continuar Editando',
@@ -1245,6 +1249,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Configure os recursos da NVIDIA GPU para o contêiner. Em geral, recomenda-se manter as opções padrão.\n• gpu: Permite que o contêiner acesse a GPU. Obrigatório.\n• utility: Permite consultar e monitorar o estado da GPU, por exemplo, com nvidia-smi.\n• compute: Permite cálculos na GPU, incluindo CUDA. Geralmente necessário para a inferência de modelos.',
             gpuSelectRequired: 'Selecione pelo menos um dispositivo GPU disponível.',
+            gpuCustomReadOnly: 'As configurações personalizadas de GPU do contêiner serão mantidas ao editar.',
+            gpuDriverUnavailable: 'GPU NVIDIA detectada, mas indisponível. Verifique o driver.',
             gpuUnsupported: 'Não suportado',
             gpuNotDetected: 'Nenhum acelerador compatível detectado',
             gpuMissing: 'Indisponível',
@@ -1407,8 +1413,7 @@ const message = {
                 rtxPro5000:
                     'Versão personalizada para NVIDIA RTX Pro 5000, otimizada para DeepSeek-V4.1-Flash-1017. A imagem é mantida pelo 1Panel.',
                 dspark: 'Versão personalizada para dois dispositivos NVIDIA GB10, otimizada para DeepSeek-V4-Flash. A imagem é mantida pelo 1Panel.',
-                dspark4:
-                    'Versão personalizada para quatro dispositivos NVIDIA GB10, otimizada para DeepSeek-V4.1-Flash.',
+                dspark4: 'Versão personalizada para quatro dispositivos NVIDIA GB10, otimizada para {model}.',
             },
             syncModelAccount: 'Sincronizar com serviço de modelo',
             modelAccountAddressHelper:
@@ -1423,7 +1428,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Somente DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp é compatível. Os dois dispositivos precisam do modelo completo no mesmo caminho.',
             vllmGB10FourNodeModelHelper:
-                'Somente DeepSeek-V4.1-Flash é compatível. Os quatro dispositivos precisam do modelo completo no mesmo caminho.',
+                'Somente {model} é compatível. Os quatro dispositivos precisam do modelo completo no mesmo caminho.',
             modelDirectoryPlaceholder: 'Buscar modelos ou inserir um caminho completo',
             selectModel: 'Selecionar modelo',
             selectModelDirectory: 'Selecionar diretório',
@@ -2384,12 +2389,22 @@ const message = {
         installNow: 'Instalar agora',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Atualização de versão',
+        upgradeAvailable: 'A versão {0} está disponível. Clique para atualizar.',
         reloadInstallConfirm: 'Recarregar e sobrescrever configurações não salvas?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Informe uma referência de imagem Docker válida com tag ou resumo SHA-256.',
+        appVersion: 'Versão do aplicativo',
+        adapterVersion: 'Versão do ambiente de execução',
+        currentAppVersion: 'Versão atual do aplicativo',
+        existingImage: 'Imagem existente',
+        selectAppVersion: 'Selecione uma versão do aplicativo',
+        versionCatalogUnavailable: 'O 1Panel MCP não foi encontrado. Sincronize a loja oficial e atualize a lista.',
+        noCompatibleVersions: 'Nenhuma versão é compatível com este painel e o nó principal.',
+        noUpgradeVersions: 'Nenhuma versão mais recente está disponível.',
+        versionSelectionChanged: 'A versão selecionada mudou ou foi removida. Selecione uma versão novamente.',
+        versionLoadFailed: 'Não foi possível carregar as versões. Atualize a lista para tentar novamente.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2673,6 +2688,17 @@ const message = {
             'O fluxo de logs foi desconectado. Reconecte para carregar os logs recentes e retomar a transmissão.',
         logsUnavailable:
             'O contêiner não existe ou foi excluído. Os logs do contêiner não estão disponíveis. Recrie o contêiner e tente novamente.',
+        daemonLogLevel: 'Nível de log',
+        viewDaemonLog: 'Ver logs',
+        daemonDebug: 'Modo de depuração',
+        daemonDebugHelp: 'Registra detalhes do Docker Engine. Desative após o diagnóstico para limitar os logs.',
+        debugConfirm:
+            '{0} o modo de depuração e recarregar a configuração sem reiniciar o Docker? Outras alterações pendentes compatíveis com a recarga também podem entrar em vigor.',
+        debugLevelConflict: 'Defina log-level como info ou debug antes de ativar a depuração.',
+        debugLevelWarning:
+            'Com log-level em debug, o Docker pode gerar logs de depuração após reiniciar mesmo com a depuração desativada.',
+        debugUnavailable: 'Não foi possível ler a configuração ou o estado. Verifique o Docker e sua configuração.',
+        debugMismatch: 'O botão mostra o estado atual, que difere do arquivo de configuração.',
         nvidiaSupport: 'Suporte a GPU NVIDIA',
         nvidiaHelper:
             'Registra o runtime de contêiner NVIDIA. Instale primeiro o NVIDIA Container Toolkit. Atribua GPUs a cada contêiner separadamente.',
@@ -2991,7 +3017,7 @@ const message = {
         ipv6TablesHelper: 'Configuração automática do Docker IPv6 para regras do iptables.',
         experimentalHelper:
             'Habilitar ip6tables requer que esta configuração esteja ativada; caso contrário, ip6tables será ignorado',
-        cutLog: 'Opção de log',
+        cutLog: 'Rotação de logs de contêiner',
         cutLogHelper1: 'A configuração atual afetará apenas containers recém-criados.',
         cutLogHelper2: 'Containers existentes precisam ser recriados para que a configuração tenha efeito.',
         cutLogHelper3:
@@ -3423,6 +3449,25 @@ const message = {
             swapOff: 'O tamanho mínimo da partição é 40 KB. Definir como 0 desabilitará a partição Swap.',
         },
         device: {
+            language: 'Idioma do servidor',
+            installLanguagePack: 'Instalar traduções ausentes ({0})',
+            confirmLanguagePack: 'Instalar {0}? O idioma do servidor permanecerá o mesmo.',
+            legacyLanguage:
+                'A localidade atual ({0}) não especifica UTF-8. Selecione uma localidade UTF-8 para evitar caracteres ilegíveis no terminal.',
+            languageHint:
+                'Escolha uma localidade UTF-8 para o terminal. Após a alteração, abra uma nova sessão. Talvez seja necessário reiniciar alguns serviços.',
+            switchLanguage: 'Alterar',
+            currentLanguage: 'Idioma atual: {0}',
+            switchConfirm: 'Alterar o idioma do servidor para {0}?',
+            addLanguage: 'Adicionar',
+            newLanguage: 'Adicionar idioma',
+            chooseLanguage: 'Selecione um idioma',
+            installedLanguage: 'Instalado',
+            packQueryFailed:
+                'Não foi possível verificar os pacotes de tradução. Ainda é possível gerar localidades, mas algumas mensagens podem continuar em inglês.',
+            noLanguages: 'Não há idiomas disponíveis para instalação automática.',
+            removeOverrides: 'As configurações conflitantes serão removidas: {0}.',
+            terminalHint: 'Use o terminal para instalar outros idiomas.',
             dnsHelper: 'Servidor DNS',
             dnsAlert: 'Atenção! Alterar /etc/resolv.conf fará o arquivo voltar ao padrão após reiniciar o sistema.',
             dnsHelper1:
@@ -4188,6 +4233,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Modo',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Use a porta da API S3 (padrão 9000). Se o RustFS for local, exclua o diretório de backups dos snapshots.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'Conectar WebDAV Alist pode referir-se à documentação oficial',
@@ -4256,6 +4304,8 @@ const message = {
         backupCACertHelp:
             'Deixe em branco para usar as CAs do sistema. Para armazenamento HTTPS próprio, cole o certificado da CA. A verificação de certificados permanece ativa.',
         loadBucket: 'Obter bucket',
+        ossRegionHelp:
+            'Deixe em branco para detectar a região pelo endpoint. Para domínios personalizados ou acelerados, informe a região do bucket.',
         accountName: 'Nome da conta',
         accountKey: 'Chave da conta',
         address: 'Endereço',
@@ -9106,6 +9156,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Resultado',
+        title: 'Diagnóstico de rede',
+        target: 'Destino',
+        run: 'Iniciar verificação',
+        count: 'Quantidade de pacotes',
+        record: 'Tipo de registro',
+        empty: 'Insira um destino e inicie uma verificação para ver os resultados.',
+        recent: 'Verificações recentes',
+        clear: 'Limpar',
+        server: 'IP do servidor DNS',
+        redirect: 'Seguir redirecionamentos (até 5)',
+        hint: 'As verificações são executadas a partir do nó atual. HTTP usa GET.',
+        completed: 'Concluído',
+        failed: 'Falha',
+        timeout: 'Tempo limite excedido',
+    },
     ...getFuLocaleMessage('pt-BR'),
     ...message,
 };

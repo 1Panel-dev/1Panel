@@ -164,6 +164,9 @@ const message = {
             delete: 'Sil',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Başlangıç zamanı',
             timeEnd: 'Bitiş zamanı',
             timeRange: 'İle',
@@ -204,6 +207,7 @@ const message = {
             selectColumn: 'Sütun seç',
             local: 'yerel',
             serialNumber: 'Seri numarası',
+            setGroup: 'Grup ata',
             manageGroup: 'Grupları Yönet',
             backToList: 'Listeye Dön',
             keepEdit: 'Düzenlemeye Devam Et',
@@ -1246,6 +1250,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Kapsayıcı için NVIDIA GPU yeteneklerini yapılandırın. Genellikle varsayılan seçenekleri korumanız önerilir.\n• gpu: Kapsayıcının GPU erişimine izin verir. Zorunludur.\n• utility: nvidia-smi gibi araçlarla GPU durum sorgularını ve izlemeyi destekler.\n• compute: CUDA dahil GPU hesaplamalarını destekler. Genellikle model çıkarımı için gereklidir.',
             gpuSelectRequired: 'En az bir kullanılabilir GPU aygıtı seçin.',
+            gpuCustomReadOnly: 'Düzenleme sırasında konteynerin özel GPU ayarları korunur.',
+            gpuDriverUnavailable: 'NVIDIA GPU algılandı ancak kullanılamıyor. Sürücüyü kontrol edin.',
             gpuUnsupported: 'Desteklenmiyor',
             gpuNotDetected: 'Desteklenen hızlandırıcı algılanmadı',
             gpuMissing: 'Kullanılamıyor',
@@ -1405,7 +1411,7 @@ const message = {
                 rtxPro5000:
                     'NVIDIA RTX Pro 5000 için DeepSeek-V4.1-Flash-1017’ye optimize edilmiş özel sürüm. İmajın bakımı 1Panel tarafından yapılır.',
                 dspark: 'İki NVIDIA GB10 cihazı için DeepSeek-V4-Flash’a optimize edilmiş özel sürüm. İmajın bakımı 1Panel tarafından yapılır.',
-                dspark4: 'Dört NVIDIA GB10 cihazı için DeepSeek-V4.1-Flash’a optimize edilmiş özel sürüm.',
+                dspark4: 'Dört NVIDIA GB10 cihazında {model} için optimize edilmiş özel sürüm.',
             },
             syncModelAccount: 'Model hizmetine senkronize et',
             modelAccountAddressHelper:
@@ -1420,7 +1426,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Yalnızca DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp desteklenir. İki cihazda da aynı yolda eksiksiz model bulunmalıdır.',
             vllmGB10FourNodeModelHelper:
-                'Yalnızca DeepSeek-V4.1-Flash desteklenir. Dört cihazda da aynı yolda eksiksiz model bulunmalıdır.',
+                'Yalnızca {model} desteklenir. Dört cihazda da aynı yolda eksiksiz model bulunmalıdır.',
             modelDirectoryPlaceholder: 'Model arayın veya tam yol girin',
             selectModel: 'Model seç',
             selectModelDirectory: 'Dizin seç',
@@ -2370,12 +2376,22 @@ const message = {
         installNow: 'Şimdi yükle',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Sürüm yükseltme',
+        upgradeAvailable: '{0} sürümü kullanıma hazır. Yükseltmek için tıklayın.',
         reloadInstallConfirm: 'Yeniden yüklenip kaydedilmemiş ayarlar değiştirilsin mi?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Etiket veya SHA-256 özeti içeren geçerli bir Docker imajı başvurusu girin.',
+        appVersion: 'Uygulama sürümü',
+        adapterVersion: 'Çalışma zamanı sürümü',
+        currentAppVersion: 'Mevcut uygulama sürümü',
+        existingImage: 'Mevcut imaj',
+        selectAppVersion: 'Bir uygulama sürümü seçin',
+        versionCatalogUnavailable: '1Panel MCP bulunamadı. Resmî uygulama mağazasını eşitleyip yenileyin.',
+        noCompatibleVersions: 'Bu panel ve ana düğüm ile uyumlu bir uygulama sürümü yok.',
+        noUpgradeVersions: 'Daha yeni bir uygulama sürümü yok.',
+        versionSelectionChanged: 'Seçilen sürüm değiştirildi veya kaldırıldı. Yeniden bir sürüm seçin.',
+        versionLoadFailed: 'Uygulama sürümleri yüklenemedi. Tekrar denemek için yenileyin.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2659,6 +2675,18 @@ const message = {
             'Günlük akışının bağlantısı kesildi. Son günlükleri yüklemek ve akışı sürdürmek için yeniden bağlanın.',
         logsUnavailable:
             'Konteyner mevcut değil veya silinmiş. Konteyner günlükleri kullanılamıyor. Konteyneri yeniden oluşturup tekrar deneyin.',
+        daemonLogLevel: 'Günlük düzeyi',
+        viewDaemonLog: 'Günlükleri görüntüle',
+        daemonDebug: 'Hata ayıklama modu',
+        daemonDebugHelp:
+            'Docker Engine ayrıntılı günlük tutar. Günlük boyutunu sınırlamak için işlemden sonra kapatın.',
+        debugConfirm:
+            'Hata ayıklama modu: {0}. Docker yeniden başlatılmadan ayarlar yeniden yüklensin mi? Yeniden yüklemeyi destekleyen diğer değişiklikler de uygulanabilir.',
+        debugLevelConflict: 'Hata ayıklamayı açmadan önce log-level değerini info veya debug olarak ayarlayın.',
+        debugLevelWarning:
+            'log-level debug ise hata ayıklama kapalı olsa bile Docker yeniden başlatıldığında hata ayıklama günlükleri yazılabilir.',
+        debugUnavailable: 'Ayarlar veya durum okunamadı. Docker hizmetini ve ayar dosyasını kontrol edin.',
+        debugMismatch: 'Anahtar, ayar dosyasından farklı olan çalışma durumunu gösterir.',
         nvidiaSupport: 'NVIDIA GPU desteği',
         nvidiaHelper:
             'NVIDIA konteyner çalışma zamanını kaydeder. Önce NVIDIA Container Toolkit kurun. GPU’ları her konteynere ayrı ayrı atayın.',
@@ -2979,7 +3007,7 @@ const message = {
         ipv6TablesHelper: 'iptables kuralları için Docker IPv6nın otomatik yapılandırması.',
         experimentalHelper:
             'ip6tablesı etkinleştirmek bu yapılandırmanın açılmasını gerektirir; aksi takdirde ip6tables yok sayılacaktır',
-        cutLog: 'Log seçeneği',
+        cutLog: 'Konteyner günlük döndürme',
         cutLogHelper1: 'Mevcut yapılandırma yalnızca yeni oluşturulan konteynerleri etkileyecektir.',
         cutLogHelper2: 'Mevcut konteynerler yapılandırmanın etkili olması için yeniden oluşturulmalıdır.',
         cutLogHelper3:
@@ -3397,6 +3425,25 @@ const message = {
             swapOff: 'Minimum bölüm boyutu 40 KB`dir. 0`a ayarlamak Swap bölümünü devre dışı bırakacaktır.',
         },
         device: {
+            language: 'Sunucu dili',
+            installLanguagePack: 'Eksik çevirileri yükle ({0})',
+            confirmLanguagePack: '{0} yüklensin mi? Sunucu dili değişmeyecek.',
+            legacyLanguage:
+                'Geçerli yerel ayarda ({0}) UTF-8 belirtilmemiş. Terminalde karakterlerin düzgün görünmesi için UTF-8 kullanan bir yerel ayar seçin.',
+            languageHint:
+                'Terminal için UTF-8 kullanan bir yerel ayar seçin. Değişiklikten sonra yeni bir terminal oturumu açın. Bazı hizmetleri yeniden başlatmanız gerekebilir.',
+            switchLanguage: 'Değiştir',
+            currentLanguage: 'Geçerli dil: {0}',
+            switchConfirm: 'Sunucu dili {0} olarak değiştirilsin mi?',
+            addLanguage: 'Ekle',
+            newLanguage: 'Dil ekle',
+            chooseLanguage: 'Bir dil seçin',
+            installedLanguage: 'Yüklü',
+            packQueryFailed:
+                'Çeviri paketleri kontrol edilemedi. Yerel ayarlar oluşturulabilir ancak bazı sistem iletileri İngilizce kalabilir.',
+            noLanguages: 'Otomatik olarak yüklenebilecek dil yok.',
+            removeOverrides: 'Çakışan ayarlar kaldırılacak: {0}.',
+            terminalHint: 'Diğer dilleri terminalden yükleyebilirsiniz.',
             dnsHelper: 'DNS sunucusu',
             dnsAlert:
                 'Dikkat! /etc/resolv.conf dosyasının yapılandırmasını değiştirmek, sistem yeniden başlatıldıktan sonra dosyayı varsayılan değerlerine geri yükleyecektir.',
@@ -4175,6 +4222,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mod',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API bağlantı noktasını kullanın (varsayılan 9000). RustFS yerelse yedek dizinini anlık görüntülerden hariç tutun.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV, Alist bağlantısı için resmi belgelere bakabilirsiniz',
@@ -4255,6 +4305,8 @@ const message = {
         backupCACertHelp:
             "Sistem CA'larını kullanmak için boş bırakın. Kendi HTTPS depolamanız için CA sertifikasını yapıştırın. Sertifika doğrulaması her zaman etkindir.",
         loadBucket: 'Kova al',
+        ossRegionHelp:
+            'Bölgenin uç noktadan otomatik algılanması için boş bırakın. Özel veya hızlandırılmış alan adlarında kovanın bölgesini girin.',
         accountName: 'Hesap adı',
         accountKey: 'Hesap anahtarı',
         address: 'Adres',
@@ -9048,6 +9100,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Sonuç',
+        title: 'Ağ tanılama',
+        target: 'Hedef',
+        run: 'Denetimi başlat',
+        count: 'Paket sayısı',
+        record: 'Kayıt türü',
+        empty: 'Sonuçları görmek için bir hedef girin ve denetimi başlatın.',
+        recent: 'Son kontroller',
+        clear: 'Temizle',
+        server: 'DNS sunucusu IP adresi',
+        redirect: 'Yönlendirmeleri izle (en fazla 5)',
+        hint: 'Denetimler mevcut düğümden çalıştırılır. HTTP, GET kullanır.',
+        completed: 'Tamamlandı',
+        failed: 'Başarısız',
+        timeout: 'Zaman aşımı',
+    },
     ...getFuLocaleMessage('tr'),
     ...message,
 };

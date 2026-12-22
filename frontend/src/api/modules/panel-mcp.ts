@@ -11,6 +11,16 @@ export const getPanelMCPStatus = () => http.get<PanelMCP.ServiceStatus>(`${prefi
 export const getPanelMCPDockerStatus = () =>
     http.get<Container.DockerStatus>('/containers/docker/status', {}, { ...local, timeout: 5000 });
 export const getPanelMCPSettings = () => http.get<PanelMCP.Settings>(`${prefix}/settings`, {}, local);
+export const getPanelMCPVersions = (signal?: AbortSignal) =>
+    http.get<PanelMCP.VersionOptions>(
+        `${prefix}/service/versions`,
+        {},
+        {
+            ...local,
+            signal,
+            errorMessageMode: 'manual',
+        },
+    );
 export const getPanelMCPWebsite = () => http.get<PanelMCP.WebsiteBinding>(`${prefix}/website/status`, {}, website);
 export const bindPanelMCPWebsite = (params: PanelMCP.WebsiteBind) =>
     http.postWithConfig<PanelMCP.WebsiteBinding>(`${prefix}/website/bind`, params, { ...website, timeout: 120000 });
@@ -18,7 +28,7 @@ export const updatePanelMCPWebsite = (params: PanelMCP.WebsiteUpdate) =>
     http.postWithConfig<PanelMCP.WebsiteBinding>(`${prefix}/website/update`, params, { ...website, timeout: 120000 });
 export const unbindPanelMCPWebsite = (params: PanelMCP.WebsiteUnbind) =>
     http.postWithConfig<PanelMCP.WebsiteBinding>(`${prefix}/website/unbind`, params, { ...website, timeout: 120000 });
-export const savePanelMCPSettings = (params: PanelMCP.Settings) =>
+export const savePanelMCPSettings = (params: PanelMCP.SettingsUpdate) =>
     http.postWithConfig(`${prefix}/settings`, params, { ...local, timeout: 60000 });
 export const operatePanelMCPService = (operation: PanelMCP.Operation) =>
     http.postWithConfig(`${prefix}/service/operate`, { operation }, { ...local, timeout: 60000 });

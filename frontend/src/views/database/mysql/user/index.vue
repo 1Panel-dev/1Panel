@@ -1,11 +1,12 @@
 <template>
     <DrawerPro v-model="drawerVisible" :header="$t('commons.table.user')" size="50%">
         <div class="drawer-toolbar">
+            <TableSearch v-model:searchName="searchName" :placeholder="$t('commons.search.userOrDescription')" />
             <el-button type="primary" @click="openUserDialog()">
                 {{ $t('commons.button.create') }}
             </el-button>
         </div>
-        <ComplexTable :data="users" :heightDiff="260">
+        <ComplexTable :data="filteredUsers" :heightDiff="260">
             <el-table-column :label="$t('commons.table.user')" prop="username" min-width="180">
                 <template #default="{ row }">
                     <MysqlUserInfo :username="row.username" :host="row.host">
@@ -302,7 +303,17 @@ interface DialogProps {
     database: string;
 }
 
+const searchName = ref('');
+const filteredUsers = computed(() => {
+    const keyword = searchName.value.trim().toLowerCase();
+    if (!keyword) return users.value;
+    return users.value.filter(
+        (user) => user.username.toLowerCase().includes(keyword) || user.description?.toLowerCase().includes(keyword),
+    );
+});
+
 const acceptParams = async (params: DialogProps) => {
+    searchName.value = '';
     if (!params.database) {
         return;
     }

@@ -2,7 +2,33 @@ import { ReqPage } from '.';
 import { Cronjob } from './cronjob';
 
 export namespace Toolbox {
+    export type NetworkCheck = { target: string } & (
+        | { type: 'ping'; count: number }
+        | { type: 'traceroute' }
+        | { type: 'tcp'; port: number }
+        | { type: 'dns'; recordType: string; dnsServer: string }
+        | { type: 'http'; followRedirects: boolean }
+    );
+    export type NetworkTool = NetworkCheck['type'];
+    export interface NetworkResult {
+        hops?: { host: string; statusCode: number; dns: number; tcp: number; tls: number; ttfb: number }[];
+        statusCode?: number;
+        protocol?: string;
+        status: 'completed' | 'failed' | 'timeout';
+        output: string;
+        error: string;
+        duration: number;
+    }
+
+    export interface DeviceLanguage {
+        current: string;
+        installed: string[];
+        packQueryFailed?: boolean;
+        missingPacks?: Record<string, string>;
+        conflicts?: Record<string, Record<string, string>>;
+    }
     export interface DeviceBaseInfo {
+        language: string;
         dns: Array<string>;
         hosts: Array<HostHelper>;
         hostname: string;

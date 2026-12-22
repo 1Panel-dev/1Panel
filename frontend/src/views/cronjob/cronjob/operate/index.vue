@@ -209,11 +209,12 @@
                                 </LayoutCol>
                                 <LayoutCol v-if="form.type === 'database'">
                                     <el-form-item :label="$t('cronjob.database')">
-                                        <el-select v-model="form.dbType" @change="loadDatabases">
+                                        <el-select v-model="form.dbType" @change="changeDatabaseType">
                                             <el-option label="MySQL" value="mysql" />
                                             <el-option label="MySQL-Cluster" value="mysql-cluster" />
                                             <el-option label="Mariadb" value="mariadb" />
                                             <el-option label="PostgreSQL" value="postgresql" />
+                                            <el-option label="pgvector" value="pgvector" />
                                             <el-option label="PostgreSQL-Cluster" value="postgresql-cluster" />
                                             <el-option label="MongoDB" value="mongodb" />
                                         </el-select>
@@ -1549,9 +1550,18 @@ const loadScripts = async () => {
     scriptOptions.value = res.data || [];
 };
 
+const changeDatabaseType = (dbType: string) => {
+    form.dbNameList = [];
+    form.dbName = '';
+    dbInfo.dbs = [];
+    return loadDatabases(dbType);
+};
+
 const loadDatabases = async (dbType: string) => {
     const data = await listDbItems(dbType);
-    dbInfo.dbs = data.data || [];
+    if (form.dbType === dbType) {
+        dbInfo.dbs = data.data || [];
+    }
 };
 
 const changeType = () => {

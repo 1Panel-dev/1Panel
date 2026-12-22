@@ -166,6 +166,11 @@ ErrCustomApps: 'インストールされているアプリケーションがあ�
 ErrCustomRuntimes: 'ランタイム環境がインストールされています。まずそれを削除してください'
 ErrAppStoreSwitchBlocked: "リポジトリを切り替える前に、このノードにインストールされているランタイム（{{.runtimes}} 件）とローカル以外のアプリ（{{.apps}} 件）を削除してください。"
 ErrAppVersionDeprecated: '{{ .name }} アプリケーションは現在の 1Panel バージョンと互換性がありません、スキップしました'
+ErrDockerDebugLocal: "ローカルの既定の Docker ソケットのみ対応しています。"
+ErrDockerLiveRestoreSwarm: "Live Restore を有効にするには Swarm が停止中であることを確認してください。"
+ErrDockerDebugLevel: "デバッグを有効にする前に log-level を info または debug に設定してください。"
+ErrDockerDebugRestored: "変更に失敗し、元の設定とデバッグ状態に戻しました。 {{ .detail }}"
+ErrDockerDebugRecovery: "復旧を確認できません。daemon.json と Docker の稼働状態を確認してください。 {{ .detail }}"
 ErrDockerFailed: 'Docker の状態が異常です。サービス状態を確認してください'
 ErrDockerComposeCmdNotFound: 'Docker Compose コマンドは存在しません。ホストマシンにこのコマンドを先にインストールしてください'
 UseExistImage: 'イメージは既に存在します。既存のイメージを使用します'
@@ -699,6 +704,9 @@ DeviceNotFound: 'デバイス {{ .name }} が見つかりません'
 DeviceIsMounted: 'デバイス {{ .name }} はマウントされています、まずアンマウントしてください'
 PartitionDiskErr: 'パーティションに失敗しました、{{ .err }}'
 FormatDiskErr: 'ディスクのフォーマットに失敗しました、{{ .err }}'
+DiskFilesystemUnknown: "ファイルシステムを識別できず、マウントに失敗しました。パーティションがフォーマット済みで、システムがその形式に対応しているか確認してください。"
+DiskFilesystemMountFailed: "{{ .name }} パーティションをマウントできません。ファイルシステムの整合性とドライバーの対応状況を確認してください。"
+DiskAutoMountConfigFailed: "ディスクはマウントされましたが、起動時の自動マウント設定を保存できませんでした。/etc/fstab を確認してください。"
 MountDiskErr: 'ディスクのマウントに失敗しました、{{ .err }}'
 XfsNotFound: 'xfs ファイルシステムが検出されませんでした、最初に xfsprogs をインストールしてください'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "データベースコンテナー {{ .name }
 ErrClusterInstallDatabaseNotReady: "データベースの準備完了チェックに失敗しました。"
 ErrClusterInstallContainerStartup: "データベースコンテナー {{ .name }} は起動後に準備が完了しませんでした。コンテナーログを確認してください。"
 ErrClusterAppOnly: "このアプリのインストールとアップグレードは、アプリケーション高可用性から実行してください。"
+ErrPanelMCPAppOnly: "1Panel MCP のインストールまたはアップグレードは MCP の管理画面で行ってください。"
 ErrClusterUpgradeRequest: "クラスターのアップグレード要求が無効です。"
 ErrClusterUpgradeMember: "クラスターのメンバーをアップグレードするには、メンバーが稼働している必要があります。"
 ErrClusterUpgradeMultipleContainers: "複数のコンテナを含むクラスターメンバーのアップグレードには対応していません。"
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "消去済み {{ .cleared }} 件、消去不要 {{ .skipped }
 ProxyCacheReloadFailed: "キャッシュは消去されましたが、OpenResty の再読み込みに失敗しました"
 
 PartedNotFound: 'parted または partprobe が見つかりません。先に parted パッケージをインストールしてください'
+
+ErrDiagnosticTarget: "検査対象の形式が無効です"
+ErrDiagnosticBusy: "検査が混み合っています。後でもう一度お試しください"
+ErrDiagnosticNXDomain: "ドメインが存在しません"
+ErrDiagnosticNoRecord: "指定した種類のレコードがありません"
+ErrDiagnosticFailed: "検査に失敗しました: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'サーバー言語の操作に失敗しました。'
+ErrLocaleReview: '復元を確認できません。システムのロケール設定を確認してください。'
+ErrLocaleTransaction: 'インストール計画を検証できないか、他のパッケージに影響します。依存関係を確認してください。'
+ErrLocaleBusy: '別の言語操作が進行中です。'
+ErrLocaleConflict: 'ロケール設定が変更されたか競合しています。確認して設定を開き直してください。'
+ErrLocaleInvalid: 'ロケールが無効か、この操作には使用できません。'

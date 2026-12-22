@@ -4,7 +4,19 @@ import { Toolbox } from '../interface/toolbox';
 import { encodeBase64, encodeBase64Fields } from '@/utils/base64';
 import { TimeoutEnum } from '@/enums/http-enum';
 import { deepCopy } from '@/utils/misc';
+import { networkStream } from './network-stream';
+import i18n from '@/lang';
 // device
+export const getDeviceLanguage = () =>
+    http.get<Toolbox.DeviceLanguage>('/toolbox/device/language', {}, { timeout: TimeoutEnum.T_60S });
+export const getDeviceLanguageOptions = () =>
+    http.get<string[]>('/toolbox/device/language/options', {}, { timeout: TimeoutEnum.T_60S });
+export const applyDeviceLanguage = (
+    action: 'switch' | 'install',
+    value: string,
+    confirmedOverrides?: Record<string, string>,
+) => http.post(`/toolbox/device/language/${action}`, { value, confirmedOverrides }, TimeoutEnum.T_10M);
+
 export const getDeviceBase = () => {
     return http.post<Toolbox.DeviceBaseInfo>(`/toolbox/device/base`, {}, TimeoutEnum.T_60S);
 };
@@ -141,4 +153,28 @@ export const deleteClam = (params: { ids: number[]; removeInfected: boolean }) =
 };
 export const handleClamScan = (id: number) => {
     return http.post(`/toolbox/clam/handle`, { id: id });
+};
+
+export const checkNetwork = (params: Toolbox.NetworkCheck, signal: AbortSignal, onChunk: (text: string) => void) => {
+    const stream = params.type === 'ping' || params.type === 'traceroute';
+    const consume = networkStream(onChunk);
+    return http.postWithConfig<Toolbox.NetworkResult>('/toolbox/network/check', params, {
+        timeout: TimeoutEnum.T_60S,
+        signal,
+        errorMessageMode: 'manual',
+        ...(stream && {
+            headers: { Accept: 'text/event-stream' },
+            onDownloadProgress: ({ event }) => {
+                const xhr = event?.target;
+                if (xhr?.getResponseHeader('Content-Type')?.includes('text/event-stream')) consume(xhr.responseText);
+            },
+            transformResponse: (text: string, headers) => {
+                // Validation, permission failures and older agents still return JSON.
+                if (!String(headers['content-type']).includes('text/event-stream')) return JSON.parse(text);
+                const data = consume(text);
+                if (!data) throw new Error(i18n.global.t('commons.res.commonError'));
+                return { code: 200, data };
+            },
+        }),
+    });
 };

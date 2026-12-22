@@ -161,6 +161,9 @@ const message = {
             delete: '削除',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: '時間開始',
             timeEnd: 'タイムエンド',
             timeRange: 'に',
@@ -199,6 +202,7 @@ const message = {
             selectColumn: '列を選択します',
             local: 'ローカル',
             serialNumber: 'シリアル番号',
+            setGroup: 'グループを設定',
             manageGroup: 'グループ管理',
             backToList: 'リストに戻る',
             keepEdit: '編集を続ける',
@@ -1222,6 +1226,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'コンテナーで使用する NVIDIA GPU の機能を設定します。通常は既定の設定を維持することを推奨します。\n• gpu：コンテナーによる GPU へのアクセスを許可します。必須です。\n• utility：nvidia-smi などによる GPU の状態確認と監視をサポートします。\n• compute：CUDA などの GPU 計算をサポートします。通常、モデル推論に必要です。',
             gpuSelectRequired: '使用可能な GPU を少なくとも 1 つ選択してください。',
+            gpuCustomReadOnly: 'このコンテナのカスタム GPU 設定は編集時も保持されます。',
+            gpuDriverUnavailable: 'NVIDIA GPU が検出されましたが、使用できません。ドライバーを確認してください。',
             gpuUnsupported: '非対応',
             gpuNotDetected: '対応するアクセラレーターが検出されませんでした',
             gpuMissing: '利用不可',
@@ -1378,7 +1384,7 @@ const message = {
                 rtxPro5000:
                     'NVIDIA RTX Pro 5000 向けカスタム版。DeepSeek-V4.1-Flash-1017 向けに最適化されており、イメージは 1Panel が保守しています。',
                 dspark: 'NVIDIA GB10 の 2 台構成向けカスタム版。DeepSeek-V4-Flash 向けに最適化されており、イメージは 1Panel が保守しています。',
-                dspark4: 'NVIDIA GB10 の 4 台構成向けカスタム版。DeepSeek-V4.1-Flash 向けに最適化されています。',
+                dspark4: 'NVIDIA GB10 の 4 台構成向けカスタム版。{model} 向けに最適化されています。',
             },
             syncModelAccount: 'モデルサービスに同期',
             modelAccountAddressHelper:
@@ -1392,8 +1398,7 @@ const message = {
                 'Qwen3.8-Flash-Next-NVFP4 のみ対応しています。両方のデバイスで同じパスに完全なモデルを配置してください。',
             vllmGB10DualNodeModelHelper:
                 'DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp のみ対応。2 台とも同じパスに完全なモデルを配置してください。',
-            vllmGB10FourNodeModelHelper:
-                'DeepSeek-V4.1-Flash のみ対応。4 台すべての同じパスに完全なモデルを配置してください。',
+            vllmGB10FourNodeModelHelper: '{model} のみ対応。4 台すべての同じパスに完全なモデルを配置してください。',
             modelDirectoryPlaceholder: 'モデルを検索するかフルパスを入力',
             selectModel: 'モデルを選択',
             selectModelDirectory: 'ディレクトリを選択',
@@ -2335,12 +2340,23 @@ const message = {
         installNow: '今すぐインストール',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'バージョンアップグレード',
+        upgradeAvailable: '新しいバージョン {0} があります。クリックしてアップグレードします。',
         reloadInstallConfirm: '未保存の設定を上書きして再読み込みしますか？',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'タグまたは SHA-256 ダイジェストを含む有効な Docker イメージ参照を入力してください。',
+        appVersion: 'アプリのバージョン',
+        adapterVersion: 'ランタイムのバージョン',
+        currentAppVersion: '現在のアプリのバージョン',
+        existingImage: '既存のイメージ',
+        selectAppVersion: 'アプリのバージョンを選択してください',
+        versionCatalogUnavailable: '1Panel MCP が見つかりません。公式アプリストアを同期してから更新してください。',
+        noCompatibleVersions: 'このパネルとメインノードに対応するアプリのバージョンはありません。',
+        noUpgradeVersions: 'アップグレードできる新しいバージョンはありません。',
+        versionSelectionChanged:
+            '選択したバージョンが変更されたか、取り下げられました。バージョンを選び直してください。',
+        versionLoadFailed: 'アプリのバージョンを読み込めませんでした。更新して再試行してください。',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2617,6 +2633,17 @@ const message = {
             'ログストリームが切断されました。再接続して最近のログを読み込み、リアルタイムのログ受信を再開してください。',
         logsUnavailable:
             'コンテナが存在しないか、削除されています。コンテナのログは表示できません。コンテナを再作成してから、もう一度お試しください。',
+        daemonLogLevel: 'ログレベル',
+        viewDaemonLog: 'ログを表示',
+        daemonDebug: 'デバッグモード',
+        daemonDebugHelp: 'Docker エンジンの詳細ログを記録します。ログが増えるため、調査後は無効にしてください。',
+        debugConfirm:
+            'デバッグモードを{0}にし、Docker を再起動せずに設定を再読み込みしますか？再読み込みに対応する他の変更も反映される場合があります。',
+        debugLevelConflict: 'デバッグを有効にする前に log-level を info または debug に設定してください。',
+        debugLevelWarning:
+            'log-level が debug の場合、デバッグを無効にしても Docker の再起動後にデバッグログが出力されることがあります。',
+        debugUnavailable: '設定または稼働状態を取得できません。Docker と設定ファイルを確認してください。',
+        debugMismatch: 'スイッチは現在の稼働状態を示しており、設定ファイルと異なります。',
         nvidiaSupport: 'NVIDIA GPU サポート',
         nvidiaHelper:
             'NVIDIA コンテナーランタイムを登録します。先に NVIDIA Container Toolkit をインストールしてください。GPU はコンテナーごとに割り当てる必要があります。',
@@ -2923,7 +2950,7 @@ const message = {
         ipv6TablesHelper: 'iptablesルール用のDocker IPv6の自動構成。',
         experimentalHelper:
             'IP6Tablesを有効にするには、この構成をオンにする必要があります。それ以外の場合、IP6テーブルは無視されます',
-        cutLog: 'ログオプション',
+        cutLog: 'コンテナログのローテーション',
         cutLogHelper1: '現在の構成は、新しく作成されたコンテナのみに影響します。',
         cutLogHelper2: '構成を有効にするために、既存のコンテナを再作成する必要があります。',
         cutLogHelper3:
@@ -3341,6 +3368,25 @@ const message = {
             swapOff: '最小パーティションサイズは40 kbです。0に設定すると、スワップパーティションが無効になります。',
         },
         device: {
+            language: 'サーバーの言語',
+            installLanguagePack: '不足している翻訳をインストール（{0}）',
+            confirmLanguagePack: '{0} をインストールしますか？サーバーの言語は変更されません。',
+            legacyLanguage:
+                '現在のロケール（{0}）では UTF-8 が指定されていません。ターミナルでの文字化けを防ぐため、UTF-8 のロケールに切り替えてください。',
+            languageHint:
+                'ターミナルには UTF-8 のロケールを選択してください。切り替え後は新しいターミナルセッションを開始してください。一部のサービスは再起動が必要な場合があります。',
+            switchLanguage: '切り替え',
+            currentLanguage: '現在の言語：{0}',
+            switchConfirm: 'サーバーの言語を {0} に切り替えますか？',
+            addLanguage: '追加',
+            newLanguage: '言語を追加',
+            chooseLanguage: '言語を選択してください',
+            installedLanguage: 'インストール済み',
+            packQueryFailed:
+                '翻訳パッケージを確認できません。ロケールは生成できますが、一部のシステムメッセージは英語のままになる場合があります。',
+            noLanguages: '自動でインストールできる言語はありません。',
+            removeOverrides: '切り替えると、競合する設定（{0}）が削除されます。',
+            terminalHint: '他の言語はターミナルからインストールしてください。',
             dnsHelper: 'DNSサーバー',
             dnsAlert:
                 '注意！/etc/resolv.confファイルの構成を変更すると、システムが再起動した後、ファイルがデフォルト値に復元されます。',
@@ -4083,6 +4129,9 @@ const message = {
         S3: 'amazonS3',
         mode: 'モード',
         MINIO: 'ミニオ',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'S3 API ポート（既定は 9000）を使用してください。同一ホストの場合はバックアップデータのディレクトリをスナップショットから除外してください。',
         SFTP: 'sftp',
         WebDAV: 'webdav',
         WebDAVAlist: 'WebDav Connect Alistは、公式ドキュメントを参照できます',
@@ -4150,6 +4199,8 @@ const message = {
         backupCACertHelp:
             '空欄の場合はシステムの CA を使用します。自前の HTTPS ストレージには CA 証明書を貼り付けてください。証明書の検証は常に有効です。',
         loadBucket: 'バケツを入手してください',
+        ossRegionHelp:
+            '空欄の場合は Endpoint から自動判定します。カスタムドメインまたは転送アクセラレーション用ドメインを使用する場合は、バケットのリージョンを入力してください。',
         accountName: 'アカウント名',
         accountKey: 'アカウントキー',
         address: '住所',
@@ -4761,7 +4812,7 @@ const message = {
         ftpPassword: 'FTPパスワード',
         ftpHelper:
             'Webサイトを作成すると、対応するFTPアカウントが作成され、FTPディレクトリがWebサイトディレクトリにリンクされます。',
-        remark: '述べる',
+        remark: '備考',
         groupSetting: 'グループ管理',
         createGroup: 'グループを作成します',
         appNew: '新しいアプリケーション',
@@ -8893,6 +8944,23 @@ const message = {
     },
 };
 export default {
+    networkCheck: {
+        result: '結果',
+        title: 'ネットワーク診断',
+        target: '診断対象',
+        run: '診断を開始',
+        count: 'パケット数',
+        record: 'レコードタイプ',
+        empty: '診断対象を入力して診断を開始すると、結果が表示されます。',
+        recent: '最近の診断',
+        clear: 'クリア',
+        server: 'DNS サーバーの IP',
+        redirect: 'リダイレクトを許可（最大 5 回）',
+        hint: '現在のノードから診断します。HTTP は GET を使用します。',
+        completed: '完了',
+        failed: '失敗',
+        timeout: 'タイムアウト',
+    },
     ...getFuLocaleMessage('ja'),
     ...message,
 };

@@ -151,6 +151,10 @@ type appWorkItem struct {
 	app    model.App
 }
 
+func appVersionRequiresNewerPanel(supportVersion float64, systemVersion string) bool {
+	return supportVersion > 0 && common.CompareVersion(strconv.FormatFloat(supportVersion, 'f', -1, 64), systemVersion)
+}
+
 func (c *appSyncContext) processOneApp(item appWorkItem) model.App {
 	app := item.app
 	l := item.appDef
@@ -175,7 +179,7 @@ func (c *appSyncContext) processOneApp(item appWorkItem) model.App {
 		var appForm dto.AppForm
 		_ = json.Unmarshal(paramByte, &appForm)
 
-		if appForm.SupportVersion > 0 && common.CompareVersion(strconv.FormatFloat(appForm.SupportVersion, 'f', -1, 64), c.systemVersion) {
+		if appVersionRequiresNewerPanel(appForm.SupportVersion, c.systemVersion) {
 			delete(detailsMap, version)
 			continue
 		}

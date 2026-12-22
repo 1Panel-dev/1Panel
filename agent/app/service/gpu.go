@@ -246,7 +246,7 @@ func checkNVIDIAContainerEnvironment(ctx context.Context) []dto.GPUEnvironmentCh
 		info, err = cli.Info(dockerCtx)
 		if err == nil {
 			dockerCheck = checkNVIDIADockerInfo(info, false)
-			if cli.DaemonHost() == "unix:///var/run/docker.sock" {
+			if cli.DaemonHost() == docker.DefaultSocket {
 				dockerCheck = checkNVIDIADockerConfig(info, func() (map[string]interface{}, error) { return config, configErr }, findGPUContainerCommand)
 			} else {
 				dockerCheck.Status = "unknown"

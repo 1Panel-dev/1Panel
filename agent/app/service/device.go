@@ -18,6 +18,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/controller"
+	"github.com/1Panel-dev/1Panel/agent/utils/locale"
 	"github.com/1Panel-dev/1Panel/agent/utils/ntp"
 	"github.com/1Panel-dev/1Panel/agent/utils/psutil"
 	"github.com/shirou/gopsutil/v4/mem"
@@ -52,6 +53,7 @@ func NewIDeviceService() IDeviceService {
 func (u *DeviceService) LoadBaseInfo() (dto.DeviceBaseInfo, error) {
 	var baseInfo dto.DeviceBaseInfo
 	baseInfo.LocalTime = time.Now().Format("2006-01-02 15:04:05 MST -0700")
+	baseInfo.Language = locale.Current()
 	baseInfo.TimeZone = common.LoadTimeZoneByCmd()
 	baseInfo.DNS = loadDNS()
 	baseInfo.Hosts = loadHosts()

@@ -166,6 +166,11 @@ ErrCustomApps: '설치된 애플리케이션이 있습니다. 먼저 제거해 �
 ErrCustomRuntimes: '설치된 런타임 환경이 있습니다. 먼저 삭제해 주세요'
 ErrAppStoreSwitchBlocked: "저장소를 전환하기 전에 이 노드에 설치된 런타임 {{.runtimes}}개와 로컬이 아닌 앱 {{.apps}}개를 제거하세요."
 ErrAppVersionDeprecated: '{{ .name }} 응용 프로그램은 현재 1Panel 버전과 호환되지 않아 건너뛰었습니다'
+ErrDockerDebugLocal: "기본 로컬 Docker 소켓만 지원합니다."
+ErrDockerLiveRestoreSwarm: "Live Restore를 켜려면 Swarm이 비활성 상태인지 확인하세요."
+ErrDockerDebugLevel: "디버그 모드를 켜기 전에 log-level을 info 또는 debug로 설정하세요."
+ErrDockerDebugRestored: "변경에 실패하여 이전 설정과 디버그 상태를 복원했습니다. {{ .detail }}"
+ErrDockerDebugRecovery: "복구 여부를 확인할 수 없습니다. daemon.json과 Docker 실행 상태를 확인하세요. {{ .detail }}"
 ErrDockerFailed: 'Docker의 상태가 비정상입니다. 서비스 상태를 확인하세요'
 ErrDockerComposeCmdNotFound: 'Docker Compose 명령이 없습니다. 호스트 머신에 먼저 이 명령을 설치하세요'
 UseExistImage: '이미지가 이미 존재하여 기존 이미지를 사용합니다'
@@ -699,6 +704,9 @@ DeviceNotFound: '장치 {{ .name }} 을(를) 찾을 수 없습니다'
 DeviceIsMounted: '장치 {{ .name }} 이(가) 마운트되었습니다, 먼저 마운트 해제하세요'
 PartitionDiskErr: '파티션 분할에 실패했습니다, {{ .err }}'
 FormatDiskErr: '디스크 포맷에 실패했습니다, {{ .err }}'
+DiskFilesystemUnknown: "파일 시스템을 식별할 수 없어 마운트하지 못했습니다. 파티션이 포맷되었는지, 시스템이 해당 형식을 지원하는지 확인하세요."
+DiskFilesystemMountFailed: "{{ .name }} 파티션을 마운트할 수 없습니다. 파일 시스템 무결성과 드라이버 지원 여부를 확인하세요."
+DiskAutoMountConfigFailed: "디스크가 마운트되었지만 부팅 시 자동 마운트 설정을 저장하지 못했습니다. /etc/fstab을 확인하세요."
 MountDiskErr: '디스크 마운트에 실패했습니다, {{ .err }}'
 XfsNotFound: 'xfs 파일 시스템이 감지되지 않았습니다, 먼저 xfsprogs 를 설치하세요'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "데이터베이스 컨테이너 {{ .name }}�
 ErrClusterInstallDatabaseNotReady: "데이터베이스의 준비 상태 확인에 실패했습니다."
 ErrClusterInstallContainerStartup: "데이터베이스 컨테이너 {{ .name }}가 시작 후 준비 상태가 되지 않았습니다. 컨테이너 로그를 확인하세요."
 ErrClusterAppOnly: "이 애플리케이션은 애플리케이션 고가용성에서 설치하거나 업그레이드하세요."
+ErrPanelMCPAppOnly: "MCP 관리에서 1Panel MCP를 설치하거나 업그레이드하세요."
 ErrClusterUpgradeRequest: "클러스터 업그레이드 요청이 유효하지 않습니다."
 ErrClusterUpgradeMember: "클러스터 구성원이 실행 중이어야 업그레이드할 수 있습니다."
 ErrClusterUpgradeMultipleContainers: "컨테이너가 여러 개인 클러스터 구성원의 업그레이드는 지원되지 않습니다."
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "완료 {{ .cleared }}개, 비울 캐시 없음 {{ .skipped }
 ProxyCacheReloadFailed: "캐시는 비웠지만 OpenResty를 다시 로드하지 못했습니다"
 
 PartedNotFound: 'parted 또는 partprobe를 찾을 수 없습니다. 먼저 parted 패키지를 설치하세요'
+
+ErrDiagnosticTarget: "잘못된 검사 대상입니다"
+ErrDiagnosticBusy: "검사가 많습니다. 잠시 후 다시 시도하세요"
+ErrDiagnosticNXDomain: "도메인이 존재하지 않습니다"
+ErrDiagnosticNoRecord: "요청한 유형의 레코드가 없습니다"
+ErrDiagnosticFailed: "검사 실패: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: '서버 언어 작업에 실패했습니다.'
+ErrLocaleReview: '복원 여부를 확인할 수 없습니다. 시스템 로캘 설정을 확인하세요.'
+ErrLocaleTransaction: '설치 계획을 확인할 수 없거나 다른 패키지에 영향을 줍니다. 의존성을 확인하세요.'
+ErrLocaleBusy: '다른 언어 작업이 진행 중입니다.'
+ErrLocaleConflict: '로캘 설정이 변경되었거나 충돌합니다. 확인 후 설정을 다시 여세요.'
+ErrLocaleInvalid: '로캘이 잘못되었거나 이 작업에 사용할 수 없습니다.'

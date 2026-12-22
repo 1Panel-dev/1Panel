@@ -42,6 +42,8 @@ type agentProxyPolicy struct {
 func Proxy(policies ...agentProxyPolicy) gin.HandlerFunc {
 	policies = append([]agentProxyPolicy(nil), policies...)
 	return func(c *gin.Context) {
+		// Older agents may still recognize this retired authorization header.
+		c.Request.Header.Del("X-Panel-Language-Command")
 		c.Request.Header.Del("X-1Panel-VM-Limit")
 		terminalsession.ClearForwardedHeaders(c)
 		mcpapi.ClearForwardedHeaders(c.Request.Header)
@@ -178,10 +180,13 @@ func isTerminalRevalidationEndpoint(reqPath string) bool {
 
 func isInternalOnlyAgentEndpoint(reqPath string) bool {
 	normalizedPath := path.Clean(reqPath)
-	return normalizedPath == "/api/v2/xpack/alert/offline/email" ||
+	return normalizedPath == "/api/v2/toolbox/device/language/command" ||
+		normalizedPath == "/api/v2/xpack/alert/offline/email" ||
 		strings.HasPrefix(normalizedPath, "/api/v2/internal/mcp/") ||
 		strings.HasPrefix(normalizedPath, "/api/v2/internal/ops-report/") ||
 		strings.HasPrefix(normalizedPath, "/api/v2/internal/cluster/") ||
+		normalizedPath == "/api/v2/internal/integrity" ||
+		strings.HasPrefix(normalizedPath, "/api/v2/internal/integrity/") ||
 		normalizedPath == "/api/v2/xpack/alert/offline/webhook" ||
 		normalizedPath == "/api/v2/hosts/firewall/port" ||
 		normalizedPath == "/api/v2/internal/terminal/sessions/revoke" ||

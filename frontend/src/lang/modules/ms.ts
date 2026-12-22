@@ -163,6 +163,9 @@ const message = {
             delete: 'Padam',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: '@:commons.login.username / @:commons.table.description',
             timeStart: 'Masa mula',
             timeEnd: 'Masa tamat',
             timeRange: 'Hingga',
@@ -201,6 +204,7 @@ const message = {
             selectColumn: 'Pilih lajur',
             local: 'Tempatan',
             serialNumber: 'Nombor siri',
+            setGroup: 'Tetapkan Kumpulan',
             manageGroup: 'Urus Kumpulan',
             backToList: 'Kembali ke Senarai',
             keepEdit: 'Teruskan Mengedit',
@@ -1249,6 +1253,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Konfigurasikan keupayaan NVIDIA GPU untuk bekas. Biasanya disyorkan untuk mengekalkan pilihan lalai.\n• gpu: Membenarkan bekas mengakses GPU. Wajib dipilih.\n• utility: Menyokong semakan status dan pemantauan GPU, seperti nvidia-smi.\n• compute: Menyokong pengiraan GPU, termasuk CUDA. Biasanya diperlukan untuk inferens model.',
             gpuSelectRequired: 'Pilih sekurang-kurangnya satu peranti GPU yang tersedia.',
+            gpuCustomReadOnly: 'Tetapan GPU tersuai bekas ini akan dikekalkan semasa penyuntingan.',
+            gpuDriverUnavailable: 'GPU NVIDIA dikesan tetapi tidak tersedia. Semak pemacu.',
             gpuUnsupported: 'Tidak disokong',
             gpuNotDetected: 'Tiada pemecut yang disokong dikesan',
             gpuMissing: 'Tidak tersedia',
@@ -1411,7 +1417,7 @@ const message = {
                 rtxPro5000:
                     'Versi tersuai untuk NVIDIA RTX Pro 5000, dioptimumkan untuk DeepSeek-V4.1-Flash-1017. Imej diselenggara oleh 1Panel.',
                 dspark: 'Versi tersuai untuk dua peranti NVIDIA GB10, dioptimumkan untuk DeepSeek-V4-Flash. Imej diselenggara oleh 1Panel.',
-                dspark4: 'Versi tersuai untuk empat peranti NVIDIA GB10, dioptimumkan untuk DeepSeek-V4.1-Flash.',
+                dspark4: 'Versi tersuai untuk empat peranti NVIDIA GB10, dioptimumkan untuk {model}.',
             },
             syncModelAccount: 'Segerakkan ke perkhidmatan model',
             modelAccountAddressHelper:
@@ -1426,7 +1432,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Hanya DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp disokong. Kedua-dua peranti memerlukan model lengkap pada laluan yang sama.',
             vllmGB10FourNodeModelHelper:
-                'Hanya DeepSeek-V4.1-Flash disokong. Keempat-empat peranti memerlukan model lengkap pada laluan yang sama.',
+                'Hanya {model} disokong. Keempat-empat peranti memerlukan model lengkap pada laluan yang sama.',
             modelDirectoryPlaceholder: 'Cari model atau masukkan laluan penuh',
             selectModel: 'Pilih model',
             selectModelDirectory: 'Pilih direktori',
@@ -2376,12 +2382,22 @@ const message = {
         installNow: 'Pasang sekarang',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Naik taraf versi',
+        upgradeAvailable: 'Versi {0} tersedia. Klik untuk menaik taraf.',
         reloadInstallConfirm: 'Muat semula dan timpa tetapan yang belum disimpan?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Masukkan rujukan imej Docker yang sah dengan tag atau ringkasan SHA-256.',
+        appVersion: 'Versi aplikasi',
+        adapterVersion: 'Versi masa jalan',
+        currentAppVersion: 'Versi aplikasi semasa',
+        existingImage: 'Imej sedia ada',
+        selectAppVersion: 'Pilih versi aplikasi',
+        versionCatalogUnavailable: '1Panel MCP tidak ditemui. Segerakkan kedai aplikasi rasmi dan muat semula.',
+        noCompatibleVersions: 'Tiada versi aplikasi yang serasi dengan panel dan nod utama ini.',
+        noUpgradeVersions: 'Tiada versi aplikasi yang lebih baharu tersedia.',
+        versionSelectionChanged: 'Versi yang dipilih telah berubah atau ditarik balik. Pilih semula versi.',
+        versionLoadFailed: 'Versi aplikasi tidak dapat dimuatkan. Muat semula untuk mencuba lagi.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2662,6 +2678,17 @@ const message = {
             'Sambungan strim log telah terputus. Sambung semula untuk memuatkan log terkini dan meneruskan penstriman.',
         logsUnavailable:
             'Kontena tidak wujud atau telah dipadamkan. Log kontena tidak tersedia. Cipta semula kontena dan cuba lagi.',
+        daemonLogLevel: 'Tahap log',
+        viewDaemonLog: 'Lihat log',
+        daemonDebug: 'Mod nyahpepijat',
+        daemonDebugHelp: 'Rekod log terperinci Docker Engine. Matikan selepas diagnosis untuk mengehadkan saiz log.',
+        debugConfirm:
+            '{0} mod nyahpepijat dan muat semula tetapan tanpa memulakan semula Docker? Perubahan lain yang menyokong muat semula juga mungkin berkuat kuasa.',
+        debugLevelConflict: 'Tetapkan log-level kepada info atau debug sebelum mengaktifkan mod nyahpepijat.',
+        debugLevelWarning:
+            'Jika log-level ialah debug, Docker mungkin merekodkan log nyahpepijat selepas dimulakan semula walaupun mod ini dimatikan.',
+        debugUnavailable: 'Tetapan atau status tidak dapat dibaca. Semak perkhidmatan Docker dan fail konfigurasi.',
+        debugMismatch: 'Suis menunjukkan status semasa yang berbeza daripada fail konfigurasi.',
         nvidiaSupport: 'Sokongan GPU NVIDIA',
         nvidiaHelper:
             'Daftarkan runtime kontena NVIDIA. Pasang NVIDIA Container Toolkit dahulu. Peruntukkan GPU kepada setiap kontena secara berasingan.',
@@ -2975,7 +3002,7 @@ const message = {
         ipv6TablesHelper: 'Konfigurasi automatik Docker IPv6 untuk peraturan iptables.',
         experimentalHelper:
             'Mengaktifkan ip6tables memerlukan konfigurasi ini dihidupkan; jika tidak, ip6tables akan diabaikan.',
-        cutLog: 'Pilihan log',
+        cutLog: 'Putaran log bekas',
         cutLogHelper1: 'Konfigurasi semasa hanya akan mempengaruhi kontena yang baru dicipta.',
         cutLogHelper2: 'Kontena sedia ada perlu dicipta semula agar konfigurasi berkuat kuasa.',
         cutLogHelper3:
@@ -3404,6 +3431,25 @@ const message = {
             swapOff: 'Saiz minimum partition adalah 40 KB. Menetapkannya kepada 0 akan mematikan partition Swap.',
         },
         device: {
+            language: 'Bahasa pelayan',
+            installLanguagePack: 'Pasang terjemahan yang tiada ({0})',
+            confirmLanguagePack: 'Pasang {0}? Bahasa pelayan tidak akan berubah.',
+            legacyLanguage:
+                'Tetapan tempat semasa ({0}) tidak menyatakan UTF-8. Pilih tetapan tempat UTF-8 supaya aksara dipaparkan dengan betul dalam terminal.',
+            languageHint:
+                'Pilih tetapan tempat UTF-8 untuk terminal. Selepas menukar bahasa, buka sesi terminal baharu. Sesetengah perkhidmatan mungkin perlu dimulakan semula.',
+            switchLanguage: 'Tukar',
+            currentLanguage: 'Bahasa semasa: {0}',
+            switchConfirm: 'Tukar bahasa pelayan kepada {0}?',
+            addLanguage: 'Tambah',
+            newLanguage: 'Tambah bahasa',
+            chooseLanguage: 'Pilih bahasa',
+            installedLanguage: 'Dipasang',
+            packQueryFailed:
+                'Pakej terjemahan tidak dapat disemak. Tetapan tempat masih boleh dijana, tetapi sesetengah mesej mungkin kekal dalam bahasa Inggeris.',
+            noLanguages: 'Tiada bahasa yang tersedia untuk pemasangan automatik.',
+            removeOverrides: 'Tetapan yang bercanggah akan dialih keluar: {0}.',
+            terminalHint: 'Gunakan terminal untuk memasang bahasa lain.',
             dnsHelper: 'Pelayan DNS',
             dnsAlert:
                 'Perhatian! Mengubah konfigurasi fail /etc/resolv.conf akan mengembalikan fail ke nilai lalai selepas sistem dimulakan semula.',
@@ -4181,6 +4227,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Mode',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Gunakan port API S3 (lalai 9000). Jika RustFS setempat, kecualikan direktori sandaran daripada syot kilat.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'WebDAV sambungkan Alist boleh merujuk kepada dokumentasi rasmi',
@@ -4248,6 +4297,8 @@ const message = {
         backupCACertHelp:
             'Biarkan kosong untuk menggunakan CA sistem. Untuk storan HTTPS yang dihos sendiri, tampal sijil CA. Pengesahan sijil sentiasa diaktifkan.',
         loadBucket: 'Dapatkan baldi',
+        ossRegionHelp:
+            'Biarkan kosong untuk mengesan rantau daripada titik akhir secara automatik. Untuk domain tersuai atau dipercepat, masukkan rantau baldi.',
         accountName: 'Nama akaun',
         accountKey: 'Kunci akaun',
         address: 'Alamat',
@@ -9041,6 +9092,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Hasil',
+        title: 'Diagnostik rangkaian',
+        target: 'Sasaran',
+        run: 'Mulakan semakan',
+        count: 'Bilangan paket',
+        record: 'Jenis rekod',
+        empty: 'Masukkan sasaran dan mulakan semakan untuk melihat hasil.',
+        recent: 'Semakan terkini',
+        clear: 'Kosongkan',
+        server: 'IP pelayan DNS',
+        redirect: 'Ikut pengalihan (maksimum 5)',
+        hint: 'Semakan dijalankan dari nod semasa. HTTP menggunakan GET.',
+        completed: 'Selesai',
+        failed: 'Gagal',
+        timeout: 'Tamat masa',
+    },
     ...getFuLocaleMessage('ms'),
     ...message,
 };

@@ -128,7 +128,7 @@ func (u *ImageRepoService) Delete(req dto.OperateByID) error {
 	if err := u.handleRegistries("", itemRepo.DownloadUrl, "delete"); err != nil {
 		return fmt.Errorf("delete registry %s failed, err: %v", itemRepo.DownloadUrl, err)
 	}
-	if err := validateDockerConfig(); err != nil {
+	if err := validateDockerConfig(constant.DaemonJsonPath); err != nil {
 		return err
 	}
 	if err := imageRepoRepo.Delete(repo.WithByID(req.ID)); err != nil {
@@ -210,6 +210,8 @@ func (u *ImageRepoService) CheckConn(host, user, password string) error {
 }
 
 func (u *ImageRepoService) handleRegistries(newHost, delHost, handle string) error {
+	dockerConfigMu.Lock()
+	defer dockerConfigMu.Unlock()
 	err := createIfNotExistDaemonJsonFile()
 	if err != nil {
 		return err
@@ -260,7 +262,7 @@ func (u *ImageRepoService) handleRegistries(newHost, delHost, handle string) err
 }
 
 func stopBeforeUpdateRepo() error {
-	if err := validateDockerConfig(); err != nil {
+	if err := validateDockerConfig(constant.DaemonJsonPath); err != nil {
 		return err
 	}
 	dockerService, _ := controller.LoadServiceName("docker")

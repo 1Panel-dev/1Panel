@@ -617,7 +617,7 @@ func (u *SSHService) EditRootCert(req dto.RootCertOperate) error {
 }
 
 func (u *SSHService) SearchRootCerts(req dto.SearchWithPage) (int64, interface{}, error) {
-	total, records, err := hostRepo.PageCert(req.Page, req.PageSize)
+	total, records, err := hostRepo.PageCert(req.Page, req.PageSize, repo.WithByLikeNameOrDescription(req.Info))
 	if err != nil {
 		return 0, nil, err
 	}

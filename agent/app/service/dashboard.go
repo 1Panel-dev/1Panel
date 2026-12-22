@@ -170,7 +170,7 @@ func (u *DashboardService) LoadBaseInfo(ioOption string, netOption string) (*dto
 		KernelArch:           hostInfo.KernelArch,
 		KernelVersion:        hostInfo.KernelVersion,
 		VirtualizationSystem: string(ss),
-		IpV4Addr:             loadOutboundIP(),
+		IpV4Addr:             loadDashboardHostAddress(),
 		SystemProxy:          "noProxy",
 	}
 
@@ -715,9 +715,14 @@ func ArryContains(arr []string, element string) bool {
 	return false
 }
 
-func loadOutboundIP() string {
-	conn, err := network.Dial("udp", "8.8.8.8:80")
+func loadDashboardHostAddress() string {
+	systemIP, err := settingRepo.GetValueByKey("SystemIP")
+	address := strings.TrimSpace(systemIP)
+	if err == nil && address != "" && !strings.ContainsAny(address, "\r\n") {
+		return address
+	}
 
+	conn, err := network.Dial("udp", "8.8.8.8:80")
 	if err != nil {
 		return "IPNotFound"
 	}

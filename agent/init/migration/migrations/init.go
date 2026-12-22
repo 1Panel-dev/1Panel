@@ -15,6 +15,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	providercatalog "github.com/1Panel-dev/1Panel/agent/app/provider"
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/app/service"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
@@ -267,6 +268,10 @@ var InitPHPExtensions = &gormigrate.Migration{
 			{
 				Name:       "Flarum",
 				Extensions: "curl,gd,pdo_mysql,mysqli,bz2,exif,yaf,imap",
+			},
+			{
+				Name:       "PbootCMS",
+				Extensions: "gd,imagick,mysqli,pdo_mysql,mbstring,curl,opcache,zip",
 			},
 			{
 				Name:       "SeaCMS",
@@ -1024,6 +1029,11 @@ var AddCommonDescription = &gormigrate.Migration{
 	Migrate: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.CommonDescription{})
 	},
+}
+
+var RegisterPgvectorDatabases = &gormigrate.Migration{
+	ID:      "20261210-register-pgvector-databases",
+	Migrate: repo.RegisterPgvectorDatabases,
 }
 
 var UpdateDatabase = &gormigrate.Migration{
@@ -2055,5 +2065,15 @@ var AddFileShareTargetPath = &gormigrate.Migration{
 			return nil
 		}
 		return migrator.AddColumn(&model.FileShare{}, "TargetPath")
+	},
+}
+
+var AddPbootCMSPHPExtensions = &gormigrate.Migration{
+	ID: "20261220-add-pbootcms-php-extensions",
+	Migrate: func(tx *gorm.DB) error {
+		return tx.Where("name = ?", "PbootCMS").FirstOrCreate(&model.PHPExtensions{
+			Name:       "PbootCMS",
+			Extensions: "gd,imagick,mysqli,pdo_mysql,mbstring,curl,opcache,zip",
+		}).Error
 	},
 }

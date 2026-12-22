@@ -103,11 +103,19 @@ type ResourceLimit struct {
 	Memory uint64 `json:"memory"`
 }
 
+type ContainerGPUDevices struct {
+	ModelGPUDevices
+	Detected    bool `json:"detected"`
+	Unsupported bool `json:"unsupported,omitempty"`
+}
+
 type ContainerOperate struct {
-	TaskID    string `json:"taskID"`
-	ForcePull bool   `json:"forcePull"`
-	Name      string `json:"name" validate:"required"`
-	Image     string `json:"image" validate:"required"`
+	GPU         *ModelGPUConfig `json:"gpu,omitempty"`
+	GPUReadOnly bool            `json:"gpuReadOnly,omitempty"`
+	TaskID      string          `json:"taskID"`
+	ForcePull   bool            `json:"forcePull"`
+	Name        string          `json:"name" validate:"required"`
+	Image       string          `json:"image" validate:"required"`
 
 	Hostname   string             `json:"hostname"`
 	DomainName string             `json:"domainName"`

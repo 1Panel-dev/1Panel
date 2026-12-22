@@ -26,6 +26,7 @@ type IHostService interface {
 	SearchWithPage(search dto.HostSearch) (int64, interface{}, error)
 	Create(req dto.HostOperate) (*dto.HostInfo, error)
 	Update(id uint, upMap map[string]interface{}) (*dto.HostInfo, error)
+	BatchUpdateGroup(req dto.BatchHostGroup) error
 	Delete(id []uint) error
 
 	PreparePasswordless(req *dto.HostOperate) error
@@ -300,6 +301,13 @@ func (u *HostService) Create(req dto.HostOperate) (*dto.HostInfo, error) {
 		return nil, buserr.WithDetail("ErrStructTransform", err.Error(), nil)
 	}
 	return &hostinfo, nil
+}
+
+func (u *HostService) BatchUpdateGroup(req dto.BatchHostGroup) error {
+	if _, err := groupRepo.Get(repo.WithByID(req.GroupID), repo.WithByType("host")); err != nil {
+		return err
+	}
+	return hostRepo.BatchUpdateGroup(req.IDs, req.GroupID)
 }
 
 func (u *HostService) Delete(ids []uint) error {

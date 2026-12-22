@@ -1,3 +1,4 @@
+import type { AI } from './ai';
 import { ReqPage } from '.';
 
 export namespace Container {
@@ -102,6 +103,8 @@ export namespace Container {
         publishAllPorts: boolean;
         exposedPorts: Array<Port>;
         nanoCPUs: number;
+        gpu?: AI.ModelGPUConfig;
+        gpuReadOnly?: boolean;
         cpuShares: number;
         memory: number;
         volumes: Array<Volume>;
@@ -225,6 +228,8 @@ export namespace Container {
         order: string;
     }
     export interface ImageInfo {
+        description: string;
+        isPinned: boolean;
         id: string;
         createdAt: Date;
         name: string;
@@ -420,6 +425,12 @@ export namespace Container {
         isExist: boolean;
     }
     export interface DaemonJsonConf {
+        debug?: boolean | null;
+        debugRunning?: boolean | null;
+        debugSupported?: boolean;
+        logLevel?: string;
+        swarmUnknown?: boolean;
+        daemonService?: string;
         nvidia: boolean;
         nvidiaSupported: boolean;
         isSwarm: boolean;

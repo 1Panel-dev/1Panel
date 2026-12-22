@@ -545,6 +545,9 @@ MCPDocumentHTTPWarning: "현재 주소는 암호화되지 않은 HTTP를 사용�
 # MCP management
 ErrMCPConflict: "MCP 데이터 충돌입니다. 새로고침 후 확인하세요."
 ErrMCPSettingsChanged: "서비스 설정이 변경되었습니다. 새로고침 후 확인하고 저장하세요."
+ErrMCPAppVersionUnavailable: "선택한 MCP 앱 버전을 사용할 수 없습니다. 버전 목록을 새로고침하고 다시 선택하세요."
+ErrMCPAppVersionChangeRequiresInstall: "MCP 앱 버전은 버전 업그레이드 화면에서 변경하세요."
+ErrMCPAppVersionsUnavailable: "MCP 앱 버전을 불러오지 못했습니다. 다시 시도하세요."
 ErrMCPCredentialChanged: "자격 증명이 변경되었습니다. 새로고침 후 확인하고 제출하세요."
 ErrMCPCredentialRevoked: "자격 증명이 해지되었습니다. 새로 생성하세요."
 ErrMCPCredentialNameExists: "자격 증명 이름이 이미 있습니다. 다른 이름을 사용하세요."
@@ -584,7 +587,6 @@ ErrMCPWebsiteHTTPPortRequired: "HTTPS 연결에는 OpenResty의 HTTP 포트를 �
 PanelMCP: "1Panel MCP"
 MCPInstallPrepare: "현재 MCP 서비스 확인"
 MCPInstallPullImage: "이미지 확인 및 가져오기"
-MCPInstallCatalog: "도구 계약 검증"
 MCPInstallStarting: "컨테이너 시작 및 상태 확인"
 MCPInstallSaving: "서비스 구성 저장"
 MCPInstallCompleted: "MCP 서비스 설치 완료"
@@ -595,8 +597,7 @@ MCPInstallInterrupted: "패널 재시작으로 설치가 중단되었습니다. 
 MCPInstallFailed: "설치에 실패했습니다. Docker, 이미지, 패널 로그를 확인하세요."
 MCPInstallRecoveryFailed: "설치에 실패했고 서비스 복원이 불완전합니다. 서비스 상태를 확인하세요."
 MCPInstallLocalImage: "로컬 이미지가 있어 다운로드를 건너뜁니다"
-MCPInstallVerifyImage: "이미지 버전 및 관리형 서비스 계약 검증"
-MCPInstallVerifiedImage: "이미지 검증 통과"
+MCPInstallVerifyImage: "이미지 및 도구 계약 검증"
 
 PHPExtensionsNoTargets: "원본 노드를 제외하면 대상 노드가 남지 않습니다"
 PHPExtensionsSyncTask: "PHP 확장 템플릿 [{{ .name }}] 동기화"

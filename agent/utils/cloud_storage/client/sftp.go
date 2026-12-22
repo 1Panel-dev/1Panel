@@ -188,6 +188,7 @@ func (s sftpClient) Download(src, target string) (bool, error) {
 	}
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
+		_ = sshClient.Close()
 		return false, err
 	}
 	defer client.Close()
@@ -218,6 +219,7 @@ func (s sftpClient) Exist(filePath string) (bool, error) {
 	}
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
+		_ = sshClient.Close()
 		return false, err
 	}
 	defer client.Close()
@@ -242,6 +244,7 @@ func (s sftpClient) Size(filePath string) (int64, error) {
 	}
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
+		_ = sshClient.Close()
 		return 0, err
 	}
 	defer client.Close()
@@ -261,6 +264,7 @@ func (s sftpClient) Delete(filePath string) (bool, error) {
 	}
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
+		_ = sshClient.Close()
 		return false, err
 	}
 	defer client.Close()
@@ -279,6 +283,7 @@ func (s sftpClient) ListObjects(prefix string) ([]string, error) {
 	}
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
+		_ = sshClient.Close()
 		return nil, err
 	}
 	defer client.Close()

@@ -17,6 +17,7 @@ type IHostRepo interface {
 	Page(limit, offset int, opts ...DBOption) (int64, []model.Host, error)
 	Create(host *model.Host) error
 	Update(id uint, vars map[string]interface{}) error
+	BatchUpdateGroup(ids []uint, groupID uint) error
 	UpdateGroup(group, newGroup uint) error
 	Delete(opts ...DBOption) error
 
@@ -75,7 +76,7 @@ func (h *HostRepo) WithByInfo(info string) DBOption {
 			return g
 		}
 		infoStr := "%" + info + "%"
-		return g.Where("name LIKE ? OR addr LIKE ?", infoStr, infoStr)
+		return g.Where("(name LIKE ? OR addr LIKE ? OR description LIKE ?)", infoStr, infoStr, infoStr)
 	}
 }
 
@@ -97,6 +98,10 @@ func (h *HostRepo) Create(host *model.Host) error {
 
 func (h *HostRepo) Update(id uint, vars map[string]interface{}) error {
 	return global.DB.Model(&model.Host{}).Where("id = ?", id).Updates(vars).Error
+}
+
+func (h *HostRepo) BatchUpdateGroup(ids []uint, groupID uint) error {
+	return global.DB.Model(&model.Host{}).Where("id IN ?", ids).Update("group_id", groupID).Error
 }
 
 func (h *HostRepo) UpdateGroup(group, newGroup uint) error {

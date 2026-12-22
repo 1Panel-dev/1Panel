@@ -166,6 +166,11 @@ ErrCustomApps: '存在已安裝的應用程式，請先解除安裝'
 ErrCustomRuntimes: '存在已安裝的運作環境，請先刪除'
 ErrAppStoreSwitchBlocked: "無法切換儲存庫。目前節點已安裝 {{.runtimes}} 個執行環境、{{.apps}} 個非本機應用程式，請先移除後再試。"
 ErrAppVersionDeprecated: '{{ .name }} 應用不適配目前 1Panel 版本，跳過'
+ErrDockerDebugLocal: "僅支援預設的本機 Docker 通訊端。"
+ErrDockerLiveRestoreSwarm: "無法確認 Swarm 已停用，無法啟用 Live Restore。"
+ErrDockerDebugLevel: "啟用偵錯模式前，請將 log-level 設為 info 或 debug。"
+ErrDockerDebugRestored: "切換失敗，已還原原始設定與偵錯狀態。 {{ .detail }}"
+ErrDockerDebugRecovery: "無法確認還原結果，請檢查 daemon.json 和 Docker 執行狀態。 {{ .detail }}"
 ErrDockerFailed: 'Docker 狀態異常，請檢查服務狀態'
 ErrDockerComposeCmdNotFound: 'Docker Compose 指令不存在，請先在宿主機安裝此指令'
 UseExistImage: '映像已存在，使用現有映像'
@@ -699,6 +704,9 @@ DeviceNotFound: '裝置 {{ .name }} 未找到'
 DeviceIsMounted: '裝置 {{ .name }} 已掛載，請先移除'
 PartitionDiskErr: '分區失敗，{{ .err }}'
 FormatDiskErr: '格式化磁碟失敗，{{ .err }}'
+DiskFilesystemUnknown: "掛載失敗，無法辨識檔案系統。請確認分割區已格式化，且系統支援該檔案系統。"
+DiskFilesystemMountFailed: "無法掛載 {{ .name }} 分割區。請檢查檔案系統是否完整，以及系統是否支援此格式。"
+DiskAutoMountConfigFailed: "磁碟已掛載，但無法儲存開機自動掛載設定。請檢查 /etc/fstab。"
 MountDiskErr: '掛載磁碟失敗，{{ .err }}'
 XfsNotFound: '未偵測到 xfs 檔案系統，請先安裝 xfsprogs'
 
@@ -883,6 +891,7 @@ ErrClusterInstallContainerInspect: "無法讀取資料庫容器 {{ .name }} 的�
 ErrClusterInstallDatabaseNotReady: "資料庫未通過就緒檢查。"
 ErrClusterInstallContainerStartup: "資料庫容器 {{ .name }} 啟動後未就緒。請查看容器日誌。"
 ErrClusterAppOnly: "請在「應用高可用」中安裝或升級此應用。"
+ErrPanelMCPAppOnly: "請在 MCP 管理中安裝或升級 1Panel MCP。"
 ErrClusterUpgradeRequest: "叢集升級請求無效。"
 ErrClusterUpgradeMember: "叢集成員必須處於執行狀態才能升級。"
 ErrClusterUpgradeMultipleContainers: "目前的叢集成員包含多個容器，暫不支援升級。"
@@ -1009,3 +1018,17 @@ ProxyCacheSummary: "已清空 {{ .cleared }} 個，無需清理 {{ .skipped }} �
 ProxyCacheReloadFailed: "快取已清空，OpenResty 重新載入失敗"
 
 PartedNotFound: '未偵測到 parted 分割工具，請先安裝'
+
+ErrDiagnosticTarget: "檢測目標格式不正確"
+ErrDiagnosticBusy: "檢測工作已滿，請稍後重試"
+ErrDiagnosticNXDomain: "網域不存在"
+ErrDiagnosticNoRecord: "找不到指定類型的記錄"
+ErrDiagnosticFailed: "檢測失敗: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: '伺服器語言操作失敗。'
+ErrLocaleReview: '無法確認設定已還原，請檢查系統語言設定後再試。'
+ErrLocaleTransaction: '無法驗證安裝計畫或涉及其他套件，請檢查套件相依性。'
+ErrLocaleBusy: '其他語言操作正在進行，請稍後再試。'
+ErrLocaleConflict: '語言設定已變更或有衝突，請檢查系統設定並重新開啟設定頁面。'
+ErrLocaleInvalid: '語言無效或目前操作不支援此語言。'

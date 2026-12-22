@@ -23,7 +23,11 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <TableSearch @search="searchByDomain" v-model:searchName="req.domain" />
+                <TableSearch
+                    :placeholder="$t('website.domain') + ' / ' + $t('website.remark')"
+                    @search="searchByDomain"
+                    v-model:searchName="req.domain"
+                />
                 <TableRefresh @search="search()" />
                 <fu-table-column-select
                     :columns="columns"
@@ -37,6 +41,7 @@
                 <ComplexTable
                     :data="data"
                     :cache-pagination="false"
+                    :selection-context="() => [req.domain]"
                     :pagination-config="paginationConfig"
                     @search="search()"
                     v-model:selects="selects"

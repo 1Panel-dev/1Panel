@@ -142,7 +142,7 @@ func (r MCPRepo) CreateSettingIfAbsent(setting *model.MCPSetting) error {
 
 func (r MCPRepo) UpdateRuntimeSetting(setting model.MCPSetting, revision uint64) (int64, error) {
 	result := r.DB.Model(&model.MCPSetting{}).Where("id = ? AND revision = ?", 1, revision).Updates(map[string]interface{}{
-		"runtime_type": setting.RuntimeType, "docker_image": setting.DockerImage,
+		"runtime_type": setting.RuntimeType, "docker_image": setting.DockerImage, "app_version": setting.AppVersion,
 		"enabled": setting.Enabled, "listen_port": setting.ListenPort, "external_url": setting.ExternalURL, "revision": setting.Revision,
 		"access_policy": setting.AccessPolicy, "allowed_ips": setting.AllowedIPs,
 	})

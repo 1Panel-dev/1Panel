@@ -162,6 +162,9 @@ const message = {
             delete: 'Удалить',
         },
         search: {
+            nameOrDescription: '@:commons.table.name / @:commons.table.description',
+            nameOrRemark: '@:commons.table.name / @:website.remark',
+            userOrDescription: 'Имя пользователя / @:commons.table.description',
             timeStart: 'Время начала',
             timeEnd: 'Время окончания',
             timeRange: 'До',
@@ -200,6 +203,7 @@ const message = {
             selectColumn: 'Выбрать столбец',
             local: 'локальный',
             serialNumber: 'Серийный номер',
+            setGroup: 'Назначить группу',
             manageGroup: 'Управление группами',
             backToList: 'Вернуться к списку',
             keepEdit: 'Продолжить редактирование',
@@ -1239,6 +1243,8 @@ const message = {
             gpuCapabilitiesHelper:
                 'Настройте возможности NVIDIA GPU для контейнера. Обычно рекомендуется сохранить параметры по умолчанию.\n• gpu: Разрешает контейнеру доступ к GPU. Обязательный параметр.\n• utility: Обеспечивает запрос состояния и мониторинг GPU, например через nvidia-smi.\n• compute: Обеспечивает вычисления на GPU, включая CUDA. Обычно требуется для выполнения моделей.',
             gpuSelectRequired: 'Выберите хотя бы одно доступное устройство GPU.',
+            gpuCustomReadOnly: 'При редактировании сохранятся пользовательские настройки GPU контейнера.',
+            gpuDriverUnavailable: 'Обнаружен недоступный GPU NVIDIA. Проверьте драйвер.',
             gpuUnsupported: 'Не поддерживается',
             gpuNotDetected: 'Поддерживаемые ускорители не обнаружены',
             gpuMissing: 'Недоступно',
@@ -1398,8 +1404,7 @@ const message = {
                 rtxPro5000:
                     'Специальная версия для NVIDIA RTX Pro 5000, оптимизированная для DeepSeek-V4.1-Flash-1017. Образ поддерживается 1Panel.',
                 dspark: 'Специальная версия для двух устройств NVIDIA GB10, оптимизированная для DeepSeek-V4-Flash. Образ поддерживается 1Panel.',
-                dspark4:
-                    'Специальная версия для четырёх устройств NVIDIA GB10, оптимизированная для DeepSeek-V4.1-Flash.',
+                dspark4: 'Специальная версия для четырёх устройств NVIDIA GB10, оптимизированная для {model}.',
             },
             syncModelAccount: 'Синхронизировать с сервисом модели',
             modelAccountAddressHelper:
@@ -1414,7 +1419,7 @@ const message = {
             vllmGB10DualNodeModelHelper:
                 'Поддерживаются только DeepSeek-V4-Flash-0731 / DeepSeek-V4-Flash-Vision-Exp. На обоих устройствах нужны полная модель по одинаковому пути.',
             vllmGB10FourNodeModelHelper:
-                'Поддерживается только DeepSeek-V4.1-Flash. На всех четырёх устройствах нужны полная модель по одинаковому пути.',
+                'Поддерживается только {model}. На всех четырёх устройствах нужны полная модель по одинаковому пути.',
             modelDirectoryPlaceholder: 'Найти модель или ввести полный путь',
             selectModel: 'Выбрать модель',
             selectModelDirectory: 'Выбрать каталог',
@@ -2372,12 +2377,22 @@ const message = {
         installNow: 'Установить сейчас',
         upgradeTitle: 'Upgrade service',
         serviceConfiguration: 'Service configuration',
-        imageUpgrade: 'Image upgrade',
+        versionUpgrade: 'Обновление версии',
+        upgradeAvailable: 'Доступна версия {0}. Нажмите, чтобы обновить.',
         reloadInstallConfirm: 'Перезагрузить и перезаписать несохранённые настройки?',
         serviceOperateConfirm: 'Confirm {0} for the 1Panel MCP service?',
         serviceAdminOnly: 'Only super administrators can manage the MCP service.',
         dockerImage: 'Docker image',
-        dockerImageInvalid: 'Укажите корректное имя образа Docker с тегом или дайджестом SHA-256.',
+        appVersion: 'Версия приложения',
+        adapterVersion: 'Версия среды выполнения',
+        currentAppVersion: 'Текущая версия приложения',
+        existingImage: 'Текущий образ',
+        selectAppVersion: 'Выберите версию приложения',
+        versionCatalogUnavailable: '1Panel MCP не найден. Синхронизируйте официальный магазин и обновите список.',
+        noCompatibleVersions: 'Нет версии приложения, совместимой с этой панелью и основным узлом.',
+        noUpgradeVersions: 'Более новая версия приложения недоступна.',
+        versionSelectionChanged: 'Выбранная версия изменилась или была удалена. Выберите версию заново.',
+        versionLoadFailed: 'Не удалось загрузить версии приложения. Обновите список, чтобы повторить попытку.',
         boundWebsiteHelp: 'Manage the bound website from the website list. Delete it to disable the proxy.',
         containerName: 'Container name',
         imageId: 'Image ID',
@@ -2663,6 +2678,17 @@ const message = {
             'Поток журналов отключён. Подключитесь повторно, чтобы загрузить последние записи и возобновить получение журналов.',
         logsUnavailable:
             'Контейнер не существует или был удалён. Журналы контейнера недоступны. Создайте контейнер заново и повторите попытку.',
+        daemonLogLevel: 'Уровень лога',
+        viewDaemonLog: 'Посмотреть логи',
+        daemonDebug: 'Режим отладки',
+        daemonDebugHelp: 'Подробный журнал Docker Engine занимает больше места. Отключите режим после диагностики.',
+        debugConfirm:
+            '{0} режим отладки и перечитать настройки без перезапуска Docker? Другие изменения, поддерживающие горячую перезагрузку, также могут вступить в силу.',
+        debugLevelConflict: 'Перед включением отладки задайте log-level равным info или debug.',
+        debugLevelWarning:
+            'Если log-level задан как debug, после перезапуска Docker возможны отладочные записи даже при отключённой отладке.',
+        debugUnavailable: 'Не удалось прочитать настройки или состояние. Проверьте службу Docker и файл конфигурации.',
+        debugMismatch: 'Переключатель показывает текущее состояние, которое отличается от настроек в файле.',
         nvidiaSupport: 'Поддержка GPU NVIDIA',
         nvidiaHelper:
             'Регистрирует среду выполнения контейнеров NVIDIA. Сначала установите NVIDIA Container Toolkit. Назначайте GPU каждому контейнеру отдельно.',
@@ -2977,7 +3003,7 @@ const message = {
         ipv6TablesHelper: 'Автоматическая настройка Docker IPv6 для правил iptables.',
         experimentalHelper:
             'Включение ip6tables требует включения этой конфигурации; в противном случае ip6tables будет игнорироваться',
-        cutLog: 'Опция логирования',
+        cutLog: 'Ротация логов контейнеров',
         cutLogHelper1: 'Текущая конфигурация будет влиять только на вновь созданные контейнеры.',
         cutLogHelper2: 'Существующие контейнеры необходимо пересоздать для применения конфигурации.',
         cutLogHelper3:
@@ -3401,6 +3427,25 @@ const message = {
             swapOff: 'Минимальный размер раздела - 40 КБ. Установка значения 0 отключит раздел Swap.',
         },
         device: {
+            language: 'Язык сервера',
+            installLanguagePack: 'Установить недостающие переводы ({0})',
+            confirmLanguagePack: 'Установить {0}? Язык сервера останется прежним.',
+            legacyLanguage:
+                'В текущей локали ({0}) не указана кодировка UTF-8. Чтобы текст в терминале отображался корректно, выберите локаль с UTF-8.',
+            languageHint:
+                'Выберите для терминала локаль с UTF-8. После смены языка откройте новый сеанс терминала. Некоторые службы может потребоваться перезапустить.',
+            switchLanguage: 'Сменить',
+            currentLanguage: 'Текущий язык: {0}',
+            switchConfirm: 'Сменить язык сервера на {0}?',
+            addLanguage: 'Добавить',
+            newLanguage: 'Добавить язык',
+            chooseLanguage: 'Выберите язык',
+            installedLanguage: 'Установлен',
+            packQueryFailed:
+                'Не удалось проверить пакеты перевода. Локали можно создать, но некоторые сообщения могут остаться на английском языке.',
+            noLanguages: 'Нет языков, доступных для автоматической установки.',
+            removeOverrides: 'При смене языка будут удалены конфликтующие настройки: {0}.',
+            terminalHint: 'Для установки других языков используйте терминал.',
             dnsHelper: 'DNS сервер',
             dnsAlert:
                 'Внимание! Изменение конфигурации файла /etc/resolv.conf будет восстановлено до значений по умолчанию после перезагрузки системы.',
@@ -4164,6 +4209,9 @@ const message = {
         S3: 'Amazon S3',
         mode: 'Режим',
         MINIO: 'MinIO',
+        RUSTFS: 'RustFS',
+        rustfsHelp:
+            'Используйте порт S3 API (по умолчанию 9000). Для локального RustFS исключите каталог резервных копий из снимков.',
         SFTP: 'SFTP',
         WebDAV: 'WebDAV',
         WebDAVAlist: 'Подключение WebDAV к Alist можно найти в официальной документации',
@@ -4231,6 +4279,8 @@ const message = {
         backupCACertHelp:
             'Оставьте поле пустым, чтобы использовать системные CA. Для собственного HTTPS-хранилища вставьте сертификат CA. Проверка сертификатов всегда включена.',
         loadBucket: 'Получить корзину',
+        ossRegionHelp:
+            'Оставьте поле пустым для автоматического определения региона по адресу Endpoint. Для собственного домена или домена с ускорением укажите регион бакета.',
         accountName: 'Имя аккаунта',
         accountKey: 'Ключ аккаунта',
         address: 'Адрес',
@@ -9068,6 +9118,23 @@ const message = {
 };
 
 export default {
+    networkCheck: {
+        result: 'Результат',
+        title: 'Диагностика сети',
+        target: 'Целевой адрес',
+        run: 'Начать проверку',
+        count: 'Количество пакетов',
+        record: 'Тип записи',
+        empty: 'Введите целевой адрес и запустите проверку, чтобы увидеть результаты.',
+        recent: 'Недавние проверки',
+        clear: 'Очистить',
+        server: 'IP DNS-сервера',
+        redirect: 'Следовать перенаправлениям (до 5)',
+        hint: 'Проверки выполняются с текущего узла. HTTP использует GET.',
+        completed: 'Завершено',
+        failed: 'Ошибка',
+        timeout: 'Время ожидания истекло',
+    },
     ...getFuLocaleMessage('ru'),
     ...message,
 };

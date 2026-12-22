@@ -24,6 +24,8 @@ import (
 	"github.com/docker/docker/client"
 )
 
+const DefaultSocket = "unix:///var/run/docker.sock"
+
 var ErrUnavailable = errors.New("Docker is unavailable")
 
 func NewDockerClient() (*client.Client, error) {
@@ -40,7 +42,7 @@ func NewDockerClientWithContext(ctx context.Context) (*client.Client, error) {
 		return nil, err
 	}
 	if len(settingItem.Value) == 0 {
-		settingItem.Value = "unix:///var/run/docker.sock"
+		settingItem.Value = DefaultSocket
 	}
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithHost(settingItem.Value), client.WithAPIVersionNegotiation())
 	if err != nil {
@@ -132,11 +134,15 @@ func (c Client) ListAllContainersWithContext(ctx context.Context) ([]container.S
 	return containers, nil
 }
 
-func (c Client) CreateNetwork(name string) error {
-	_, err := c.cli.NetworkCreate(context.Background(), name, network.CreateOptions{
+func BridgeNetworkOptions() network.CreateOptions {
+	return network.CreateOptions{
 		Driver:     "bridge",
 		EnableIPv6: new(bool),
-	})
+	}
+}
+
+func (c Client) CreateNetwork(name string) error {
+	_, err := c.cli.NetworkCreate(context.Background(), name, BridgeNetworkOptions())
 	return err
 }
 

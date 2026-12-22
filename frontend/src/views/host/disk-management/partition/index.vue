@@ -24,7 +24,7 @@
         </div>
         <template v-else>
             <el-alert
-                v-if="operate == 'partition' || (operate == 'mount' && filesystem == '')"
+                v-if="operate == 'partition'"
                 :title="$t('disk.partitionAlert')"
                 type="warning"
                 :closable="false"
@@ -39,7 +39,8 @@
                 v-loading="loading"
             >
                 <el-form-item :label="$t('disk.filesystem')" prop="filesystem">
-                    <el-radio-group v-model="form.filesystem" :disabled="operate == 'mount' && filesystem != ''">
+                    <el-tag v-if="operate === 'mount'" type="info">{{ form.filesystem }}</el-tag>
+                    <el-radio-group v-else v-model="form.filesystem">
                         <el-radio-button label="ext4" value="ext4" />
                         <el-radio-button label="xfs" value="xfs" />
                     </el-radio-group>
@@ -120,7 +121,6 @@ const loading = ref(false);
 const operate = ref('mount');
 const fileRef = ref();
 const emit = defineEmits(['search']);
-const filesystem = ref('');
 const formRef = ref();
 
 const loadBuildDir = async (path: string) => {
@@ -129,15 +129,10 @@ const loadBuildDir = async (path: string) => {
 
 const acceptParams = async (diskInfo: Host.DiskInfo, operateType: string) => {
     dependenciesReady.value = false;
-    filesystem.value = '';
-    form.filesystem = 'ext4';
+    form.filesystem = operateType === 'mount' ? diskInfo.filesystem || 'auto' : 'ext4';
     operate.value = operateType;
     form.device = diskInfo.device;
     form.mountPoint = '';
-    if (operateType == 'mount' && diskInfo.filesystem) {
-        filesystem.value = diskInfo.filesystem;
-        form.filesystem = diskInfo.filesystem;
-    }
     open.value = true;
     if (operateType === 'partition') {
         loading.value = true;
@@ -161,8 +156,9 @@ const submit = async () => {
             return;
         }
         loading.value = true;
-        if (operate.value == 'mount') {
-            await mountDisk(form);
+        if (operate.value === 'mount') {
+            const { device, mountPoint, autoMount, noFail } = form;
+            await mountDisk({ device, mountPoint, autoMount, noFail });
             MsgSuccess(i18n.global.t('disk.mount') + i18n.global.t('commons.status.success'));
             handleClose();
         } else {

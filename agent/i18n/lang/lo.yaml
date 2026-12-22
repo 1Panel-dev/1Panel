@@ -156,6 +156,11 @@ ErrCustomApps: 'ກວດພົບແອັບທີ່ຕິດຕັ້ງແ�
 ErrCustomRuntimes: 'ກວດພົບ runtime ທີ່ຕິດຕັ້ງແລ້ວ; ກະລຸນາລຶບອອກກ່ອນ'
 ErrAppStoreSwitchBlocked: "ກ່ອນປ່ຽນຄັງແອັບ ໃຫ້ລຶບລາຍການທີ່ຕິດຕັ້ງຢູ່ໂນດນີ້ກ່ອນ (runtime: {{.runtimes}}, ແອັບທີ່ບໍ່ແມ່ນແອັບພາຍໃນ: {{.apps}})."
 ErrAppVersionDeprecated: "ແອັບພລິເຄຊັນ {{ .name }} ບໍ່ຮອງຮັບກັບເວີຊັນ 1Panel ປັດຈຸບັນ, ຈຶ່ງຖືກຂ້າມໄປ"
+ErrDockerDebugLocal: "ຮອງຮັບສະເພາະ socket Docker ພາຍໃນເຄື່ອງເລີ່ມຕົ້ນ."
+ErrDockerLiveRestoreSwarm: "ກວດສອບວ່າ Swarm ປິດຢູ່ກ່ອນເປີດ Live Restore."
+ErrDockerDebugLevel: "ຕັ້ງ log-level ເປັນ info ຫຼື debug ກ່ອນເປີດໂໝດດີບັກ."
+ErrDockerDebugRestored: "ປ່ຽນບໍ່ສຳເລັດ. ກູ້ຄືນການຕັ້ງຄ່າ ແລະ ສະຖານະດີບັກເດີມແລ້ວ. {{ .detail }}"
+ErrDockerDebugRecovery: "ຢືນຢັນການກູ້ຄືນບໍ່ໄດ້. ກວດສອບ daemon.json ແລະ ສະຖານະ Docker. {{ .detail }}"
 ErrDockerFailed: 'Docker ຜິດປົກກະຕິ; ກະລຸນາກວດສອບສະຖານະການບໍລິການ'
 ErrDockerComposeCmdNotFound: 'ບໍ່ພົບຄຳສັ່ງ Docker Compose ໃນເຄື່ອງ'
 UseExistImage: 'ມີຮູບພາບຢູ່ແລ້ວ; ກຳລັງໃຊ້ຮູບພາບທີ່ມີຢູ່'
@@ -689,6 +694,9 @@ DeviceNotFound: "ບໍ່ພົບອຸປະກອນ {{ .name }}"
 DeviceIsMounted: 'ອຸປະກອນ {{ .name }} ຖືກ Mount ຢູ່; ກະລຸນາຍົກເລີກການ Mount ກ່ອນ'
 PartitionDiskErr: 'ການແບ່ງພາທິຊັນລົ້ມເຫຼວ: {{ .err }}'
 FormatDiskErr: 'ການຟໍແມັດລົ້ມເຫຼວ: {{ .err }}'
+DiskFilesystemUnknown: "ການ Mount ລົ້ມເຫຼວ ແລະ ບໍ່ສາມາດລະບຸລະບົບໄຟລ໌ໄດ້. ກວດສອບວ່າພາທິຊັນຖືກຟໍແມັດແລ້ວ ແລະ ລະບົບຮອງຮັບຮູບແບບນີ້."
+DiskFilesystemMountFailed: "ບໍ່ສາມາດ Mount ພາທິຊັນ {{ .name }} ໄດ້. ກວດສອບຄວາມສົມບູນຂອງລະບົບໄຟລ໌ ແລະ ການຮອງຮັບຂອງໄດຣເວີ."
+DiskAutoMountConfigFailed: "Mount ດິສກ໌ສຳເລັດແລ້ວ ແຕ່ບໍ່ສາມາດບັນທຶກການຕັ້ງຄ່າ Mount ອັດຕະໂນມັດເມື່ອເລີ່ມລະບົບ. ກະລຸນາກວດສອບ /etc/fstab."
 MountDiskErr: 'ການ Mount ລົ້ມເຫຼວ: {{ .err }}'
 XfsNotFound: 'ບໍ່ພົບ xfs; ກະລຸນາຕິດຕັ້ງ xfsprogs ກ່ອນ'
 
@@ -874,6 +882,7 @@ ErrClusterInstallContainerInspect: "ບໍ່ສາມາດອ່ານສະ�
 ErrClusterInstallDatabaseNotReady: "ຖານຂໍ້ມູນບໍ່ຜ່ານການກວດຄວາມພ້ອມ."
 ErrClusterInstallContainerStartup: "ຄອນເທນເນີຖານຂໍ້ມູນ {{ .name }} ບໍ່ພ້ອມໃຊ້ຫຼັງຈາກເລີ່ມເຮັດວຽກ. ກວດເບິ່ງບັນທຶກຂອງຄອນເທນເນີ."
 ErrClusterAppOnly: "ຕິດຕັ້ງ ແລະ ອັບເກຣດແອັບນີ້ໃນສ່ວນຄວາມພ້ອມໃຊ້ງານສູງຂອງແອັບ."
+ErrPanelMCPAppOnly: "ຕິດຕັ້ງ ຫຼື ອັບເກຣດ 1Panel MCP ໃນສ່ວນການຈັດການ MCP."
 ErrClusterUpgradeRequest: "ຄຳຂໍອັບເກຣດຄລັສເຕີບໍ່ຖືກຕ້ອງ."
 ErrClusterUpgradeMember: "ສະມາຊິກຄລັສເຕີຕ້ອງກຳລັງເຮັດວຽກຈຶ່ງຈະອັບເກຣດໄດ້."
 ErrClusterUpgradeMultipleContainers: "ບໍ່ຮອງຮັບການອັບເກຣດສະມາຊິກຄລັສເຕີທີ່ມີຫຼາຍຄອນເທນເນີ."
@@ -1000,3 +1009,17 @@ ProxyCacheSummary: "ລ້າງແລ້ວ {{ .cleared }}, ບໍ່ມີແ�
 ProxyCacheReloadFailed: "ລ້າງແຄຊແລ້ວ ແຕ່ໂຫຼດ OpenResty ຄືນໃໝ່ບໍ່ສຳເລັດ"
 
 PartedNotFound: 'ບໍ່ພົບ parted ຫຼື partprobe; ກະລຸນາຕິດຕັ້ງແພັກເກດ parted ກ່ອນ'
+
+ErrDiagnosticTarget: "ເປົ້າໝາຍບໍ່ຖືກຕ້ອງ"
+ErrDiagnosticBusy: "ລະບົບກຳລັງຫຍຸ້ງ ລອງໃໝ່ພາຍຫຼັງ"
+ErrDiagnosticNXDomain: "ບໍ່ພົບໂດເມນ"
+ErrDiagnosticNoRecord: "ບໍ່ພົບບັນທຶກປະເພດນີ້"
+ErrDiagnosticFailed: "ການກວດສອບລົ້ມເຫຼວ: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'ການຈັດການພາສາເຊີບເວີລົ້ມເຫຼວ.'
+ErrLocaleReview: 'ຢືນຢັນການກູ້ຄືນບໍ່ໄດ້. ກະລຸນາກວດສອບພາສາລະບົບ.'
+ErrLocaleTransaction: 'ຢືນຢັນແຜນການຕິດຕັ້ງບໍ່ໄດ້ ຫຼື ມີຜົນຕໍ່ແພັກເກດອື່ນ. ກະລຸນາກວດສອບ.'
+ErrLocaleBusy: 'ກຳລັງດຳເນີນການອື່ນກ່ຽວກັບພາສາ.'
+ErrLocaleConflict: 'ການຕັ້ງຄ່າພາສາປ່ຽນແປງ ຫຼື ຂັດແຍ່ງກັນ. ກວດສອບແລ້ວເປີດການຕັ້ງຄ່າຄືນໃໝ່.'
+ErrLocaleInvalid: 'ພາສາບໍ່ຖືກຕ້ອງ ຫຼື ໃຊ້ກັບການດຳເນີນການນີ້ບໍ່ໄດ້.'

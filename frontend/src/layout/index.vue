@@ -50,12 +50,14 @@
         <TaskList ref="taskListRef" />
         <TerminalHost />
         <TerminalDock />
+        <SystemNotice />
     </div>
 </template>
 
 <script setup lang="ts">
 import { prunePanelCache } from '@/utils/panel-cache';
-import { onMounted, computed, ref, watch, onBeforeUnmount, provide } from 'vue';
+import { onMounted, computed, ref, watch, onBeforeUnmount, provide, defineAsyncComponent } from 'vue';
+import { loadOptionalComponent } from '@/extensions/optional';
 import { Sidebar, Footer, AppMain, MobileHeader, Tabs } from './components';
 import TerminalHost from '@/components/terminal/host.vue';
 import TerminalDock from '@/components/terminal/dock/index.vue';
@@ -85,6 +87,10 @@ const {
     watermarkShow,
 } = useGlobalStore();
 const { switchTheme } = useTheme();
+const SystemNotice = defineAsyncComponent(async () => {
+    const entry = await loadOptionalComponent('/src/xpack/views/system-notice/index.vue');
+    return entry.template ? () => null : entry;
+});
 
 let masterLicenseVerified = false;
 let masterLicenseCheck: Promise<void> | undefined;
