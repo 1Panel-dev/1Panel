@@ -81,6 +81,41 @@
                     :disabled="busy || uncertain"
                     :placeholder="$t('setting.ipWhiteListEgs')"
                 />
+                <div v-if="ipMode === 'restricted'" class="mt-2 w-full space-y-2">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span class="text-xs text-[var(--el-text-color-secondary)]">
+                            {{ $t('apiKeyManagement.currentIP') }}
+                        </span>
+                        <span class="min-w-0 break-all font-mono text-sm" aria-live="polite">
+                            {{ currentIP || '—' }}
+                        </span>
+                        <el-button
+                            link
+                            type="primary"
+                            :loading="ipPreviewLoading"
+                            :disabled="busy || uncertain"
+                            @click="refreshIPPreview"
+                        >
+                            {{ $t('commons.button.refresh') }}
+                        </el-button>
+                        <el-button
+                            v-if="!currentIPListed"
+                            link
+                            type="primary"
+                            :disabled="busy || uncertain || !canAppendCurrentIP || ipAppendTooLong"
+                            @click="appendCurrentIP"
+                        >
+                            {{ $t('apiKeyManagement.addCurrentIP') }}
+                        </el-button>
+                    </div>
+                    <div
+                        v-if="ipPreviewError || ipAppendTooLong"
+                        class="text-xs text-[var(--el-color-danger)]"
+                        role="status"
+                    >
+                        {{ ipPreviewError || $t('apiKeyManagement.currentIPLimit') }}
+                    </div>
+                </div>
                 <span class="input-help mt-2 leading-5">{{ $t('apiKeyManagement.ipHelp') }}</span>
             </el-form-item>
             <el-form-item :label="$t('setting.apiTrustedProxies')" prop="apiTrustedProxies">
@@ -144,7 +179,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { onBeforeRouteLeave } from 'vue-router';
 import DrawerPro from '@/components/drawer-pro/index.vue';
 import type { APIKey } from '@/api/interface/api-key';
-import { createAPIKey, updateAPIKey } from '@/api/modules/api-key';
+import { createAPIKey, previewAPIKeyIP, updateAPIKey } from '@/api/modules/api-key';
 import { ANY_API_KEY_IP, defaultAPIKeyExpiry, isAnyAPIKeyIP, normalizeAPIKeyIPs } from '@/utils/api-key';
 import { checkCidr, checkCidrV6, checkIpV4V6 } from '@/utils/validate';
 import { Rules } from '@/global/form-rules';
@@ -174,8 +209,90 @@ const form = reactive<APIKey.Editable>({
 let requestID = '';
 let pendingCreate: (APIKey.Editable & { requestID: string }) | undefined;
 let editorVersion = 0;
+const currentIP = ref('');
+const ipPreviewLoading = ref(false);
+const ipPreviewError = ref('');
+let ipPreviewController: AbortController | undefined;
+
+const clearIPPreview = () => {
+    ipPreviewController?.abort();
+    ipPreviewController = undefined;
+    currentIP.value = '';
+    ipPreviewLoading.value = false;
+    ipPreviewError.value = '';
+};
+
+const refreshIPPreview = async () => {
+    if (!visible.value || ipMode.value !== 'restricted' || busy.value || uncertain.value) return;
+    clearIPPreview();
+    const proxies = normalizeAPIKeyIPs(form.apiTrustedProxies);
+    const controller = new AbortController();
+    ipPreviewController = controller;
+    ipPreviewLoading.value = true;
+    try {
+        const response = await previewAPIKeyIP({ apiTrustedProxies: proxies }, controller.signal);
+        if (ipPreviewController !== controller) return;
+        const ip = response?.data?.ip?.trim();
+        if (!ip || checkIpV4V6(ip) || !ipIdentity(ip)) {
+            ipPreviewError.value = i18n.global.t('apiKeyManagement.currentIPError');
+            return;
+        }
+        currentIP.value = ip;
+    } catch {
+        if (ipPreviewController === controller && !controller.signal.aborted) {
+            ipPreviewError.value = i18n.global.t('apiKeyManagement.currentIPError');
+        }
+    } finally {
+        if (ipPreviewController === controller) {
+            ipPreviewLoading.value = false;
+            ipPreviewController = undefined;
+        }
+    }
+};
+
+const ensureIPPreview = () => {
+    if (!ipPreviewController && !currentIP.value && !ipPreviewError.value) void refreshIPPreview();
+};
+
+const ipIdentity = (value: string) => {
+    const parts = value.split('/');
+    const [address, prefix] = parts;
+    if (parts.length > 2) return undefined;
+    if (checkIpV4V6(address) || (prefix !== undefined && prefix !== (address.includes(':') ? '128' : '32'))) {
+        return undefined;
+    }
+    try {
+        return new URL(address.includes(':') ? `http://[${address}]` : `http://${address}`).hostname;
+    } catch {
+        return undefined;
+    }
+};
+const canAppendCurrentIP = computed(
+    () => visible.value && ipMode.value === 'restricted' && !!currentIP.value && !ipPreviewLoading.value,
+);
+const currentIPListed = computed(() => {
+    if (!canAppendCurrentIP.value) return false;
+    const identity = ipIdentity(currentIP.value);
+    return (
+        !!identity &&
+        normalizeAPIKeyIPs(form.ipWhiteList)
+            .split('\n')
+            .some((ip) => ipIdentity(ip) === identity)
+    );
+});
+const currentIPWhitelist = computed(() => normalizeAPIKeyIPs(`${form.ipWhiteList}\n${currentIP.value}`));
+const ipAppendTooLong = computed(
+    () => canAppendCurrentIP.value && !currentIPListed.value && currentIPWhitelist.value.length > 4096,
+);
+const appendCurrentIP = () => {
+    if (busy.value || uncertain.value || !canAppendCurrentIP.value || currentIPListed.value || ipAppendTooLong.value)
+        return;
+    form.ipWhiteList = currentIPWhitelist.value;
+    formRef.value?.clearValidate('ipWhiteList');
+};
 
 const discardEditor = () => {
+    clearIPPreview();
     editorVersion++;
     visible.value = false;
     busy.value = false;
@@ -217,6 +334,7 @@ const rules = {
 };
 
 const open = (existing?: APIKey.Item, fromApp = false) => {
+    clearIPPreview();
     editorVersion++;
     item.value = existing;
     uncertain.value = false;
@@ -242,7 +360,10 @@ const open = (existing?: APIKey.Item, fromApp = false) => {
     neverExpires.value = !form.expiresAt;
     ipMode.value = isAnyAPIKeyIP(form.ipWhiteList) ? 'any' : 'restricted';
     visible.value = true;
-    nextTick(() => formRef.value?.clearValidate());
+    nextTick(() => {
+        formRef.value?.clearValidate();
+        ensureIPPreview();
+    });
 };
 
 const beforeClose = (done: () => void) => {
@@ -300,8 +421,18 @@ watch(
         // Clear after the hidden input's pending blur validation has settled.
         await nextTick();
         formRef.value?.clearValidate('ipWhiteList');
+        ensureIPPreview();
     },
     { flush: 'post' },
+);
+watch(ipMode, clearIPPreview, { flush: 'sync' });
+watch(() => normalizeAPIKeyIPs(form.apiTrustedProxies), clearIPPreview, { flush: 'sync' });
+watch(
+    visible,
+    (value) => {
+        if (!value) clearIPPreview();
+    },
+    { flush: 'sync' },
 );
 watch(
     () => globalStore.isLogin,

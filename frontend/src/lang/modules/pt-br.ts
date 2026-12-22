@@ -21,6 +21,12 @@ const message = {
         specifiedIPs: 'IPs específicos',
         anyIP: 'Qualquer IP',
         ipHelp: 'Informe um IP ou CIDR por linha. Selecione Qualquer IP explicitamente para permitir todas as origens.',
+        currentIP: 'IP detectado',
+        addCurrentIP: 'Adicionar à lista de permissões',
+        currentIPError:
+            'Não foi possível detectar o IP. Verifique os proxies confiáveis e atualize para tentar novamente.',
+        currentIPLimit:
+            'Adicionar este endereço excederia o limite da lista de permissões. Reduza a lista atual primeiro.',
         signatureWindow: 'Janela de validade da assinatura',
         expiresAt: 'Expiração da chave',
         never: 'Nunca expira',

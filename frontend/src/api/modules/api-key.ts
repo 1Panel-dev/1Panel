@@ -24,3 +24,10 @@ export const deleteAPIKey = (params: APIKey.Reference) => {
 export const revealAPIKey = (params: APIKey.Reference) => {
     return http.post<APIKey.Revealed>(`${prefix}/reveal`, params);
 };
+
+export const previewAPIKeyIP = (params: { apiTrustedProxies: string }, signal?: AbortSignal) => {
+    return http.postWithConfig<{ ip: string }>('/core/auth/api/ip-preview', params, {
+        signal,
+        errorMessageMode: 'manual',
+    });
+};

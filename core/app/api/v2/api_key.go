@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 
 	"github.com/1Panel-dev/1Panel/core/app/api/v2/helper"
@@ -19,6 +20,10 @@ func bindAPIKeyRequest(c *gin.Context, value interface{}) bool {
 		helper.BadAuth(c, "ErrNotLogin", nil)
 		return false
 	}
+	return bindAPIKeyJSON(c, value)
+}
+
+func bindAPIKeyJSON(c *gin.Context, value interface{}) bool {
 	decoder := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 32<<10))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(value); err != nil {
@@ -30,6 +35,35 @@ func bindAPIKeyRequest(c *gin.Context, value interface{}) bool {
 		return false
 	}
 	return true
+}
+
+func (b *BaseApi) PreviewAPIKeyIP(c *gin.Context) {
+	if _, err := auth.RequireAPIKeySession(c); err != nil {
+		helper.BadAuth(c, "ErrNotLogin", nil)
+		return
+	}
+	var req struct {
+		APITrustedProxies *string `json:"apiTrustedProxies"`
+	}
+	if !bindAPIKeyJSON(c, &req) {
+		return
+	}
+	if req.APITrustedProxies == nil || len(*req.APITrustedProxies) > 4096 {
+		helper.BadRequest(c, errors.New("apiTrustedProxies must be a string of at most 4096 bytes"))
+		return
+	}
+	proxies, err := auth.NormalizeAPITrustedProxies(*req.APITrustedProxies)
+	if err != nil {
+		helper.BadRequest(c, err)
+		return
+	}
+	ip := net.ParseIP(auth.GetAPIClientIP(c, proxies))
+	if ip == nil {
+		helper.BadRequest(c, errors.New("client IP unavailable"))
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	helper.SuccessWithData(c, gin.H{"ip": ip.String()})
 }
 
 func apiKeyError(c *gin.Context, err error) {
