@@ -202,6 +202,8 @@ ErrPathNotFound: 'Directory does not exist'
 ErrMovePathFailed: 'Target path cannot include source path'
 ErrFileSameTarget: "The source and destination are the same file or folder."
 ErrLinkPathNotFound: 'The target path does not exist!'
+ErrFileBackupNotRegular: "Only regular files can be backed up."
+ErrFileBackupSourceChanged: "The source file changed during backup. Try again."
 ErrFileIsExist: 'The file or folder already exists!'
 ErrFileUpload: 'Upload failed: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'Directory download is not supported'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: 'Restore database port forwarding rules'
 FirewallInspectDockerGuardStep: 'Inspect Docker firewall backend and policies'
 FirewallInitializeDockerGuardStep: 'Initialize and bind {{ .name }} port guard chains'
 FirewallPersistDockerGuardStep: 'Persist Docker port guard status'
+FileTaskBackup: "Back up file"
+FileTaskBackupDestination: "Backup path: {{ .path }}"
+FileTaskBackupWaiting: "Waiting to back up file"
 FileTaskCopy: 'Copy files to {{ .dst }}'
 FileTaskMove: 'Move files to {{ .dst }}'
 FileTaskCompress: 'Compress files to {{ .dst }}'

@@ -202,6 +202,8 @@ ErrPathNotFound: '디렉토리가 존재하지 않습니다'
 ErrMovePathFailed: '대상 경로에는 원래 경로가 포함될 수 없습니다'
 ErrFileSameTarget: "원본과 대상이 같은 파일 또는 폴더입니다."
 ErrLinkPathNotFound: '대상 경로가 존재하지 않습니다'
+ErrFileBackupNotRegular: "일반 파일만 백업할 수 있습니다."
+ErrFileBackupSourceChanged: "백업 중에 원본 파일이 변경되었습니다. 다시 시도하세요."
 ErrFileIsExist: '파일이나 폴더가 이미 존재합니다'
 ErrFileUpload: '{{ .name }}이 파일 {{ .detail }}을 업로드하지 못했습니다.'
 ErrFileDownloadDir: '다운로드 폴더가 지원되지 않습니다'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: '데이터베이스 포트 전달 규칙 복
 FirewallInspectDockerGuardStep: 'Docker 방화벽 백엔드 및 보호 정책 확인'
 FirewallInitializeDockerGuardStep: '{{ .name }} 포트 보호 체인 초기화 및 바인딩'
 FirewallPersistDockerGuardStep: 'Docker 포트 보호 상태 저장'
+FileTaskBackup: "파일 백업"
+FileTaskBackupDestination: "백업 경로: {{ .path }}"
+FileTaskBackupWaiting: "파일 백업 대기 중"
 FileTaskCopy: '{{ .dst }}에 파일 복사'
 FileTaskMove: '{{ .dst }}로 파일 이동'
 FileTaskCompress: '{{ .dst }}에 파일 압축'

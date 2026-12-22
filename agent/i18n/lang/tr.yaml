@@ -202,6 +202,8 @@ ErrPathNotFound: 'Dizin mevcut değil'
 ErrMovePathFailed: 'Hedef yol orijinal yolu içeremez'
 ErrFileSameTarget: "Kaynak ve hedef aynı dosya veya klasördür."
 ErrLinkPathNotFound: 'Hedef yol mevcut değil'
+ErrFileBackupNotRegular: "Yalnızca normal dosyalar yedeklenebilir."
+ErrFileBackupSourceChanged: "Kaynak dosya yedekleme sırasında değişti. Tekrar deneyin."
 ErrFileIsExist: 'Dosya veya klasör zaten mevcut'
 ErrFileUpload: '{{ .name }} dosya yükleme başarısız {{ .detail }}'
 ErrFileDownloadDir: 'Klasör indirme desteklenmiyor'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: 'Veritabanı bağlantı noktası yönlendirm
 FirewallInspectDockerGuardStep: 'Docker güvenlik duvarı arka ucunu ve ilkelerini denetle'
 FirewallInitializeDockerGuardStep: '{{ .name }} bağlantı noktası koruma zincirlerini başlat ve bağla'
 FirewallPersistDockerGuardStep: 'Docker bağlantı noktası koruma durumunu kaydet'
+FileTaskBackup: "Dosyayı yedekle"
+FileTaskBackupDestination: "Yedek yolu: {{ .path }}"
+FileTaskBackupWaiting: "Dosya yedekleme bekleniyor"
 FileTaskCopy: 'Dosyaları {{ .dst }} konumuna kopyala'
 FileTaskMove: 'Dosyaları {{ .dst }} konumuna taşı'
 FileTaskCompress: 'Dosyaları {{ .dst }} konumuna sıkıştır'

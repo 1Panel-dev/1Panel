@@ -202,6 +202,8 @@ ErrPathNotFound: 'دایرکتوری وجود ندارد'
 ErrMovePathFailed: 'مسیر هدف نمی‌تواند شامل مسیر منبع باشد'
 ErrFileSameTarget: "مبدأ و مقصد به همان فایل یا پوشه اشاره می‌کنند."
 ErrLinkPathNotFound: 'مسیر هدف وجود ندارد!'
+ErrFileBackupNotRegular: "فقط از فایل‌های معمولی می‌توان پشتیبان گرفت."
+ErrFileBackupSourceChanged: "فایل مبدأ هنگام پشتیبان‌گیری تغییر کرد. دوباره تلاش کنید."
 ErrFileIsExist: 'فایل یا پوشه از قبل وجود دارد!'
 ErrFileUpload: 'بارگذاری ناموفق بود: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'دانلود دایرکتوری پشتیبانی نمی‌شود'
@@ -771,6 +773,9 @@ FirewallRestoreForwardingRulesStep: 'بازیابی قوانین هدایت پو
 FirewallInspectDockerGuardStep: 'بررسی پشتیبان فایروال Docker و سیاست‌ها'
 FirewallInitializeDockerGuardStep: 'راه‌اندازی و اتصال زنجیره‌های محافظت پورت {{ .name }}'
 FirewallPersistDockerGuardStep: 'ذخیره وضعیت محافظت پورت Docker'
+FileTaskBackup: "پشتیبان‌گیری از فایل"
+FileTaskBackupDestination: "مسیر نسخهٔ پشتیبان: {{ .path }}"
+FileTaskBackupWaiting: "در انتظار پشتیبان‌گیری از فایل"
 FileTaskCopy: 'کپی فایل‌ها به {{ .dst }}'
 FileTaskMove: 'انتقال فایل‌ها به {{ .dst }}'
 FileTaskCompress: 'فشرده‌سازی فایل‌ها در {{ .dst }}'

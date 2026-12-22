@@ -41,6 +41,10 @@ export const createFile = (form: File.FileCreate, currentNode?: string) => {
     return http.post<File.File>('files', form, undefined, currentNode ? { CurrentNode: currentNode } : undefined);
 };
 
+export const createFileBackup = (path: string) => {
+    return http.post<string>('files/backup', { path });
+};
+
 export const deleteFile = (form: File.FileDelete) => {
     return http.post<File.File>('files/del', form);
 };

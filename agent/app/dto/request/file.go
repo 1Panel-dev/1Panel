@@ -103,6 +103,10 @@ type FileEdit struct {
 	Content string `json:"content"`
 }
 
+type FileBackup struct {
+	Path string `json:"path" validate:"required"`
+}
+
 type FileRename struct {
 	OldName string `json:"oldName" validate:"required"`
 	NewName string `json:"newName" validate:"required"`

@@ -202,6 +202,8 @@ ErrPathNotFound: '目錄不存在'
 ErrMovePathFailed: '目標路徑不可包含原路徑！'
 ErrFileSameTarget: "來源檔案或目錄與目標相同。"
 ErrLinkPathNotFound: '目標路徑不存在!'
+ErrFileBackupNotRegular: "僅支援備份一般檔案。"
+ErrFileBackupSourceChanged: "來源檔案在備份過程中發生變更，請重試。"
 ErrFileIsExist: '檔案或資料夾已存在！'
 ErrFileUpload: '{{ .name }} 上傳檔案失敗{{ .detail }}'
 ErrFileDownloadDir: '不支援下載資料夾'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: '恢復資料庫連接埠轉發規則'
 FirewallInspectDockerGuardStep: '檢查 Docker 防火牆後端與防護策略'
 FirewallInitializeDockerGuardStep: '初始化並綁定 {{ .name }} 連接埠防護鏈'
 FirewallPersistDockerGuardStep: '儲存 Docker 連接埠防護狀態'
+FileTaskBackup: "備份檔案"
+FileTaskBackupDestination: "備份路徑：{{ .path }}"
+FileTaskBackupWaiting: "等待檔案備份"
 FileTaskCopy: '複製檔案至 {{ .dst }}'
 FileTaskMove: '移動檔案至 {{ .dst }}'
 FileTaskCompress: '壓縮檔案至 {{ .dst }}'

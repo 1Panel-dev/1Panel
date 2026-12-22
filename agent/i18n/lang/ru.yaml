@@ -202,6 +202,8 @@ ErrPathNotFound: 'Каталог не существует'
 ErrMovePathFailed: 'Целевой путь не может содержать исходный путь'
 ErrFileSameTarget: "Источник и назначение указывают на один и тот же файл или каталог."
 ErrLinkPathNotFound: 'Целевой путь не существует'
+ErrFileBackupNotRegular: "Поддерживается копирование только обычных файлов."
+ErrFileBackupSourceChanged: "Исходный файл изменился во время копирования. Повторите попытку."
 ErrFileIsExist: 'Файл или папка уже существует'
 ErrFileUpload: '{{ .name }} не удалось загрузить файл {{ .detail }}'
 ErrFileDownloadDir: 'Папка загрузки не поддерживается'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: 'Восстановить правила п�
 FirewallInspectDockerGuardStep: 'Проверить бэкенд межсетевого экрана Docker и политики'
 FirewallInitializeDockerGuardStep: 'Инициализировать и привязать цепочки защиты портов {{ .name }}'
 FirewallPersistDockerGuardStep: 'Сохранить состояние защиты портов Docker'
+FileTaskBackup: "Создать копию файла"
+FileTaskBackupDestination: "Путь к резервной копии: {{ .path }}"
+FileTaskBackupWaiting: "Ожидание копирования файла"
 FileTaskCopy: 'Копирование файлов в {{ .dst }}'
 FileTaskMove: 'Перемещение файлов в {{ .dst }}'
 FileTaskCompress: 'Сжатие файлов в {{ .dst }}'

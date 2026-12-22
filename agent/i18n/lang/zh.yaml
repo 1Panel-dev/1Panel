@@ -202,6 +202,8 @@ ErrPathNotFound: "目录不存在"
 ErrMovePathFailed: "目标路径不能包含原路径！"
 ErrFileSameTarget: "源文件或目录与目标相同。"
 ErrLinkPathNotFound: "目标路径不存在！"
+ErrFileBackupNotRegular: "仅支持备份普通文件。"
+ErrFileBackupSourceChanged: "源文件在备份过程中发生变化，请重试。"
 ErrFileIsExist: "文件或文件夹已存在！"
 ErrFileUpload: "{{ .name }} 上传文件失败 {{ .detail }}"
 ErrFileDownloadDir: "不支持下载目录"
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: "恢复数据库端口转发规则"
 FirewallInspectDockerGuardStep: "检查 Docker 防火墙后端和防护策略"
 FirewallInitializeDockerGuardStep: "初始化并绑定 {{ .name }} 端口防护链"
 FirewallPersistDockerGuardStep: "保存 Docker 端口防护状态"
+FileTaskBackup: "备份文件"
+FileTaskBackupDestination: "备份路径：{{ .path }}"
+FileTaskBackupWaiting: "等待文件备份"
 FileTaskCopy: '复制文件到 {{ .dst }}'
 FileTaskMove: '移动文件到 {{ .dst }}'
 FileTaskCompress: '压缩文件到 {{ .dst }}'

@@ -268,6 +268,28 @@ func (b *BaseApi) BatchDeleteFile(c *gin.Context) {
 }
 
 // @Tags File
+// @Summary Back up a file to the same directory
+// @Accept json
+// @Param request body request.FileBackup true "request"
+// @Success 200 {string} string "Task ID"
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /files/backup [post]
+// @x-panel-log {"bodyKeys":["path"],"paramKeys":[],"BeforeFunctions":[],"formatZH":"备份文件 [path]","formatEN":"Back up file [path]"}
+func (b *BaseApi) BackupFile(c *gin.Context) {
+	var req request.FileBackup
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	taskID, err := fileService.StartFileBackup(req.Path)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, taskID)
+}
+
+// @Tags File
 // @Summary Change file mode
 // @Accept json
 // @Param request body request.FileCreate true "request"

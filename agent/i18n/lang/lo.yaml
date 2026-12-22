@@ -192,6 +192,8 @@ ErrPathNotFound: 'ບໍ່ມີໂຟນເດີນີ້ຢູ່'
 ErrMovePathFailed: 'ເສັ້ນທາງປາຍທາງບໍ່ສາມາດລວມເອົາເສັ້ນທາງຕົ້ນທາງໄດ້'
 ErrFileSameTarget: "ແຫຼ່ງຕົ້ນທາງ ແລະ ປາຍທາງເປັນໄຟລ໌ ຫຼື ໂຟນເດີດຽວກັນ."
 ErrLinkPathNotFound: 'ເສັ້ນທາງປາຍທາງບໍ່ມີຢູ່!'
+ErrFileBackupNotRegular: "ສາມາດສຳຮອງໄດ້ສະເພາະໄຟລ໌ປົກກະຕິ."
+ErrFileBackupSourceChanged: "ໄຟລ໌ຕົ້ນສະບັບມີການປ່ຽນແປງໃນຂະນະສຳຮອງ. ກະລຸນາລອງໃໝ່."
 ErrFileIsExist: 'ໄຟລ໌ ຫຼື ໂຟນເດີມີຢູ່ໃນລະບົບແລ້ວ!'
 ErrFileUpload: 'ອັບໂຫຼດລົ້ມເຫຼວ: {{ .name }} {{ .detail }}'
 ErrFileDownloadDir: 'ບໍ່ຮອງຮັບການດາວໂຫຼດແບບທັງໂຟນເດີ'
@@ -761,6 +763,9 @@ FirewallRestoreForwardingRulesStep: 'ກູ້ຄືນກົດສົ່ງຕ�
 FirewallInspectDockerGuardStep: 'ກວດສອບ backend firewall Docker ແລະ ນະໂຍບາຍ'
 FirewallInitializeDockerGuardStep: 'ເລີ່ມຕົ້ນ ແລະ ຜູກ chain ປ້ອງກັນພອດ {{ .name }}'
 FirewallPersistDockerGuardStep: 'ບັນທຶກສະຖານະປ້ອງກັນພອດ Docker'
+FileTaskBackup: "ສຳຮອງໄຟລ໌"
+FileTaskBackupDestination: "ເສັ້ນທາງສຳຮອງ: {{ .path }}"
+FileTaskBackupWaiting: "ກຳລັງລໍຖ້າສຳຮອງໄຟລ໌"
 FileTaskCopy: 'ສຳເນົາໄຟລ໌ໄປທີ່ {{ .dst }}'
 FileTaskMove: 'ຍ້າຍໄຟລ໌ໄປທີ່ {{ .dst }}'
 FileTaskCompress: 'ບີບອັດໄຟລ໌ໄປທີ່ {{ .dst }}'
