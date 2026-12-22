@@ -24,6 +24,7 @@ export interface FuTableOperationButton<Row = any> {
     type?: string;
     icon?: any;
     divided?: boolean;
+    menuGroup?: string;
     dot?: boolean | ((row: Row) => boolean);
 }
 
@@ -55,6 +56,9 @@ export const resolveMaybeFn = <T, R>(value: R | ((row: T) => R), row: T): R => {
 export const isOperationVisible = <T>(button: FuTableOperationButton<T>, row: T) => {
     return resolveMaybeFn(button.show ?? true, row);
 };
+
+export const isOperationDivided = (button: FuTableOperationButton, previous?: FuTableOperationButton) =>
+    button.divided || (!!previous && button.menuGroup !== previous.menuGroup);
 
 export const isOperationDisabled = <T>(button: FuTableOperationButton<T>, row: T) => {
     const permissionOptions = { nodeAdmin: button.nodeAdmin === true };

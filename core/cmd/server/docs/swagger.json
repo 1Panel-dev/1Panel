@@ -46642,6 +46642,9 @@
 				"isImmutable": {
 					"type": "boolean"
 				},
+				"isRegular": {
+					"type": "boolean"
+				},
 				"isSymlink": {
 					"type": "boolean"
 				},
@@ -52883,6 +52886,9 @@
 					"type": "boolean"
 				},
 				"isImmutable": {
+					"type": "boolean"
+				},
+				"isRegular": {
 					"type": "boolean"
 				},
 				"isSymlink": {

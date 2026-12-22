@@ -2119,6 +2119,7 @@ type FileOperationButton = FuTableOperationButton<File.File> & {
 const beforeButtons: FileOperationButton[] = [
     {
         label: i18n.global.t('commons.button.open'),
+        menuGroup: 'access',
         click: open,
         show: (row: File.File) => {
             return row?.isDir || row?.size <= MAX_OPEN_SIZE || isDecompressFile(row);
@@ -2126,6 +2127,7 @@ const beforeButtons: FileOperationButton[] = [
     },
     {
         label: i18n.global.t('file.previewLargeFile'),
+        menuGroup: 'access',
         click: (row: File.File) => {
             const path = row.isSymlink ? row.linkPath : row.path;
             openTextPreview(path, row.name);
@@ -2136,6 +2138,7 @@ const beforeButtons: FileOperationButton[] = [
     },
     {
         label: i18n.global.t('commons.button.download'),
+        menuGroup: 'access',
         click: (row: File.File) => {
             openDownload(row);
         },
@@ -2151,14 +2154,6 @@ const beforeButtons: FileOperationButton[] = [
         batchClick: (items) => openMove('copy', items),
     },
     {
-        label: i18n.global.t('commons.button.backup'),
-        permission: true,
-        nodeAdmin: true,
-        click: (row: File.File) => startFileBackup(row),
-        show: (row: File.File) => !!row && !row.isDir && !row.isSymlink,
-        disabled: () => backupStarting.value,
-    },
-    {
         label: i18n.global.t('file.move'),
         permission: true,
         nodeAdmin: true,
@@ -2171,12 +2166,23 @@ const beforeButtons: FileOperationButton[] = [
         permission: true,
         nodeAdmin: true,
         click: openPaste,
-        disabled: () => {
-            return !moveOpen.value;
-        },
+        show: () => moveOpen.value,
+    },
+];
+
+const afterButtons: FileOperationButton[] = [
+    {
+        label: i18n.global.t('commons.button.backup'),
+        menuGroup: 'process',
+        permission: true,
+        nodeAdmin: true,
+        click: (row: File.File) => startFileBackup(row),
+        show: (row) => !row.isDir && !row.isSymlink && row.isRegular !== false,
+        disabled: () => backupStarting.value,
     },
     {
         label: i18n.global.t('file.compress'),
+        menuGroup: 'process',
         permission: true,
         nodeAdmin: true,
         click: (row: File.File) => {
@@ -2186,10 +2192,23 @@ const beforeButtons: FileOperationButton[] = [
     },
     {
         label: i18n.global.t('file.deCompress'),
+        menuGroup: 'process',
         click: openDeCompress,
-        disabled: (row: File.File) => {
-            return !isDecompressFile(row);
-        },
+        show: (row) => isDecompressFile(row),
+    },
+    {
+        label: i18n.global.t('commons.button.delete'),
+        menuGroup: 'delete',
+        type: 'danger',
+        permission: true,
+        nodeAdmin: true,
+        disabled: (row) => row.name === '.1panel_clash',
+        click: delFile,
+        batchClick: batchDelFiles,
+    },
+    {
+        label: i18n.global.t('file.copyDir'),
+        click: copyDir,
     },
     {
         label: i18n.global.t('file.editPermissions'),
@@ -2208,23 +2227,6 @@ const beforeButtons: FileOperationButton[] = [
         click: (row: File.File) => {
             openRemark(row);
         },
-    },
-];
-const afterButtons: FileOperationButton[] = [
-    {
-        label: i18n.global.t('commons.button.delete'),
-        permission: true,
-        nodeAdmin: true,
-        disabled: (row: File.File) => {
-            return row.name == '.1panel_clash';
-        },
-        click: delFile,
-        batchClick: batchDelFiles,
-        divided: true,
-    },
-    {
-        label: i18n.global.t('file.copyDir'),
-        click: copyDir,
     },
     {
         label: i18n.global.t('file.addFavoriteAction'),
@@ -2245,7 +2247,7 @@ const afterButtons: FileOperationButton[] = [
         show: (row: File.File) => row?.favoriteID > 0,
     },
     {
-        label: i18n.global.t('file.shareFile'),
+        label: i18n.global.t('file.share'),
         permission: true,
         nodeAdmin: true,
         click: openShareFile,
@@ -2271,9 +2273,7 @@ const afterButtons: FileOperationButton[] = [
         click: (row: File.File) => {
             openConvert(row);
         },
-        disabled: (row: File.File) => {
-            return row?.isDir || !isConvertible(row?.extension, row?.mimeType);
-        },
+        show: (row) => !row.isDir && isConvertible(row.extension, row.mimeType),
     },
     {
         label: i18n.global.t('file.openWithVscode'),
@@ -2281,8 +2281,8 @@ const afterButtons: FileOperationButton[] = [
     },
     {
         label: i18n.global.t('file.info'),
+        menuGroup: 'info',
         click: openDetail,
-        divided: true,
     },
 ];
 

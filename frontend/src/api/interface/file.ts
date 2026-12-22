@@ -10,6 +10,7 @@ export namespace File {
         content: string;
         size: number;
         isDir: boolean;
+        isRegular?: boolean;
         isSymlink: boolean;
         isHidden: boolean;
         linkPath: string;

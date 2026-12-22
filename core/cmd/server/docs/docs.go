@@ -48320,6 +48320,9 @@ const docTemplate = `{
 				"isImmutable": {
 					"type": "boolean"
 				},
+				"isRegular": {
+					"type": "boolean"
+				},
 				"isSymlink": {
 					"type": "boolean"
 				},
@@ -54671,6 +54674,9 @@ const docTemplate = `{
 					"type": "boolean"
 				},
 				"isImmutable": {
+					"type": "boolean"
+				},
+				"isRegular": {
 					"type": "boolean"
 				},
 				"isSymlink": {

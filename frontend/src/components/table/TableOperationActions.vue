@@ -38,11 +38,11 @@
                             :key="getButtonKey(button, index)"
                             :command="button"
                             :disabled="isOperationDisabled(button, row)"
-                            :divided="button.divided"
+                            :divided="isOperationDivided(button, actions.more[index - 1])"
                         >
                             <el-icon v-if="button.icon" class="mr-1"><component :is="button.icon" /></el-icon>
                             <el-badge is-dot :hidden="!hasDot(button)">
-                                <span>{{ button.label }}</span>
+                                <span :class="{ 'is-danger': button.type === 'danger' }">{{ button.label }}</span>
                             </el-badge>
                         </el-dropdown-item>
                     </el-dropdown-menu>
@@ -56,7 +56,7 @@
 import { computed, ref, type PropType } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { isOperationDisabled, isOperationVisible, type FuTableOperationButton } from './shared';
+import { isOperationDisabled, isOperationDivided, isOperationVisible, type FuTableOperationButton } from './shared';
 
 defineOptions({ name: 'FuTableOperationActions' });
 
@@ -119,3 +119,9 @@ const handleButtonClick = (button: FuTableOperationButton) => {
 const getButtonKey = (button: FuTableOperationButton, index: number) =>
     button.key ?? `${button.label || button.command || button.type || button.icon?.name || 'button'}-${index}`;
 </script>
+
+<style scoped>
+.el-dropdown-menu__item:not(.is-disabled) .is-danger {
+    color: var(--el-color-danger);
+}
+</style>
