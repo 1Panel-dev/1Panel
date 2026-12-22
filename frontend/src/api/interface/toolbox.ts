@@ -2,7 +2,7 @@ import { ReqPage } from '.';
 import { Cronjob } from './cronjob';
 
 export namespace Toolbox {
-    export type NetworkCheck = { target: string } & (
+    export type NetworkCheck = { target: string; timeout?: number; family?: '' | '4' | '6' } & (
         | { type: 'ping'; count: number }
         | { type: 'traceroute' }
         | { type: 'tcp'; port: number }
@@ -11,7 +11,19 @@ export namespace Toolbox {
     );
     export type NetworkTool = NetworkCheck['type'];
     export interface NetworkResult {
-        hops?: { host: string; statusCode: number; dns: number; tcp: number; tls: number; ttfb: number }[];
+        ping?: { sent: number; received: number; loss: number; rtt?: string };
+        trace?: { outcome: 'reached' | 'unconfirmed' | 'maxHops' | 'unreachable'; count: number };
+        failure?: 'refused' | 'reset' | 'resolution' | 'certificate' | 'unreachable';
+        hops?: {
+            host: string;
+            scheme?: string;
+            remoteIP?: string;
+            statusCode: number;
+            dns?: number;
+            tcp?: number;
+            tls?: number;
+            ttfb?: number;
+        }[];
         statusCode?: number;
         protocol?: string;
         status: 'completed' | 'failed' | 'timeout';

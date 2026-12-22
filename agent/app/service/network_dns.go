@@ -31,30 +31,41 @@ func queryNetworkDNS(ctx context.Context, target string, qtype uint16, server st
 		return "", errors.New("resolv.conf: no nameserver")
 	}
 	question := new(dns.Msg).SetQuestion(dns.Fqdn(target), qtype)
-	for _, server := range config.Servers {
+	var attempts strings.Builder
+	for i, server := range config.Servers {
 		addr := net.JoinHostPort(server, config.Port)
-		var reply *dns.Msg
-		reply, err = exchangeNetworkDNS(ctx, question, addr, "udp")
-		if err == nil && reply.Truncated {
-			reply, err = exchangeNetworkDNS(ctx, question, addr, "tcp")
-		}
+		attempts.WriteString("DNS " + addr)
+		reply, queryErr := lookupNetworkDNS(ctx, question, addr)
 		if ctx.Err() != nil {
-			return "", ctx.Err()
+			return attempts.String(), ctx.Err()
 		}
-		if err != nil {
+		if queryErr == nil && reply.Rcode != dns.RcodeSuccess && reply.Rcode != dns.RcodeNameError {
+			queryErr = errors.New(dns.RcodeToString[reply.Rcode])
+		}
+		if queryErr != nil {
+			// Keep earlier failures in the transcript; the UI appends the final error.
+			if i == len(config.Servers)-1 {
+				return attempts.String(), queryErr
+			}
+			attempts.WriteString(" · " + queryErr.Error() + "\n")
 			continue
 		}
+		attempts.WriteString(" · " + dns.RcodeToString[reply.Rcode] + "\n")
 		if reply.Rcode == dns.RcodeNameError {
-			return "", buserr.New("ErrDiagnosticNXDomain")
-		}
-		if reply.Rcode != dns.RcodeSuccess {
-			err = errors.New(dns.RcodeToString[reply.Rcode])
-			continue
+			return attempts.String(), buserr.New("ErrDiagnosticNXDomain")
 		}
 		output, err := networkDNSAnswers(reply.Answer, qtype)
-		return "DNS " + addr + "\n" + output, err
+		return attempts.String() + output, err
 	}
-	return "", err
+	return attempts.String(), err
+}
+
+func lookupNetworkDNS(ctx context.Context, question *dns.Msg, addr string) (*dns.Msg, error) {
+	reply, err := exchangeNetworkDNS(ctx, question, addr, "udp")
+	if err == nil && reply.Truncated {
+		return exchangeNetworkDNS(ctx, question, addr, "tcp")
+	}
+	return reply, err
 }
 
 func exchangeNetworkDNS(ctx context.Context, question *dns.Msg, addr, network string) (*dns.Msg, error) {

@@ -21,6 +21,11 @@ const message = {
         specifiedIPs: 'IP específicas',
         anyIP: 'Cualquier IP',
         ipHelp: 'Introduce una IP o CIDR por línea. Selecciona Cualquier IP explícitamente para permitir todos los orígenes.',
+        currentIP: 'IP detectada',
+        addCurrentIP: 'Añadir a la lista permitida',
+        currentIPError: 'No se pudo detectar la IP. Comprueba los proxies de confianza y actualiza para reintentar.',
+        currentIPLimit:
+            'Añadir esta dirección superaría el límite de longitud de la lista permitida. Acorta primero la lista actual.',
         signatureWindow: 'Ventana de validez de firma',
         expiresAt: 'Caducidad de la clave',
         never: 'Nunca caduca',
@@ -8535,8 +8540,14 @@ const message = {
             file: 'Transferencia de archivos',
             fileSyncConfirm: '¿Transferir el archivo/carpeta {1} del nodo {0} al directorio {3} del nodo {2}?',
             model: 'Sincronización de modelos',
+            modelNodeHint:
+                'Los nodos de Community Edition no admiten el envío de modelos y se excluyen. «Todos» incluye solo los nodos secundarios compatibles.',
             modelHint:
                 'Los modelos se envían al directorio configurado en cada nodo de destino. Se omiten las rutas existentes.',
+            transferMode: 'Modo de transferencia',
+            serial: 'Secuencial',
+            parallel: 'En paralelo',
+            concurrentNodes: 'Nodos simultáneos',
             modelAll: 'Se enviarán los siguientes modelos a todos los nodos secundarios. ¿Continuar?',
             modelSelected: 'Se enviarán los siguientes modelos a {0}. ¿Continuar?',
             fileBatchDesc:
@@ -9138,6 +9149,24 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: 'Límite de saltos ({0}) alcanzado sin confirmar la llegada',
+        limit: 'Tiempo máximo (s)',
+        normal: 'Sin pérdida de paquetes',
+        loss: 'Pérdida de paquetes {0}',
+        noReply: 'Sin respuesta',
+        reached: 'Destino alcanzado',
+        unconfirmed: 'Fin de la prueba sin confirmar la llegada',
+        unreachable: 'Destino inaccesible',
+        refused: 'Conexión rechazada',
+        reset: 'Conexión restablecida por el par',
+        resolution: 'Error de resolución DNS',
+        certificate: 'Error de verificación del certificado',
+        connected: 'Conectado',
+        resolved: 'Resuelto',
+        packets: 'Enviados {0}, recibidos {1}',
+        hops: 'Último salto {0}',
+        redacted: 'El historial solo guarda el origen. Revise la ruta y los parámetros antes de repetir la prueba.',
+        ttfb: 'Tiempo hasta el primer byte, incluida la conexión.',
         result: 'Resultado',
         title: 'Diagnóstico de red',
         target: 'Destino',

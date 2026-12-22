@@ -46,40 +46,50 @@ type networkTransport struct {
 func (t *networkTransport) RoundTrip(request *http.Request) (*http.Response, error) {
 	start := time.Now()
 	var mu sync.Mutex
-	var dnsStart, tlsStart, connectStart time.Time
-	hop := dto.NetworkHop{Host: request.URL.Host}
+	var dnsStart, tlsStart time.Time
+	connects := make(map[string]time.Time)
+	hop := dto.NetworkHop{Host: request.URL.Host, Scheme: request.URL.Scheme}
+	elapsed := func(from time.Time) *float64 {
+		ms := float64(time.Since(from)) / float64(time.Millisecond)
+		return &ms
+	}
 	trace := &httptrace.ClientTrace{
+		GotConn: func(info httptrace.GotConnInfo) {
+			mu.Lock()
+			hop.RemoteIP, _, _ = net.SplitHostPort(info.Conn.RemoteAddr().String())
+			mu.Unlock()
+		},
 		DNSStart: func(httptrace.DNSStartInfo) { mu.Lock(); dnsStart = time.Now(); mu.Unlock() },
 		DNSDone: func(httptrace.DNSDoneInfo) {
 			mu.Lock()
 			if !dnsStart.IsZero() {
-				hop.DNS = time.Since(dnsStart).Milliseconds()
+				hop.DNS = elapsed(dnsStart)
 			}
 			mu.Unlock()
 		},
-		ConnectStart: func(string, string) {
+		// Dual-stack dials can overlap. Time the successful address only.
+		ConnectStart: func(_, address string) {
 			mu.Lock()
-			if connectStart.IsZero() {
-				connectStart = time.Now()
-			}
+			connects[address] = time.Now()
 			mu.Unlock()
 		},
-		ConnectDone: func(_, _ string, err error) {
+		ConnectDone: func(_, address string, err error) {
 			mu.Lock()
-			if err == nil && !connectStart.IsZero() {
-				hop.TCP = time.Since(connectStart).Milliseconds()
+			if from, ok := connects[address]; ok && err == nil && hop.TCP == nil {
+				hop.TCP = elapsed(from)
 			}
+			delete(connects, address)
 			mu.Unlock()
 		},
 		TLSHandshakeStart: func() { mu.Lock(); tlsStart = time.Now(); mu.Unlock() },
 		TLSHandshakeDone: func(tls.ConnectionState, error) {
 			mu.Lock()
 			if !tlsStart.IsZero() {
-				hop.TLS = time.Since(tlsStart).Milliseconds()
+				hop.TLS = elapsed(tlsStart)
 			}
 			mu.Unlock()
 		},
-		GotFirstResponseByte: func() { mu.Lock(); hop.TTFB = time.Since(start).Milliseconds(); mu.Unlock() },
+		GotFirstResponseByte: func() { mu.Lock(); hop.TTFB = float64(time.Since(start)) / float64(time.Millisecond); mu.Unlock() },
 	}
 	response, err := t.transport.RoundTrip(request.WithContext(httptrace.WithClientTrace(request.Context(), trace)))
 	mu.Lock()
@@ -98,12 +108,12 @@ func checkNetworkHTTP(ctx context.Context, req dto.NetworkCheck, result *dto.Net
 	transport.MaxResponseHeaderBytes = 65536
 	defer transport.CloseIdleConnections()
 	tracker := &networkTransport{transport: transport}
-	client := http.Client{Transport: tracker, Timeout: 15 * time.Second, CheckRedirect: func(next *http.Request, via []*http.Request) error {
+	client := http.Client{Transport: tracker, CheckRedirect: func(next *http.Request, via []*http.Request) error {
 		if !req.FollowRedirects {
 			return http.ErrUseLastResponse
 		}
 		if len(via) > 5 {
-			return errors.New("HTTP: too many redirects (5)")
+			return errRedirectLimit
 		}
 		if len(next.URL.String()) > 2048 || !validNetworkURL(next.URL) {
 			return buserr.New("ErrDiagnosticTarget")
@@ -124,8 +134,32 @@ func checkNetworkHTTP(ctx context.Context, req dto.NetworkCheck, result *dto.Net
 	result.StatusCode = response.StatusCode
 	result.Protocol = response.Proto
 	var out strings.Builder
-	out.WriteString(response.Proto + " " + response.Status + "\n")
-	_ = response.Header.Write(&out)
+	// Never forward arbitrary reason phrases, cookies, redirect URLs or private headers.
+	out.WriteString(response.Proto + " " + strconv.Itoa(response.StatusCode) + " " + http.StatusText(response.StatusCode) + "\n")
+	headers := make(http.Header)
+	for _, key := range []string{
+		"Date", "Server", "Content-Type", "Content-Length", "Content-Encoding", "Cache-Control",
+		"Vary", "Last-Modified", "Accept-Ranges", "Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options",
+	} {
+		if values := response.Header.Values(key); len(values) > 0 {
+			headers[key] = values
+		}
+	}
+	_ = headers.Write(&out)
 	result.Output = out.String()
 	return nil
+}
+
+var errRedirectLimit = errors.New("HTTP: too many redirects (5)")
+
+// Nested transport errors can include the original URL or Location header.
+func safeHTTPError(err error) string {
+	if errors.Is(err, errRedirectLimit) {
+		return errRedirectLimit.Error()
+	}
+	var op *net.OpError
+	if errors.As(err, &op) {
+		return "HTTP: " + op.Op + " failed"
+	}
+	return "HTTP request failed"
 }

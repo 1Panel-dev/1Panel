@@ -308,7 +308,11 @@
                         prop="appName"
                     >
                         <template #default="{ row }">
-                            <el-button v-if="row.appName || row.websites?.length" link icon="Position" />
+                            <el-button
+                                v-if="row.appName || row.composeName || row.websites?.length"
+                                link
+                                icon="Position"
+                            />
                             <el-text
                                 v-if="row.appName"
                                 link
@@ -317,6 +321,15 @@
                                 @click="routerToName('AppInstalled')"
                             >
                                 {{ $t('app.app') }}: {{ row.appName }} [{{ row.appInstallName }}]
+                            </el-text>
+                            <el-text
+                                v-else-if="row.composeName"
+                                link
+                                class="cursor-pointer"
+                                size="small"
+                                @click="routerToNameWithQuery('Compose', { name: row.composeName })"
+                            >
+                                {{ $t('container.compose', 1) }}: {{ row.composeName }}
                             </el-text>
                             <el-text
                                 v-if="row.websites?.length"
@@ -328,7 +341,7 @@
                                 {{ $t('menu.website') }}:
                                 {{ row.websites.join(',') }}
                             </el-text>
-                            <span v-if="!row.appName && !row.websites?.length">-</span>
+                            <span v-if="!row.appName && !row.composeName && !row.websites?.length">-</span>
                         </template>
                     </el-table-column>
                     <el-table-column

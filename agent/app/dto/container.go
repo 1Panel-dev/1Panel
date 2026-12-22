@@ -48,6 +48,7 @@ type ContainerInfo struct {
 
 	AppName        string   `json:"appName"`
 	AppInstallName string   `json:"appInstallName"`
+	ComposeName    string   `json:"composeName"`
 	Websites       []string `json:"websites"`
 
 	IsPinned    bool   `json:"isPinned"`
