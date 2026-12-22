@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -254,6 +255,12 @@ func TestLocalAppLogoKeepsBase64Delivery(t *testing.T) {
 	app, err := handleLocalApp(dir)
 	if err != nil || app.Resource != constant.AppResourceLocal || app.Icon != base64.StdEncoding.EncodeToString([]byte(image)) {
 		t.Fatalf("local logo parsing changed: %+v, %v", app, err)
+	}
+	if err := os.Remove(filepath.Join(dir, "README.md")); err != nil {
+		t.Fatal(err)
+	}
+	if noReadMe, err := handleLocalApp(dir); err != nil || noReadMe.Key != app.Key || noReadMe.ReadMe != "" {
+		t.Fatalf("app without README.md: %+v, %v", noReadMe, err)
 	}
 	if err := db.Create(app).Error; err != nil {
 		t.Fatal(err)

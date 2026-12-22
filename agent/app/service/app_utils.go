@@ -1691,8 +1691,8 @@ func handleLocalApp(appDir string) (app *model.App, err error) {
 	app.Resource = constant.AppResourceLocal
 	app.Status = constant.AppNormal
 	app.Recommend = 9999
-	readMeByte, err := fileOp.GetContent(path.Join(appDir, "README.md"))
-	if err == nil {
+	readMeByte, readMeErr := fileOp.GetContent(path.Join(appDir, "README.md"))
+	if readMeErr == nil {
 		app.ReadMe = string(readMeByte)
 	}
 	iconByte, _ := fileOp.GetContent(iconPath)
