@@ -8321,6 +8321,7 @@ const message = {
 };
 export default {
     networkCheck: {
+        maxHops: '已达最大跳数（{0} 跳），未确认到达目标',
         limit: '总超时（秒）',
         normal: '无丢包',
         loss: '丢包率 {0}',

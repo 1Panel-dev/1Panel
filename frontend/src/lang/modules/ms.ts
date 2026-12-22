@@ -9091,6 +9091,7 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: 'Had lompatan ({0}) dicapai tanpa pengesahan ketibaan',
         limit: 'Had masa keseluruhan (s)',
         normal: 'Tiada kehilangan paket',
         loss: 'Kehilangan paket {0}',

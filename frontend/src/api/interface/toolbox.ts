@@ -12,7 +12,7 @@ export namespace Toolbox {
     export type NetworkTool = NetworkCheck['type'];
     export interface NetworkResult {
         ping?: { sent: number; received: number; loss: number; rtt?: string };
-        trace?: { outcome: 'reached' | 'unconfirmed' | 'unreachable'; count: number };
+        trace?: { outcome: 'reached' | 'unconfirmed' | 'maxHops' | 'unreachable'; count: number };
         failure?: 'refused' | 'reset' | 'resolution' | 'certificate' | 'unreachable';
         hops?: {
             host: string;

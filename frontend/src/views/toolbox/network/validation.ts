@@ -4,17 +4,20 @@ const hostLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
 const dnsLabel = /^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$/i;
 const ipv4Shape = /^(?:\d+\.){3}\d+$/;
 
-export function isValidIP(value: string) {
+// Match Go IP.To4 for IPv4-mapped IPv6 literals.
+export function ipFamily(value: string): '4' | '6' | undefined {
     if (ipv4Shape.test(value))
-        return value.split('.').every((part) => String(Number(part)) === part && Number(part) <= 255);
-    if (!value.includes(':') || !/^[a-f0-9:.]+$/i.test(value)) return false;
+        return value.split('.').every((part) => String(Number(part)) === part && Number(part) <= 255) ? '4' : undefined;
+    if (!value.includes(':') || !/^[a-f0-9:.]+$/i.test(value)) return undefined;
     try {
-        return !!new URL('http://[' + value + ']').hostname;
+        const normalized = new URL('http://[' + value + ']').hostname;
+        return /^\[::ffff:[0-9a-f]+:[0-9a-f]+\]$/.test(normalized) ? '4' : '6';
     } catch {
-        return false;
+        return undefined;
     }
 }
 
+export const isValidIP = (value: string) => !!ipFamily(value);
 export { isValidIP as validResolver };
 
 function isValidHostname(value: string, dns = false) {
@@ -43,8 +46,12 @@ export function validNetworkTarget(type: Toolbox.NetworkTool, target: string, re
     return isValidHostname(value, type === 'dns');
 }
 
+export function httpOrigin(target: string) {
+    return isValidHttpUrl(target.trim()) ? new URL(target.trim()).origin : '';
+}
+
 export function historyParams(params: Toolbox.NetworkCheck) {
-    return { ...params, target: params.type === 'http' ? new URL(params.target).origin : params.target };
+    return { ...params, target: params.type === 'http' ? httpOrigin(params.target) : params.target };
 }
 
 // Never copy arbitrary HTTP errors: proxy errors can include URLs or credentials.
@@ -67,6 +74,7 @@ export function diagnosticStatus(
     if (status === 'timeout') return { key: status, tone: 'danger' };
     if (ping?.received === 0) return { key: 'noReply', tone: 'danger' };
     if (trace?.outcome === 'unreachable') return { key: 'unreachable', tone: 'danger' };
+    if (trace?.outcome === 'maxHops') return { key: 'maxHops', tone: 'warning', detail: String(trace.count) };
     if (status === 'failed') return { key: failure || status, tone: 'danger' };
     if (statusCode)
         return {

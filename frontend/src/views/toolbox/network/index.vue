@@ -7,7 +7,11 @@
                     <el-col :xs="24" :sm="20" :md="20" :lg="10" :xl="10">
                         <el-form :label-position="isMobile ? 'top' : 'left'" label-width="130px">
                             <el-form-item v-for="tool in forms" :key="tool.type" :label="labels[tool.type]">
-                                <el-input :model-value="tool.target" readonly :placeholder="$t('networkCheck.target')">
+                                <el-input
+                                    :model-value="tool.type === 'http' ? httpOrigin(tool.target) : tool.target"
+                                    readonly
+                                    :placeholder="$t('networkCheck.target')"
+                                >
                                     <template #append>
                                         <el-button v-permission v-node-admin icon="Search" @click="open(tool.type)">
                                             {{ $t('networkCheck.run') }}
@@ -46,6 +50,7 @@
                 <el-form-item :label="$t('networkCheck.target')" :error="targetError">
                     <el-input
                         v-model="form.target"
+                        @input="restoredHTTP = false"
                         :maxlength="2048"
                         :disabled="loading"
                         :placeholder="form.type === 'http' ? 'https://example.com' : 'example.com'"
@@ -162,12 +167,14 @@ import { copyText } from '@/utils/clipboard';
 import {
     validNetworkTarget,
     isValidIP,
+    ipFamily,
+    httpOrigin,
     historyParams,
     copyableOutput,
     diagnosticStatus,
     formatTiming,
 } from './validation';
-const { currentNode, isMobile, isAdminOrNodeAdmin } = useGlobalStore();
+const { currentNode, isMobile, isAdminOrNodeAdmin, cacheUserID, isLogin } = useGlobalStore();
 type Tool = Toolbox.NetworkTool;
 const labels: Record<Tool, string> = { ping: 'Ping', traceroute: 'Traceroute', tcp: 'TCP', dns: 'DNS', http: 'HTTP' };
 const records = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'PTR', 'SRV', 'CAA'];
@@ -202,8 +209,8 @@ const serverError = computed(() => {
 });
 const targetError = computed(() => {
     const value = form.value.target.trim();
-    if (form.value.family && isValidIP(value) && value.includes(':') !== (form.value.family === '6'))
-        return i18n.global.t('commons.rule.formatErr');
+    const family = ipFamily(value);
+    if (form.value.family && family && family !== form.value.family) return i18n.global.t('commons.rule.formatErr');
     return value &&
         !validNetworkTarget(form.value.type, value, form.value.type === 'dns' ? form.value.recordType : undefined)
         ? i18n.global.t('commons.rule.formatErr')
@@ -240,7 +247,10 @@ const reset = () => {
 watch(
     drawerVisible,
     (visible) => {
-        if (!visible) reset();
+        if (!visible) {
+            reset();
+            if (active.value === 'http') forms.value.http.target = httpOrigin(forms.value.http.target);
+        }
     },
     { flush: 'sync' },
 );
@@ -249,7 +259,7 @@ const close = () => {
 };
 const open = (type: Tool) => {
     reset();
-    restoredHTTP.value = false;
+    restoredHTTP.value = type === 'http' && !!forms.value.http.target;
     active.value = type;
     drawerVisible.value = true;
 };
@@ -265,7 +275,7 @@ watch(
     },
     { deep: true, flush: 'sync' },
 );
-watch([currentNode, isAdminOrNodeAdmin], () => {
+watch([currentNode, isAdminOrNodeAdmin, cacheUserID, isLogin], () => {
     close();
     recent.value = [];
     forms.value = initialForms();
@@ -311,11 +321,12 @@ const run = async () => {
         }
     }
     if (request.signal.aborted) return;
-    const target = params.type === 'tcp' ? params.target + ' · ' + params.port : params.target;
+    const history = historyParams(params);
+    const target = params.type === 'tcp' ? params.target + ' · ' + params.port : history.target;
     result.value = { ...data, node, target };
     recent.value.unshift({
         id: ++historyID,
-        params: historyParams(params),
+        params: history,
         summary: diagnosticStatus(params.type, data),
         duration: data.duration,
         time: new Date().toLocaleTimeString(),

@@ -9155,6 +9155,7 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: 'Limite de saltos ({0}) atingido sem confirmar a chegada',
         limit: 'Tempo limite total (s)',
         normal: 'Sem perda de pacotes',
         loss: 'Perda de pacotes {0}',

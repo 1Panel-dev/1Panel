@@ -8943,6 +8943,7 @@ const message = {
 };
 export default {
     networkCheck: {
+        maxHops: '最大ホップ数（{0}）に達し、宛先への到達は未確認です',
         limit: '全体のタイムアウト（秒）',
         normal: 'パケット損失なし',
         loss: 'パケット損失率 {0}',

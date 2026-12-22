@@ -8949,6 +8949,7 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: 'Hop limit ({0}) reached without confirming arrival',
         limit: 'Overall timeout (s)',
         normal: 'No packet loss',
         loss: 'Packet loss {0}',

@@ -32,25 +32,27 @@ func queryNetworkDNS(ctx context.Context, target string, qtype uint16, server st
 	}
 	question := new(dns.Msg).SetQuestion(dns.Fqdn(target), qtype)
 	var attempts strings.Builder
-	for _, server := range config.Servers {
+	for i, server := range config.Servers {
 		addr := net.JoinHostPort(server, config.Port)
 		attempts.WriteString("DNS " + addr)
-		reply, exchangeErr := lookupNetworkDNS(ctx, question, addr)
-		if exchangeErr != nil {
-			err = exchangeErr
-			attempts.WriteString(" · " + err.Error() + "\n")
-			if ctx.Err() != nil {
-				return attempts.String(), ctx.Err()
+		reply, queryErr := lookupNetworkDNS(ctx, question, addr)
+		if ctx.Err() != nil {
+			return attempts.String(), ctx.Err()
+		}
+		if queryErr == nil && reply.Rcode != dns.RcodeSuccess && reply.Rcode != dns.RcodeNameError {
+			queryErr = errors.New(dns.RcodeToString[reply.Rcode])
+		}
+		if queryErr != nil {
+			// Keep earlier failures in the transcript; the UI appends the final error.
+			if i == len(config.Servers)-1 {
+				return attempts.String(), queryErr
 			}
+			attempts.WriteString(" · " + queryErr.Error() + "\n")
 			continue
 		}
 		attempts.WriteString(" · " + dns.RcodeToString[reply.Rcode] + "\n")
 		if reply.Rcode == dns.RcodeNameError {
 			return attempts.String(), buserr.New("ErrDiagnosticNXDomain")
-		}
-		if reply.Rcode != dns.RcodeSuccess {
-			err = errors.New(dns.RcodeToString[reply.Rcode])
-			continue
 		}
 		output, err := networkDNSAnswers(reply.Answer, qtype)
 		return attempts.String() + output, err

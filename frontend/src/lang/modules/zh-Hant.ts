@@ -8270,6 +8270,7 @@ const message = {
 };
 export default {
     networkCheck: {
+        maxHops: '已達最大跳數（{0} 跳），未確認到達目標',
         limit: '總逾時（秒）',
         normal: '無丟包',
         loss: '丟包率 {0}',

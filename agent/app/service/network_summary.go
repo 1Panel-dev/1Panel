@@ -65,6 +65,9 @@ func traceSummary(output, target string) *dto.TraceSummary {
 			return summary
 		}
 		summary.Outcome = "unconfirmed"
+		if n >= maxTraceHops {
+			summary.Outcome = "maxHops"
+		}
 	}
 	return summary
 }

@@ -8911,6 +8911,7 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: 'حداکثر گام‌ها ({0}) طی شد، رسیدن به مقصد تأیید نشد',
         limit: 'مهلت کل (ثانیه)',
         normal: 'بدون اتلاف بسته',
         loss: 'اتلاف بسته {0}',

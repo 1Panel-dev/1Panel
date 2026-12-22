@@ -148,56 +148,9 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) 
 	var err error
 	switch req.Type {
 	case "ping", "traceroute":
-		if req.Family != "" && net.ParseIP(req.Target) == nil {
-			var addresses []net.IP
-			addresses, err = net.DefaultResolver.LookupIP(ctx, "ip"+req.Family, req.Target)
-			if err != nil {
-				break
-			}
-			if len(addresses) == 0 {
-				err = &net.DNSError{Err: "no address", Name: req.Target, IsNotFound: true}
-				break
-			}
-			req.Target = addresses[0].String()
-		}
-		name := req.Type
-		args := []string{"-c", strconv.Itoa(req.Count), "-W", "2", req.Target}
-		_, lookupErr := exec.LookPath(name)
-		if name == "traceroute" {
-			args = []string{"-n", "-m", "20", "-q", "1", "-w", "1", req.Target}
-			if errors.Is(lookupErr, exec.ErrNotFound) {
-				name = "tracepath"
-				args = []string{"-n", "-m", "20", req.Target}
-				_, lookupErr = exec.LookPath(name)
-			}
-		}
-		if errors.Is(lookupErr, exec.ErrNotFound) {
-			if name == "tracepath" {
-				name = "traceroute / tracepath"
-			}
-			return result, buserr.WithName("ErrCmdNotFound", name)
-		}
-		if lookupErr != nil {
-			return result, lookupErr
-		}
-		if emit != nil {
-			emit(name + "\n")
-		}
-		out := &networkOutput{emit: emit}
-		err = cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithEnv("LC_ALL=C")).RunWithWriters(out, out, name, args...)
-		raw := out.buf.String()
-		result.Output = name + "\n" + raw
-		if name == "ping" {
-			result.Ping = pingSummary(raw)
-		} else {
-			result.Trace = traceSummary(raw, req.Target)
-		}
-		if out.truncated {
-			const notice = "\n[Output truncated at 64 KiB]"
-			result.Output += notice
-			if emit != nil {
-				emit(notice)
-			}
+		err = checkNetworkCommand(ctx, req, emit, &result)
+		if e, ok := err.(buserr.BusinessError); ok && e.Msg == "ErrCmdNotFound" {
+			return result, err
 		}
 	case "dns":
 		result.Output, err = queryNetworkDNS(ctx, req.Target, networkRecords[req.RecordType], req.DNSServer)
@@ -217,9 +170,8 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) 
 		result.Status = "failed"
 		result.Failure = networkFailure(err)
 		// Avoid echoing the full request URL (including query secrets) in errors.
-		var urlErr *url.Error
-		if errors.As(err, &urlErr) {
-			result.Error = urlErr.Err.Error()
+		if req.Type == "http" {
+			result.Error = safeHTTPError(err)
 		} else {
 			result.Error = err.Error()
 		}
@@ -229,4 +181,69 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) 
 		}
 	}
 	return result, nil
+}
+
+const maxTraceHops = 20
+
+func checkNetworkCommand(ctx context.Context, req dto.NetworkCheck, emit func(string), result *dto.NetworkResult) error {
+	var err error
+	if req.Family != "" && net.ParseIP(req.Target) == nil {
+		var addresses []net.IP
+		addresses, err = net.DefaultResolver.LookupIP(ctx, "ip"+req.Family, req.Target)
+		if err != nil {
+			return err
+		}
+		if len(addresses) == 0 {
+			err = &net.DNSError{Err: "no address", Name: req.Target, IsNotFound: true}
+			return err
+		}
+		req.Target = addresses[0].String()
+	}
+	name := req.Type
+	args := []string{"-c", strconv.Itoa(req.Count), "-W", "2", req.Target}
+	_, lookupErr := exec.LookPath(name)
+	if name == "traceroute" {
+		args = []string{"-n", "-m", strconv.Itoa(maxTraceHops), "-q", "1", "-w", "1", req.Target}
+		if errors.Is(lookupErr, exec.ErrNotFound) {
+			name = "tracepath"
+			args = []string{"-n", "-m", strconv.Itoa(maxTraceHops), req.Target}
+			_, lookupErr = exec.LookPath(name)
+		}
+	}
+	if errors.Is(lookupErr, exec.ErrNotFound) {
+		if name == "tracepath" {
+			name = "traceroute / tracepath"
+		}
+		return buserr.WithName("ErrCmdNotFound", name)
+	}
+	if lookupErr != nil {
+		return lookupErr
+	}
+	if emit != nil {
+		emit(name + "\n")
+	}
+	out := &networkOutput{emit: emit}
+	err = cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithEnv("LC_ALL=C")).RunWithWriters(out, out, name, args...)
+	raw := out.buf.String()
+	result.Output = name + "\n" + raw
+	if name == "ping" {
+		result.Ping = pingSummary(raw)
+	} else {
+		result.Trace = traceSummary(raw, req.Target)
+	}
+	if out.truncated {
+		const notice = "\n[Output truncated at 64 KiB]"
+		result.Output += notice
+		if emit != nil {
+			emit(notice)
+		}
+	}
+
+	// An exit code of 1 is expected when ping receives no replies.
+	var exit *exec.ExitError
+	if result.Ping != nil && result.Ping.Received == 0 && ctx.Err() == nil && errors.As(err, &exit) && exit.ExitCode() == 1 {
+		result.Status = "failed"
+		return nil
+	}
+	return err
 }

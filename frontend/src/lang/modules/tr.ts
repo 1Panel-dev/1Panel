@@ -9099,6 +9099,7 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: 'Atlama sınırına ({0}) ulaşıldı, hedefe varış doğrulanamadı',
         limit: 'Toplam zaman aşımı (sn)',
         normal: 'Paket kaybı yok',
         loss: 'Paket kaybı {0}',

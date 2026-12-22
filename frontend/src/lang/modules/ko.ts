@@ -8765,6 +8765,7 @@ const message = {
 
 export default {
     networkCheck: {
+        maxHops: '최대 홉 수({0}) 도달, 대상 도달 미확인',
         limit: '전체 제한 시간(초)',
         normal: '패킷 손실 없음',
         loss: '패킷 손실률 {0}',
