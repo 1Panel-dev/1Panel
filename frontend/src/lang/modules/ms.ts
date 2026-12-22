@@ -9091,6 +9091,23 @@ const message = {
 
 export default {
     networkCheck: {
+        limit: 'Had masa keseluruhan (s)',
+        normal: 'Tiada kehilangan paket',
+        loss: 'Kehilangan paket {0}',
+        noReply: 'Tiada respons',
+        reached: 'Destinasi dicapai',
+        unconfirmed: 'Ketibaan tidak dapat disahkan',
+        unreachable: 'Destinasi tidak dapat dicapai',
+        refused: 'Sambungan ditolak',
+        reset: 'Sambungan ditetapkan semula',
+        resolution: 'Resolusi DNS gagal',
+        certificate: 'Pengesahan sijil gagal',
+        connected: 'Disambungkan',
+        resolved: 'Nama diselesaikan',
+        packets: 'Dihantar {0}, diterima {1}',
+        hops: 'Lompatan terakhir {0}',
+        redacted: 'Sejarah hanya menyimpan alamat laman. Semak laluan dan parameter sebelum menguji semula.',
+        ttfb: 'Masa sehingga bait pertama termasuk persediaan sambungan.',
         result: 'Hasil',
         title: 'Diagnostik rangkaian',
         target: 'Sasaran',

@@ -31,30 +31,39 @@ func queryNetworkDNS(ctx context.Context, target string, qtype uint16, server st
 		return "", errors.New("resolv.conf: no nameserver")
 	}
 	question := new(dns.Msg).SetQuestion(dns.Fqdn(target), qtype)
+	var attempts strings.Builder
 	for _, server := range config.Servers {
 		addr := net.JoinHostPort(server, config.Port)
-		var reply *dns.Msg
-		reply, err = exchangeNetworkDNS(ctx, question, addr, "udp")
-		if err == nil && reply.Truncated {
-			reply, err = exchangeNetworkDNS(ctx, question, addr, "tcp")
-		}
-		if ctx.Err() != nil {
-			return "", ctx.Err()
-		}
-		if err != nil {
+		attempts.WriteString("DNS " + addr)
+		reply, exchangeErr := lookupNetworkDNS(ctx, question, addr)
+		if exchangeErr != nil {
+			err = exchangeErr
+			attempts.WriteString(" · " + err.Error() + "\n")
+			if ctx.Err() != nil {
+				return attempts.String(), ctx.Err()
+			}
 			continue
 		}
+		attempts.WriteString(" · " + dns.RcodeToString[reply.Rcode] + "\n")
 		if reply.Rcode == dns.RcodeNameError {
-			return "", buserr.New("ErrDiagnosticNXDomain")
+			return attempts.String(), buserr.New("ErrDiagnosticNXDomain")
 		}
 		if reply.Rcode != dns.RcodeSuccess {
 			err = errors.New(dns.RcodeToString[reply.Rcode])
 			continue
 		}
 		output, err := networkDNSAnswers(reply.Answer, qtype)
-		return "DNS " + addr + "\n" + output, err
+		return attempts.String() + output, err
 	}
-	return "", err
+	return attempts.String(), err
+}
+
+func lookupNetworkDNS(ctx context.Context, question *dns.Msg, addr string) (*dns.Msg, error) {
+	reply, err := exchangeNetworkDNS(ctx, question, addr, "udp")
+	if err == nil && reply.Truncated {
+		return exchangeNetworkDNS(ctx, question, addr, "tcp")
+	}
+	return reply, err
 }
 
 func exchangeNetworkDNS(ctx context.Context, question *dns.Msg, addr, network string) (*dns.Msg, error) {

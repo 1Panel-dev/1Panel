@@ -27,7 +27,7 @@
                         <span>{{ entry.time }}</span>
                         <strong>{{ labels[entry.params.type] }}</strong>
                         <el-button link type="primary" class="history-target" @click="restore(entry.params)">
-                            {{ entry.params.target }}
+                            {{ entry.params.target }}{{ entry.params.type === 'http' ? '/…' : '' }}
                             {{ entry.params.type === 'tcp' ? ' · ' + entry.params.port : '' }}
                             {{
                                 entry.params.type === 'dns'
@@ -35,7 +35,8 @@
                                     : ''
                             }}
                         </el-button>
-                        <span>{{ entry.code || $t('networkCheck.' + entry.status) }} · {{ entry.duration }} ms</span>
+                        <el-tag :type="entry.summary.tone">{{ statusText(entry.summary) }}</el-tag>
+                        <span>{{ entry.duration }} ms</span>
                     </div>
                 </template>
             </template>
@@ -49,6 +50,21 @@
                         :disabled="loading"
                         :placeholder="form.type === 'http' ? 'https://example.com' : 'example.com'"
                     />
+                </el-form-item>
+                <el-alert
+                    v-if="restoredHTTP"
+                    :title="$t('networkCheck.redacted')"
+                    type="warning"
+                    show-icon
+                    :closable="false"
+                    class="mb-3"
+                />
+                <el-form-item v-if="form.type !== 'http' && form.type !== 'dns'" label="IP">
+                    <el-radio-group v-model="form.family" :disabled="loading">
+                        <el-radio-button value="">{{ $t('commons.table.default') }}</el-radio-button>
+                        <el-radio-button value="4">IPv4</el-radio-button>
+                        <el-radio-button value="6">IPv6</el-radio-button>
+                    </el-radio-group>
                 </el-form-item>
                 <el-form-item v-if="form.type === 'ping'" :label="$t('networkCheck.count')">
                     <el-input-number v-model="form.count" :precision="0" :min="1" :max="20" :disabled="loading" />
@@ -73,6 +89,9 @@
                 <el-form-item v-if="form.type === 'http'" :label="$t('networkCheck.redirect')">
                     <el-switch v-model="form.followRedirects" :disabled="loading" />
                 </el-form-item>
+                <el-form-item :label="$t('networkCheck.limit')">
+                    <el-input-number v-model="form.timeout" :min="1" :max="45" :precision="0" :disabled="loading" />
+                </el-form-item>
                 <el-form-item>
                     <el-button
                         v-permission
@@ -93,23 +112,29 @@
                     <div class="network-result" aria-live="polite">
                         <p v-if="result" class="mb-2">
                             {{ result.node }} · {{ result.target }} · {{ result.duration }} ms ·
-                            <el-tag :type="resultTag">
-                                {{
-                                    result.statusCode
-                                        ? result.protocol + ' ' + result.statusCode
-                                        : $t('networkCheck.' + result.status)
-                                }}
-                            </el-tag>
+                            <el-tag v-if="summary" :type="summary.tone">{{ statusText(summary) }}</el-tag>
                             <el-button v-if="copyable" type="primary" link @click="copyText(copyable)">
                                 {{ $t('commons.button.copy') }}
                             </el-button>
                         </p>
+                        <div v-if="result?.ping" class="hop">
+                            <span>{{ $t('networkCheck.packets', [result.ping.sent, result.ping.received]) }}</span>
+                            <span v-if="result.ping.rtt">RTT (min/avg/max) {{ result.ping.rtt }} ms</span>
+                        </div>
+                        <div v-if="result?.trace?.count" class="hop">
+                            {{ $t('networkCheck.hops', [result.trace.count]) }}
+                        </div>
                         <div v-for="(hop, index) in result?.hops" :key="index" class="hop">
-                            <strong>{{ hop.host }} {{ hop.statusCode || '' }}</strong>
-                            <span>DNS {{ hop.dns }} ms</span>
-                            <span>TCP {{ hop.tcp }} ms</span>
-                            <span>TLS {{ hop.tls }} ms</span>
-                            <span>TTFB {{ hop.ttfb }} ms</span>
+                            <strong>
+                                {{ hop.scheme ? hop.scheme + '://' : '' }}{{ hop.host }} {{ hop.statusCode || '' }}
+                            </strong>
+                            <span v-if="hop.remoteIP">{{ hop.remoteIP }}</span>
+                            <span>DNS {{ formatTiming(hop.dns) }}</span>
+                            <span>TCP {{ formatTiming(hop.tcp) }}</span>
+                            <span>TLS {{ formatTiming(hop.tls) }}</span>
+                            <el-tooltip :content="$t('networkCheck.ttfb')">
+                                <span>TTFB {{ formatTiming(hop.ttfb) }}</span>
+                            </el-tooltip>
                         </div>
                         <el-input
                             ref="outputBox"
@@ -134,17 +159,24 @@ import { checkNetwork } from '@/api/modules/toolbox';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { getErrorMessage } from '@/utils/misc';
 import { copyText } from '@/utils/clipboard';
-import { validNetworkTarget, validResolver, historyParams, copyableOutput } from './validation';
+import {
+    validNetworkTarget,
+    isValidIP,
+    historyParams,
+    copyableOutput,
+    diagnosticStatus,
+    formatTiming,
+} from './validation';
 const { currentNode, isMobile, isAdminOrNodeAdmin } = useGlobalStore();
 type Tool = Toolbox.NetworkTool;
 const labels: Record<Tool, string> = { ping: 'Ping', traceroute: 'Traceroute', tcp: 'TCP', dns: 'DNS', http: 'HTTP' };
 const records = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'PTR', 'SRV', 'CAA'];
 const initialForms = (): Record<Tool, Toolbox.NetworkCheck> => ({
-    ping: { type: 'ping', target: '', count: 4 },
-    traceroute: { type: 'traceroute', target: '' },
-    tcp: { type: 'tcp', target: '', port: 443 },
-    dns: { type: 'dns', target: '', recordType: 'A', dnsServer: '' },
-    http: { type: 'http', target: '', followRedirects: false },
+    ping: { type: 'ping', timeout: 45, family: '', target: '', count: 4 },
+    traceroute: { type: 'traceroute', timeout: 45, family: '', target: '' },
+    tcp: { type: 'tcp', timeout: 5, family: '', target: '', port: 443 },
+    dns: { type: 'dns', timeout: 45, target: '', recordType: 'A', dnsServer: '' },
+    http: { type: 'http', timeout: 15, target: '', followRedirects: false },
 });
 const forms = ref(initialForms());
 const active = ref<Tool>('ping');
@@ -154,35 +186,50 @@ const controller = shallowRef<AbortController>();
 const loading = computed(() => !!controller.value);
 const result = ref<Toolbox.NetworkResult & { node: string; target: string }>();
 const recent = ref<
-    { id: number; params: Toolbox.NetworkCheck; time: string; status: string; code?: number; duration: number }[]
+    {
+        id: number;
+        params: Toolbox.NetworkCheck;
+        time: string;
+        summary: ReturnType<typeof diagnosticStatus>;
+        duration: number;
+    }[]
 >([]);
 const live = ref('');
 const outputBox = ref<{ textarea?: HTMLTextAreaElement }>();
 const serverError = computed(() => {
     const server = form.value.type === 'dns' ? form.value.dnsServer.trim() : '';
-    return server && !validResolver(server) ? i18n.global.t('commons.rule.formatErr') : '';
+    return server && !isValidIP(server) ? i18n.global.t('commons.rule.formatErr') : '';
 });
 const targetError = computed(() => {
     const value = form.value.target.trim();
-    if (form.value.type === 'dns' && form.value.recordType === 'PTR' && validResolver(value)) return '';
-    return value && !validNetworkTarget(form.value.type, value) ? i18n.global.t('commons.rule.formatErr') : '';
+    if (form.value.family && isValidIP(value) && value.includes(':') !== (form.value.family === '6'))
+        return i18n.global.t('commons.rule.formatErr');
+    return value &&
+        !validNetworkTarget(form.value.type, value, form.value.type === 'dns' ? form.value.recordType : undefined)
+        ? i18n.global.t('commons.rule.formatErr')
+        : '';
 });
 const canRun = computed(() => {
     const current = form.value;
     if (!isAdminOrNodeAdmin.value || !current.target.trim() || targetError.value || serverError.value) return false;
+    if (!current.timeout || !Number.isInteger(current.timeout) || current.timeout > 45 || current.timeout < 1)
+        return false;
     if (current.type === 'tcp') return Number.isInteger(current.port) && current.port >= 1 && current.port <= 65535;
     if (current.type === 'ping') return Number.isInteger(current.count) && current.count >= 1 && current.count <= 20;
     return true;
 });
-const resultTag = computed(() => {
-    const code = result.value?.statusCode || 0;
-    if (result.value?.status !== 'completed' || code >= 400) return 'danger';
-    return code >= 300 ? 'warning' : 'success';
-});
+const summary = computed(() => result.value && diagnosticStatus(active.value, result.value));
+const statusText = (item: ReturnType<typeof diagnosticStatus>) =>
+    item.key === 'http' ? item.detail || 'HTTP' : i18n.global.t('networkCheck.' + item.key, [item.detail || '']);
+const restoredHTTP = ref(false);
 const output = computed(() =>
     result.value ? [result.value.output, result.value.error].filter(Boolean).join('\n\n') : live.value,
 );
-const copyable = computed(() => (result.value ? copyableOutput(form.value.type, output.value) : ''));
+const copyable = computed(() => {
+    if (!result.value || !summary.value) return '';
+    const failure = result.value.status === 'completed' ? '' : statusText(summary.value);
+    return copyableOutput(active.value, output.value, failure);
+});
 let historyID = 0;
 const reset = () => {
     live.value = '';
@@ -202,12 +249,14 @@ const close = () => {
 };
 const open = (type: Tool) => {
     reset();
+    restoredHTTP.value = false;
     active.value = type;
     drawerVisible.value = true;
 };
 const restore = (params: Toolbox.NetworkCheck) => {
     open(params.type);
     forms.value[params.type] = { ...params };
+    restoredHTTP.value = params.type === 'http';
 };
 watch(
     form,
@@ -245,6 +294,7 @@ const run = async () => {
         });
         if (!response?.data) throw new Error(i18n.global.t('commons.res.commonError'));
         data = response.data;
+        if (!data.output && live.value) data.output = live.value;
     } catch (error: unknown) {
         if (request.signal.aborted || axios.isCancel(error)) return;
         const message = axios.isAxiosError(error) ? error.response?.data?.message : undefined;
@@ -266,8 +316,7 @@ const run = async () => {
     recent.value.unshift({
         id: ++historyID,
         params: historyParams(params),
-        status: data.status,
-        code: data.statusCode,
+        summary: diagnosticStatus(params.type, data),
         duration: data.duration,
         time: new Date().toLocaleTimeString(),
     });

@@ -9099,6 +9099,23 @@ const message = {
 
 export default {
     networkCheck: {
+        limit: 'Toplam zaman aşımı (sn)',
+        normal: 'Paket kaybı yok',
+        loss: 'Paket kaybı {0}',
+        noReply: 'Yanıt yok',
+        reached: 'Hedefe ulaşıldı',
+        unconfirmed: 'Hedefe ulaşıldığı doğrulanamadı',
+        unreachable: 'Hedefe ulaşılamıyor',
+        refused: 'Bağlantı reddedildi',
+        reset: 'Bağlantı sıfırlandı',
+        resolution: 'DNS çözümlemesi başarısız',
+        certificate: 'Sertifika doğrulanamadı',
+        connected: 'Bağlandı',
+        resolved: 'Çözümlendi',
+        packets: 'Gönderilen {0}, alınan {1}',
+        hops: 'Son atlama {0}',
+        redacted: 'Geçmiş yalnızca site adresini tutar. Tekrar denemeden önce yolu ve parametreleri kontrol edin.',
+        ttfb: 'Bağlantı kurulumu dahil ilk bayta kadar geçen süre.',
         result: 'Sonuç',
         title: 'Ağ tanılama',
         target: 'Hedef',

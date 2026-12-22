@@ -47,13 +47,22 @@ func (t *networkTransport) RoundTrip(request *http.Request) (*http.Response, err
 	start := time.Now()
 	var mu sync.Mutex
 	var dnsStart, tlsStart, connectStart time.Time
-	hop := dto.NetworkHop{Host: request.URL.Host}
+	hop := dto.NetworkHop{Host: request.URL.Host, Scheme: request.URL.Scheme}
+	elapsed := func(from time.Time) *float64 {
+		ms := float64(time.Since(from)) / float64(time.Millisecond)
+		return &ms
+	}
 	trace := &httptrace.ClientTrace{
+		GotConn: func(info httptrace.GotConnInfo) {
+			mu.Lock()
+			hop.RemoteIP, _, _ = net.SplitHostPort(info.Conn.RemoteAddr().String())
+			mu.Unlock()
+		},
 		DNSStart: func(httptrace.DNSStartInfo) { mu.Lock(); dnsStart = time.Now(); mu.Unlock() },
 		DNSDone: func(httptrace.DNSDoneInfo) {
 			mu.Lock()
 			if !dnsStart.IsZero() {
-				hop.DNS = time.Since(dnsStart).Milliseconds()
+				hop.DNS = elapsed(dnsStart)
 			}
 			mu.Unlock()
 		},
@@ -66,8 +75,8 @@ func (t *networkTransport) RoundTrip(request *http.Request) (*http.Response, err
 		},
 		ConnectDone: func(_, _ string, err error) {
 			mu.Lock()
-			if err == nil && !connectStart.IsZero() {
-				hop.TCP = time.Since(connectStart).Milliseconds()
+			if err == nil && hop.TCP == nil && !connectStart.IsZero() {
+				hop.TCP = elapsed(connectStart)
 			}
 			mu.Unlock()
 		},
@@ -75,11 +84,11 @@ func (t *networkTransport) RoundTrip(request *http.Request) (*http.Response, err
 		TLSHandshakeDone: func(tls.ConnectionState, error) {
 			mu.Lock()
 			if !tlsStart.IsZero() {
-				hop.TLS = time.Since(tlsStart).Milliseconds()
+				hop.TLS = elapsed(tlsStart)
 			}
 			mu.Unlock()
 		},
-		GotFirstResponseByte: func() { mu.Lock(); hop.TTFB = time.Since(start).Milliseconds(); mu.Unlock() },
+		GotFirstResponseByte: func() { mu.Lock(); hop.TTFB = float64(time.Since(start)) / float64(time.Millisecond); mu.Unlock() },
 	}
 	response, err := t.transport.RoundTrip(request.WithContext(httptrace.WithClientTrace(request.Context(), trace)))
 	mu.Lock()
@@ -98,7 +107,7 @@ func checkNetworkHTTP(ctx context.Context, req dto.NetworkCheck, result *dto.Net
 	transport.MaxResponseHeaderBytes = 65536
 	defer transport.CloseIdleConnections()
 	tracker := &networkTransport{transport: transport}
-	client := http.Client{Transport: tracker, Timeout: 15 * time.Second, CheckRedirect: func(next *http.Request, via []*http.Request) error {
+	client := http.Client{Transport: tracker, CheckRedirect: func(next *http.Request, via []*http.Request) error {
 		if !req.FollowRedirects {
 			return http.ErrUseLastResponse
 		}

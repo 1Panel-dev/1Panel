@@ -8321,6 +8321,23 @@ const message = {
 };
 export default {
     networkCheck: {
+        limit: '总超时（秒）',
+        normal: '无丢包',
+        loss: '丢包率 {0}',
+        noReply: '目标无响应',
+        reached: '已到达目标',
+        unconfirmed: '探测结束，未确认到达目标',
+        unreachable: '目标不可达',
+        refused: '连接被拒绝',
+        reset: '连接被重置',
+        resolution: '域名解析失败',
+        certificate: '证书验证失败',
+        connected: '连接成功',
+        resolved: '解析成功',
+        packets: '发送 {0}，接收 {1}',
+        hops: '探测至第 {0} 跳',
+        redacted: '历史仅保留站点地址，路径和参数已移除。请确认后再检测。',
+        ttfb: '从本次请求开始到收到首字节，包含连接建立时间。',
         result: '检测结果',
         title: '网络检测',
         target: '检测目标',

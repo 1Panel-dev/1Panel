@@ -9138,6 +9138,23 @@ const message = {
 
 export default {
     networkCheck: {
+        limit: 'Tiempo máximo (s)',
+        normal: 'Sin pérdida de paquetes',
+        loss: 'Pérdida de paquetes {0}',
+        noReply: 'Sin respuesta',
+        reached: 'Destino alcanzado',
+        unconfirmed: 'Fin de la prueba sin confirmar la llegada',
+        unreachable: 'Destino inaccesible',
+        refused: 'Conexión rechazada',
+        reset: 'Conexión restablecida por el par',
+        resolution: 'Error de resolución DNS',
+        certificate: 'Error de verificación del certificado',
+        connected: 'Conectado',
+        resolved: 'Resuelto',
+        packets: 'Enviados {0}, recibidos {1}',
+        hops: 'Último salto {0}',
+        redacted: 'El historial solo guarda el origen. Revise la ruta y los parámetros antes de repetir la prueba.',
+        ttfb: 'Tiempo hasta el primer byte, incluida la conexión.',
         result: 'Resultado',
         title: 'Diagnóstico de red',
         target: 'Destino',

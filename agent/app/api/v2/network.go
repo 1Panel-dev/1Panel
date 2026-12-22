@@ -53,6 +53,10 @@ func (b *BaseApi) CheckNetwork(c *gin.Context) {
 		return
 	}
 	if stream {
+		// Older clients expect the complete output in the final event.
+		if c.GetHeader("X-Network-Stream") == "delta" {
+			result.Output = ""
+		}
 		c.SSEvent("message", gin.H{"result": result})
 		c.Writer.Flush()
 		return

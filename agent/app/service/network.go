@@ -81,8 +81,17 @@ func ValidateNetworkCheck(req dto.NetworkCheck) error {
 	if target == "" || len(target) > 2048 {
 		return buserr.New("ErrDiagnosticTarget")
 	}
+	if req.Timeout < 0 || req.Timeout > 45 {
+		return errors.New("timeout (1–45 s)")
+	}
+	if req.Family != "" && (req.Family != "4" && req.Family != "6" || req.Type == "dns" || req.Type == "http") {
+		return buserr.New("ErrDiagnosticTarget")
+	}
 	switch req.Type {
 	case "ping", "traceroute", "tcp":
+		if ip := net.ParseIP(target); ip != nil && req.Family != "" && (ip.To4() != nil) != (req.Family == "4") {
+			return buserr.New("ErrDiagnosticTarget")
+		}
 		if req.Type == "tcp" && (req.Port < 1 || req.Port > 65535) {
 			return errors.New("port (1–65535)")
 		}
@@ -122,12 +131,35 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) 
 	default:
 		return result, buserr.New("ErrDiagnosticBusy")
 	}
-	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	timeout := req.Timeout
+	if timeout == 0 {
+		switch req.Type {
+		case "tcp":
+			timeout = 5
+		case "http":
+			timeout = 15
+		default:
+			timeout = 45
+		}
+	}
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(timeout)*time.Second)
 	defer cancel()
 	start := time.Now()
 	var err error
 	switch req.Type {
 	case "ping", "traceroute":
+		if req.Family != "" && net.ParseIP(req.Target) == nil {
+			var addresses []net.IP
+			addresses, err = net.DefaultResolver.LookupIP(ctx, "ip"+req.Family, req.Target)
+			if err != nil {
+				break
+			}
+			if len(addresses) == 0 {
+				err = &net.DNSError{Err: "no address", Name: req.Target, IsNotFound: true}
+				break
+			}
+			req.Target = addresses[0].String()
+		}
 		name := req.Type
 		args := []string{"-c", strconv.Itoa(req.Count), "-W", "2", req.Target}
 		_, lookupErr := exec.LookPath(name)
@@ -148,18 +180,31 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) 
 		if lookupErr != nil {
 			return result, lookupErr
 		}
+		if emit != nil {
+			emit(name + "\n")
+		}
 		out := &networkOutput{emit: emit}
-		err = cmd.NewCommandMgr(cmd.WithContext(ctx)).RunWithWriters(out, out, name, args...)
-		result.Output = name + "\n" + out.buf.String()
+		err = cmd.NewCommandMgr(cmd.WithContext(ctx), cmd.WithEnv("LC_ALL=C")).RunWithWriters(out, out, name, args...)
+		raw := out.buf.String()
+		result.Output = name + "\n" + raw
+		if name == "ping" {
+			result.Ping = pingSummary(raw)
+		} else {
+			result.Trace = traceSummary(raw, req.Target)
+		}
 		if out.truncated {
-			result.Output += "\n[Output truncated at 64 KiB]"
+			const notice = "\n[Output truncated at 64 KiB]"
+			result.Output += notice
+			if emit != nil {
+				emit(notice)
+			}
 		}
 	case "dns":
 		result.Output, err = queryNetworkDNS(ctx, req.Target, networkRecords[req.RecordType], req.DNSServer)
 	case "tcp":
-		dialer := net.Dialer{Timeout: 5 * time.Second}
+		var dialer net.Dialer
 		var conn net.Conn
-		conn, err = dialer.DialContext(ctx, "tcp", net.JoinHostPort(req.Target, strconv.Itoa(req.Port)))
+		conn, err = dialer.DialContext(ctx, "tcp"+req.Family, net.JoinHostPort(req.Target, strconv.Itoa(req.Port)))
 		if err == nil {
 			result.Output = "TCP " + conn.RemoteAddr().String()
 			_ = conn.Close()
@@ -170,7 +215,14 @@ func CheckNetwork(ctx context.Context, req dto.NetworkCheck, emit func(string)) 
 	result.Duration = time.Since(start).Milliseconds()
 	if err != nil {
 		result.Status = "failed"
-		result.Error = err.Error()
+		result.Failure = networkFailure(err)
+		// Avoid echoing the full request URL (including query secrets) in errors.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			result.Error = urlErr.Err.Error()
+		} else {
+			result.Error = err.Error()
+		}
 		var timeoutError net.Error
 		if errors.Is(err, context.DeadlineExceeded) || ctx.Err() == context.DeadlineExceeded || (errors.As(err, &timeoutError) && timeoutError.Timeout()) {
 			result.Status = "timeout"

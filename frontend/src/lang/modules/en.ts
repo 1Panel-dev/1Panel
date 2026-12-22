@@ -8949,6 +8949,23 @@ const message = {
 
 export default {
     networkCheck: {
+        limit: 'Overall timeout (s)',
+        normal: 'No packet loss',
+        loss: 'Packet loss {0}',
+        noReply: 'No reply',
+        reached: 'Destination reached',
+        unconfirmed: 'Finished without confirming arrival',
+        unreachable: 'Destination unreachable',
+        refused: 'Connection refused',
+        reset: 'Connection reset',
+        resolution: 'Name resolution failed',
+        certificate: 'Certificate verification failed',
+        connected: 'Connected',
+        resolved: 'Resolved',
+        packets: 'Sent {0}, received {1}',
+        hops: 'Last hop {0}',
+        redacted: 'History keeps only the site origin. Check the path and parameters before running again.',
+        ttfb: 'Time to first byte for this request, including connection setup.',
         result: 'Result',
         title: 'Network diagnostics',
         target: 'Target',
