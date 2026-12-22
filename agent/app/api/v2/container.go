@@ -713,14 +713,14 @@ func (b *BaseApi) DownloadContainerLogs(c *gin.Context) {
 // @Tags Container Network
 // @Summary Page networks
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.PageContainerResource true "request"
 // @Produce json
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /containers/network/search [post]
 func (b *BaseApi) SearchNetwork(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.PageContainerResource
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
@@ -800,14 +800,14 @@ func (b *BaseApi) CreateNetwork(c *gin.Context) {
 // @Tags Container Volume
 // @Summary Page volumes
 // @Accept json
-// @Param request body dto.SearchWithPage true "request"
+// @Param request body dto.PageContainerResource true "request"
 // @Produce json
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /containers/volume/search [post]
 func (b *BaseApi) SearchVolume(c *gin.Context) {
-	var req dto.SearchWithPage
+	var req dto.PageContainerResource
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}

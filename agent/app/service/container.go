@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -63,9 +64,9 @@ type IContainerService interface {
 	List() []dto.ContainerOptions
 	ListByImage(imageName string) []dto.ContainerOptions
 	LoadStatus(ctx context.Context, containersOnly bool) (dto.ContainerStatus, error)
-	PageNetwork(req dto.SearchWithPage) (int64, interface{}, error)
+	PageNetwork(req dto.PageContainerResource) (int64, interface{}, error)
 	ListNetwork() ([]dto.Options, error)
-	PageVolume(req dto.SearchWithPage) (int64, interface{}, error)
+	PageVolume(req dto.PageContainerResource) (int64, interface{}, error)
 	ListVolume() ([]dto.Options, error)
 
 	PageCompose(req dto.PageCompose) (int64, interface{}, error)
@@ -130,33 +131,52 @@ func (u *ContainerService) Page(ctx context.Context, req dto.PageContainer) (int
 	}
 	records := searchWithFilter(req, containers)
 
-	var backData []dto.ContainerInfo
-	total, start, end := len(records), (req.Page-1)*req.PageSize, req.Page*req.PageSize
-	if start > total {
-		backData = make([]dto.ContainerInfo, 0)
-	} else {
-		if end >= total {
-			end = total
+	// 镜像列优先显示缓存中的来源名称，按该列排序时须在分页前补全。
+	if req.OrderBy == "imageName" {
+		if err := loadContainerImageChecks(ctx, records); err != nil {
+			return 0, nil, err
 		}
-		backData = records[start:end]
+	}
+	sortContainerRecords(records, req)
+	total, start, end := len(records), (req.Page-1)*req.PageSize, req.Page*req.PageSize
+	backData := records[min(start, total):min(end, total)]
+	if req.OrderBy != "imageName" {
+		if err := loadContainerImageChecks(ctx, backData); err != nil {
+			return 0, nil, err
+		}
+	}
+	for i := 0; i < len(backData); i++ {
+		install, _ := appInstallRepo.GetFirst(appInstallRepo.WithContainerName(backData[i].Name))
+		if install.ID > 0 {
+			backData[i].AppInstallName = install.Name
+			backData[i].AppName = install.App.Name
+			websites, _ := websiteRepo.GetBy(websiteRepo.WithAppInstallId(install.ID))
+			for _, website := range websites {
+				backData[i].Websites = append(backData[i].Websites, website.PrimaryDomain)
+			}
+		}
 	}
 
-	// Batch-load persisted checks; never contact Docker Hub while rendering the list.
-	ids := make([]string, 0, len(backData))
-	for _, row := range backData {
-		ids = append(ids, row.ContainerID)
-	}
-	if len(ids) > 0 {
+	return int64(total), backData, nil
+}
+
+func loadContainerImageChecks(ctx context.Context, records []dto.ContainerInfo) error {
+	// 仅分批读取本地检查结果，避免全量排序时超过数据库参数上限。
+	for batch := range slices.Chunk(records, 500) {
+		ids := make([]string, 0, len(batch))
+		for _, row := range batch {
+			ids = append(ids, row.ContainerID)
+		}
 		var checks []model.ContainerImageCheckUpdate
-		if err := global.DB.Where("container_id IN ?", ids).Find(&checks).Error; err != nil {
-			return 0, nil, err
+		if err := global.DB.WithContext(ctx).Where("container_id IN ?", ids).Find(&checks).Error; err != nil {
+			return err
 		}
 		byID := make(map[string]model.ContainerImageCheckUpdate, len(checks))
 		for _, check := range checks {
 			byID[check.ContainerID] = check
 		}
-		for i := range backData {
-			row := &backData[i]
+		for i := range batch {
+			row := &batch[i]
 			check, ok := byID[row.ContainerID]
 			if !ok || !sameContainerImage(check.ImageID, row.ImageId) {
 				continue
@@ -176,19 +196,7 @@ func (u *ContainerService) Page(ctx context.Context, req dto.PageContainer) (int
 			}
 		}
 	}
-	for i := 0; i < len(backData); i++ {
-		install, _ := appInstallRepo.GetFirst(appInstallRepo.WithContainerName(backData[i].Name))
-		if install.ID > 0 {
-			backData[i].AppInstallName = install.Name
-			backData[i].AppName = install.App.Name
-			websites, _ := websiteRepo.GetBy(websiteRepo.WithAppInstallId(install.ID))
-			for _, website := range websites {
-				backData[i].Websites = append(backData[i].Websites, website.PrimaryDomain)
-			}
-		}
-	}
-
-	return int64(total), backData, nil
+	return nil
 }
 
 func (u *ContainerService) List() []dto.ContainerOptions {
@@ -2123,7 +2131,7 @@ func loadContainerPortForInfo(itemPorts []container.Port) []dto.PortHelper {
 func searchWithFilter(req dto.PageContainer, containers []container.Summary) []dto.ContainerInfo {
 	byID := loadDescriptionsByID("container")
 
-	list := make([]container.Summary, 0, len(containers))
+	records := make([]dto.ContainerInfo, 0, len(containers))
 	for _, item := range containers {
 		if req.ExcludeAppStore && item.Labels[composeCreatedBy] == "Apps" {
 			continue
@@ -2135,27 +2143,6 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 			!strings.Contains(item.Image, req.Name) && !strings.Contains(byID[item.ID].Description, req.Name) {
 			continue
 		}
-		list = append(list, item)
-	}
-
-	switch req.OrderBy {
-	case "name":
-		sort.Slice(list, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return list[i].Names[0][1:] < list[j].Names[0][1:]
-			}
-			return list[i].Names[0][1:] > list[j].Names[0][1:]
-		})
-	default:
-		sort.Slice(list, func(i, j int) bool {
-			if req.Order == constant.OrderAsc {
-				return list[i].Created < list[j].Created
-			}
-			return list[i].Created > list[j].Created
-		})
-	}
-	records := make([]dto.ContainerInfo, 0, len(list))
-	for _, item := range list {
 		IsFromCompose := false
 		if _, ok := item.Labels[composeProjectLabel]; ok {
 			IsFromCompose = true
@@ -2190,8 +2177,31 @@ func searchWithFilter(req dto.PageContainer, containers []container.Summary) []d
 		}
 		records = append(records, info)
 	}
-	sort.SliceStable(records, func(i, j int) bool {
-		return records[i].IsPinned && !records[j].IsPinned
-	})
 	return records
+}
+
+func sortContainerRecords(records []dto.ContainerInfo, req dto.PageContainer) {
+	slices.SortFunc(records, func(a, b dto.ContainerInfo) int {
+		if a.IsPinned != b.IsPinned {
+			if a.IsPinned {
+				return -1
+			}
+			return 1
+		}
+		var order int
+		switch req.OrderBy {
+		case "name":
+			order = strings.Compare(a.Name, b.Name)
+		case "imageName":
+			order = strings.Compare(cmp.Or(a.SourceImage, a.ImageName), cmp.Or(b.SourceImage, b.ImageName))
+		case "state":
+			order = strings.Compare(a.State, b.State)
+		default:
+			order = strings.Compare(a.CreateTime, b.CreateTime)
+		}
+		if req.Order != constant.OrderAsc {
+			order = -order
+		}
+		return cmp.Or(order, strings.Compare(a.Name, b.Name), strings.Compare(a.ContainerID, b.ContainerID))
+	})
 }

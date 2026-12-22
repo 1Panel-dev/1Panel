@@ -1,20 +1,23 @@
 package service
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
+	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/docker/docker/api/types/filters"
 	"github.com/docker/docker/api/types/volume"
 )
 
-func (u *ContainerService) PageVolume(req dto.SearchWithPage) (int64, interface{}, error) {
+func (u *ContainerService) PageVolume(req dto.PageContainerResource) (int64, interface{}, error) {
 	client, err := docker.NewDockerClient()
 	if err != nil {
 		return 0, nil, err
@@ -39,9 +42,7 @@ func (u *ContainerService) PageVolume(req dto.SearchWithPage) (int64, interface{
 		data    []dto.Volume
 		records []*volume.Volume
 	)
-	sort.Slice(list.Volumes, func(i, j int) bool {
-		return list.Volumes[i].CreatedAt > list.Volumes[j].CreatedAt
-	})
+	sortVolumes(list.Volumes, req)
 	total, start, end := len(list.Volumes), (req.Page-1)*req.PageSize, req.Page*req.PageSize
 	if start > total {
 		records = make([]*volume.Volume, 0)
@@ -79,6 +80,25 @@ func (u *ContainerService) PageVolume(req dto.SearchWithPage) (int64, interface{
 
 	return int64(total), data, nil
 }
+
+func sortVolumes(volumes []*volume.Volume, req dto.PageContainerResource) {
+	slices.SortFunc(volumes, func(a, b *volume.Volume) int {
+		var order int
+		switch req.OrderBy {
+		case "name":
+			order = strings.Compare(a.Name, b.Name)
+		case "driver":
+			order = strings.Compare(a.Driver, b.Driver)
+		default:
+			order = strings.Compare(a.CreatedAt, b.CreatedAt)
+		}
+		if req.Order != constant.OrderAsc {
+			order = -order
+		}
+		return cmp.Or(order, strings.Compare(a.Name, b.Name))
+	})
+}
+
 func (u *ContainerService) ListVolume() ([]dto.Options, error) {
 	client, err := docker.NewDockerClient()
 	if err != nil {

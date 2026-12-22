@@ -8933,7 +8933,7 @@ const docTemplate = `{
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageContainerResource"
 						}
 					}
 				],
@@ -10053,7 +10053,7 @@ const docTemplate = `{
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageContainerResource"
 						}
 					}
 				],
@@ -44572,6 +44572,7 @@ const docTemplate = `{
 				"orderBy": {
 					"enum": [
 						"name",
+						"imageName",
 						"createdAt",
 						"state"
 					],
@@ -44603,6 +44604,43 @@ const docTemplate = `{
 				"page",
 				"pageSize",
 				"state"
+			],
+			"type": "object"
+		},
+		"dto.PageContainerResource": {
+			"properties": {
+				"excludeAppStore": {
+					"type": "boolean"
+				},
+				"info": {
+					"type": "string"
+				},
+				"order": {
+					"enum": [
+						"null",
+						"ascending",
+						"descending"
+					],
+					"type": "string"
+				},
+				"orderBy": {
+					"enum": [
+						"name",
+						"driver",
+						"createdAt"
+					],
+					"type": "string"
+				},
+				"page": {
+					"type": "integer"
+				},
+				"pageSize": {
+					"type": "integer"
+				}
+			},
+			"required": [
+				"page",
+				"pageSize"
 			],
 			"type": "object"
 		},

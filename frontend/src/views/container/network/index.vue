@@ -32,6 +32,7 @@
                     :pagination-config="paginationConfig"
                     v-model:selects="selects"
                     :data="data"
+                    @sort-change="changeSort"
                     @search="search"
                     :heightDiff="300"
                 >
@@ -40,6 +41,7 @@
                         :label="$t('commons.table.name')"
                         width="130"
                         prop="name"
+                        sortable="custom"
                         fix
                         show-overflow-tooltip
                     >
@@ -59,6 +61,7 @@
                         show-overflow-tooltip
                         min-width="60"
                         prop="driver"
+                        sortable="custom"
                     />
                     <el-table-column :label="$t('container.subnet')" min-width="80" prop="subnet" fix />
                     <el-table-column :label="$t('container.gateway')" min-width="80" prop="gateway" fix />
@@ -78,6 +81,8 @@
                     </el-table-column>
                     <el-table-column
                         prop="createdAt"
+                        sortable="custom"
+                        :sort-orders="['descending', 'ascending', null]"
                         show-overflow-tooltip
                         min-width="90"
                         :label="$t('commons.table.date')"
@@ -115,15 +120,24 @@ const taskLogRef = ref();
 
 const data = ref();
 const selects = ref<any>([]);
+const defaultSort = { prop: 'createdAt', order: 'ascending' };
 const paginationConfig = reactive({
     currentPage: 1,
     pageSize: 20,
     total: 0,
+    orderBy: defaultSort.prop,
+    order: defaultSort.order,
 });
 const searchName = ref();
 useSearchState(
     'container/network/index',
-    { search: searchName, page: toRef(paginationConfig, 'currentPage'), pageSize: toRef(paginationConfig, 'pageSize') },
+    {
+        search: searchName,
+        page: toRef(paginationConfig, 'currentPage'),
+        pageSize: toRef(paginationConfig, 'pageSize'),
+        orderBy: toRef(paginationConfig, 'orderBy'),
+        order: toRef(paginationConfig, 'order'),
+    },
     { onRevisit: () => search() },
 );
 
@@ -169,18 +183,31 @@ function selectable(row) {
     return !row.isSystem;
 }
 
+const changeSort = ({ prop, order }: { prop: string; order: string | null }) => {
+    paginationConfig.orderBy = order ? prop : defaultSort.prop;
+    paginationConfig.order = order || defaultSort.order;
+    search();
+};
+
+let listRequestId = 0;
 const search = async () => {
     if (!isActive.value || !isExist.value) {
         return;
     }
+    const requestId = ++listRequestId;
     const params = {
         info: searchName.value,
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
+        orderBy: paginationConfig.orderBy,
+        order: paginationConfig.order,
     };
     loading.value = true;
     await searchNetwork(params)
         .then((res) => {
+            if (requestId !== listRequestId) {
+                return;
+            }
             loading.value = false;
             data.value = res.data.items || [];
             for (const item of data.value) {
@@ -189,7 +216,9 @@ const search = async () => {
             paginationConfig.total = res.data.total;
         })
         .catch(() => {
-            loading.value = false;
+            if (requestId === listRequestId) {
+                loading.value = false;
+            }
         });
 };
 
