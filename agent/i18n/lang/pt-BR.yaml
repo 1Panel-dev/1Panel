@@ -202,6 +202,8 @@ ErrPathNotFound: 'O diretório não existe'
 ErrMovePathFailed: 'O caminho de destino não pode conter o caminho original'
 ErrFileSameTarget: "A origem e o destino são o mesmo arquivo ou pasta."
 ErrLinkPathNotFound: 'O caminho de destino não existe'
+ErrFileBackupNotRegular: "Só é possível fazer backup de arquivos comuns."
+ErrFileBackupSourceChanged: "O arquivo de origem foi alterado durante o backup. Tente novamente."
 ErrFileIsExist: 'O arquivo ou pasta já existe'
 ErrFileUpload: '{{ .name }} falhou ao carregar o arquivo {{ .detail }}'
 ErrFileDownloadDir: 'A pasta de download não é suportada'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: 'Restaurar regras de encaminhamento de porta
 FirewallInspectDockerGuardStep: 'Inspecionar o backend do firewall Docker e as políticas'
 FirewallInitializeDockerGuardStep: 'Inicializar e vincular as cadeias de proteção de portas do {{ .name }}'
 FirewallPersistDockerGuardStep: 'Salvar o status da proteção de portas do Docker'
+FileTaskBackup: "Fazer backup do arquivo"
+FileTaskBackupDestination: "Caminho do backup: {{ .path }}"
+FileTaskBackupWaiting: "Aguardando o backup do arquivo"
 FileTaskCopy: 'Copiar arquivos para {{ .dst }}'
 FileTaskMove: 'Mover arquivos para {{ .dst }}'
 FileTaskCompress: 'Compactar arquivos em {{ .dst }}'

@@ -711,6 +711,7 @@
         <Decompress ref="deCompressRef" @close="search" @task-change="handleFileTaskChange('decompress', $event)" />
         <CodeEditor ref="codeEditorRef" @close="search" />
         <FileRename ref="renameRef" @close="search" />
+        <TaskLog ref="backupTaskLogRef" @close="search" />
         <Upload ref="uploadRef" @close="search" />
         <Wget ref="wgetRef" @close="closeWget" />
         <Move ref="moveRef" @close="closeMovePage" @loading="onLoading" />
@@ -761,6 +762,7 @@ import {
     batchGetFileRemarks,
     computeDepthDirSize,
     computeDirSize,
+    createFileBackup,
     fileWgetKeys,
     getFileContent,
     checkFile,
@@ -813,6 +815,7 @@ import BatchRole from './batch-role/index.vue';
 import Preview from './preview/index.vue';
 import TextPreview from './text-preview/index.vue';
 import VscodeOpenDialog from '@/components/vscode-open/index.vue';
+import TaskLog from '@/components/log/task/index.vue';
 import Convert from './convert/index.vue';
 import FileAiSearchDrawer from './ai-search/file-ai-search-drawer.vue';
 import FileShare from './share/index.vue';
@@ -939,6 +942,8 @@ const compressRef = ref();
 const deCompressRef = ref();
 const codeEditorRef = ref();
 const renameRef = ref();
+const backupTaskLogRef = ref<InstanceType<typeof TaskLog> | null>(null);
+const backupStarting = ref(false);
 const uploadRef = ref();
 const wgetRef = ref();
 const moveRef = ref();
@@ -1956,6 +1961,22 @@ const openDetail = (row: File.File) => {
     detailRef.value.acceptParams({ path: row.path });
 };
 
+const startFileBackup = async (row: File.File) => {
+    if (backupStarting.value) {
+        return;
+    }
+    const node = currentNode.value;
+    backupStarting.value = true;
+    try {
+        const { data } = await createFileBackup(row.path);
+        if (node === currentNode.value) {
+            backupTaskLogRef.value?.openWithTaskID(data, true, node);
+        }
+    } finally {
+        backupStarting.value = false;
+    }
+};
+
 const openRecycleBin = () => {
     recycleBinRef.value.acceptParams();
 };
@@ -2128,6 +2149,14 @@ const beforeButtons: FileOperationButton[] = [
         nodeAdmin: true,
         click: (row: File.File) => openMove('copy', [row]),
         batchClick: (items) => openMove('copy', items),
+    },
+    {
+        label: i18n.global.t('commons.button.backup'),
+        permission: true,
+        nodeAdmin: true,
+        click: (row: File.File) => startFileBackup(row),
+        show: (row: File.File) => !!row && !row.isDir && !row.isSymlink,
+        disabled: () => backupStarting.value,
     },
     {
         label: i18n.global.t('file.move'),

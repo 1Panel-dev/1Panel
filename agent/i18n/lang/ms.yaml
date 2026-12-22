@@ -202,6 +202,8 @@ ErrPathNotFound: 'Direktori tidak wujud'
 ErrMovePathFailed: 'Laluan sasaran tidak boleh mengandungi laluan asal'
 ErrFileSameTarget: "Sumber dan destinasi merujuk kepada fail atau folder yang sama."
 ErrLinkPathNotFound: 'Laluan sasaran tidak wujud'
+ErrFileBackupNotRegular: "Hanya fail biasa boleh disandarkan."
+ErrFileBackupSourceChanged: "Fail sumber berubah semasa sandaran. Cuba lagi."
 ErrFileIsExist: 'Fail atau folder sudah wujud'
 ErrFileUpload: '{{ .name }} gagal memuat naik fail {{ .detail }}'
 ErrFileDownloadDir: 'Folder muat turun tidak disokong'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: 'Pulihkan peraturan pemajuan port pangkalan 
 FirewallInspectDockerGuardStep: 'Periksa backend firewall Docker dan polisi'
 FirewallInitializeDockerGuardStep: 'Mulakan dan ikat rantai perlindungan port {{ .name }}'
 FirewallPersistDockerGuardStep: 'Simpan status perlindungan port Docker'
+FileTaskBackup: "Sandarkan fail"
+FileTaskBackupDestination: "Laluan sandaran: {{ .path }}"
+FileTaskBackupWaiting: "Menunggu untuk menyandarkan fail"
 FileTaskCopy: 'Salin fail ke {{ .dst }}'
 FileTaskMove: 'Pindahkan fail ke {{ .dst }}'
 FileTaskCompress: 'Mampatkan fail ke {{ .dst }}'

@@ -62,6 +62,7 @@ type IFileService interface {
 	SearchUploadWithPage(req request.SearchUploadWithPage) (int64, interface{}, error)
 	GetFileTree(op request.FileOption) ([]response.FileTree, error)
 	Create(op request.FileCreate) error
+	StartFileBackup(source string) (string, error)
 	Delete(op request.FileDelete) error
 	BatchDelete(op request.FileBatchDelete) error
 	Compress(c request.FileCompress) error

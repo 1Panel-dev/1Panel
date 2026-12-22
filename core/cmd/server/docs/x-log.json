@@ -3038,6 +3038,15 @@
 		"formatZH": "创建文件/文件夹 [path]",
 		"formatEN": "Create dir or file [path]"
 	},
+	"/files/backup": {
+		"bodyKeys": [
+			"path"
+		],
+		"paramKeys": [],
+		"beforeFunctions": [],
+		"formatZH": "备份文件 [path]",
+		"formatEN": "Back up file [path]"
+	},
 	"/files/batch/del": {
 		"bodyKeys": [
 			"paths"

@@ -17271,6 +17271,53 @@ const docTemplate = `{
 				]
 			}
 		},
+		"/files/backup": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/request.FileBackup"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "Task ID",
+						"schema": {
+							"type": "string"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Back up a file to the same directory",
+				"tags": [
+					"File"
+				],
+				"x-panel-log": {
+					"BeforeFunctions": [],
+					"bodyKeys": [
+						"path"
+					],
+					"formatEN": "Back up file [path]",
+					"formatZH": "备份文件 [path]",
+					"paramKeys": []
+				}
+			}
+		},
 		"/files/batch/check": {
 			"post": {
 				"consumes": [
@@ -50110,6 +50157,17 @@ const docTemplate = `{
 			"required": [
 				"path",
 				"query"
+			],
+			"type": "object"
+		},
+		"request.FileBackup": {
+			"properties": {
+				"path": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"path"
 			],
 			"type": "object"
 		},

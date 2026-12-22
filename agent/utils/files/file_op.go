@@ -977,44 +977,52 @@ func preserveDownloadTargetAttrs(dst string, out *os.File, original os.FileInfo)
 	if !info.Mode().IsRegular() || !os.SameFile(original, info) {
 		return fmt.Errorf("download target changed while preserving attributes")
 	}
-	names, err := downloadXattrNames(fd)
+	return copyFileXattrs(fd, int(out.Fd()), "")
+}
+
+func copyFileXattrs(srcFD, dstFD int, skip string) error {
+	names, err := listFileXattrs(srcFD)
 	if err != nil {
 		return err
 	}
-	outNames, err := downloadXattrNames(int(out.Fd()))
+	outNames, err := listFileXattrs(dstFD)
 	if err != nil {
 		return err
 	}
 	wanted := make(map[string]bool, len(names))
 	for _, name := range names {
-		wanted[name] = true
+		if name != skip {
+			wanted[name] = true
+		}
 	}
-	// Inherited ACLs on the temporary file must not grant access absent from the original.
 	for _, name := range outNames {
 		if !wanted[name] {
-			if err := unix.Fremovexattr(int(out.Fd()), name); err != nil {
+			if err := unix.Fremovexattr(dstFD, name); err != nil {
 				return err
 			}
 		}
 	}
 	for _, name := range names {
-		size, err := unix.Fgetxattr(fd, name, nil)
+		if !wanted[name] {
+			continue
+		}
+		size, err := unix.Fgetxattr(srcFD, name, nil)
 		if err != nil {
 			return err
 		}
 		value := make([]byte, size)
-		n, err := unix.Fgetxattr(fd, name, value)
+		n, err := unix.Fgetxattr(srcFD, name, value)
 		if err != nil {
 			return err
 		}
-		if err := unix.Fsetxattr(int(out.Fd()), name, value[:n], 0); err != nil {
+		if err := unix.Fsetxattr(dstFD, name, value[:n], 0); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func downloadXattrNames(fd int) ([]string, error) {
+func listFileXattrs(fd int) ([]string, error) {
 	size, err := unix.Flistxattr(fd, nil)
 	if errors.Is(err, unix.ENOTSUP) || errors.Is(err, unix.EOPNOTSUPP) {
 		return nil, nil

@@ -202,6 +202,8 @@ ErrPathNotFound: 'ディレクトリが存在しません'
 ErrMovePathFailed: 'ターゲット パスに元のパスを含めることはできません'
 ErrFileSameTarget: "コピー元とコピー先が同じファイルまたはフォルダーです。"
 ErrLinkPathNotFound: 'ターゲット パスが存在しません'
+ErrFileBackupNotRegular: "通常のファイルのみバックアップできます。"
+ErrFileBackupSourceChanged: "バックアップ中に元のファイルが変更されました。再試行してください。"
 ErrFileIsExist: 'ファイルまたはフォルダーは既に存在します'
 ErrFileUpload: '{{ .name }} はファイル {{ .detail }} のアップロードに失敗しました'
 ErrFileDownloadDir: 'ダウンロード フォルダーはサポートされていません'
@@ -770,6 +772,9 @@ FirewallRestoreForwardingRulesStep: 'データベースのポート転送ルー�
 FirewallInspectDockerGuardStep: 'Docker ファイアウォールバックエンドと保護ポリシーを確認'
 FirewallInitializeDockerGuardStep: '{{ .name }} のポート保護チェーンを初期化してバインド'
 FirewallPersistDockerGuardStep: 'Docker ポート保護状態を保存'
+FileTaskBackup: "ファイルをバックアップ"
+FileTaskBackupDestination: "バックアップ先: {{ .path }}"
+FileTaskBackupWaiting: "ファイルのバックアップを待機中"
 FileTaskCopy: 'ファイルを {{ .dst }} にコピー'
 FileTaskMove: 'ファイルを {{ .dst }} に移動'
 FileTaskCompress: 'ファイルを {{ .dst }} に圧縮'
