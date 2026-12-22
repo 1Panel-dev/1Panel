@@ -8518,6 +8518,8 @@ const message = {
             file: 'Dosya Aktarımı',
             fileSyncConfirm: '{0} düğümündeki {1} dosya/klasörü {2} düğümündeki {3} dizinine aktarmak istiyor musunuz?',
             model: 'Model eşitleme',
+            modelNodeHint:
+                'Community Edition düğümleri model göndermeyi desteklemez ve hariç tutulur. “Tümü” yalnızca desteklenen alt düğümleri içerir.',
             modelHint: 'Modeller her hedef düğümde ayarlanan model dizinine gönderilir. Mevcut yollar atlanır.',
             modelAll: 'Aşağıdaki modeller tüm alt düğümlere gönderilecek. Devam edilsin mi?',
             modelSelected: 'Aşağıdaki modeller şu düğümlere gönderilecek: {0}. Devam edilsin mi?',

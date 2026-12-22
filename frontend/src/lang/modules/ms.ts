@@ -8502,6 +8502,8 @@ const message = {
             file: 'Pemindahan Fail',
             fileSyncConfirm: 'Pindahkan fail/folder {1} dari nod {0} ke direktori {3} pada nod {2}?',
             model: 'Penyegerakan model',
+            modelNodeHint:
+                'Nod Edisi Komuniti tidak menyokong penghantaran model dan dikecualikan. “Semua” hanya merangkumi nod pekerja yang disokong.',
             modelHint:
                 'Model dihantar ke direktori model yang ditetapkan pada setiap nod sasaran. Laluan sedia ada akan dilangkau.',
             modelAll: 'Model berikut akan dihantar ke semua nod sekunder. Teruskan?',
