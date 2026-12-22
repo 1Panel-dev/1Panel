@@ -3449,6 +3449,25 @@ const message = {
             swapOff: 'O tamanho mínimo da partição é 40 KB. Definir como 0 desabilitará a partição Swap.',
         },
         device: {
+            language: 'Idioma do servidor',
+            installLanguagePack: 'Instalar traduções ausentes ({0})',
+            confirmLanguagePack: 'Instalar {0}? O idioma do servidor permanecerá o mesmo.',
+            legacyLanguage:
+                'A localidade atual ({0}) não especifica UTF-8. Selecione uma localidade UTF-8 para evitar caracteres ilegíveis no terminal.',
+            languageHint:
+                'Escolha uma localidade UTF-8 para o terminal. Após a alteração, abra uma nova sessão. Talvez seja necessário reiniciar alguns serviços.',
+            switchLanguage: 'Alterar',
+            currentLanguage: 'Idioma atual: {0}',
+            switchConfirm: 'Alterar o idioma do servidor para {0}?',
+            addLanguage: 'Adicionar',
+            newLanguage: 'Adicionar idioma',
+            chooseLanguage: 'Selecione um idioma',
+            installedLanguage: 'Instalado',
+            packQueryFailed:
+                'Não foi possível verificar os pacotes de tradução. Ainda é possível gerar localidades, mas algumas mensagens podem continuar em inglês.',
+            noLanguages: 'Não há idiomas disponíveis para instalação automática.',
+            removeOverrides: 'As configurações conflitantes serão removidas: {0}.',
+            terminalHint: 'Use o terminal para instalar outros idiomas.',
             dnsHelper: 'Servidor DNS',
             dnsAlert: 'Atenção! Alterar /etc/resolv.conf fará o arquivo voltar ao padrão após reiniciar o sistema.',
             dnsHelper1:

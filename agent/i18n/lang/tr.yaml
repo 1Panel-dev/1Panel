@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "Tanılama meşgul. Daha sonra tekrar deneyin."
 ErrDiagnosticNXDomain: "Alan adı mevcut değil"
 ErrDiagnosticNoRecord: "İstenen türde kayıt yok"
 ErrDiagnosticFailed: "Kontrol başarısız: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Sunucu dili işlemi başarısız oldu.'
+ErrLocaleReview: 'Geri yükleme doğrulanamadı. Sistem dil ayarlarını kontrol edin.'
+ErrLocaleTransaction: 'Kurulum planı doğrulanamadı veya başka paketleri etkiliyor. Bağımlılıkları kontrol edin.'
+ErrLocaleBusy: 'Başka bir dil işlemi sürüyor.'
+ErrLocaleConflict: 'Dil ayarları değişmiş veya çakışıyor. Kontrol edip ayarları yeniden açın.'
+ErrLocaleInvalid: 'Yerel ayar geçersiz veya bu işlem için kullanılamıyor.'

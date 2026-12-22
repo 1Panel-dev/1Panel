@@ -3320,6 +3320,25 @@ const message = {
             swapOff: '최소 파티션 크기는 40 KB입니다. 0으로 설정하면 스왑 파티션이 비활성화됩니다.',
         },
         device: {
+            language: '서버 언어',
+            installLanguagePack: '누락된 번역 설치({0})',
+            confirmLanguagePack: '{0} 패키지를 설치하시겠습니까? 서버 언어는 변경되지 않습니다.',
+            legacyLanguage:
+                '현재 로캘({0})에 UTF-8이 지정되지 않았습니다. 터미널에서 글자가 깨지지 않도록 UTF-8 로캘을 선택하세요.',
+            languageHint:
+                '터미널에는 UTF-8 로캘을 선택하세요. 언어를 변경한 후 새 터미널 세션을 시작하세요. 일부 서비스는 다시 시작해야 할 수 있습니다.',
+            switchLanguage: '변경',
+            currentLanguage: '현재 언어: {0}',
+            switchConfirm: '서버 언어를 {0}(으)로 변경하시겠습니까?',
+            addLanguage: '추가',
+            newLanguage: '언어 추가',
+            chooseLanguage: '언어를 선택하세요',
+            installedLanguage: '설치됨',
+            packQueryFailed:
+                '번역 패키지를 확인할 수 없습니다. 로캘은 생성할 수 있지만 일부 시스템 메시지는 영어로 표시될 수 있습니다.',
+            noLanguages: '자동으로 설치할 수 있는 언어가 없습니다.',
+            removeOverrides: '변경하면 충돌하는 설정({0})이 삭제됩니다.',
+            terminalHint: '다른 언어는 터미널에서 설치하세요.',
             dnsHelper: 'DNS 서버',
             dnsAlert: '/etc/resolv.conf 파일의 구성을 수정하면 시스템 재부팅 후 파일이 기본값으로 복원됩니다.',
             dnsHelper1: 'DNS 항목이 여러 개인 경우 각 항목을 새 줄에 표시해야 합니다. 예:\n114.114.114.114\n8.8.8.8',

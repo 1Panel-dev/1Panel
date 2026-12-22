@@ -3425,6 +3425,25 @@ const message = {
             swapOff: 'Minimum bölüm boyutu 40 KB`dir. 0`a ayarlamak Swap bölümünü devre dışı bırakacaktır.',
         },
         device: {
+            language: 'Sunucu dili',
+            installLanguagePack: 'Eksik çevirileri yükle ({0})',
+            confirmLanguagePack: '{0} yüklensin mi? Sunucu dili değişmeyecek.',
+            legacyLanguage:
+                'Geçerli yerel ayarda ({0}) UTF-8 belirtilmemiş. Terminalde karakterlerin düzgün görünmesi için UTF-8 kullanan bir yerel ayar seçin.',
+            languageHint:
+                'Terminal için UTF-8 kullanan bir yerel ayar seçin. Değişiklikten sonra yeni bir terminal oturumu açın. Bazı hizmetleri yeniden başlatmanız gerekebilir.',
+            switchLanguage: 'Değiştir',
+            currentLanguage: 'Geçerli dil: {0}',
+            switchConfirm: 'Sunucu dili {0} olarak değiştirilsin mi?',
+            addLanguage: 'Ekle',
+            newLanguage: 'Dil ekle',
+            chooseLanguage: 'Bir dil seçin',
+            installedLanguage: 'Yüklü',
+            packQueryFailed:
+                'Çeviri paketleri kontrol edilemedi. Yerel ayarlar oluşturulabilir ancak bazı sistem iletileri İngilizce kalabilir.',
+            noLanguages: 'Otomatik olarak yüklenebilecek dil yok.',
+            removeOverrides: 'Çakışan ayarlar kaldırılacak: {0}.',
+            terminalHint: 'Diğer dilleri terminalden yükleyebilirsiniz.',
             dnsHelper: 'DNS sunucusu',
             dnsAlert:
                 'Dikkat! /etc/resolv.conf dosyasının yapılandırmasını değiştirmek, sistem yeniden başlatıldıktan sonra dosyayı varsayılan değerlerine geri yükleyecektir.',

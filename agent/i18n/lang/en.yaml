@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "Diagnostics are busy. Try again later."
 ErrDiagnosticNXDomain: "Domain does not exist"
 ErrDiagnosticNoRecord: "No records of the requested type"
 ErrDiagnosticFailed: "Check failed: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Server language operation failed.'
+ErrLocaleReview: 'Check the system locale files before retrying. Automatic recovery could not be verified.'
+ErrLocaleTransaction: 'Package changes could not be verified or affect other packages. Check the installation plan.'
+ErrLocaleBusy: 'Another language operation is in progress.'
+ErrLocaleConflict: 'Locale settings changed or conflict. Check the system configuration and reopen the drawer.'
+ErrLocaleInvalid: 'This locale is invalid or unavailable for this operation.'

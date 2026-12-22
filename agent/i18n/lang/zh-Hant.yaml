@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "檢測工作已滿，請稍後重試"
 ErrDiagnosticNXDomain: "網域不存在"
 ErrDiagnosticNoRecord: "找不到指定類型的記錄"
 ErrDiagnosticFailed: "檢測失敗: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: '伺服器語言操作失敗。'
+ErrLocaleReview: '無法確認設定已還原，請檢查系統語言設定後再試。'
+ErrLocaleTransaction: '無法驗證安裝計畫或涉及其他套件，請檢查套件相依性。'
+ErrLocaleBusy: '其他語言操作正在進行，請稍後再試。'
+ErrLocaleConflict: '語言設定已變更或有衝突，請檢查系統設定並重新開啟設定頁面。'
+ErrLocaleInvalid: '語言無效或目前操作不支援此語言。'

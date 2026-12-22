@@ -3386,6 +3386,25 @@ const message = {
             swapOff: 'The minimum partition size is 40 KB. Setting it to 0 will disable the Swap partition.',
         },
         device: {
+            language: 'Server language',
+            installLanguagePack: 'Install missing translations ({0})',
+            confirmLanguagePack: 'Install {0}? This will leave the server language unchanged.',
+            legacyLanguage:
+                'The current locale {0} does not specify UTF-8. Switch to a UTF-8 locale to avoid garbled terminal text.',
+            languageHint:
+                'Choose a UTF-8 locale for the terminal. Start a new terminal session after switching. Some services may need a restart.',
+            switchLanguage: 'Switch',
+            currentLanguage: 'Current language: {0}',
+            switchConfirm: 'Switch the server language to {0}?',
+            addLanguage: 'Add',
+            newLanguage: 'Add language',
+            chooseLanguage: 'Select a language',
+            installedLanguage: 'Installed',
+            packQueryFailed:
+                'Could not check translation packages. Locales can still be generated, but some system messages may remain in English.',
+            noLanguages: 'No languages available for automatic installation.',
+            removeOverrides: 'Switching will remove these conflicting settings: {0}.',
+            terminalHint: 'Use the terminal to install other languages.',
             dnsHelper: 'DNS server',
             dnsAlert:
                 'Attention! Modifying the configuration of /etc/resolv.conf file will restore the file to its default values after system restart.',

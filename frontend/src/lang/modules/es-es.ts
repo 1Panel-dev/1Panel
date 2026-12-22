@@ -3457,6 +3457,25 @@ const message = {
             swapOff: 'El tamaño mínimo es de 40 KB. Si lo pone en 0, desactivará la partición Swap.',
         },
         device: {
+            language: 'Idioma del servidor',
+            installLanguagePack: 'Instalar traducciones pendientes ({0})',
+            confirmLanguagePack: '¿Instalar {0}? El idioma del servidor no cambiará.',
+            legacyLanguage:
+                'La configuración regional actual ({0}) no especifica UTF-8. Elige una con UTF-8 para evitar caracteres ilegibles en la terminal.',
+            languageHint:
+                'Elige una configuración regional UTF-8 para la terminal. Tras el cambio, abre una nueva sesión. Puede que tengas que reiniciar algunos servicios.',
+            switchLanguage: 'Cambiar',
+            currentLanguage: 'Idioma actual: {0}',
+            switchConfirm: '¿Cambiar el idioma del servidor a {0}?',
+            addLanguage: 'Añadir',
+            newLanguage: 'Añadir idioma',
+            chooseLanguage: 'Selecciona un idioma',
+            installedLanguage: 'Instalado',
+            packQueryFailed:
+                'No se pudieron consultar los paquetes de traducción. Se pueden generar configuraciones regionales, pero algunos mensajes podrían seguir en inglés.',
+            noLanguages: 'No hay idiomas disponibles para la instalación automática.',
+            removeOverrides: 'Se eliminarán los ajustes en conflicto: {0}.',
+            terminalHint: 'Usa la terminal para instalar otros idiomas.',
             dnsHelper: 'Servidor DNS',
             dnsAlert: '¡Atención! Modificar el archivo /etc/resolv.conf lo restaurará tras reiniciar el sistema.',
             dnsHelper1: 'Si hay varios DNS, deben ir en líneas nuevas. Ejemplo:\n114.114.114.114\n8.8.8.8',

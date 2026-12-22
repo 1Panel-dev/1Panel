@@ -1015,3 +1015,11 @@ ErrDiagnosticBusy: "ລະບົບກຳລັງຫຍຸ້ງ ລອງໃ�
 ErrDiagnosticNXDomain: "ບໍ່ພົບໂດເມນ"
 ErrDiagnosticNoRecord: "ບໍ່ພົບບັນທຶກປະເພດນີ້"
 ErrDiagnosticFailed: "ການກວດສອບລົ້ມເຫຼວ: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'ການຈັດການພາສາເຊີບເວີລົ້ມເຫຼວ.'
+ErrLocaleReview: 'ຢືນຢັນການກູ້ຄືນບໍ່ໄດ້. ກະລຸນາກວດສອບພາສາລະບົບ.'
+ErrLocaleTransaction: 'ຢືນຢັນແຜນການຕິດຕັ້ງບໍ່ໄດ້ ຫຼື ມີຜົນຕໍ່ແພັກເກດອື່ນ. ກະລຸນາກວດສອບ.'
+ErrLocaleBusy: 'ກຳລັງດຳເນີນການອື່ນກ່ຽວກັບພາສາ.'
+ErrLocaleConflict: 'ການຕັ້ງຄ່າພາສາປ່ຽນແປງ ຫຼື ຂັດແຍ່ງກັນ. ກວດສອບແລ້ວເປີດການຕັ້ງຄ່າຄືນໃໝ່.'
+ErrLocaleInvalid: 'ພາສາບໍ່ຖືກຕ້ອງ ຫຼື ໃຊ້ກັບການດຳເນີນການນີ້ບໍ່ໄດ້.'

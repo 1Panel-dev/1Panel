@@ -1024,3 +1024,11 @@ ErrDiagnosticBusy: "Diagnostik sibuk. Cuba lagi kemudian."
 ErrDiagnosticNXDomain: "Domain tidak wujud"
 ErrDiagnosticNoRecord: "Tiada rekod jenis yang diminta"
 ErrDiagnosticFailed: "Semakan gagal: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'Operasi bahasa pelayan gagal.'
+ErrLocaleReview: 'Pemulihan tidak dapat disahkan. Semak tetapan bahasa sistem.'
+ErrLocaleTransaction: 'Pelan pemasangan tidak dapat disahkan atau menjejaskan pakej lain. Semak kebergantungan.'
+ErrLocaleBusy: 'Operasi bahasa lain sedang berjalan.'
+ErrLocaleConflict: 'Tetapan bahasa berubah atau bercanggah. Semak dan buka semula tetapan.'
+ErrLocaleInvalid: 'Bahasa tidak sah atau tidak tersedia untuk operasi ini.'

@@ -1025,3 +1025,11 @@ ErrDiagnosticBusy: "سامانه مشغول است. بعداً تلاش کنید
 ErrDiagnosticNXDomain: "دامنه وجود ندارد"
 ErrDiagnosticNoRecord: "رکوردی از نوع درخواستی یافت نشد"
 ErrDiagnosticFailed: "بررسی ناموفق بود: {{ .detail }}"
+
+# Server language
+ErrLocaleOperation: 'عملیات زبان سرور ناموفق بود.'
+ErrLocaleReview: 'بازیابی تأیید نشد. تنظیمات زبان سیستم را بررسی کنید.'
+ErrLocaleTransaction: 'برنامه نصب قابل تأیید نیست یا روی بسته‌های دیگر اثر دارد. وابستگی‌ها را بررسی کنید.'
+ErrLocaleBusy: 'عملیات زبان دیگری در حال اجراست.'
+ErrLocaleConflict: 'تنظیمات زبان تغییر کرده یا ناسازگار است. پس از بررسی، تنظیمات را دوباره باز کنید.'
+ErrLocaleInvalid: 'این زبان نامعتبر است یا برای این عملیات در دسترس نیست.'
