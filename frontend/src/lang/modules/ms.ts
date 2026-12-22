@@ -8506,6 +8506,10 @@ const message = {
                 'Nod Edisi Komuniti tidak menyokong penghantaran model dan dikecualikan. “Semua” hanya merangkumi nod pekerja yang disokong.',
             modelHint:
                 'Model dihantar ke direktori model yang ditetapkan pada setiap nod sasaran. Laluan sedia ada akan dilangkau.',
+            transferMode: 'Mod pemindahan',
+            serial: 'Berurutan',
+            parallel: 'Selari',
+            concurrentNodes: 'Bilangan nod serentak',
             modelAll: 'Model berikut akan dihantar ke semua nod sekunder. Teruskan?',
             modelSelected: 'Model berikut akan dihantar ke {0}. Teruskan?',
             fileBatchDesc: 'Pilih fail atau folder daripada mana-mana nod dan edarkannya ke beberapa nod sasaran.',

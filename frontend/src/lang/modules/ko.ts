@@ -8200,6 +8200,10 @@ const message = {
             modelNodeHint:
                 '커뮤니티 버전 노드는 모델 푸시를 지원하지 않아 제외됩니다. “전체”에는 지원되는 하위 노드만 포함됩니다.',
             modelHint: '각 대상 노드에 설정된 모델 디렉터리로 전송합니다. 이미 존재하는 경로는 건너뜁니다.',
+            transferMode: '전송 방식',
+            serial: '순차',
+            parallel: '병렬',
+            concurrentNodes: '동시 전송 노드 수',
             modelAll: '다음 모델을 모든 하위 노드로 전송합니다. 계속하시겠습니까?',
             modelSelected: '다음 모델을 {0}에 전송합니다. 계속하시겠습니까?',
             fileBatchDesc: '원하는 노드에서 파일 또는 폴더를 선택하여 여러 대상 노드에 배포합니다.',

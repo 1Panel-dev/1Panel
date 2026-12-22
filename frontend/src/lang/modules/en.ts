@@ -8377,6 +8377,10 @@ const message = {
                 'Community Edition nodes do not support model pushes and are excluded. “All” includes only supported worker nodes.',
             modelHint:
                 'Models are pushed to the model directory configured on each target node. Existing paths are skipped.',
+            transferMode: 'Transfer mode',
+            serial: 'Sequential',
+            parallel: 'Parallel',
+            concurrentNodes: 'Concurrent nodes',
             modelAll: 'The following models will be pushed to all worker nodes. Continue?',
             modelSelected: 'The following models will be pushed to {0}. Continue?',
             fileBatchDesc: 'Select files or folders from any node and distribute them to multiple target nodes.',
