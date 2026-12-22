@@ -163,7 +163,7 @@ export const checkNetwork = (params: Toolbox.NetworkCheck, signal: AbortSignal, 
         signal,
         errorMessageMode: 'manual',
         ...(stream && {
-            headers: { Accept: 'text/event-stream' },
+            headers: { Accept: 'text/event-stream', 'X-Network-Stream': 'delta' },
             onDownloadProgress: ({ event }) => {
                 const xhr = event?.target;
                 if (xhr?.getResponseHeader('Content-Type')?.includes('text/event-stream')) consume(xhr.responseText);
