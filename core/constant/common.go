@@ -115,6 +115,7 @@ var WebUrlMap = map[string]struct{}{
 
 	"/hosts":                  {},
 	"/hosts/files":            {},
+	"/hosts/monitor/export":   {},
 	"/hosts/monitor/monitor":  {},
 	"/hosts/monitor/setting":  {},
 	"/hosts/firewall/rules":   {},
