@@ -61,7 +61,7 @@ func NewIMcpServerService() IMcpServerService {
 func (m McpServerService) Page(req request.McpServerSearch) response.McpServersRes {
 	var (
 		res   response.McpServersRes
-		items []response.McpServerDTO
+		items = make([]response.McpServerDTO, 0)
 	)
 
 	total, data, _ := mcpServerRepo.Page(req.PageInfo.Page, req.PageInfo.PageSize)
