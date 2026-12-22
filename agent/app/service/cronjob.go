@@ -18,6 +18,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/global"
 	alertUtil "github.com/1Panel-dev/1Panel/agent/utils/alert"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
+	"github.com/docker/docker/client"
 	"github.com/jinzhu/copier"
 	"github.com/pkg/errors"
 	"github.com/robfig/cron/v3"
@@ -331,6 +332,7 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 			}
 		}
 	}
+	var dockerClient *client.Client
 	for index, item := range req {
 		cronjobItem, _ := cronjobRepo.Get(repo.WithByName(item.Name))
 		if cronjobItem.ID != 0 {
@@ -434,13 +436,16 @@ func (u *CronjobService) Import(req []dto.CronjobTrans, operator string) ([]stri
 		case "shell":
 			if len(item.ContainerName) != 0 {
 				cronjob.Script = item.Script
-				client, err := docker.NewDockerClient()
-				if err != nil {
-					hasNotFound = true
-					break
+				if dockerClient == nil {
+					cli, err := docker.NewDockerClient()
+					if err != nil {
+						hasNotFound = true
+						break
+					}
+					dockerClient = cli
+					defer dockerClient.Close()
 				}
-				defer client.Close()
-				if _, err := client.ContainerStats(context.Background(), item.ContainerName, false); err != nil {
+				if _, err := dockerClient.ContainerInspect(context.Background(), item.ContainerName); err != nil {
 					hasNotFound = true
 					break
 				}
