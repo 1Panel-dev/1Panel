@@ -63,6 +63,7 @@ type IAlertRepo interface {
 	GetAlertTask(opts ...DBOption) (model.AlertTask, error)
 	LoadTaskCount(alertType string, project string, method string) (uint, uint, error)
 	GetTaskLog(alertType string, alertId uint) (time.Time, error)
+	GetTaskLogInRange(alertType string, alertId uint, start, end time.Time) (time.Time, error)
 	GetLicensePushCount(method string) (uint, error)
 
 	GetConfig(opts ...DBOption) (model.AlertConfig, error)
@@ -339,25 +340,27 @@ func (a *AlertRepo) LoadTaskCount(alertType string, project string, method strin
 }
 
 func (a *AlertRepo) GetTaskLog(alertType string, alertId uint) (time.Time, error) {
-	var newDate time.Time
-	status := []string{constant.AlertSuccess, constant.AlertPushSuccess, constant.AlertSyncError, constant.AlertPushing}
 	now := time.Now()
 	todayMidnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	tomorrowMidnight := todayMidnight.Add(24 * time.Hour)
-	err := global.AlertDB.Model(&model.AlertLog{}).
-		Where("type = ? AND alert_id = ? AND status in ? AND created_at > ? AND created_at < ?", alertType, alertId, status, todayMidnight, tomorrowMidnight).
+	db, _ := getAlertDB(WithByCreatedAt(todayMidnight, tomorrowMidnight))
+	return latestTaskLogTime(db, alertType, alertId)
+}
+
+func (a *AlertRepo) GetTaskLogInRange(alertType string, alertId uint, start, end time.Time) (time.Time, error) {
+	db := global.AlertDB.Where("created_at BETWEEN ? AND ?", start, end)
+	return latestTaskLogTime(db, alertType, alertId)
+}
+
+func latestTaskLogTime(db *gorm.DB, alertType string, alertId uint) (time.Time, error) {
+	var newDate time.Time
+	status := []string{constant.AlertSuccess, constant.AlertPushSuccess, constant.AlertSyncError, constant.AlertPushing}
+	err := db.Model(&model.AlertLog{}).
+		Where("type = ? AND alert_id = ? AND status in ?", alertType, alertId, status).
 		Order("created_at DESC").
 		Limit(1).
 		Pluck("created_at", &newDate).Error
-	if err != nil {
-		return time.Time{}, err
-	}
-
-	if newDate.IsZero() {
-		return time.Time{}, nil
-	}
-
-	return newDate, nil
+	return newDate, err
 }
 
 func getAlertDB(opts ...DBOption) (*gorm.DB, error) {
