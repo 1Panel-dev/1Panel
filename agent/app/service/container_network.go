@@ -1,15 +1,18 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/task"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
+	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/docker/docker/api/types/container"
@@ -20,7 +23,7 @@ import (
 
 var networkCleanupSlot = make(chan struct{}, 1)
 
-func (u *ContainerService) PageNetwork(req dto.SearchWithPage) (int64, interface{}, error) {
+func (u *ContainerService) PageNetwork(req dto.PageContainerResource) (int64, interface{}, error) {
 	client, err := docker.NewDockerClient()
 	if err != nil {
 		return 0, nil, err
@@ -45,9 +48,7 @@ func (u *ContainerService) PageNetwork(req dto.SearchWithPage) (int64, interface
 		data    []dto.Network
 		records []network.Inspect
 	)
-	sort.Slice(list, func(i, j int) bool {
-		return list[i].Created.Before(list[j].Created)
-	})
+	sortNetworks(list, req)
 	total, start, end := len(list), (req.Page-1)*req.PageSize, req.Page*req.PageSize
 	if start > total {
 		records = make([]network.Inspect, 0)
@@ -81,6 +82,24 @@ func (u *ContainerService) PageNetwork(req dto.SearchWithPage) (int64, interface
 	}
 
 	return int64(total), data, nil
+}
+
+func sortNetworks(networks []network.Inspect, req dto.PageContainerResource) {
+	slices.SortFunc(networks, func(a, b network.Inspect) int {
+		var order int
+		switch req.OrderBy {
+		case "name":
+			order = strings.Compare(a.Name, b.Name)
+		case "driver":
+			order = strings.Compare(a.Driver, b.Driver)
+		default:
+			order = a.Created.Compare(b.Created)
+		}
+		if req.Order == constant.OrderDesc {
+			order = -order
+		}
+		return cmp.Or(order, strings.Compare(a.Name, b.Name), strings.Compare(a.ID, b.ID))
+	})
 }
 
 func (u *ContainerService) ListNetwork() ([]dto.Options, error) {

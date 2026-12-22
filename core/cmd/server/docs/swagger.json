@@ -8874,7 +8874,7 @@
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageContainerResource"
 						}
 					}
 				],
@@ -9986,7 +9986,7 @@
 						"name": "request",
 						"required": true,
 						"schema": {
-							"$ref": "#/definitions/dto.SearchWithPage"
+							"$ref": "#/definitions/dto.PageContainerResource"
 						}
 					}
 				],
@@ -42972,6 +42972,7 @@
 				"orderBy": {
 					"enum": [
 						"name",
+						"imageName",
 						"createdAt",
 						"state"
 					],
@@ -43003,6 +43004,43 @@
 				"page",
 				"pageSize",
 				"state"
+			],
+			"type": "object"
+		},
+		"dto.PageContainerResource": {
+			"properties": {
+				"excludeAppStore": {
+					"type": "boolean"
+				},
+				"info": {
+					"type": "string"
+				},
+				"order": {
+					"enum": [
+						"null",
+						"ascending",
+						"descending"
+					],
+					"type": "string"
+				},
+				"orderBy": {
+					"enum": [
+						"name",
+						"driver",
+						"createdAt"
+					],
+					"type": "string"
+				},
+				"page": {
+					"type": "integer"
+				},
+				"pageSize": {
+					"type": "integer"
+				}
+			},
+			"required": [
+				"page",
+				"pageSize"
 			],
 			"type": "object"
 		},
