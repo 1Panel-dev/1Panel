@@ -4,7 +4,7 @@
             v-model:isActive="isActive"
             v-model:isExist="isExist"
             v-model:loading="loading"
-            @search="search('detail')"
+            @search="searchOnEntry('detail')"
         />
 
         <LayoutContent v-if="isExist" :title="$t('container.compose', 2)" :class="{ mask: !isActive }">
@@ -17,7 +17,7 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <TableSearch @search="search()" v-model:searchName="searchName" />
+                <TableSearch @search="searchByKeyword" v-model:searchName="searchName" />
                 <el-select
                     v-model="composeSort"
                     class="!w-40"
@@ -571,6 +571,7 @@
 import { TABLE_OVERFLOW_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { useSearchState } from '@/utils/search-reset';
 import { computed, h, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useTimeoutPoll } from '@vueuse/core';
 import { searchTasks } from '@/api/modules/log';
 import CodemirrorPro from '@/components/codemirror-pro/index.vue';
@@ -625,8 +626,10 @@ const containerLogDialogRef = ref();
 const dialogBackupRef = ref();
 const uploadRef = ref();
 
+const route = useRoute();
+const router = useRouter();
 const searchName = ref('');
-useSearchState('container/compose/index', { search: searchName }, { onRevisit: () => search() });
+useSearchState('container/compose/index', { search: searchName }, { onRevisit: () => searchOnEntry('list') });
 const composeSort = ref('');
 const composeSortFields = {
     name: 'commons.table.name',
@@ -764,11 +767,12 @@ type RefreshMode = 'list' | 'stats' | 'detail';
 const applyComposeList = (items: Container.ComposeInfo[], mode: RefreshMode) => {
     const reloadDetail = reloadVersion === detailVersion;
     reloadVersion = undefined;
-    data.value = items;
+    const target = route.query.name;
+    data.value = target && target === searchName.value ? items.filter((item) => item.name === target) : items;
     if (isOnCreate.value) return;
 
     const selected = currentCompose.value;
-    const row = items.find((item) => item.name === selected?.name) ?? items[0];
+    const row = data.value.find((item) => item.name === selected?.name) ?? data.value[0];
     if (!row) {
         detailVersion++;
         currentCompose.value = null;
@@ -807,6 +811,17 @@ const refresh = async () => {
     } finally {
         refreshing = false;
     }
+};
+
+const searchOnEntry = (mode: RefreshMode) => {
+    const name = route.query.name;
+    if (typeof name === 'string' && name && !isOnCreate.value) searchName.value = name;
+    return search(mode);
+};
+
+const searchByKeyword = async () => {
+    if (route.query.name) await router.replace({ query: { ...route.query, name: undefined } });
+    return search();
 };
 
 const search = async (mode: RefreshMode = 'list') => {
