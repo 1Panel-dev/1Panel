@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'La contraseña debe tener al menos 4 caracteres'
 ErrFileShareRateLimit: 'Demasiadas solicitudes, inténtelo de nuevo más tarde'
 ErrCmdNotFound: 'El comando {{ .name }} no existe, instálelo primero en el host'
 ErrSourcePathNotFound: 'El directorio fuente no existe'
+ErrFavoriteDeleteProtected: "El borrado afecta a un favorito protegido. Quite primero el elemento afectado de favoritos."
 ErrFavoriteExist: 'Esta ruta ya ha sido marcada como favorita'
 ErrInvalidChar: 'No se permiten caracteres ilegales'
 ErrPathNotDelete: 'No se puede eliminar el directorio seleccionado'

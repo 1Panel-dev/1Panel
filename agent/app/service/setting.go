@@ -70,6 +70,10 @@ func (u *SettingService) GetSettingInfo() (*dto.SettingInfo, error) {
 		return nil, err
 	}
 
+	if info.FileFavoriteProtection != constant.StatusEnable {
+		info.FileFavoriteProtection = constant.StatusDisable
+	}
+
 	info.LocalTime = time.Now().Format("2006-01-02 15:04:05 MST -0700")
 	return &info, err
 }
@@ -126,6 +130,9 @@ func (u *SettingService) GetWebsiteDir() string {
 }
 
 func (u *SettingService) Update(key, value string) error {
+	if key == fileFavoriteProtectionSetting && value != constant.StatusEnable && value != constant.StatusDisable {
+		return buserr.New("ErrInvalidParams")
+	}
 	return settingRepo.UpdateOrCreate(key, value)
 }
 

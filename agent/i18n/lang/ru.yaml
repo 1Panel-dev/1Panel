@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'Пароль должен содержать не �
 ErrFileShareRateLimit: 'Слишком много запросов, попробуйте позже'
 ErrCmdNotFound: 'Команда {{ .name }} не существует, сначала установите эту команду на хосте'
 ErrSourcePathNotFound: 'Исходный каталог не существует'
+ErrFavoriteDeleteProtected: "Удаление затрагивает защищённый элемент. Сначала уберите соответствующий элемент из избранного."
 ErrFavoriteExist: 'Этот путь уже добавлен в избранное'
 ErrInvalidChar: 'Недопустимые символы не допускаются'
 ErrPathNotDelete: 'Выбранный каталог не может быть удален'

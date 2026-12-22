@@ -3819,6 +3819,9 @@ const message = {
         clearRecycleBin: 'پاک‌سازی',
         clearRecycleBinHelper: 'سطل زباله پاک‌سازی شود؟',
         favorite: 'نشان‌ها',
+        favoriteProtection: 'محافظت از نشان‌ها در برابر حذف',
+        favoriteProtectionHelp:
+            'با فعال‌سازی، نشان‌ها، محتوای پوشه‌های نشان‌شده و پوشه‌های حاوی نشان‌ها را نمی‌توان حذف یا به سطل بازیافت منتقل کرد.',
         removeFavorite: 'حذف از نشان‌ها؟',
         addFavorite: 'افزودن/حذف به نشان‌ها',
         addFavoriteAction: 'افزودن به نشان‌ها',

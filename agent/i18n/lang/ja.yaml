@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'パスワードは4文字以上にしてくださ�
 ErrFileShareRateLimit: 'アクセスが多すぎます。しばらくしてから再試行してください'
 ErrCmdNotFound: '{{ .name }} コマンドが存在しません。まずこのコマンドをホストにインストールしてください'
 ErrSourcePathNotFound: 'ソース ディレクトリが存在しません'
+ErrFavoriteDeleteProtected: "この操作は保護されたお気に入りに影響します。先に該当する項目をお気に入りから外してください。"
 ErrFavoriteExist: 'このパスはすでにお気に入りに登録されています'
 ErrInvalidChar: '不正な文字は許可されません'
 ErrPathNotDelete: '選択されたディレクトリは削除できません'

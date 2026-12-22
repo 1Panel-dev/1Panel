@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'A senha deve ter pelo menos 4 caracteres'
 ErrFileShareRateLimit: 'Muitas solicitações, tente novamente mais tarde'
 ErrCmdNotFound: 'O comando {{ .name }} não existe, instale este comando no host primeiro'
 ErrSourcePathNotFound: 'O diretório de origem não existe'
+ErrFavoriteDeleteProtected: "Esta exclusão afeta um favorito protegido. Remova primeiro o item correspondente dos favoritos."
 ErrFavoriteExist: 'Este caminho já foi favorito'
 ErrInvalidChar: 'Caracteres ilegais não são permitidos'
 ErrPathNotDelete: 'O diretório selecionado não pode ser excluído'

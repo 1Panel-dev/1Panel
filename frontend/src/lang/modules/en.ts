@@ -3851,6 +3851,9 @@ const message = {
         clearRecycleBin: 'Clean',
         clearRecycleBinHelper: 'clean the recycle bin?',
         favorite: 'Favorites',
+        favoriteProtection: 'Protect favorites from deletion',
+        favoriteProtectionHelp:
+            'When enabled, favorites, items inside favorite folders, and folders containing favorites cannot be deleted or moved to the recycle bin.',
         removeFavorite: 'Remove from favorites?',
         addFavorite: 'Add/Remove to Favorites',
         addFavoriteAction: 'Add to Favorites',

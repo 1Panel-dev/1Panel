@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: '비밀번호는 4자 이상이어야 합니다'
 ErrFileShareRateLimit: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요'
 ErrCmdNotFound: '{{ .name }} 명령이 존재하지 않습니다. 먼저 호스트에 이 명령을 설치하세요'
 ErrSourcePathNotFound: '소스 디렉토리가 존재하지 않습니다'
+ErrFavoriteDeleteProtected: "보호된 즐겨찾기에 영향을 주는 삭제입니다. 먼저 해당 항목을 즐겨찾기에서 제거하세요."
 ErrFavoriteExist: '이 경로는 이미 즐겨찾기되었습니다'
 ErrInvalidChar: '불법 문자는 허용되지 않습니다'
 ErrPathNotDelete: '선택한 디렉토리를 삭제할 수 없습니다'

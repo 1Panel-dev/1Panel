@@ -23,8 +23,9 @@ type SettingInfo struct {
 	AppStoreLastModified string `json:"appStoreLastModified"`
 	AppStoreSyncStatus   string `json:"appStoreSyncStatus"`
 
-	FileRecycleBin   string `json:"fileRecycleBin"`
-	LocalSSHConnShow string `json:"localSSHConnShow"`
+	FileRecycleBin         string `json:"fileRecycleBin"`
+	FileFavoriteProtection string `json:"fileFavoriteProtection"`
+	LocalSSHConnShow       string `json:"localSSHConnShow"`
 
 	FirewallPortWhiteList string `json:"firewallPortWhiteList"`
 }
@@ -35,7 +36,7 @@ type SettingUpdate struct {
 }
 
 type AgentSettingUpdate struct {
-	Key   string `json:"key" validate:"required,oneof=SystemIP DockerSockPath FileRecycleBin"`
+	Key   string `json:"key" validate:"required,oneof=SystemIP DockerSockPath FileRecycleBin FileFavoriteProtection"`
 	Value string `json:"value"`
 }
 

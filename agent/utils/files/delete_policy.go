@@ -120,8 +120,7 @@ func deleteTargetContainsRoot(target, root deletePathViews) bool {
 	}
 	for _, candidate := range []string{target.lexical, target.physical} {
 		for _, protected := range []string{root.lexical, root.physical} {
-			relative, err := filepath.Rel(candidate, protected)
-			if err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			if deletePathContains(candidate, protected) {
 				return true
 			}
 		}
@@ -207,4 +206,66 @@ func resolveMissingDeletePath(value string) (string, error) {
 		currentInfo = info
 	}
 	return current, nil
+}
+
+func deletePathContains(parent, child string) bool {
+	relative, err := filepath.Rel(parent, child)
+	return err == nil && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+}
+
+func CheckFavoriteDeletePaths(favorites, targets []string) error {
+	if len(favorites) == 0 {
+		return nil
+	}
+
+	protected := make(map[string]struct{}, len(favorites)*2)
+	for _, favorite := range favorites {
+		absolute, err := filepath.Abs(favorite)
+		if err != nil {
+			return err
+		}
+		protected[absolute] = struct{}{}
+		if entry, err := resolveDeleteEntry(favorite); err == nil {
+			protected[entry] = struct{}{}
+		}
+		if view, err := newDeletePathViews(favorite); err == nil {
+			protected[view.physical] = struct{}{}
+		}
+	}
+
+	for _, target := range targets {
+		absolute, err := filepath.Abs(target)
+		if err != nil {
+			return err
+		}
+		entry, err := resolveDeleteEntry(target)
+		if err != nil {
+			return err
+		}
+		for favorite := range protected {
+			if deletePathContains(favorite, absolute) || deletePathContains(absolute, favorite) ||
+				deletePathContains(favorite, entry) || deletePathContains(entry, favorite) {
+				return buserr.New("ErrFavoriteDeleteProtected")
+			}
+		}
+	}
+	return nil
+}
+
+func resolveDeleteEntry(value string) (string, error) {
+	separator := string(filepath.Separator)
+	trimmed := strings.TrimRight(value, separator)
+	if trimmed == "" {
+		return separator, nil
+	}
+	parent, base := ".", trimmed
+	if last := strings.LastIndexByte(trimmed, filepath.Separator); last >= 0 {
+		// Preserve ".." in the parent until the filesystem resolves symlinks.
+		parent, base = trimmed[:last+1], trimmed[last+1:]
+	}
+	view, err := newDeletePathViews(parent)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(view.physical, base), nil
 }

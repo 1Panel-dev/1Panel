@@ -19,6 +19,7 @@ func (f *FileRouter) InitRouter(Router *gin.RouterGroup) {
 		fileRouter.POST("/tree", baseApi.GetFileTree)
 		fileRouter.POST("", baseApi.CreateFile)
 		fileRouter.POST("/del", baseApi.DeleteFile)
+		fileRouter.POST("/del/check", baseApi.CheckFileDelete)
 		fileRouter.POST("/batch/del", baseApi.BatchDeleteFile)
 		fileRouter.POST("/backup", baseApi.BackupFile)
 		fileRouter.POST("/mode", baseApi.ChangeFileMode)

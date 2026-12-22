@@ -7,9 +7,12 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
+	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/spf13/afero"
 )
+
+const fileFavoriteProtectionSetting = "FileFavoriteProtection"
 
 type FavoriteService struct {
 }
@@ -80,4 +83,24 @@ func (f *FavoriteService) Delete(id uint) error {
 		return err
 	}
 	return nil
+}
+
+func checkFavoriteFileDelete(targets ...string) error {
+	settings, err := settingRepo.GetList(settingRepo.WithByKey(fileFavoriteProtectionSetting))
+	if err != nil {
+		return err
+	}
+	if len(settings) == 0 || settings[0].Value != constant.StatusEnable {
+		return nil
+	}
+
+	favorites, err := favoriteRepo.All()
+	if err != nil {
+		return err
+	}
+	paths := make([]string, 0, len(favorites))
+	for _, favorite := range favorites {
+		paths = append(paths, favorite.Path)
+	}
+	return files.CheckFavoriteDeletePaths(paths, targets)
 }

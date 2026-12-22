@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'رمز عبور باید حداقل ۴ کاراکت
 ErrFileShareRateLimit: 'تعداد درخواست‌ها زیاد است، لطفاً بعداً دوباره تلاش کنید'
 ErrCmdNotFound: 'دستور یافت نشد: {{ .name }}'
 ErrSourcePathNotFound: 'دایرکتوری منبع وجود ندارد'
+ErrFavoriteDeleteProtected: "این حذف بر یک نشان محافظت‌شده تأثیر می‌گذارد. ابتدا مورد مربوط را از نشان‌ها بردارید."
 ErrFavoriteExist: 'مسیر از قبل در نشان‌ها وجود دارد'
 ErrInvalidChar: 'کاراکترهای غیرمجاز مجاز نیستند'
 ErrPathNotDelete: 'دایرکتوری انتخاب شده قابل حذف نیست'

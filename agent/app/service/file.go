@@ -63,6 +63,7 @@ type IFileService interface {
 	GetFileTree(op request.FileOption) ([]response.FileTree, error)
 	Create(op request.FileCreate) error
 	StartFileBackup(source string) (string, error)
+	CheckDelete(paths ...string) error
 	Delete(op request.FileDelete) error
 	BatchDelete(op request.FileBatchDelete) error
 	Compress(c request.FileCompress) error
@@ -324,8 +325,15 @@ func (f *FileService) Create(op request.FileCreate) error {
 	return nil
 }
 
+func (f *FileService) CheckDelete(paths ...string) error {
+	if err := files.CheckFileDeletePaths(paths...); err != nil {
+		return err
+	}
+	return checkFavoriteFileDelete(paths...)
+}
+
 func (f *FileService) Delete(op request.FileDelete) error {
-	if err := files.CheckFileDeletePaths(op.Path); err != nil {
+	if err := f.CheckDelete(op.Path); err != nil {
 		return err
 	}
 	fo := files.NewFileOp()
@@ -416,7 +424,7 @@ type batchFileDeletePlan struct {
 }
 
 func (f *FileService) prepareBatchFileDelete(op request.FileBatchDelete) ([]batchFileDeletePlan, error) {
-	if err := files.CheckFileDeletePaths(op.Paths...); err != nil {
+	if err := f.CheckDelete(op.Paths...); err != nil {
 		return nil, err
 	}
 	plans := make([]batchFileDeletePlan, 0, len(op.Paths))
