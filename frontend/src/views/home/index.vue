@@ -817,8 +817,10 @@ const memoContent = ref('');
 const memoEditContent = ref('');
 const memoEditing = ref(false);
 const memoSaving = ref(false);
-const memoCarouselSetting = ref();
-const simpleNodeCarouselSetting = ref();
+type CarouselVisibility = 'Enable' | 'Disable';
+const normalizeCarouselVisibility = (value: unknown): CarouselVisibility => (value === 'Enable' ? 'Enable' : 'Disable');
+const memoCarouselSetting = ref<CarouselVisibility>('Disable');
+const simpleNodeCarouselSetting = ref<CarouselVisibility>('Disable');
 const carouselSettingReady = ref(false);
 
 const showMemoCarousel = computed(() => memoCarouselSetting.value === 'Enable');
@@ -1197,16 +1199,16 @@ const loadMemo = async () => {
     }
 };
 
-const updateDashboardCarouselSetting = async (key: string, value: 'Enable' | 'Disable') => {
+const updateDashboardCarouselSetting = async (key: string, value: CarouselVisibility) => {
     if (!carouselSettingReady.value) {
         return;
     }
     let target;
     if (key === 'DashboardMemoVisible') {
-        target = memoCarouselSetting.value;
+        target = memoCarouselSetting;
         clearDashboardCacheByPrefix(['memoCarouselSetting']);
     } else {
-        target = simpleNodeCarouselSetting.value;
+        target = simpleNodeCarouselSetting;
         clearDashboardCacheByPrefix(['simpleNodeCarouselSetting']);
     }
     const previous = value === 'Enable' ? 'Disable' : 'Enable';
@@ -1266,8 +1268,8 @@ const loadSettingInfo = async () => {
     if (safeCache === null || memoCache === null || simpleNodeCache === null) {
         const res = await getSettingBaseInfo();
         isSafety.value = res.data.securityEntrance;
-        memoCarouselSetting.value = res.data.dashboardMemoVisible;
-        simpleNodeCarouselSetting.value = res.data.dashboardSimpleNodeVisible;
+        memoCarouselSetting.value = normalizeCarouselVisibility(res.data.dashboardMemoVisible);
+        simpleNodeCarouselSetting.value = normalizeCarouselVisibility(res.data.dashboardSimpleNodeVisible);
         setDashboardCache('safeStatus', isSafety.value, DASHBOARD_CACHE_TTL.safeStatus);
         setDashboardCache('memoCarouselSetting', memoCarouselSetting.value, DASHBOARD_CACHE_TTL.safeStatus);
         setDashboardCache('simpleNodeCarouselSetting', simpleNodeCarouselSetting.value, DASHBOARD_CACHE_TTL.safeStatus);
@@ -1278,8 +1280,8 @@ const loadSettingInfo = async () => {
         return;
     }
     isSafety.value = safeCache;
-    memoCarouselSetting.value = memoCache;
-    simpleNodeCarouselSetting.value = simpleNodeCache;
+    memoCarouselSetting.value = normalizeCarouselVisibility(memoCache);
+    simpleNodeCarouselSetting.value = normalizeCarouselVisibility(simpleNodeCache);
     if (!carouselSettingReady.value) {
         await nextTick();
         carouselSettingReady.value = true;
