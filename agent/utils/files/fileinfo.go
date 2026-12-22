@@ -105,6 +105,7 @@ type FileInfo struct {
 	Content      string      `json:"content"`
 	Size         int64       `json:"size"`
 	IsDir        bool        `json:"isDir"`
+	IsRegular    bool        `json:"isRegular"`
 	IsSymlink    bool        `json:"isSymlink"`
 	IsHidden     bool        `json:"isHidden"`
 	LinkPath     string      `json:"linkPath"`
@@ -165,6 +166,7 @@ func NewFileInfoWithContext(ctx context.Context, op FileOption) (*FileInfo, erro
 		Path:      op.Path,
 		Name:      info.Name(),
 		IsDir:     info.IsDir(),
+		IsRegular: info.Mode().IsRegular(),
 		FileMode:  info.Mode(),
 		ModTime:   info.ModTime(),
 		Size:      info.Size(),
@@ -178,7 +180,7 @@ func NewFileInfoWithContext(ctx context.Context, op FileOption) (*FileInfo, erro
 		Group:     GetGroup(info.Sys().(*syscall.Stat_t).Gid),
 		IsDetail:  op.IsDetail,
 	}
-	if info.Mode().IsRegular() {
+	if file.IsRegular {
 		file.MimeType = GetMimeType(op.Path)
 	}
 	file.IsAppendOnly, file.IsImmutable = getFileAttributes(ctx, op.Path)
@@ -483,7 +485,8 @@ func (f *FileInfo) processFiles(ctx context.Context, entries []FileSearchInfo, o
 		file := &FileInfo{
 			Fs: f.Fs, Name: name, Path: filePath,
 			Size: entry.Size(), ModTime: entry.ModTime(), FileMode: entry.Mode(),
-			IsDir: entry.IsDir(), IsSymlink: isSymlink, IsHidden: IsHidden(filePath),
+			IsDir: entry.IsDir(), IsRegular: entry.Mode().IsRegular(),
+			IsSymlink: isSymlink, IsHidden: IsHidden(filePath),
 			Extension: filepath.Ext(name), Mode: fmt.Sprintf("%04o", entry.Mode().Perm()),
 			User: username, Group: group,
 			Uid: strconv.FormatUint(uint64(stat.Uid), 10),

@@ -164,7 +164,11 @@
             <li
                 v-for="(btn, buttonIndex) in visibleRightButtons"
                 :key="buttonIndex"
-                :class="[{ disabled: isRightButtonDisabled(btn) }, { divided: btn.divided }]"
+                :class="{
+                    disabled: isRightButtonDisabled(btn),
+                    divided: isOperationDivided(btn, visibleRightButtons[buttonIndex - 1]),
+                    'is-danger': btn.type === 'danger',
+                }"
                 @click="!isRightButtonDisabled(btn) && rightButtonClick(btn)"
             >
                 {{ btn.label }}
@@ -176,7 +180,12 @@
 import { panelCacheKey, writePanelCache } from '@/utils/panel-cache';
 import { computed, onDeactivated, onMounted, ref, useAttrs } from 'vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-import { flattenVNodes, TABLE_OVERFLOW_TOOLTIP_OPTIONS, type FuTableOperationButton } from '@/components/table/shared';
+import {
+    flattenVNodes,
+    isOperationDivided,
+    TABLE_OVERFLOW_TOOLTIP_OPTIONS,
+    type FuTableOperationButton,
+} from '@/components/table/shared';
 import { useCardColumns } from './useCardColumns';
 import { useContextMenu } from './useContextMenu';
 import { useResponsivePagination } from './useResponsivePagination';
@@ -751,6 +760,9 @@ onBeforeUnmount(() => {
 .context-menu li.disabled {
     color: var(--el-border-color);
     cursor: not-allowed;
+}
+.context-menu li.is-danger:not(.disabled) {
+    color: var(--el-color-danger);
 }
 .context-menu li.divided {
     border-top: 1px solid var(--el-border-color);
