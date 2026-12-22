@@ -5490,6 +5490,10 @@ const message = {
         reject: 'ປະຕິເສດ (Reject)',
         allPorts: 'ທຸກໆພອດ',
         allProtocolHelper: 'ໂປຣໂຕຄໍ ແລະ ພອດທັງໝົດ',
+        allIPv4: 'IPv4 ທັງໝົດ',
+        allIPv6: 'IPv6 ທັງໝົດ',
+        allIPv4AndIPv6: 'IPv4 ແລະ IPv6 ທັງໝົດ',
+        customSource: 'ກຳນົດເອງ',
         sourceAddressPlaceholder: 'ຕົວຢ່າງ: 172.16.10.11, 172.16.0.0/24, 2001:db8::1 ຫຼື 2001:db8::/64',
         whitelistServicePortsHelper:
             'ປ້ອນພອດດຽວ (1-65535). ການຕັ້ງຄ່ານີ້ຈະບໍ່ປ່ຽນພອດຮັບຟັງຂອງບໍລິການ. ເມື່ອປ່ຽນພອດໃນການຕັ້ງຄ່າບໍລິການ, ລາຍການບັນຊີຂາວນີ້ຈະຖືກອັບເດດດ້ວຍ.',

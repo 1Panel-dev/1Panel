@@ -5630,6 +5630,10 @@ const message = {
         reject: 'رد',
         allPorts: 'همه پورت‌ها',
         allProtocolHelper: 'همه پروتکل‌ها و پورت‌ها',
+        allIPv4: 'همه IPv4ها',
+        allIPv6: 'همه IPv6ها',
+        allIPv4AndIPv6: 'همه IPv4ها و IPv6ها',
+        customSource: 'سفارشی',
         sourceAddressPlaceholder: 'مثلاً: 172.16.10.11، 172.16.0.0/24، 2001:db8::1 یا 2001:db8::/64',
         whitelistServicePortsHelper:
             'یک پورت (1-65535) وارد کنید. این کار پورت شنود سرویس را تغییر نمی‌دهد. تغییر پورت در تنظیمات سرویس، این ورودی فهرست سفید را نیز به‌روزرسانی می‌کند.',

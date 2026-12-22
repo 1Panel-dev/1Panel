@@ -5670,6 +5670,10 @@ const message = {
         reject: 'Reject',
         allPorts: 'All Ports',
         allProtocolHelper: 'All protocols and ports',
+        allIPv4: 'All IPv4',
+        allIPv6: 'All IPv6',
+        allIPv4AndIPv6: 'All IPv4 and IPv6',
+        customSource: 'Custom',
         sourceAddressPlaceholder: 'e.g. 172.16.10.11, 172.16.0.0/24, 2001:db8::1, or 2001:db8::/64',
         whitelistServicePortsHelper:
             'Enter a single port (1-65535). This does not change the service listening port. Changing the port in the service settings also updates this whitelist entry.',
