@@ -177,7 +177,7 @@
         <el-collapse v-model="activeSections" class="advanced-collapse">
             <el-collapse-item name="advanced">
                 <template #title>
-                    <div class="advanced-title">
+                    <div class="advanced-title leading-normal">
                         <span>{{ $t('xpack.alert.webhookAdvanced') }}</span>
                         <span class="advanced-title__summary">
                             POST · {{ derivedContentType }} · {{ modelValue.headers.length }}
@@ -282,7 +282,7 @@
                     </div>
                 </el-form-item>
 
-                <el-form-item :label="$t('xpack.alert.templateVariables')">
+                <el-form-item class="advanced-variables" :label="$t('xpack.alert.templateVariables')">
                     <div class="variable-list">
                         <el-tag
                             v-for="variable in templateVariables"
@@ -295,7 +295,7 @@
                             {{ $t(variable.labelKey) }}
                         </el-tag>
                     </div>
-                    <span class="input-help">{{ $t('xpack.alert.templateVariablesHelper') }}</span>
+                    <span class="input-help mt-2 leading-normal">{{ $t('xpack.alert.templateVariablesHelper') }}</span>
                 </el-form-item>
             </el-collapse-item>
         </el-collapse>
@@ -678,8 +678,21 @@ const errorFor = (field: string): string => {
 }
 
 .advanced-collapse {
+    --el-collapse-content-bg-color: transparent;
     margin-top: 4px;
     border-top: 0;
+}
+
+.advanced-collapse :deep(.el-collapse-item__content) {
+    padding: 4px 0 12px;
+}
+
+.advanced-variables {
+    margin-bottom: 0;
+
+    .input-help {
+        color: var(--el-text-color-regular);
+    }
 }
 
 .advanced-title {

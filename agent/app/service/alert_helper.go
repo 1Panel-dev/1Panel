@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -33,7 +34,7 @@ const (
 	ResourceAlertInterval     = 30
 	CheckIntervalSec          = 3
 	LoadCheckIntervalMin      = 5
-	sshIPLoginWindow          = 30 * time.Minute
+	sshIPLoginWindow          = ResourceAlertInterval * time.Minute
 	sslAutoRenewAlertSkipDays = 31
 )
 
@@ -484,34 +485,49 @@ func loadPanelLogin(alert dto.AlertDTO) {
 		sendAlerts(alert, "panelLogin", strconv.Itoa(count), "panelLogin", params)
 	}
 
+	now := time.Now()
 	whitelist := strings.Split(strings.TrimSpace(alert.AdvancedParams), "\n")
-	records, err := alertUtil.FindRecentSuccessLoginsNotInWhitelist(30, whitelist)
+	records, err := alertUtil.FindRecentSuccessLoginsNotInWhitelist(ResourceAlertInterval, whitelist)
 	if err != nil {
-		global.LOG.Errorf("Failed to check recent failed ip login logs: %v", err)
+		global.LOG.Errorf("Failed to load successful panel logins: %v", err)
+		return
 	}
-	records = filterLoginLogsNotInWhitelist(records, whitelist)
-	if len(records) > 0 {
-		quota := strings.Join(func() []string {
-			var ips []string
-			for _, r := range records {
-				ips = append(ips, r.IP)
-			}
-			return ips
-		}(), "\n")
-		params := []dto.Param{
-			{
-				Index: "1",
-				Key:   "cycle",
-				Value: "",
-			},
-			{
-				Index: "2",
-				Key:   "project",
-				Value: " IP ",
-			},
+	if len(records) == 0 {
+		return
+	}
+
+	cooldownEnd, err := loginIPCooldownEnd("panelIpLogin", alert.ID, now)
+	if err != nil {
+		return
+	}
+	var ips []string
+	for _, record := range records {
+		if record.CreatedAt.Before(cooldownEnd) || record.CreatedAt.After(now) || isIPInWhitelist(record.IP, whitelist) {
+			continue
 		}
-		sendAlerts(alert, "panelIpLogin", quota, "panelIpLogin", params)
+		ips = append(ips, record.IP)
 	}
+	if len(ips) == 0 {
+		return
+	}
+	params := []dto.Param{
+		{Index: "1", Key: "cycle", Value: ""},
+		{Index: "2", Key: "project", Value: " IP "},
+	}
+	dispatchAlerts(alert, "panelIpLogin", strings.Join(ips, "\n"), "panelIpLogin", params)
+}
+
+func loginIPCooldownEnd(alertType string, alertID uint, now time.Time) (time.Time, error) {
+	const cooldown = ResourceAlertInterval * time.Minute
+	lastAlert, err := alertRepo.GetTaskLogInRange(alertType, alertID, now.Add(-2*cooldown), now)
+	if err != nil {
+		global.LOG.Errorf("Failed to load the last %s alert: %v", alertType, err)
+		return time.Time{}, err
+	}
+	if lastAlert.IsZero() {
+		return time.Time{}, nil
+	}
+	return lastAlert.Add(cooldown), nil
 }
 
 func loadSSHLogin(alert dto.AlertDTO) {
@@ -529,6 +545,12 @@ func loadSSHLogin(alert dto.AlertDTO) {
 	histories, err := loadSSHAlertHistories(defaultSSHLogDir, now.Add(-loadWindow), now, location)
 	if err != nil {
 		global.LOG.Errorf("Failed to load ssh login logs: %v", err)
+	}
+	if slices.ContainsFunc(histories, func(item dto.SSHHistory) bool { return item.Status == constant.StatusSuccess }) {
+		cooldownEnd, err := loginIPCooldownEnd("sshIpLogin", alert.ID, now)
+		histories = slices.DeleteFunc(histories, func(item dto.SSHHistory) bool {
+			return item.Status == constant.StatusSuccess && (err != nil || item.Date.Before(cooldownEnd))
+		})
 	}
 	interfaceAddrs, err := net.InterfaceAddrs()
 	if err != nil {
@@ -570,7 +592,7 @@ func loadSSHLogin(alert dto.AlertDTO) {
 				Value: " IP ",
 			},
 		}
-		sendAlerts(alert, "sshIpLogin", quota, "sshIpLogin", params)
+		dispatchAlerts(alert, "sshIpLogin", quota, "sshIpLogin", params)
 	}
 }
 
@@ -585,16 +607,6 @@ func sshSuccessLoginWhitelist(configured string, interfaceAddrs []net.Addr) []st
 		whitelist = append(whitelist, ipNet.IP.String())
 	}
 	return whitelist
-}
-
-func filterLoginLogsNotInWhitelist(records []model.LoginLog, whitelist []string) []model.LoginLog {
-	filtered := make([]model.LoginLog, 0, len(records))
-	for _, record := range records {
-		if !isIPInWhitelist(record.IP, whitelist) {
-			filtered = append(filtered, record)
-		}
-	}
-	return filtered
 }
 
 func isIPInWhitelist(ip string, whitelist []string) bool {
@@ -685,19 +697,22 @@ func loadLicenseException(alert dto.AlertDTO) {
 }
 
 func sendAlerts(alert dto.AlertDTO, alertType, quota, quotaType string, params []dto.Param) {
-	methods := strings.Split(alert.Method, ",")
 	newDate, err := alertRepo.GetTaskLog(alertType, alert.ID)
 	if err != nil {
 		global.LOG.Errorf("task log record not found, err: %v", err)
 	}
-	if newDate.IsZero() || calculateMinutesDifference(newDate) > ResourceAlertInterval {
-		for _, m := range methods {
-			m = strings.TrimSpace(m)
-			if configId, err := strconv.ParseUint(m, 10, 64); err == nil {
-				sendAlertsByConfigId(alert, alertType, quota, quotaType, params, uint(configId))
-			} else {
-				sendAlertsByLegacyMethod(alert, alertType, quota, quotaType, params, m)
-			}
+	if isAlertDue(newDate) {
+		dispatchAlerts(alert, alertType, quota, quotaType, params)
+	}
+}
+
+func dispatchAlerts(alert dto.AlertDTO, alertType, quota, quotaType string, params []dto.Param) {
+	for _, m := range strings.Split(alert.Method, ",") {
+		m = strings.TrimSpace(m)
+		if configId, err := strconv.ParseUint(m, 10, 64); err == nil {
+			sendAlertsByConfigId(alert, alertType, quota, quotaType, params, uint(configId))
+		} else {
+			sendAlertsByLegacyMethod(alert, alertType, quota, quotaType, params, m)
 		}
 	}
 }
