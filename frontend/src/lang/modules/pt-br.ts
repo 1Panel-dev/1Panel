@@ -8507,6 +8507,8 @@ const message = {
             file: 'Transferência de Arquivos',
             fileSyncConfirm: 'Transferir o arquivo/pasta {1} do nó {0} para o diretório {3} no nó {2}?',
             model: 'Sincronização de modelos',
+            modelNodeHint:
+                'Nós da Community Edition não suportam envio de modelos e são excluídos. “Todos” inclui apenas nós secundários compatíveis.',
             modelHint:
                 'Os modelos são enviados ao diretório configurado em cada nó de destino. Caminhos existentes são ignorados.',
             modelAll: 'Os modelos a seguir serão enviados a todos os nós secundários. Continuar?',
