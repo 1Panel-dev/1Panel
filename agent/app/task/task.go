@@ -244,6 +244,66 @@ func (s *SubTask) Execute() error {
 	if s.Name == "" {
 		subTaskName = i18n.GetMsgByKey("SubTask")
 	}
+	if s.ContextAction != nil {
+		return s.executeWithContext(subTaskName)
+	}
+	var err error
+	for i := 0; i < s.Retry+1; i++ {
+		if i > 0 {
+			s.RootTask.Log(i18n.GetWithName("TaskRetry", strconv.Itoa(i)))
+		}
+		var ctx context.Context
+		var cancel context.CancelFunc
+		if s.Timeout > 0 {
+			ctx, cancel = context.WithTimeout(context.Background(), s.Timeout)
+		} else {
+			ctx, cancel = context.WithCancel(context.Background())
+		}
+
+		// A non-VM action may finish after its receiver has timed out.
+		done := make(chan error, 1)
+		go func() {
+			done <- s.Action(s.RootTask)
+		}()
+
+		select {
+		case <-ctx.Done():
+			cancel()
+			s.RootTask.Log(i18n.GetWithName("TaskTimeout", subTaskName))
+			err = errors.New("timeout!")
+			if s.RootTask.Task.Type == TaskScopeVm {
+				<-done
+			}
+		case err = <-done:
+			vmTimedOut := s.RootTask.Task.Type == TaskScopeVm && ctx.Err() != nil
+			cancel()
+			if vmTimedOut {
+				s.RootTask.Log(i18n.GetWithName("TaskTimeout", subTaskName))
+				err = errors.New("timeout!")
+				break
+			}
+			if err != nil {
+				s.RootTask.Log(i18n.GetWithNameAndErr("SubTaskFailed", subTaskName, err))
+				if err.Error() == i18n.GetMsgByKey("ErrShutDown") {
+					return err
+				}
+			} else {
+				s.RootTask.Log(i18n.GetWithName("SubTaskSuccess", subTaskName))
+				return nil
+			}
+		}
+
+		if i == s.Retry {
+			if s.Rollback != nil {
+				s.Rollback(s.RootTask)
+			}
+		}
+		time.Sleep(1 * time.Second)
+	}
+	return err
+}
+
+func (s *SubTask) executeWithContext(subTaskName string) error {
 	parentCtx := s.RootTask.TaskCtx
 	if parentCtx == nil {
 		parentCtx = context.Background()
@@ -264,21 +324,15 @@ func (s *SubTask) Execute() error {
 			ctx, cancel = context.WithCancel(parentCtx)
 		}
 
-		// A non-VM action may finish after its receiver has timed out.
 		done := make(chan error, 1)
 		go func() {
-			if s.ContextAction != nil {
-				done <- s.ContextAction(ctx, s.RootTask)
-				return
-			}
-			done <- s.Action(s.RootTask)
+			done <- s.ContextAction(ctx, s.RootTask)
 		}()
 
 		completed := false
 		select {
 		case <-ctx.Done():
-			// Queued legacy actions own their cleanup deadline and must retain their slot.
-			if s.RootTask.Task.Type == TaskScopeVm || (s.ContextAction == nil && s.Timeout <= 0) {
+			if s.RootTask.Task.Type == TaskScopeVm {
 				<-done
 			}
 		case err = <-done:
@@ -378,7 +432,7 @@ func (t *Task) executeRegistered() error {
 				t.Rollbacks = append(t.Rollbacks, subTask.Rollback)
 			}
 		} else {
-			if subTask.IgnoreErr && (t.TaskCtx == nil || t.TaskCtx.Err() == nil) {
+			if subTask.IgnoreErr && (subTask.ContextAction == nil || t.TaskCtx == nil || t.TaskCtx.Err() == nil) {
 				err = nil
 				continue
 			}
