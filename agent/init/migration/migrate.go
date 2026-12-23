@@ -162,6 +162,7 @@ func migrateAlertDB(db *gorm.DB) error {
 		migrations.MigrateAlertLogTaskMethodConfigIDs,
 		migrations.AddAlertAuditUser,
 		migrations.AddAlertTaskDeliveryLogID,
+		migrations.AddAppUpdateAlertTimeRange,
 	})
 	return m.Migrate()
 }

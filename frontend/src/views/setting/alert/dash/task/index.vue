@@ -38,6 +38,9 @@
                                 />
                             </template>
                         </el-select>
+                        <span class="input-help" v-if="dialogData.rowData!.type === 'appUpdate'">
+                            {{ $t('xpack.alert.appUpdateHelper') }}
+                        </span>
                         <span class="input-help" v-if="dialogData.rowData!.type === 'panelPwdEndTime' && !isEE">
                             {{ $t('xpack.alert.panelPwdEndTimeRulesHelper') }}
                             <el-link
@@ -760,6 +763,7 @@ const allTaskOptions = [
     { value: 'cronJob', label: 'xpack.alert.cronjob', show: true },
     { value: 'clams', label: 'xpack.alert.clams', show: true },
     { value: 'panelUpdate', label: 'xpack.alert.panelUpdate', show: isMaster.value && !isEE.value },
+    { value: 'appUpdate', label: 'xpack.alert.appUpdate', show: true },
 ];
 
 function checkRange(value: any, min: number, max: number, callback: any) {
@@ -810,7 +814,7 @@ function checkSendCount(rule: any, value: any, callback: any) {
     const type = dialogData.value.rowData.type;
     const cycle = dialogData.value.rowData.cycle;
 
-    if (type === 'disk' || avgTypes.includes(type) || ipTypes.includes(type)) {
+    if (type === 'appUpdate' || type === 'disk' || avgTypes.includes(type) || ipTypes.includes(type)) {
         return checkRange(value, 1, 50, callback);
     } else if (noParamTypes.includes(type)) {
         return checkRange(value, 1, 30, callback);
@@ -906,6 +910,7 @@ const changeType = () => {
         siteEndTime: 15,
         panelPwdEndTime: 15,
         panelUpdate: 0,
+        appUpdate: 0,
         disk: 2,
         cpu: 5,
         load: 5,
@@ -933,6 +938,7 @@ const changeType = () => {
         siteEndTime: 0,
         panelPwdEndTime: 0,
         panelUpdate: 0,
+        appUpdate: 0,
         disk: 80,
         cpu: 80,
         load: 80,
@@ -959,6 +965,7 @@ const changeType = () => {
         siteEndTime: 'all',
         panelPwdEndTime: 'all',
         panelUpdate: 'all',
+        appUpdate: 'all',
         disk: 'all',
         cpu: 'all',
         load: 'all',
@@ -998,6 +1005,12 @@ const changeType = () => {
     rowData.cycle = typeof typeToCycleMap[type] !== 'undefined' ? typeToCycleMap[type] : rowData.cycle;
     rowData.count = typeof typeToCountMap[type] !== 'undefined' ? typeToCountMap[type] : rowData.count;
 
+    if (type === 'appUpdate') {
+        rowData.sendCount = 1;
+        rowData.advancedParams = '';
+        formRef.value?.clearValidate();
+        return;
+    }
     rowData.sendCount = 3;
     formRef.value.validate();
     initOptions(rowData.type, subType);
@@ -1064,6 +1077,7 @@ const formatTitle = (row: Alert.AlertInfo) => {
         },
         panelPwdEndTime: () => t('xpack.alert.panelPwdEndTimeTitle'),
         panelUpdate: () => t('xpack.alert.panelUpdateTitle'),
+        appUpdate: () => t('xpack.alert.appUpdate'),
         cpu: () => t('xpack.alert.cpuTitle'),
         memory: () => t('xpack.alert.memoryTitle'),
         load: () => t('xpack.alert.loadTitle'),

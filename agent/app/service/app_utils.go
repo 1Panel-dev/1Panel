@@ -1916,93 +1916,84 @@ func handleInstalledWithContext(ctx context.Context, appInstallList []model.AppI
 			continue
 		}
 
-		if installed.Version == "latest" || isPanelMCPApp(installed.App) {
-			if checkUpdate {
-				installDTO.CanUpdate = false
-				installDTO.LinkDB = hasLinkDBFromKeys(resourceKeys)
-				res = append(res, installDTO)
-			}
-			continue
-		}
-
-		installDTO.DockerCompose = installed.DockerCompose
-		installDTO.IsEdit = isEditCompose(installed)
-
-		if installed.App.Key == vllmAppKeyForUpgrade {
-			versions, err := getAppUpdateVersions(installed.App, installed, request.AppUpdateVersion{LoadCompose: new(false)})
+		var checked bool
+		if supportsAppUpdates(installed) {
+			installDTO.DockerCompose = installed.DockerCompose
+			installDTO.IsEdit = isEditCompose(installed)
+			var err error
+			installDTO.CanUpdate, checked, err = checkAppUpgrade(installed)
 			if err != nil {
 				return nil, err
 			}
-			installDTO.CanUpdate = len(versions) > 0
-			if updated && !installDTO.CanUpdate {
-				continue
-			}
-			installDTO.LinkDB = !updated && hasLinkDBFromKeys(resourceKeys)
-			res = append(res, installDTO)
-			continue
 		}
-
-		details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID), repo.WithAvailableAppStatus())
-		if err != nil {
-			return nil, err
-		}
-
-		var versions []string
-		for _, appDetail := range details {
-			if !isAIGatewayUpgradeVersionAllowed(installed.App.Key, installed.Version, appDetail.Version) {
-				continue
-			}
-			ignores, _ := appIgnoreUpgradeRepo.List(runtimeRepo.WithDetailId(appDetail.ID), appIgnoreUpgradeRepo.WithScope("version"))
-			if len(ignores) > 0 {
-				continue
-			}
-			if isCrossAppVersion(installed.App.Key, installed.Version, appDetail.Version) && !installed.App.CrossVersionUpdate {
-				continue
-			}
-			versions = append(versions, appDetail.Version)
-		}
-
-		if len(versions) == 0 {
+		if !checked {
 			if checkUpdate {
-				installDTO.CanUpdate = false
 				installDTO.LinkDB = hasLinkDBFromKeys(resourceKeys)
 				res = append(res, installDTO)
 			}
 			continue
 		}
 
-		versions = sortAppVersions(installed.App.Key, versions)
-		lastVersion := versions[0]
-
-		if installed.App.Key == constant.AppMysql || installed.App.Key == constant.AppMysqlCluster {
-			for _, version := range versions {
-				majorVersion := getMajorVersion(installed.Version)
-				if !strings.HasPrefix(version, majorVersion) {
-					continue
-				} else {
-					lastVersion = version
-					break
-				}
-			}
+		if updated && !installDTO.CanUpdate {
+			continue
 		}
-
-		if isCrossAppVersion(installed.App.Key, installed.Version, lastVersion) {
-			installDTO.CanUpdate = installed.App.CrossVersionUpdate
-		} else {
-			installDTO.CanUpdate = isNewerAppVersion(installed.App.Key, lastVersion, installed.Version)
-		}
-
-		if updated {
-			if installDTO.CanUpdate {
-				res = append(res, installDTO)
-			}
-		} else if checkUpdate {
-			installDTO.LinkDB = hasLinkDBFromKeys(resourceKeys)
-			res = append(res, installDTO)
-		}
+		installDTO.LinkDB = !updated && hasLinkDBFromKeys(resourceKeys)
+		res = append(res, installDTO)
 	}
 
 	return res, nil
+}
+
+func supportsAppUpdates(installed model.AppInstall) bool {
+	return installed.Version != "latest" && !isPanelMCPApp(installed.App)
+}
+
+// The installed-app view distinguishes a missing comparison version from a completed check.
+func checkAppUpgrade(installed model.AppInstall) (available, checked bool, err error) {
+	if installed.App.Key == vllmAppKeyForUpgrade {
+		versions, err := getAppUpdateVersions(installed.App, installed, request.AppUpdateVersion{LoadCompose: new(false)})
+		return len(versions) > 0, true, err
+	}
+
+	details, err := appDetailRepo.GetBy(appDetailRepo.WithAppId(installed.App.ID), repo.WithAvailableAppStatus())
+	if err != nil {
+		return false, false, err
+	}
+
+	var versions []string
+	for _, appDetail := range details {
+		if !isAIGatewayUpgradeVersionAllowed(installed.App.Key, installed.Version, appDetail.Version) {
+			continue
+		}
+		ignores, _ := appIgnoreUpgradeRepo.List(runtimeRepo.WithDetailId(appDetail.ID), appIgnoreUpgradeRepo.WithScope("version"))
+		if len(ignores) > 0 {
+			continue
+		}
+		if isCrossAppVersion(installed.App.Key, installed.Version, appDetail.Version) && !installed.App.CrossVersionUpdate {
+			continue
+		}
+		versions = append(versions, appDetail.Version)
+	}
+	if len(versions) == 0 {
+		return false, false, nil
+	}
+
+	versions = sortAppVersions(installed.App.Key, versions)
+	lastVersion := versions[0]
+	if installed.App.Key == constant.AppMysql || installed.App.Key == constant.AppMysqlCluster {
+		majorVersion := getMajorVersion(installed.Version)
+		for _, version := range versions {
+			if strings.HasPrefix(version, majorVersion) {
+				lastVersion = version
+				break
+			}
+		}
+	}
+
+	if isCrossAppVersion(installed.App.Key, installed.Version, lastVersion) {
+		return installed.App.CrossVersionUpdate, true, nil
+	}
+	return isNewerAppVersion(installed.App.Key, lastVersion, installed.Version), true, nil
 }
 
 func getAppInstallByKey(key string) (model.AppInstall, error) {

@@ -36,6 +36,7 @@
                             />
                             <el-option v-if="!isEE" value="panelUpdate" :label="$t('xpack.alert.panelUpdate')" />
                         </template>
+                        <el-option value="appUpdate" :label="$t('xpack.alert.appUpdate')" />
                         <el-option value="sshLogin" :label="$t('xpack.alert.sshLogin')" />
                         <el-option value="ssl" :label="$t('xpack.alert.ssl')" />
                         <el-option value="siteEndTime" :label="$t('xpack.alert.siteEndTime')" />
@@ -278,6 +279,7 @@ const changeSort = ({ prop, order }) => {
 
 const formatTitle = (row: AlertRow) => {
     if (isClusterAlert(row)) return t('xpack.alert.notificationTitle', [t('cronjob.clusterBackup'), row.planName]);
+    if (row.type === 'appUpdate') return t('xpack.alert.appUpdate');
     return getCronjobAlertTitle(row, (type, taskName) =>
         t('xpack.alert.notificationTitle', [t('cronjob.' + type), taskName]),
     );
@@ -304,6 +306,7 @@ const formatRule = (row: AlertRow) => {
         siteEndTime: () => t('xpack.alert.timeRule', [row.cycle, row.sendCount]),
         panelPwdEndTime: () => t('xpack.alert.timeRule', [row.cycle, row.sendCount]),
         panelUpdate: () => t('xpack.alert.panelUpdateRule', [row.cycle, row.sendCount]),
+        appUpdate: () => t('xpack.alert.appUpdateRule', [row.sendCount]),
         cpu: () => t('xpack.alert.avgRule', [row.cycle, t(`xpack.alert.${row.type}Name`), row.count, row.sendCount]),
         memory: () => t('xpack.alert.avgRule', [row.cycle, t(`xpack.alert.${row.type}Name`), row.count, row.sendCount]),
         load: () => t('xpack.alert.avgRule', [row.cycle, t(`xpack.alert.${row.type}Name`), row.count, row.sendCount]),

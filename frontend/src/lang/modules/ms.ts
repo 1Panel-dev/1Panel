@@ -8236,6 +8236,9 @@ const message = {
             siteEndTime: 'Tamat Tempoh Laman Web',
             panelPwdEndTime: 'Kata Laluan Panel Tamat Tempoh',
             panelUpdate: 'Versi Panel Baharu Tersedia',
+            appUpdate: 'Pemberitahuan Versi Baharu Aplikasi',
+            appUpdateHelper:
+                'Hanya aplikasi dalam senarai App Store → Kemaskini dikira. Aplikasi dan versi yang diabaikan dikecualikan.',
             cpu: 'Amaran CPU Pelayan',
             memory: 'Amaran Memori Pelayan',
             load: 'Amaran Beban Pelayan',
@@ -8304,6 +8307,7 @@ const message = {
             timeRule: 'Masa baki kurang daripada {0} hari (jika tidak diurus, akan dihantar semula keesokan hari)',
             panelUpdateRule:
                 'Hantar satu amaran apabila versi panel baharu dikesan (jika tidak diurus, akan dihantar semula keesokan hari)',
+            appUpdateRule: 'Hantar sehingga {0} peringatan sehari apabila kemas kini aplikasi tersedia',
             avgRule:
                 'Purata penggunaan {1} melebihi {2}% dalam {0} minit, mencetuskan amaran, dihantar {3} kali sehari',
             diskRule:

@@ -8250,6 +8250,9 @@ const message = {
             siteEndTime: 'Web Sitesi Sona Ermesi',
             panelPwdEndTime: 'Panel Şifresi Sona Ermesi',
             panelUpdate: 'Yeni Panel Sürümü Mevcut',
+            appUpdate: 'Yeni Uygulama Sürümü Bildirimi',
+            appUpdateHelper:
+                'Yalnızca Uygulama Mağazası → Güncellemeler listesindeki uygulamalar sayılır. Yok sayılan uygulamalar ve sürümler hariç tutulur.',
             cpu: 'Sunucu CPU Uyarısı',
             memory: 'Sunucu Bellek Uyarısı',
             load: 'Sunucu Yük Uyarısı',
@@ -8318,6 +8321,7 @@ const message = {
             timeRule: 'Kalan süre {0} günden az olduğunda (işlenmezse ertesi gün tekrar gönderilir)',
             panelUpdateRule:
                 'Yeni bir panel sürümü algılandığında bir kez uyarı gönder (işlenmezse ertesi gün tekrar gönderilir)',
+            appUpdateRule: 'Uygulama güncellemeleri mevcutsa günde en fazla {0} hatırlatma gönder',
             avgRule:
                 '{0} dakika içinde ortalama {1} kullanımı {2}%’yi aşarsa, uyarı tetiklenir, günde {3} kez gönderilir',
             diskRule:

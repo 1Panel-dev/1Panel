@@ -8278,6 +8278,9 @@ const message = {
             siteEndTime: 'Expiración de sitio web',
             panelPwdEndTime: 'Expiración de contraseña del panel',
             panelUpdate: 'Nueva versión de panel disponible',
+            appUpdate: 'Aviso de nuevas versiones de aplicaciones',
+            appUpdateHelper:
+                'Se cuentan las aplicaciones de «Tienda de aplicaciones → Actualizaciones». Se excluyen las aplicaciones y versiones ignoradas.',
             cpu: 'Alerta de CPU',
             memory: 'Alerta de memoria',
             load: 'Alerta de carga',
@@ -8344,6 +8347,7 @@ const message = {
             timeRule: 'Tiempo restante menor a {0} días (si no se gestiona, se reenviará al día siguiente)',
             panelUpdateRule:
                 'Al detectar nueva versión del panel se envía una alerta (si no se gestiona, se reenviará al día siguiente)',
+            appUpdateRule: 'Enviar hasta {0} avisos al día cuando haya actualizaciones de aplicaciones disponibles',
             avgRule: 'Uso medio de {1} supera {2}% en {0} minutos, genera alerta, {3} envíos/día',
             diskRule: 'Uso de disco en {0} supera {1}{2}, genera alerta, {3} envíos/día',
             allDiskRule: 'Uso de disco supera {0}{1}, genera alerta, {2} envíos/día',

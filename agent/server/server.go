@@ -111,6 +111,7 @@ func Start() {
 	hook.Init()
 	go firewall.Init()
 	InitOthers()
+	hook.InitAlertTask()
 	kvm.Init()
 
 	rootRouter := router.Routers()

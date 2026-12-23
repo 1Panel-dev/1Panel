@@ -54,7 +54,7 @@ var cpuLoad1, cpuLoad5, cpuLoad15 []float64
 var memoryLoad1, memoryLoad5, memoryLoad15 []float64
 var alertTaskMu sync.Mutex
 
-var baseTypes = map[string]bool{"ssl": true, "siteEndTime": true, "panelPwdEndTime": true, "panelUpdate": true}
+var baseTypes = map[string]bool{"ssl": true, "siteEndTime": true, "panelPwdEndTime": true, "panelUpdate": true, alertUtil.AppUpdateAlertType: true}
 var resourceTypes = map[string]bool{"cpu": true, "memory": true, "disk": true, "load": true, "panelLogin": true, "sshLogin": true, "nodeException": true, "licenseException": true}
 
 func NewIAlertTaskHelper() IAlertTaskHelper {
@@ -197,6 +197,8 @@ func baseTask(baseAlert []dto.AlertDTO) {
 			loadSSLInfo(alert)
 		case "siteEndTime":
 			loadWebsiteInfo(alert)
+		case alertUtil.AppUpdateAlertType:
+			loadAppUpdate(alert)
 		case "panelPwdEndTime":
 			if global.CONF.Base.IsEnterprise {
 				continue
@@ -346,6 +348,20 @@ func loadPanelPwd(alert dto.AlertDTO) {
 		sender := NewAlertSender(alert, expTimeStr)
 		sender.Send(strconv.Itoa(daysDiff), params)
 	}
+}
+
+func loadAppUpdate(alert dto.AlertDTO) {
+	total, err := countUpgradableApps()
+	if err != nil {
+		global.LOG.Errorf("failed to list upgradable apps for alert: %v", err)
+		return
+	}
+	if total == 0 {
+		return
+	}
+	// Apply the daily limit per channel, even when the list changes between checks.
+	count := strconv.Itoa(total)
+	NewAlertSender(alert, "all").ResourceSend(count, alertUtil.CreateAlertParams(count))
 }
 
 func loadPanelUpdate(alert dto.AlertDTO) {
