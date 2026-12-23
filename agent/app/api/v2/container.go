@@ -222,7 +222,7 @@ func (b *BaseApi) DownloadContainerFile(c *gin.Context) {
 		helper.BadRequest(c, errors.New("invalid container file download params"))
 		return
 	}
-	reader, fileName, contentType, err := containerService.DownloadContainerFile(req)
+	reader, fileName, contentType, err := containerService.DownloadContainerFile(c.Request.Context(), req)
 	if err != nil {
 		helper.InternalServer(c, err)
 		return

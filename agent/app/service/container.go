@@ -105,7 +105,7 @@ type IContainerService interface {
 	GetContainerFileContent(req dto.ContainerFileReq) (*dto.ContainerFileContent, error)
 	GetContainerFileSize(req dto.ContainerFileReq) (int64, error)
 	DeleteContainerFile(req dto.ContainerFileBatchDeleteReq) error
-	DownloadContainerFile(req dto.ContainerFileReq) (io.ReadCloser, string, string, error)
+	DownloadContainerFile(ctx context.Context, req dto.ContainerFileReq) (io.ReadCloser, string, string, error)
 
 	StreamLogs(ctx *gin.Context, params dto.StreamLog)
 }
@@ -1413,7 +1413,10 @@ func (u *ContainerService) GetContainerFileSize(req dto.ContainerFileReq) (int64
 	return size, nil
 }
 
-func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.ReadCloser, string, string, error) {
+func (u *ContainerService) DownloadContainerFile(ctx context.Context, req dto.ContainerFileReq) (io.ReadCloser, string, string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if len(req.Path) == 0 {
 		req.Path = "/"
 	}
@@ -1422,7 +1425,6 @@ func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.R
 		return nil, "", "", err
 	}
 
-	ctx := context.Background()
 	stat, err := cli.ContainerStatPath(ctx, req.ContainerID, req.Path)
 	if err != nil {
 		_ = cli.Close()
@@ -1445,7 +1447,7 @@ func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.R
 		if parentPath == "." || parentPath == "" {
 			parentPath = "/"
 		}
-		tarStream, err := runContainerCommandStream(cli, req.ContainerID, []string{
+		tarStream, err := runContainerCommandStream(ctx, cli, req.ContainerID, []string{
 			"tar", "-czf", "-", "-C", parentPath, "--", targetName,
 		})
 		if err != nil {
@@ -1461,7 +1463,7 @@ func (u *ContainerService) DownloadContainerFile(req dto.ContainerFileReq) (io.R
 		}, fileName, "application/gzip", nil
 	}
 
-	fileStream, err := runContainerCommandStream(cli, req.ContainerID, []string{"cat", "--", req.Path})
+	fileStream, err := runContainerCommandStream(ctx, cli, req.ContainerID, []string{"cat", "--", req.Path})
 	if err != nil {
 		_ = cli.Close()
 		return nil, "", "", err
@@ -1493,20 +1495,23 @@ func runContainerCommand(cli *client.Client, containerID string, command []strin
 
 type closeHookReader struct {
 	io.ReadCloser
-	onClose func() error
+	onClose   func() error
+	closeOnce sync.Once
+	closeErr  error
 }
 
 func (r *closeHookReader) Close() error {
-	var closeErr error
-	if r.ReadCloser != nil {
-		closeErr = r.ReadCloser.Close()
-	}
-	if r.onClose != nil {
-		if err := r.onClose(); err != nil && closeErr == nil {
-			closeErr = err
+	r.closeOnce.Do(func() {
+		if r.ReadCloser != nil {
+			r.closeErr = r.ReadCloser.Close()
 		}
-	}
-	return closeErr
+		if r.onClose != nil {
+			if err := r.onClose(); err != nil && r.closeErr == nil {
+				r.closeErr = err
+			}
+		}
+	})
+	return r.closeErr
 }
 
 func runContainerCommandRaw(cli *client.Client, containerID string, command []string) ([]byte, error) {
@@ -1552,8 +1557,10 @@ func runContainerCommandRaw(cli *client.Client, containerID string, command []st
 	return stdout.Bytes(), nil
 }
 
-func runContainerCommandStream(cli *client.Client, containerID string, command []string) (io.ReadCloser, error) {
-	ctx := context.Background()
+func runContainerCommandStream(ctx context.Context, cli *client.Client, containerID string, command []string) (io.ReadCloser, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	resp, err := cli.ContainerExecCreate(ctx, containerID, container.ExecOptions{
 		Cmd:          command,
 		AttachStdout: true,
@@ -1567,16 +1574,34 @@ func runContainerCommandStream(cli *client.Client, containerID string, command [
 		return nil, err
 	}
 
+	streamCtx, streamCancel := context.WithCancel(ctx)
 	pipeReader, pipeWriter := io.Pipe()
+	var closeOnce sync.Once
+	closeHijack := func() {
+		closeOnce.Do(func() {
+			hijack.Close()
+		})
+	}
+	// Close the attached stream on cancel so a silent StdCopy read does not block exit.
+	stopCancel := context.AfterFunc(streamCtx, func() {
+		closeHijack()
+		_ = pipeWriter.CloseWithError(streamCtx.Err())
+	})
 	go func() {
-		defer hijack.Close()
+		defer closeHijack()
+		defer streamCancel()
+		defer stopCancel()
 		var stderr bytes.Buffer
 		_, copyErr := stdcopy.StdCopy(pipeWriter, &stderr, hijack.Reader)
 		if copyErr != nil {
+			if streamCtx.Err() != nil {
+				_ = pipeWriter.CloseWithError(streamCtx.Err())
+				return
+			}
 			_ = pipeWriter.CloseWithError(copyErr)
 			return
 		}
-		info, inspectErr := cli.ContainerExecInspect(ctx, resp.ID)
+		info, inspectErr := cli.ContainerExecInspect(streamCtx, resp.ID)
 		if inspectErr != nil {
 			_ = pipeWriter.CloseWithError(inspectErr)
 			return
@@ -1591,7 +1616,14 @@ func runContainerCommandStream(cli *client.Client, containerID string, command [
 		}
 		_ = pipeWriter.Close()
 	}()
-	return pipeReader, nil
+	return &closeHookReader{
+		ReadCloser: pipeReader,
+		onClose: func() error {
+			streamCancel()
+			closeHijack()
+			return nil
+		},
+	}, nil
 }
 
 func toContainerFileInfo(filePath string, stat container.PathStat, isDir bool) dto.ContainerFileInfo {
