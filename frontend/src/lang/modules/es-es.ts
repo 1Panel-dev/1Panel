@@ -5508,6 +5508,10 @@ const message = {
         cfHelper: 'No uses la clave API Global',
         deprecated: 'será obsoleto',
         deprecatedHelper: 'El soporte se ha detenido y puede eliminarse en el futuro. Usa el método Tencent Cloud.',
+        hurricaneHelp:
+            'Crea un registro TXT para _acme-challenge.example.org en dns.he.net, activa las actualizaciones dinámicas y genera un token. Usa el formato example.org:token y separa las entradas con comas.',
+        hurricaneEdit:
+            'Deja el campo vacío para conservar los tokens actuales. Una nueva lista sustituye todos los tokens.',
         dnsPodRemoved: 'eliminado',
         dnsPodRemovedTip:
             'DnsPod ha sido eliminado en lego v5; esta cuenta no puede usarse para emisión o renovación de certificados. Cambia a una cuenta DNS de TencentCloud.',

@@ -5061,6 +5061,9 @@ const message = {
         cfHelper: '请勿使用 Global API Key',
         deprecated: '即将废弃',
         deprecatedHelper: '已经停止维护，可能会在以后的某个版本废弃，请使用腾讯云方式解析',
+        hurricaneHelp:
+            '请先在 dns.he.net 创建 _acme-challenge.example.org 的 TXT 记录，启用动态更新并生成令牌。按 example.org:token 填写，多项用英文逗号分隔。',
+        hurricaneEdit: '留空保留现有令牌，填写后将替换全部令牌。',
         dnsPodRemoved: '已移除',
         dnsPodRemovedTip: 'DnsPod 已被 lego v5 移除，当前账号无法用于证书申请/续签，请改用腾讯云 DNS 账号',
         dnsPodRemovedSSLTip: '此证书绑定的 DnsPod 账号在 lego v5 已不可用，自动续签将失败，请将 DNS 账号切换到腾讯云',

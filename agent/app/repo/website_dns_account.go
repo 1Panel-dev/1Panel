@@ -2,6 +2,7 @@ package repo
 
 import (
 	"github.com/1Panel-dev/1Panel/agent/app/model"
+	"gorm.io/gorm"
 )
 
 type WebsiteDnsAccountRepo struct {
@@ -10,9 +11,8 @@ type WebsiteDnsAccountRepo struct {
 type IWebsiteDnsAccountRepo interface {
 	Page(page, size int, opts ...DBOption) (int64, []model.WebsiteDnsAccount, error)
 	GetFirst(opts ...DBOption) (*model.WebsiteDnsAccount, error)
-	List(opts ...DBOption) ([]model.WebsiteDnsAccount, error)
 	Create(account model.WebsiteDnsAccount) error
-	Save(account model.WebsiteDnsAccount) error
+	Update(account model.WebsiteDnsAccount) error
 	DeleteBy(opts ...DBOption) error
 }
 
@@ -38,21 +38,18 @@ func (w WebsiteDnsAccountRepo) GetFirst(opts ...DBOption) (*model.WebsiteDnsAcco
 	return &account, nil
 }
 
-func (w WebsiteDnsAccountRepo) List(opts ...DBOption) ([]model.WebsiteDnsAccount, error) {
-	var accounts []model.WebsiteDnsAccount
-	db := getDb(opts...).Model(&model.WebsiteDnsAccount{})
-	if err := db.Find(&accounts).Error; err != nil {
-		return nil, err
-	}
-	return accounts, nil
-}
-
 func (w WebsiteDnsAccountRepo) Create(account model.WebsiteDnsAccount) error {
 	return getDb().Create(&account).Error
 }
 
-func (w WebsiteDnsAccountRepo) Save(account model.WebsiteDnsAccount) error {
-	return getDb().Save(&account).Error
+func (w WebsiteDnsAccountRepo) Update(account model.WebsiteDnsAccount) error {
+	// Struct updates omit an empty Authorization, preserving the stored credentials.
+	result := getDb(WithByID(account.ID), WithByType(account.Type)).Model(&model.WebsiteDnsAccount{}).
+		Updates(model.WebsiteDnsAccount{Name: account.Name, Authorization: account.Authorization})
+	if result.Error == nil && result.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return result.Error
 }
 
 func (w WebsiteDnsAccountRepo) DeleteBy(opts ...DBOption) error {

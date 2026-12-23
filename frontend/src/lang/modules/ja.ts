@@ -5402,6 +5402,9 @@ const message = {
         deprecated: '非推奨されます',
         deprecatedHelper:
             'メンテナンスは停止されており、将来のバージョンでは放棄される可能性があります。分析にはTencent Cloudメソッドを使用してください',
+        hurricaneHelp:
+            'dns.he.net で _acme-challenge.example.org の TXT レコードを作成し、動的更新を有効にしてトークンを生成してください。example.org:token の形式で入力し、複数の場合は半角カンマで区切ります。',
+        hurricaneEdit: '空欄の場合は既存のトークンを保持します。入力するとすべてのトークンが置き換わります。',
         dnsPodRemoved: '削除済み',
         dnsPodRemovedTip:
             'DnsPod は lego v5 で削除されました。このアカウントは証明書の申請/更新に使用できません。Tencent Cloud DNS アカウントに切り替えてください。',

@@ -45,7 +45,7 @@ func (b *BaseApi) CreateWebsiteDnsAccount(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	if _, err := websiteDnsAccountService.Create(req); err != nil {
+	if err := websiteDnsAccountService.Create(req); err != nil {
 		helper.InternalServer(c, err)
 		return
 	}
@@ -66,7 +66,7 @@ func (b *BaseApi) UpdateWebsiteDnsAccount(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	if _, err := websiteDnsAccountService.Update(req); err != nil {
+	if err := websiteDnsAccountService.Update(req); err != nil {
 		helper.InternalServer(c, err)
 		return
 	}

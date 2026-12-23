@@ -5258,6 +5258,9 @@ const message = {
         cfHelper: 'ຫ້າມໃຊ້ Global API Key',
         deprecated: 'ຈະຖືກຍົກເລີກໃນໄວໆນີ້',
         deprecatedHelper: 'ຢຸດການບຳລຸງຮັກສາແລ້ວ ແລະ ອາດຈະຖືກເອົາອອກໃນເວີຊັນໜ້າ. ກະລຸນາໃຊ້ວິທີ Tencent Cloud ແທນ',
+        hurricaneHelp:
+            'ສ້າງບັນທຶກ TXT ສຳລັບ _acme-challenge.example.org ທີ່ dns.he.net, ເປີດການອັບເດດແບບໄດນາມິກ ແລະ ສ້າງໂທເຄັນ. ໃຊ້ຮູບແບບ example.org:token ແລະ ແຍກແຕ່ລະລາຍການດ້ວຍຈຸດຈ້ຳ.',
+        hurricaneEdit: 'ປ່ອຍວ່າງໄວ້ເພື່ອຮັກສາໂທເຄັນເດີມ. ລາຍການໃໝ່ຈະແທນທີ່ໂທເຄັນທັງໝົດ.',
         dnsPodRemoved: 'ຖືກເອົາອອກແລ້ວ',
         dnsPodRemovedTip:
             'DnsPod ຖືກເອົາອອກໃນ lego v5; ບັນຊີນີ້ບໍ່ສາມາດໃຊ້ຂໍໃບຢັ້ງຢືນໃໝ່ ຫຼື ຕໍ່ອາຍຸໄດ້. ກະລຸນາປ່ຽນໄປໃຊ້ TencentCloud DNS.',

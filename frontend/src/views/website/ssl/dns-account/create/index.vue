@@ -5,7 +5,11 @@
                 <el-input v-model.trim="account.name"></el-input>
             </el-form-item>
             <el-form-item :label="$t('commons.table.type')" prop="type">
-                <el-select v-model="account.type" :disabled="accountData.mode === 'edit'">
+                <el-select
+                    v-model="account.type"
+                    :disabled="accountData.mode === 'edit'"
+                    @change="account.authorization = {}"
+                >
                     <el-option
                         v-for="(type, index) in DNSTypes"
                         :key="index"
@@ -151,6 +155,20 @@
                     <el-input v-model.trim="account.authorization['password']"></el-input>
                 </el-form-item>
             </div>
+            <el-form-item
+                v-if="account.type === 'Hurricane'"
+                label="Tokens"
+                :prop="accountData.mode === 'create' ? 'authorization.token' : undefined"
+            >
+                <el-input
+                    v-model.trim="account.authorization['token']"
+                    type="password"
+                    show-password
+                    placeholder="example.org:token1,sub.example.org:token2"
+                ></el-input>
+                <span v-if="accountData.mode === 'edit'" class="input-help">{{ $t('ssl.hurricaneEdit') }}</span>
+                <span class="input-help">{{ $t('ssl.hurricaneHelp') }}</span>
+            </el-form-item>
             <div v-if="account.type === 'Ovh'">
                 <el-form-item label="Endpoint" prop="authorization.endpoint" :rules="[Rules.requiredInput]">
                     <el-input v-model.trim="account.authorization['endpoint']"></el-input>

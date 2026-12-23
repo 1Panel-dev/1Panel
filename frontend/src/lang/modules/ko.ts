@@ -5309,6 +5309,9 @@ const message = {
         deprecated: '더 이상 지원되지 않습니다.',
         deprecatedHelper:
             '유지 관리가 중단되었으며 향후 버전에서 제외될 수 있습니다. Tencent Cloud 방법을 사용하여 분석하세요.',
+        hurricaneHelp:
+            'dns.he.net에서 _acme-challenge.example.org TXT 레코드를 만들고 동적 업데이트를 활성화한 후 토큰을 생성하세요. example.org:token 형식으로 입력하고 여러 항목은 쉼표로 구분하세요.',
+        hurricaneEdit: '비워 두면 기존 토큰이 유지됩니다. 입력하면 모든 토큰이 교체됩니다.',
         dnsPodRemoved: '제거됨',
         dnsPodRemovedTip:
             'DnsPod는 lego v5에서 제거되었습니다. 이 계정은 인증서 신청/갱신에 사용할 수 없습니다. Tencent Cloud DNS 계정으로 전환해 주세요.',

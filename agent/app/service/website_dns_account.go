@@ -2,14 +2,18 @@ package service
 
 import (
 	"encoding/json"
-
-	"github.com/1Panel-dev/1Panel/agent/app/repo"
+	"errors"
+	"strings"
 
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/response"
 	"github.com/1Panel-dev/1Panel/agent/app/model"
+	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
+	"github.com/1Panel-dev/1Panel/agent/utils/encrypt"
+	"github.com/1Panel-dev/1Panel/agent/utils/ssl"
+	"gorm.io/gorm"
 )
 
 type WebsiteDnsAccountService struct {
@@ -17,8 +21,8 @@ type WebsiteDnsAccountService struct {
 
 type IWebsiteDnsAccountService interface {
 	Page(search dto.PageInfo) (int64, []response.WebsiteDnsAccountDTO, error)
-	Create(create request.WebsiteDnsAccountCreate) (request.WebsiteDnsAccountCreate, error)
-	Update(update request.WebsiteDnsAccountUpdate) (request.WebsiteDnsAccountUpdate, error)
+	Create(create request.WebsiteDnsAccountCreate) error
+	Update(update request.WebsiteDnsAccountUpdate) error
 	Delete(id uint) error
 }
 
@@ -31,7 +35,10 @@ func (w WebsiteDnsAccountService) Page(search dto.PageInfo) (int64, []response.W
 	var accountDTOs []response.WebsiteDnsAccountDTO
 	for _, account := range accounts {
 		auth := make(map[string]string)
-		_ = json.Unmarshal([]byte(account.Authorization), &auth)
+		if ssl.DnsType(account.Type) != ssl.Hurricane {
+			_ = json.Unmarshal([]byte(account.Authorization), &auth)
+		}
+		account.Authorization = ""
 		accountDTOs = append(accountDTOs, response.WebsiteDnsAccountDTO{
 			WebsiteDnsAccount: account,
 			Authorization:     auth,
@@ -40,51 +47,61 @@ func (w WebsiteDnsAccountService) Page(search dto.PageInfo) (int64, []response.W
 	return total, accountDTOs, err
 }
 
-func (w WebsiteDnsAccountService) Create(create request.WebsiteDnsAccountCreate) (request.WebsiteDnsAccountCreate, error) {
-	exist, _ := websiteDnsRepo.GetFirst(repo.WithByName(create.Name))
-	if exist != nil {
-		return request.WebsiteDnsAccountCreate{}, buserr.New("ErrNameIsExist")
+func dnsChallengeAuthorization(account *model.WebsiteDnsAccount) (string, error) {
+	// Older accounts store JSON directly.
+	if ssl.DnsType(account.Type) == ssl.Hurricane && !strings.HasPrefix(account.Authorization, "{") {
+		return encrypt.StringDecrypt(account.Authorization)
 	}
-
-	authorization, err := json.Marshal(create.Authorization)
-	if err != nil {
-		return request.WebsiteDnsAccountCreate{}, err
-	}
-
-	if err := websiteDnsRepo.Create(model.WebsiteDnsAccount{
-		Name:          create.Name,
-		Type:          create.Type,
-		Authorization: string(authorization),
-	}); err != nil {
-		return request.WebsiteDnsAccountCreate{}, err
-	}
-
-	return create, nil
+	return account.Authorization, nil
 }
 
-func (w WebsiteDnsAccountService) Update(update request.WebsiteDnsAccountUpdate) (request.WebsiteDnsAccountUpdate, error) {
-	authorization, err := json.Marshal(update.Authorization)
-	if err != nil {
-		return request.WebsiteDnsAccountUpdate{}, err
+func (w WebsiteDnsAccountService) Create(create request.WebsiteDnsAccountCreate) error {
+	return w.save(0, create.Name, create.Type, create.Authorization)
+}
+
+func (w WebsiteDnsAccountService) Update(update request.WebsiteDnsAccountUpdate) error {
+	if update.ID == 0 {
+		return buserr.New("ErrInvalidParams")
 	}
-	exists, _ := websiteDnsRepo.List(repo.WithByName(update.Name))
-	for _, exist := range exists {
-		if exist.ID != update.ID {
-			return request.WebsiteDnsAccountUpdate{}, buserr.New("ErrNameIsExist")
-		}
+	return w.save(update.ID, update.Name, update.Type, update.Authorization)
+}
+
+func (w WebsiteDnsAccountService) save(id uint, name, provider string, auth map[string]string) error {
+	_, err := websiteDnsRepo.GetFirst(repo.WithByName(name), repo.WithByNOTID(id))
+	if err == nil {
+		return buserr.New("ErrNameIsExist")
 	}
-	if err := websiteDnsRepo.Save(model.WebsiteDnsAccount{
-		BaseModel: model.BaseModel{
-			ID: update.ID,
-		},
-		Name:          update.Name,
-		Type:          update.Type,
-		Authorization: string(authorization),
-	}); err != nil {
-		return request.WebsiteDnsAccountUpdate{}, err
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
 	}
 
-	return update, nil
+	account := model.WebsiteDnsAccount{BaseModel: model.BaseModel{ID: id}, Name: name, Type: provider}
+	hurricane := ssl.DnsType(provider) == ssl.Hurricane
+	if hurricane {
+		token := auth["token"]
+		if id != 0 && token == "" {
+			return websiteDnsRepo.Update(account)
+		}
+		if _, err := ssl.HurricaneCredentials(token); err != nil {
+			return err
+		}
+		auth = map[string]string{"token": token}
+	}
+	data, err := json.Marshal(auth)
+	if err != nil {
+		return err
+	}
+	account.Authorization = string(data)
+	if hurricane {
+		account.Authorization, err = encrypt.StringEncrypt(account.Authorization)
+		if err != nil {
+			return err
+		}
+	}
+	if id == 0 {
+		return websiteDnsRepo.Create(account)
+	}
+	return websiteDnsRepo.Update(account)
 }
 
 func (w WebsiteDnsAccountService) Delete(id uint) error {

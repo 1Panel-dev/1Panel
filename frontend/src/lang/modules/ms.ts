@@ -5503,6 +5503,9 @@ const message = {
         deprecated: 'akan dihentikan',
         deprecatedHelper:
             'Penyelenggaraan telah dihentikan dan mungkin akan dibuang dalam versi masa hadapan. Sila gunakan kaedah Tencent Cloud untuk analisis',
+        hurricaneHelp:
+            'Cipta rekod TXT untuk _acme-challenge.example.org di dns.he.net, aktifkan kemas kini dinamik dan jana token. Gunakan format example.org:token dan pisahkan entri dengan koma.',
+        hurricaneEdit: 'Biarkan kosong untuk mengekalkan token sedia ada. Senarai baharu menggantikan semua token.',
         dnsPodRemoved: 'dialih keluar',
         dnsPodRemovedTip:
             'DnsPod telah dialih keluar dalam lego v5; akaun ini tidak boleh digunakan untuk permohonan/pembaharuan sijil. Sila tukar kepada akaun TencentCloud DNS.',
