@@ -32,6 +32,9 @@ func ManagementCommands() map[string]string {
 	if command, ok := findAMDSMI(); ok {
 		commands["amd"] = command
 	}
+	if cmd.Which(hygonSMICommand) {
+		commands["hygon"] = hygonSMICommand
+	}
 	return commands
 }
 
@@ -43,6 +46,9 @@ func New() (bool, Client) {
 	}
 	if command := commands["amd"]; command != "" {
 		client.providers = append(client.providers, amdSMI{command: command})
+	}
+	if commands["hygon"] != "" {
+		client.providers = append(client.providers, hygonSMI{})
 	}
 	return len(client.providers) > 0, client
 }
@@ -63,6 +69,8 @@ func (c Client) LoadInfoContext(ctx context.Context) (*Info, error) {
 				results[index].vendor = "nvidia"
 			case amdSMI:
 				results[index].vendor = "amd"
+			case hygonSMI:
+				results[index].vendor = "hygon"
 			}
 			results[index].info, results[index].err = item.LoadInfo(ctx)
 		}()

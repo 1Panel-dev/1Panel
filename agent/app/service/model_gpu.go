@@ -80,10 +80,10 @@ func LoadModelGPUDevices() dto.ModelGPUDevices {
 		device := dto.ModelGPUDevice{Available: true, Index: monitored.Index, MemoryUsed: monitored.Metrics.MemoryUsed.Display, MemoryTotal: monitored.Metrics.MemoryTotal.Display}
 		devicePath := ""
 		switch {
-		case monitored.GPU != nil:
+		case monitored.GPU != nil && monitored.Vendor == "nvidia":
 			device.SharedMemory = monitored.GPU.SharedMemory
 			device.Warnings = append(device.Warnings, monitored.GPU.Warnings...)
-			if monitored.Vendor == "nvidia" && !re.GetRegex(re.NvidiaGPUUUIDPattern).MatchString(monitored.GPU.UUID) {
+			if !re.GetRegex(re.NvidiaGPUUUIDPattern).MatchString(monitored.GPU.UUID) {
 				device.Available = false
 				device.Warnings = append(device.Warnings, fmt.Sprintf("invalid NVIDIA GPU UUID from nvidia-smi: %s", monitored.GPU.UUID))
 			}

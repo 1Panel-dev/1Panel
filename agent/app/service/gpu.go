@@ -28,7 +28,7 @@ const gpuEnvironmentCacheKey = "gpu:environment"
 
 var gpuEnvironmentLock = make(chan struct{}, 1)
 
-var gpuVendors = []string{"nvidia", "intel", "ascend", "amd"}
+var gpuVendors = []string{"nvidia", "intel", "ascend", "amd", "hygon"}
 
 type gpuEnvironmentProbe struct {
 	CheckedAt     time.Time                 `json:"checkedAt"`
@@ -132,7 +132,7 @@ func detectGPUHardware(directory string) (map[string]int, error) {
 			readErrors = append(readErrors, err.Error())
 			continue
 		}
-		vendor := map[string]string{"0x10de": "nvidia", "0x8086": "intel", "0x19e5": "ascend", "0x1002": "amd"}[strings.ToLower(strings.TrimSpace(string(vendorData)))]
+		vendor := map[string]string{"0x10de": "nvidia", "0x8086": "intel", "0x19e5": "ascend", "0x1002": "amd", "0x1d94": "hygon"}[strings.ToLower(strings.TrimSpace(string(vendorData)))]
 		if vendor == "" {
 			continue
 		}
@@ -147,7 +147,9 @@ func detectGPUHardware(directory string) (map[string]int, error) {
 			continue
 		}
 		baseClass := class >> 16
-		if (vendor == "ascend" && baseClass == 0x12) || (vendor != "ascend" && (baseClass == 0x03 || (vendor == "nvidia" && baseClass == 0x12))) {
+		if (baseClass == 0x03 && vendor != "ascend") ||
+			(baseClass == 0x12 && (vendor == "ascend" || vendor == "nvidia")) ||
+			(vendor == "hygon" && class>>8 == 0x0b40) {
 			devices[vendor]++
 		}
 	}
@@ -434,6 +436,9 @@ func summarizeGPUs(snapshot *accelerator.Snapshot) []dto.GPUSummary {
 			count := len(cards)
 			summary.CardCount = &count
 			summary.DriverVersion = strings.Join(versions, " / ")
+			if vendor == "hygon" && summary.MemoryPartial {
+				summary.MemoryTotal = nil
+			}
 			if vendor == "nvidia" {
 				summary.CudaVersion = snapshot.Info.CudaVersion
 			}

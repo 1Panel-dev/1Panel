@@ -21,7 +21,10 @@
                     </el-button>
                 </div>
             </div>
-            <div v-if="dedicatedMemoryDevices.length" class="summary-memory">
+            <div
+                v-if="dedicatedMemoryDevices.length && (totalMemory !== null || usedMemory !== null)"
+                class="summary-memory"
+            >
                 <span class="metric-label">{{ $t('aiTools.gpu.memoryTotal') }}</span>
                 <strong>{{ formatMemory(totalMemory) }}</strong>
                 <span class="metric-label">{{ $t('home.used') }} {{ formatMemory(usedMemory) }}</span>
@@ -76,7 +79,10 @@
                             >
                                 {{ $t(device.sharedMemory ? 'aiTools.gpu.systemMemory' : 'aiTools.gpu.memoryUsed') }}
                             </span>
-                            <strong>
+                            <strong v-if="device.memoryTotal === null && device.memoryPercent !== null">
+                                {{ device.memoryPercent }}%
+                            </strong>
+                            <strong v-else>
                                 {{ formatMemory(device.memoryUsed) }}
                                 <span class="metric-total">/ {{ formatMemory(device.memoryTotal) }}</span>
                             </strong>
@@ -149,9 +155,10 @@ const devices = computed(() =>
             type: 'GPU',
             sharedMemory: !!item.sharedMemory,
             card: `${item.type}-${item.busID || item.index}`,
-            id: `GPU ${item.index}`,
+            id: `${item.type === 'hygon' ? 'HCU' : 'GPU'} ${item.index}`,
             name: item.productName || 'GPU',
             util: item.gpuUtil,
+            memoryUtil: item.memoryUtil,
             used: item.memUsed || item.memoryUsage?.split('/')[0],
             total: item.memTotal || item.memoryUsage?.split('/')[1],
             temperature: item.temperature,
@@ -200,6 +207,7 @@ const devices = computed(() =>
     ].map((item) => {
         const memoryUsed = memoryBytes(item.used);
         const memoryTotal = memoryBytes(item.total);
+        const memoryUtil = 'memoryUtil' in item && item.memoryUtil ? parseFloat(item.memoryUtil) : null;
         const utilization = item.util?.trim().match(/^(\d+(?:\.\d+)?)\s*%?$/);
         return {
             ...item,
@@ -209,7 +217,7 @@ const devices = computed(() =>
             memoryPercent:
                 memoryUsed !== null && memoryTotal !== null && memoryTotal > 0
                     ? Math.min(100, Number(((memoryUsed / memoryTotal) * 100).toFixed(1)))
-                    : null,
+                    : memoryUtil,
             temperature: isAvailable(item.temperature) ? item.temperature.replace(/\s*°?C\b/, ' °C') : '—',
             power: isAvailable(item.power) ? item.power : '—',
         };

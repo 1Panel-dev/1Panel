@@ -165,6 +165,7 @@ export namespace Dashboard {
         powerDraw: string;
         maxPowerLimit: string;
         memoryUsage: string;
+        memoryUtil?: string;
         memUsed: string;
         memTotal: string;
         fanSpeed: string;

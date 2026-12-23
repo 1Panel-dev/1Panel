@@ -30,6 +30,7 @@ func normalizeGPU(item *gpu.Device) Device {
 		MemoryFrequency:    metric(item.MemoryFrequency, "MHz"),
 		MemoryUsed:         memoryMetric(item.MemUsed),
 		MemoryTotal:        memoryMetric(item.MemTotal),
+		MemoryUtil:         metric(item.MemoryUtil, "%"),
 		FanSpeed:           metric(item.FanSpeed, "%"),
 	}
 	device := Device{

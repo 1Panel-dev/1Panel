@@ -64,6 +64,7 @@ type Device struct {
 	MaxPowerLimit    string    `json:"maxPowerLimit"`
 	MemUsed          string    `json:"memUsed"`
 	MemTotal         string    `json:"memTotal"`
+	MemoryUtil       string    `json:"memoryUtil,omitempty"`
 	GPUUtil          string    `json:"gpuUtil"`
 	ComputeMode      string    `json:"computeMode"`
 	MigMode          string    `json:"migMode"`
