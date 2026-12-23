@@ -226,6 +226,7 @@ ErrLogFileToLarge: '日誌檔案超過 500M，無法開啟'
 FileDropFailed: '清理檔案 {{ .name }} 失敗: {{ .err }}'
 FileDropSuccess: '清理檔案 {{ .name }} 成功，清理 {{ .count }} 個檔案，釋放 {{ .size }} 磁碟空間'
 FileDropSum: '檔案清理完成，共清理 {{ .count }} 個檔案，共釋放 {{ .size }} 磁碟空間'
+ErrArchivePasswordRequired: '此壓縮檔已加密，請輸入壓縮密碼'
 ErrBadDecrypt: '壓縮檔解壓密碼錯誤，解壓失敗，請重試。'
 
 # 網站

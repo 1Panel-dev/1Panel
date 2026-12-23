@@ -226,6 +226,7 @@ ErrLogFileToLarge: 'فایل لاگ بیش از ۵۰۰ مگابایت است'
 FileDropFailed: 'پاک‌سازی فایل ناموفق بود: {{ .name }} {{ .err }}'
 FileDropSuccess: 'پاک‌سازی {{ .name }}؛ فایل‌ها: {{ .count }}، آزاد شده: {{ .size }}'
 FileDropSum: 'پاک‌سازی انجام شد؛ فایل‌ها: {{ .count }}، آزاد شده: {{ .size }}'
+ErrArchivePasswordRequired: 'این بایگانی رمزگذاری شده است. رمز عبور بایگانی را وارد کنید.'
 ErrBadDecrypt: 'رمز عبور آرشیو اشتباه است؛ استخراج ناموفق بود'
 
 # وب‌سایت

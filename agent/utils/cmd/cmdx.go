@@ -169,10 +169,7 @@ func (c *CommandHelper) RunPipe(commands ...PipeCommand) (string, error) {
 			_ = outputFile.Close()
 		}
 	}()
-	if err := connectPipeCommands(cmds, lastStdout, lastStderr, pipeStderr); err != nil {
-		return "", err
-	}
-	if err := startPipeCommands(cmds); err != nil {
+	if err := startPipeCommands(cmds, lastStdout, lastStderr, pipeStderr); err != nil {
 		return handleErrString(stdout.String(), stderr.String(), c.IgnoreExist1, err)
 	}
 
@@ -200,10 +197,7 @@ func (c *CommandHelper) RunPipeToFile(outputFile string, commands ...PipeCommand
 	defer func() { _ = file.Close() }()
 
 	stderr := &lockedBuffer{limit: maxStreamOutputCapture}
-	if err := connectPipeCommands(cmds, file, stderr, stderr); err != nil {
-		return "", err
-	}
-	if err := startPipeCommands(cmds); err != nil {
+	if err := startPipeCommands(cmds, file, stderr, stderr); err != nil {
 		return handleErrString("", stderr.String(), c.IgnoreExist1, err)
 	}
 
@@ -266,22 +260,24 @@ func (c *CommandHelper) buildPipeCommands(ctx context.Context, commands []PipeCo
 	return cmds
 }
 
-func connectPipeCommands(cmds []*exec.Cmd, stdout, stderr, pipeStderr io.Writer) error {
+func startPipeCommands(cmds []*exec.Cmd, stdout, stderr, pipeStderr io.Writer) error {
 	for i := 0; i < len(cmds)-1; i++ {
-		pipe, err := cmds[i].StdoutPipe()
+		reader, writer, err := os.Pipe()
 		if err != nil {
 			return err
 		}
-		cmds[i+1].Stdin = pipe
+		// Close both parent copies before Wait. A retained reader can block
+		// the producer indefinitely when the consumer exits early.
+		defer reader.Close()
+		defer writer.Close()
+		cmds[i].Stdout = writer
+		cmds[i+1].Stdin = reader
 		cmds[i].Stderr = pipeStderr
 	}
 	last := cmds[len(cmds)-1]
 	last.Stdout = stdout
 	last.Stderr = stderr
-	return nil
-}
 
-func startPipeCommands(cmds []*exec.Cmd) error {
 	for i := len(cmds) - 1; i >= 0; i-- {
 		if err := cmds[i].Start(); err != nil {
 			killStarted(cmds[i+1:])

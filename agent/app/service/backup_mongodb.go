@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"io"
 	"net/url"
 	"os"
 	"os/exec"
@@ -27,8 +26,6 @@ import (
 	dockerImage "github.com/docker/docker/api/types/image"
 	dockerClient "github.com/docker/docker/client"
 )
-
-const opensslSaltedHeader = "Salted__"
 
 func (u *BackupService) MongodbBackup(req dto.CommonBackup) error {
 	timeNow := time.Now().Format(constant.DateTimeSlimLayout)
@@ -282,7 +279,7 @@ func doMongodbRestore(database, dbType, dbName, sourceFile string, taskItem *tas
 }
 
 func prepareMongodbBackupFileForRestore(filePath, secret string, taskItem *task.Task) (string, func(), error) {
-	isEncrypted, err := isOpenSSLEncryptedMongodbBackup(filePath)
+	isEncrypted, err := files.NewFileOp().IsOpenSSLEncrypted(filePath)
 	if err != nil {
 		return "", nil, err
 	}
@@ -301,24 +298,6 @@ func prepareMongodbBackupFileForRestore(filePath, secret string, taskItem *task.
 	restoreFile := path.Join(path.Dir(filePath), "tmp_"+path.Base(filePath))
 	taskItem.LogWithStatus(i18n.GetMsgByKey("Decrypt"), nil)
 	return restoreFile, func() { _ = os.Remove(restoreFile) }, nil
-}
-
-func isOpenSSLEncryptedMongodbBackup(filePath string) (bool, error) {
-	file, err := os.Open(filePath)
-	if err != nil {
-		return false, err
-	}
-	defer file.Close()
-
-	header := make([]byte, len(opensslSaltedHeader))
-	n, err := io.ReadFull(file, header)
-	if err != nil {
-		if err == io.EOF || err == io.ErrUnexpectedEOF {
-			return false, nil
-		}
-		return false, err
-	}
-	return n == len(opensslSaltedHeader) && string(header) == opensslSaltedHeader, nil
 }
 
 func clearMongodbDatabase(database, dbType, dbName string, taskItem *task.Task) error {

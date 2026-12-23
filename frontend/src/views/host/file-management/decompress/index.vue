@@ -173,7 +173,8 @@ const stopTaskPolling = () => {
 };
 
 const loadTaskInfo = async () => {
-    if (!currentTaskID.value) {
+    const taskID = currentTaskID.value;
+    if (!taskID) {
         taskInfo.value = null;
         emitTaskChange();
         return;
@@ -181,7 +182,7 @@ const loadTaskInfo = async () => {
     try {
         const res = await searchTasks(
             {
-                taskID: currentTaskID.value,
+                taskID,
                 type: '',
                 status: '',
                 page: 1,
@@ -190,13 +191,16 @@ const loadTaskInfo = async () => {
             currentNode.value,
         );
         const item = res.data.items?.[0];
-        if (!item) {
+        if (!item || taskID !== currentTaskID.value) {
             return;
         }
         taskInfo.value = item;
         emitTaskChange();
         if (taskInfo.value.status !== 'Executing') {
             stopTaskPolling();
+            if (item.status === 'Failed') {
+                MsgError(item.errorMsg || i18n.global.t('commons.msg.operationFailed'));
+            }
             resetDrawerState();
             em('close', false);
         }
