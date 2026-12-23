@@ -14,6 +14,7 @@ body:
       description: "Please select the product you want to give feedback on."
       options:
         - "1Panel"
+        - "1Panel MCP Server"
         - "AI Gateway"
         - "Other"
   - type: input
