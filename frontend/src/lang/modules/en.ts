@@ -8112,6 +8112,9 @@ const message = {
             siteEndTime: 'Website Expiry',
             panelPwdEndTime: 'Panel Password Expiry',
             panelUpdate: 'New Panel Version Available',
+            appUpdate: 'New App Version Notification',
+            appUpdateHelper:
+                'Only apps listed under App Store → Updates are counted. Ignored apps and versions are excluded.',
             cpu: 'Server CPU Alert',
             memory: 'Server Memory Alert',
             load: 'Server Load Alert',
@@ -8170,6 +8173,7 @@ const message = {
             timeRule: 'Remaining time less than {0} days (if not handled, will resend the next day)',
             panelUpdateRule:
                 'Send an alert once when a new panel version is detected (if not handled, will resend the next day)',
+            appUpdateRule: 'Send up to {0} reminders per day when app updates are available',
             avgRule: 'Average {1} usage exceeds {2}% within {0} minutes, triggers alert, sends {3} times per day',
             diskRule: 'Disk usage for mount directory {0} exceeds {1}{2}, triggers alert, sends {3} times per day',
             allDiskRule: 'Disk usage exceeds {0}{1}, triggers alert, sends {2} times per day',
@@ -8755,7 +8759,8 @@ const message = {
         cluster: {
             planNextRun: 'Next run',
             planScheduleCustomHelp: 'Use a five-field cron expression such as {0} or an interval such as {1} or {2}.',
-            planAlertNoTargets: 'No cluster backup plans are available for a new alert.',
+            planAlertNoTargets: 'No cluster backup plans are available.',
+            planAlertReselectTask: 'The cluster linked to the original task “{0}” is unavailable. Select another task.',
             planAlertNoChannels: 'No alert notification channel is available.',
             planAlertUpgradeRequired: 'Update Core to create cluster backup alerts from this page.',
             planAlertUnavailable: 'Temporarily unable to load alert channels from the primary panel node.',

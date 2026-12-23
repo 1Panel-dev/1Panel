@@ -8278,6 +8278,9 @@ const message = {
             siteEndTime: 'Expiración de sitio web',
             panelPwdEndTime: 'Expiración de contraseña del panel',
             panelUpdate: 'Nueva versión de panel disponible',
+            appUpdate: 'Aviso de nuevas versiones de aplicaciones',
+            appUpdateHelper:
+                'Se cuentan las aplicaciones de «Tienda de aplicaciones → Actualizaciones». Se excluyen las aplicaciones y versiones ignoradas.',
             cpu: 'Alerta de CPU',
             memory: 'Alerta de memoria',
             load: 'Alerta de carga',
@@ -8344,6 +8347,7 @@ const message = {
             timeRule: 'Tiempo restante menor a {0} días (si no se gestiona, se reenviará al día siguiente)',
             panelUpdateRule:
                 'Al detectar nueva versión del panel se envía una alerta (si no se gestiona, se reenviará al día siguiente)',
+            appUpdateRule: 'Enviar hasta {0} avisos al día cuando haya actualizaciones de aplicaciones disponibles',
             avgRule: 'Uso medio de {1} supera {2}% en {0} minutos, genera alerta, {3} envíos/día',
             diskRule: 'Uso de disco en {0} supera {1}{2}, genera alerta, {3} envíos/día',
             allDiskRule: 'Uso de disco supera {0}{1}, genera alerta, {2} envíos/día',
@@ -8939,7 +8943,9 @@ const message = {
             planNextRun: 'Próxima ejecución',
             planScheduleCustomHelp:
                 'Utiliza una expresión cron de cinco campos como {0} o un intervalo como {1} o {2}.',
-            planAlertNoTargets: 'No hay planes de copia de seguridad de clústeres disponibles para crear una alerta.',
+            planAlertNoTargets: 'No hay planes de copia de seguridad de clústeres disponibles.',
+            planAlertReselectTask:
+                'El clúster asociado a la tarea original «{0}» no está disponible. Seleccione otra tarea.',
             planAlertNoChannels: 'No hay canales de notificación de alertas disponibles.',
             planAlertUpgradeRequired:
                 'Actualice Core para crear alertas de copia de seguridad de clústeres desde esta página.',

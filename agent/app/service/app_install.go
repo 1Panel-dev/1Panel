@@ -85,16 +85,11 @@ func (a *AppInstallService) Page(req request.AppInstalledSearch) (int64, []respo
 	return a.PageWithContext(context.Background(), req)
 }
 
-func (a *AppInstallService) PageWithContext(ctx context.Context, req request.AppInstalledSearch) (int64, []response.AppInstallDTO, error) {
+func queryAppInstalls(ctx context.Context, req request.AppInstalledSearch) (int64, []model.AppInstall, error) {
 	if err := ctx.Err(); err != nil {
 		return 0, nil, err
 	}
-	var (
-		opts     []repo.DBOption
-		total    int64
-		installs []model.AppInstall
-		err      error
-	)
+	var opts []repo.DBOption
 	opts = append(opts, repo.WithOrderRuleBy("favorite", "descending"))
 	opts = append(opts, repo.WithOrderRuleBy("sort_order", "ascending"))
 	if req.AppStore || req.Update {
@@ -141,15 +136,38 @@ func (a *AppInstallService) PageWithContext(ctx context.Context, req request.App
 	}
 
 	if req.Update {
-		installs, err = appInstallRepo.ListBy(ctx, opts...)
-		if err != nil {
-			return 0, nil, err
+		installs, err := appInstallRepo.ListBy(ctx, opts...)
+		return int64(len(installs)), installs, err
+	}
+	return appInstallRepo.PageWithContext(ctx, req.Page, req.PageSize, opts...)
+}
+
+// Startup alerts need only the upgrade count, without Docker sync or Compose rendering.
+func countUpgradableApps() (int, error) {
+	_, installs, err := queryAppInstalls(context.Background(), request.AppInstalledSearch{AppStore: true, Update: true})
+	if err != nil {
+		return 0, err
+	}
+	total := 0
+	for _, installed := range installs {
+		if ignoreUpdate(installed) || !supportsAppUpdates(installed) {
+			continue
 		}
-	} else {
-		total, installs, err = appInstallRepo.PageWithContext(ctx, req.Page, req.PageSize, opts...)
+		available, _, err := checkAppUpgrade(installed)
 		if err != nil {
-			return 0, nil, err
+			return 0, err
 		}
+		if available {
+			total++
+		}
+	}
+	return total, nil
+}
+
+func (a *AppInstallService) PageWithContext(ctx context.Context, req request.AppInstalledSearch) (int64, []response.AppInstallDTO, error) {
+	total, installs, err := queryAppInstalls(ctx, req)
+	if err != nil {
+		return 0, nil, err
 	}
 
 	if req.AppStore && req.SyncDatabases && req.Sync && !req.Update {

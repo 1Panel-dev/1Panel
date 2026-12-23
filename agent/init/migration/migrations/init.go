@@ -411,7 +411,7 @@ var InitAlertConfig = &gormigrate.Migration{
 				Type:       "common",
 				Title:      "xpack.alert.commonConfig",
 				Status:     "Enable",
-				Config:     `{"isOffline":"Disable","alertSendTimeRange":{"noticeAlert":{"sendTimeRange":"08:00:00 - 23:59:59","type":["ssl","siteEndTime","panelPwdEndTime","panelUpdate"]},"resourceAlert":{"sendTimeRange":"00:00:00 - 23:59:59","type":["clams","cronJob","cpu","memory","load","disk"]}}}`,
+				Config:     migrationutils.DefaultCommonAlertConfig,
 				CreateUser: "system",
 				UpdateUser: "system",
 			},
@@ -540,6 +540,11 @@ var AddAlertTaskDeliveryLogID = &gormigrate.Migration{
 	Migrate: func(tx *gorm.DB) error {
 		return tx.AutoMigrate(&model.AlertTask{})
 	},
+}
+
+var AddAppUpdateAlertTimeRange = &gormigrate.Migration{
+	ID:      "20261223-add-app-update-alert-time-range",
+	Migrate: migrationutils.MigrateAppUpdateAlertTimeRange,
 }
 
 func migrateAlertConfigUIDAndSecret(tx *gorm.DB) error {

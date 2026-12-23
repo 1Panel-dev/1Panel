@@ -8236,6 +8236,9 @@ const message = {
             siteEndTime: 'Tamat Tempoh Laman Web',
             panelPwdEndTime: 'Kata Laluan Panel Tamat Tempoh',
             panelUpdate: 'Versi Panel Baharu Tersedia',
+            appUpdate: 'Pemberitahuan Versi Baharu Aplikasi',
+            appUpdateHelper:
+                'Hanya aplikasi dalam senarai App Store → Kemaskini dikira. Aplikasi dan versi yang diabaikan dikecualikan.',
             cpu: 'Amaran CPU Pelayan',
             memory: 'Amaran Memori Pelayan',
             load: 'Amaran Beban Pelayan',
@@ -8304,6 +8307,7 @@ const message = {
             timeRule: 'Masa baki kurang daripada {0} hari (jika tidak diurus, akan dihantar semula keesokan hari)',
             panelUpdateRule:
                 'Hantar satu amaran apabila versi panel baharu dikesan (jika tidak diurus, akan dihantar semula keesokan hari)',
+            appUpdateRule: 'Hantar sehingga {0} peringatan sehari apabila kemas kini aplikasi tersedia',
             avgRule:
                 'Purata penggunaan {1} melebihi {2}% dalam {0} minit, mencetuskan amaran, dihantar {3} kali sehari',
             diskRule:
@@ -8892,7 +8896,9 @@ const message = {
             planNextRun: 'Pelaksanaan seterusnya',
             planScheduleCustomHelp:
                 'Gunakan ungkapan cron lima medan seperti {0} atau selang masa seperti {1} atau {2}.',
-            planAlertNoTargets: 'Tiada pelan sandaran kluster yang tersedia untuk menambah makluman baharu.',
+            planAlertNoTargets: 'Tiada pelan sandaran kluster yang tersedia.',
+            planAlertReselectTask:
+                'Kluster yang dikaitkan dengan tugas asal “{0}” tidak tersedia. Sila pilih tugas lain.',
             planAlertNoChannels: 'Tiada saluran pemberitahuan yang tersedia.',
             planAlertUpgradeRequired: 'Kemas kini Core untuk mencipta makluman sandaran kluster dari halaman ini.',
             planAlertUnavailable: 'Saluran makluman daripada nod utama tidak dapat dimuatkan buat masa ini.',

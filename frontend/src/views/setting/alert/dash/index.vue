@@ -36,6 +36,7 @@
                             />
                             <el-option v-if="!isEE" value="panelUpdate" :label="$t('xpack.alert.panelUpdate')" />
                         </template>
+                        <el-option value="appUpdate" :label="$t('xpack.alert.appUpdate')" />
                         <el-option value="sshLogin" :label="$t('xpack.alert.sshLogin')" />
                         <el-option value="ssl" :label="$t('xpack.alert.ssl')" />
                         <el-option value="siteEndTime" :label="$t('xpack.alert.siteEndTime')" />
@@ -90,28 +91,16 @@
                     ></el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status" width="110px">
                         <template #default="{ row }">
-                            <span v-if="isClusterAlert(row) && !row.canManage">
+                            <el-button
+                                v-permission
+                                class="alert-status"
+                                link
+                                :disabled="isClusterAlert(row) && !row.canManage"
+                                :icon="row.status === 'Enable' ? 'VideoPlay' : 'VideoPause'"
+                                :type="row.status === 'Enable' ? 'success' : 'danger'"
+                                @click="updateAlertStatus(row.status === 'Enable' ? 'disable' : 'enable', row)"
+                            >
                                 {{ $t(row.status === 'Enable' ? 'commons.status.enabled' : 'commons.status.disabled') }}
-                            </span>
-                            <el-button
-                                v-else-if="row.status === 'Enable'"
-                                v-permission
-                                @click="updateAlertStatus('disable', row)"
-                                link
-                                icon="VideoPlay"
-                                type="success"
-                            >
-                                {{ $t('commons.status.enabled') }}
-                            </el-button>
-                            <el-button
-                                v-permission
-                                v-else
-                                icon="VideoPause"
-                                link
-                                type="danger"
-                                @click="updateAlertStatus('enable', row)"
-                            >
-                                {{ $t('commons.status.disabled') }}
                             </el-button>
                         </template>
                     </el-table-column>
@@ -229,10 +218,10 @@ const buttons = [
     {
         label: i18n.global.t('commons.button.edit'),
         permission: true,
-        show: (row: AlertRow) => !isClusterAlert(row) || row.canManage,
+        show: (row: AlertRow) => !isClusterAlert(row) || row.canManage || row.canReassign === true,
         click: function (row: AlertRow) {
             if (isClusterAlert(row)) {
-                if (row.canManage) addTaskRef.value.acceptClusterPlan(row);
+                addTaskRef.value.acceptClusterPlan(row);
                 return;
             }
             openView('edit', row);
@@ -278,6 +267,7 @@ const changeSort = ({ prop, order }) => {
 
 const formatTitle = (row: AlertRow) => {
     if (isClusterAlert(row)) return t('xpack.alert.notificationTitle', [t('cronjob.clusterBackup'), row.planName]);
+    if (row.type === 'appUpdate') return t('xpack.alert.appUpdate');
     return getCronjobAlertTitle(row, (type, taskName) =>
         t('xpack.alert.notificationTitle', [t('cronjob.' + type), taskName]),
     );
@@ -304,6 +294,7 @@ const formatRule = (row: AlertRow) => {
         siteEndTime: () => t('xpack.alert.timeRule', [row.cycle, row.sendCount]),
         panelPwdEndTime: () => t('xpack.alert.timeRule', [row.cycle, row.sendCount]),
         panelUpdate: () => t('xpack.alert.panelUpdateRule', [row.cycle, row.sendCount]),
+        appUpdate: () => t('xpack.alert.appUpdateRule', [row.sendCount]),
         cpu: () => t('xpack.alert.avgRule', [row.cycle, t(`xpack.alert.${row.type}Name`), row.count, row.sendCount]),
         memory: () => t('xpack.alert.avgRule', [row.cycle, t(`xpack.alert.${row.type}Name`), row.count, row.sendCount]),
         load: () => t('xpack.alert.avgRule', [row.cycle, t(`xpack.alert.${row.type}Name`), row.count, row.sendCount]),
@@ -483,6 +474,10 @@ watch([currentNode, showClusterAlerts], changeFilter);
 </script>
 
 <style lang="scss" scoped>
+.alert-status.is-link:disabled {
+    color: var(--el-button-text-color);
+}
+
 .dropdowns {
     display: flex;
     flex-wrap: wrap;

@@ -8294,6 +8294,9 @@ const message = {
             siteEndTime: 'Expiração do Site',
             panelPwdEndTime: 'Expiração da Senha do Painel',
             panelUpdate: 'Nova Versão do Painel Disponível',
+            appUpdate: 'Notificação de Novas Versões de Aplicativos',
+            appUpdateHelper:
+                'Apenas os aplicativos em Loja de Aplicativos → Atualizações são contabilizados. Aplicativos e versões ignorados são excluídos.',
             cpu: 'Alerta de CPU do Servidor',
             memory: 'Alerta de Memória do Servidor',
             load: 'Alerta de Carga do Servidor',
@@ -8362,6 +8365,7 @@ const message = {
             timeRule: 'Tempo restante menor que {0} dias (se não tratado, será reenviado no próximo dia)',
             panelUpdateRule:
                 'Envia um alerta quando uma nova versão do painel é detectada (se não tratado, será reenviado no próximo dia)',
+            appUpdateRule: 'Enviar até {0} lembretes por dia quando houver atualizações de aplicativos disponíveis',
             avgRule: 'Uso médio de {1} excede {2}% em {0} minutos, dispara alerta, envia {3} vezes por dia',
             diskRule:
                 'Uso de disco para o diretório de montagem {0} excede {1}{2}, dispara alerta, envia {3} vezes por dia',
@@ -8957,7 +8961,9 @@ const message = {
             planNextRun: 'Próxima execução',
             planScheduleCustomHelp:
                 'Use uma expressão cron de cinco campos, como {0}, ou um intervalo, como {1} ou {2}.',
-            planAlertNoTargets: 'Não há planos de backup de cluster disponíveis para criar um alerta.',
+            planAlertNoTargets: 'Não há planos de backup de cluster disponíveis.',
+            planAlertReselectTask:
+                'O cluster associado à tarefa original “{0}” está indisponível. Selecione outra tarefa.',
             planAlertNoChannels: 'Nenhum canal de notificação de alertas está disponível.',
             planAlertUpgradeRequired: 'Atualize o Core para criar alertas de backup de cluster nesta página.',
             planAlertUnavailable: 'Não foi possível carregar os canais de alerta do nó principal no momento.',

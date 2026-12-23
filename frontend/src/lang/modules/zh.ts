@@ -7522,6 +7522,8 @@ const message = {
             siteEndTime: '网站到期',
             panelPwdEndTime: '面板密码到期',
             panelUpdate: '面板新版本提醒',
+            appUpdate: '应用新版本提醒',
+            appUpdateHelper: '以「应用商店 → 可升级」列表为准，已忽略的应用和版本不计入。',
             cpu: '面板服务器 CPU 过高告警',
             memory: '面板服务器内存过高告警',
             load: '面板服务器负载过高告警',
@@ -7580,6 +7582,7 @@ const message = {
 
             timeRule: '剩余时间小于 {0} 天 (如未处理，次日会重新发送)',
             panelUpdateRule: '检测到面板有新版本时发送一次 (如未处理，次日会重新发送)',
+            appUpdateRule: '检测到有应用可升级时，每天最多提醒 {0} 次',
             avgRule: '{0} 分钟内平均{1}占用超过 {2}% 触发，每天发送 {3} 次',
             diskRule: '挂载目录「 {0} 」的磁盘占用超过 {1}{2} 触发，每天发送 {3} 次',
             allDiskRule: '磁盘占用超过 {0}{1} 触发，每天发送 {2} 次',
@@ -8147,7 +8150,8 @@ const message = {
         cluster: {
             planNextRun: '下次执行',
             planScheduleCustomHelp: '支持五段 Cron 表达式（如 {0}）或执行间隔（如 {1}、{2}）。',
-            planAlertNoTargets: '暂无可新建告警的集群备份计划。',
+            planAlertNoTargets: '暂无可选的集群备份计划。',
+            planAlertReselectTask: '原任务「{0}」关联的集群不可用，请重新选择任务。',
             planAlertNoChannels: '暂无可用的告警渠道。',
             planAlertUpgradeRequired: '请更新 Core 后，再从此处创建集群备份告警。',
             planAlertUnavailable: '暂时无法读取主节点的告警渠道。',

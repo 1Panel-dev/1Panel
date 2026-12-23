@@ -8100,6 +8100,9 @@ const message = {
             siteEndTime: 'ウェブサイト期限切れ',
             panelPwdEndTime: 'パネルパスワード期限切れ',
             panelUpdate: '新しいパネルバージョンあり',
+            appUpdate: 'アプリの新バージョン通知',
+            appUpdateHelper:
+                '「アプリストア → 更新」に表示されるアプリが対象です。無視したアプリとバージョンは除外されます。',
             cpu: 'サーバーCPUアラート',
             memory: 'サーバーメモリアラート',
             load: 'サーバーロードアラート',
@@ -8166,6 +8169,7 @@ const message = {
             timeRule: '残り時間が{0}日未満（処理されない場合、翌日再送信）',
             panelUpdateRule:
                 '新しいパネルバージョンが検出されたときに1回アラートを送信（処理されない場合、翌日再送信）',
+            appUpdateRule: '更新可能なアプリがある場合、1 日に最大 {0} 回通知します',
             avgRule: '{0} 分以内の平均 {1} 使用率が {2}% を超えるとアラートを発生させ、1日 {3} 回送信します',
             diskRule: 'マウントディレクトリ{0}のディスク使用率が{1}{2}を超過するとアラートがトリガーされ、1日{3}回送信',
             allDiskRule: 'ディスク使用率が{0}{1}を超過するとアラートがトリガーされ、1日{2}回送信',
@@ -8746,7 +8750,9 @@ const message = {
             planNextRun: '次回実行',
             planScheduleCustomHelp:
                 '{0} のような5フィールドの cron 式、または {1} や {2} のような間隔を入力してください。',
-            planAlertNoTargets: '新しいアラートを追加できるクラスターバックアップ計画がありません。',
+            planAlertNoTargets: '選択できるクラスターバックアップ計画がありません。',
+            planAlertReselectTask:
+                '元のタスク「{0}」に関連付けられたクラスターを利用できません。タスクを選択し直してください。',
             planAlertNoChannels: '利用できるアラート通知チャネルがありません。',
             planAlertUpgradeRequired:
                 'この画面からクラスターバックアップのアラートを作成するには、Core を更新してください。',

@@ -31,7 +31,6 @@ func Init() {
 	loadLocalDir()
 
 	initDockerConf()
-	initAlertTask()
 	initMonitorDB()
 }
 
@@ -156,7 +155,7 @@ func initDockerConf() {
 	}
 }
 
-func initAlertTask() {
+func InitAlertTask() {
 	service.NewIAlertTaskHelper().ResetTask()
 }
 
