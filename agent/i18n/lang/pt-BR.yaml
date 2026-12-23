@@ -226,6 +226,7 @@ ErrLogFileToLarge: 'O arquivo de log excede 500 MB e não pode ser aberto'
 FileDropFailed: 'Falha ao limpar arquivo {{ .name }}: {{ .err }}'
 FileDropSuccess: 'Arquivo {{ .name }} limpo com sucesso, {{ .count }} arquivos removidos, {{ .size }} de espaço em disco liberado'
 FileDropSum: 'Limpeza de arquivos concluída com sucesso, total de {{ .count }} arquivos removidos, total de {{ .size }} de espaço em disco liberado'
+ErrArchivePasswordRequired: 'Este arquivo está criptografado. Insira a senha do arquivo.'
 ErrBadDecrypt: 'Erro de senha de descriptografia do pacote compactado, descompactação falhou, verifique e'
 
 # site

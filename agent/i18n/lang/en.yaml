@@ -226,6 +226,7 @@ ErrLogFileToLarge: 'Log file exceeds 500 MB'
 FileDropFailed: 'File cleanup failed: {{ .name }} {{ .err }}'
 FileDropSuccess: 'Cleaned {{ .name }}; files: {{ .count }}, freed: {{ .size }}'
 FileDropSum: 'Cleanup done; files: {{ .count }}, freed: {{ .size }}'
+ErrArchivePasswordRequired: 'This archive is encrypted. Enter the archive password.'
 ErrBadDecrypt: 'Wrong archive password; extract failed'
 
 # website

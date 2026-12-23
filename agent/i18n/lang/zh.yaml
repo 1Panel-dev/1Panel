@@ -226,6 +226,7 @@ ErrLogFileToLarge: "日志文件超过 500M，无法打开"
 FileDropFailed: "清理文件 {{ .name }} 失败 {{ .err }}"
 FileDropSuccess: "清理 {{ .name }} 成功，文件 {{ .count }}，释放 {{ .size }}"
 FileDropSum: "文件清理完成，共 {{ .count }}，释放 {{ .size }}"
+ErrArchivePasswordRequired: '该压缩包已加密，请输入压缩密码'
 ErrBadDecrypt: "压缩包密码错误，解压失败，请检查后重试"
 
 # 网站

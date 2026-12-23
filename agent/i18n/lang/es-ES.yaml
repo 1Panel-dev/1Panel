@@ -226,6 +226,7 @@ ErrLogFileToLarge: 'El archivo de registro supera los 500 MB y no se puede abrir
 FileDropFailed: 'Error al limpiar el archivo {{ .name }}: {{ .err }}'
 FileDropSuccess: 'Archivo {{ .name }} limpiado correctamente, {{ .count }} archivos eliminados, {{ .size }} de espacio liberado'
 FileDropSum: 'Limpieza de archivos completada, total {{ .count }} archivos eliminados, {{ .size }} de espacio liberado'
+ErrArchivePasswordRequired: 'Este archivo está cifrado. Introduzca la contraseña del archivo.'
 ErrBadDecrypt: 'Error de contraseña de descifrado del paquete comprimido, descompresión fallida, compruebe e inténtelo de nuevo'
 
 # sitio web

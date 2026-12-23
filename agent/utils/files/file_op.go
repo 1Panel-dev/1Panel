@@ -2140,6 +2140,17 @@ func (f FileOp) Decompress(ctx context.Context, srcFile string, dst string, cTyp
 }
 
 func (f FileOp) DecompressWithOptions(ctx context.Context, srcFile string, dst string, cType CompressType, secret string, options DecompressOptions) error {
+	var encrypted bool
+	if cType == TarGz {
+		var err error
+		encrypted, err = f.IsOpenSSLEncrypted(srcFile)
+		if err != nil {
+			return err
+		}
+		if encrypted && secret == "" {
+			return buserr.New("ErrArchivePasswordRequired")
+		}
+	}
 	if cType == Zip {
 		handled, err := f.decompressZipWithPathCompatibility(ctx, srcFile, dst, options)
 		if handled || err != nil {
@@ -2163,20 +2174,18 @@ func (f FileOp) DecompressWithOptions(ctx context.Context, srcFile string, dst s
 				return nil
 			}
 			shellErr = err
-			if cType == TarGz {
-				if strings.Contains(err.Error(), "bad decrypt") {
+			if encrypted {
+				// With a large archive tar may reject the stream before OpenSSL
+				// reaches the end of the file and reports "bad decrypt".
+				msg := err.Error()
+				if strings.Contains(msg, "bad decrypt") || strings.Contains(msg, "not in gzip format") ||
+					strings.Contains(msg, "Unrecognized archive format") || strings.Contains(msg, "invalid magic") {
 					return buserr.New("ErrBadDecrypt")
 				}
-				if retryErr := extractWithShellOptions(ctx, shellArchiver, srcFile, dst, "-", options); retryErr == nil {
-					return nil
-				} else if strings.Contains(retryErr.Error(), "bad decrypt") {
-					return buserr.New("ErrBadDecrypt")
-				} else {
-					shellErr = retryErr
-				}
+				return err
 			}
 		} else {
-			if cType == Rar || cType == X7z {
+			if encrypted || cType == Rar || cType == X7z {
 				return err
 			}
 		}
@@ -2429,6 +2438,23 @@ func CopyCustomAppFile(srcPath, dstPath string) error {
 		return fmt.Errorf("failed to rename temporary file to %s: %v", dstPath, err)
 	}
 	return nil
+}
+
+func (f FileOp) IsOpenSSLEncrypted(filePath string) (bool, error) {
+	const saltedHeader = "Salted__"
+	file, err := f.Fs.Open(filePath)
+	if err != nil {
+		return false, err
+	}
+	defer file.Close()
+	var header [len(saltedHeader)]byte
+	if _, err := io.ReadFull(file, header[:]); err != nil {
+		if err == io.EOF || err == io.ErrUnexpectedEOF {
+			return false, nil
+		}
+		return false, err
+	}
+	return string(header[:]) == saltedHeader, nil
 }
 
 func OpensslEncrypt(filePath, secret string) error {
