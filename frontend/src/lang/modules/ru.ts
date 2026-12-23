@@ -3891,6 +3891,9 @@ const message = {
         clearRecycleBin: 'Очистить',
         clearRecycleBinHelper: 'Вы хотите очистить корзину?',
         favorite: 'Избранное',
+        favoriteProtection: 'Защита избранного от удаления',
+        favoriteProtectionHelp:
+            'При включении избранное, содержимое избранных папок и папки с избранными элементами нельзя удалить или переместить в корзину.',
         removeFavorite: 'Удалить из избранного?',
         addFavorite: 'Добавить/Удалить в избранное',
         addFavoriteAction: 'Добавить в избранное',

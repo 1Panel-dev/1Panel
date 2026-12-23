@@ -45,12 +45,17 @@ export const createFileBackup = (path: string) => {
     return http.post<string>('files/backup', { path });
 };
 
+export const checkFileDelete = (paths: string[], node?: string) => {
+    const query = node ? `?operateNode=${encodeURIComponent(node)}` : '';
+    return http.post<boolean>(`files/del/check${query}`, { paths });
+};
+
 export const deleteFile = (form: File.FileDelete) => {
     return http.post<File.File>('files/del', form);
 };
 
 export const deleteFileByNode = (form: File.FileDelete, node: string) => {
-    return http.post<File.File>('files/del?operateNode=' + node, form);
+    return http.post<File.File>('files/del?operateNode=' + encodeURIComponent(node), form);
 };
 
 export const batchDeleteFile = (form: File.FileBatchDelete) => {

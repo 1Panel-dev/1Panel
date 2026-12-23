@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'Parola en az 4 karakter olmalıdır'
 ErrFileShareRateLimit: 'Çok fazla istek gönderildi, lütfen daha sonra tekrar deneyin'
 ErrCmdNotFound: '{{ .name }} komutu mevcut değil, lütfen önce bu komutu host a yükleyin'
 ErrSourcePathNotFound: 'Kaynak dizin mevcut değil'
+ErrFavoriteDeleteProtected: "Bu silme işlemi korunan bir favoriyi etkiliyor. Önce ilgili öğeyi favorilerden çıkarın."
 ErrFavoriteExist: 'Bu yol zaten favorilere eklendi'
 ErrInvalidChar: 'Yasak karakterlere izin verilmiyor'
 ErrPathNotDelete: 'Seçilen dizin silinemez'

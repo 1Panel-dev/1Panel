@@ -3921,6 +3921,9 @@ const message = {
         clearRecycleBin: 'Vaciar',
         clearRecycleBinHelper: '¿Desea vaciar la papelera?',
         favorite: 'Favoritos',
+        favoriteProtection: 'Proteger favoritos contra el borrado',
+        favoriteProtectionHelp:
+            'Si se activa, los favoritos, el contenido de las carpetas favoritas y las carpetas que contienen favoritos no se pueden borrar ni mover a la papelera.',
         removeFavorite: '¿Eliminar de favoritos?',
         addFavorite: 'Agregar/Quitar de favoritos',
         addFavoriteAction: 'Agregar a favoritos',

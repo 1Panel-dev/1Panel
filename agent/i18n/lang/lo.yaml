@@ -208,6 +208,7 @@ ErrFileSharePasswordPolicy: 'ລະຫັດຜ່ານຕ້ອງມີຢ່
 ErrFileShareRateLimit: 'ຄຳຮ້ອງຂໍຫຼາຍເກີນໄປ, ກະລຸນາລອງໃໝ່ພາຍຫຼັງ'
 ErrCmdNotFound: 'ບໍ່ພົບຄຳສັ່ງ: {{ .name }}'
 ErrSourcePathNotFound: 'ບໍ່ມີໂຟນເດີຕົ້ນທາງຢູ່'
+ErrFavoriteDeleteProtected: "ການລຶບນີ້ກະທົບລາຍການທີ່ມັກທີ່ຖືກປ້ອງກັນ. ກະລຸນາເອົາລາຍການດັ່ງກ່າວອອກຈາກລາຍການທີ່ມັກກ່ອນ."
 ErrFavoriteExist: 'ເສັ້ນທາງນີ້ຢູ່ໃນລາຍການທີ່ມັກແລ້ວ'
 ErrInvalidChar: 'ບໍ່ອະນຸຍາດໃຫ້ໃຊ້ຕົວອັກສອນທີ່ບໍ່ຖືກຕ້ອງ'
 ErrPathNotDelete: 'ໂຟນເດີທີ່ເລືອກບໍ່ສາມາດລຶບໄດ້'

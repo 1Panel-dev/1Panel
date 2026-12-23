@@ -55,10 +55,18 @@
 </template>
 <script lang="ts" setup>
 import i18n from '@/lang';
+import { isAxiosError } from 'axios';
 import { ref } from 'vue';
 import { File } from '@/api/interface/file';
 import { getIcon } from '@/utils/file';
-import { deleteFile, deleteFileByNode, getRecycleStatus, getRecycleStatusByNode } from '@/api/modules/files';
+import {
+    checkFileDelete,
+    deleteFile,
+    deleteFileByNode,
+    getRecycleStatus,
+    getRecycleStatusByNode,
+} from '@/api/modules/files';
+import { ResultEnum } from '@/enums/http-enum';
 import { MsgSuccess, MsgWarning } from '@/utils/message';
 import { loadBaseDir } from '@/api/modules/setting';
 
@@ -136,7 +144,24 @@ const onConfirm = async () => {
                 }
             }
         }
-        // Validate the entire snapshot before starting any destructive request.
+        if (requestedFiles.length > 1) {
+            const paths = requestedFiles.map((file) => file.path);
+            try {
+                const res = await checkFileDelete(paths, node);
+                if (res?.code !== ResultEnum.SUCCESS || res.data !== true) {
+                    MsgWarning(i18n.global.t('commons.res.commonError'));
+                    return;
+                }
+            } catch (error) {
+                if (isAxiosError(error) && error.response?.status === ResultEnum.NOTFOUND) {
+                    MsgWarning(i18n.global.t('commons.msg.notSupportOperation'));
+                }
+                return;
+            }
+        }
+        if (version !== dialogVersion || !open.value) {
+            return;
+        }
         const results = await Promise.allSettled(
             requestedFiles.map((file) => {
                 const request = { path: file.path, isDir: file.isDir, forceDelete: force };

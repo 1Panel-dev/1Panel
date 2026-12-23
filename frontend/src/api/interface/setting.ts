@@ -25,6 +25,7 @@ export namespace Setting {
         appStoreSyncStatus: string;
 
         fileRecycleBin: string;
+        fileFavoriteProtection?: 'Enable' | 'Disable';
         localSSHConnShow: string;
         firewallPortWhiteList: string;
     }

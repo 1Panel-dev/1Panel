@@ -3823,6 +3823,9 @@ const message = {
         clearRecycleBin: 'クリーン',
         clearRecycleBinHelper: 'リサイクルビンを掃除しますか？',
         favorite: 'お気に入り',
+        favoriteProtection: 'お気に入りの削除を防止',
+        favoriteProtectionHelp:
+            '有効にすると、お気に入り、お気に入りのフォルダー内の項目、お気に入りを含むフォルダーの削除やごみ箱への移動ができません。',
         removeFavorite: 'お気に入りから取り外しますか？',
         addFavorite: 'お気に入りの追加/削除',
         addFavoriteAction: 'お気に入りに追加',

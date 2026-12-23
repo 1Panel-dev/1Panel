@@ -3905,6 +3905,9 @@ const message = {
         clearRecycleBin: 'Bersihkan',
         clearRecycleBinHelper: 'Adakah anda mahu membersihkan tong kitar semula?',
         favorite: 'Kegemaran',
+        favoriteProtection: 'Lindungi kegemaran daripada pemadaman',
+        favoriteProtectionHelp:
+            'Apabila dihidupkan, kegemaran, kandungan folder kegemaran dan folder yang mengandungi kegemaran tidak boleh dipadam atau dipindahkan ke tong kitar semula.',
         removeFavorite: 'Buang daripada kegemaran?',
         addFavorite: 'Tambah/Buang ke Kegemaran',
         addFavoriteAction: 'Tambah ke Kegemaran',

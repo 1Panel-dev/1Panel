@@ -218,6 +218,7 @@ ErrFileSharePasswordPolicy: 'Password must be at least 4 characters'
 ErrFileShareRateLimit: 'Too many requests, please try again later'
 ErrCmdNotFound: 'Command not found: {{ .name }}'
 ErrSourcePathNotFound: 'Source directory does not exist'
+ErrFavoriteDeleteProtected: "This deletion affects a protected favorite. Remove the affected item from favorites first."
 ErrFavoriteExist: 'Path already in favorites'
 ErrInvalidChar: 'Illegal characters are not allowed'
 ErrPathNotDelete: 'The selected directory cannot be deleted'

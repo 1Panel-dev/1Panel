@@ -3589,6 +3589,9 @@ const message = {
         clearRecycleBin: '清空回收站',
         clearRecycleBinHelper: '是否清空回收站？',
         favorite: '收藏夾',
+        favoriteProtection: '收藏防誤刪',
+        favoriteProtectionHelp:
+            '開啟後，收藏的檔案和目錄、收藏目錄下的內容，以及包含收藏項目的目錄都無法刪除或移入資源回收筒。',
         removeFavorite: '是否從收藏夾移出？',
         addFavorite: '新增/移出收藏夾',
         addFavoriteAction: '收藏',

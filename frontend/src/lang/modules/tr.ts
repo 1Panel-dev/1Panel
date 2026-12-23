@@ -3896,6 +3896,9 @@ const message = {
         clearRecycleBin: 'Temizle',
         clearRecycleBinHelper: 'Geri dönüşüm kutusunu temizlemek istiyor musunuz?',
         favorite: 'Favoriler',
+        favoriteProtection: 'Favorileri silinmeye karşı koru',
+        favoriteProtectionHelp:
+            'Etkinleştirildiğinde favoriler, favori klasörlerin içeriği ve favori içeren klasörler silinemez veya geri dönüşüm kutusuna taşınamaz.',
         removeFavorite: 'Favorilerden kaldır?',
         addFavorite: 'Favorilere Ekle/Kaldır',
         addFavoriteAction: 'Favorilere ekle',

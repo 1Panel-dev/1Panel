@@ -17881,6 +17881,44 @@ const docTemplate = `{
 				}
 			}
 		},
+		"/files/del/check": {
+			"post": {
+				"consumes": [
+					"application/json"
+				],
+				"parameters": [
+					{
+						"description": "request",
+						"in": "body",
+						"name": "request",
+						"required": true,
+						"schema": {
+							"$ref": "#/definitions/request.FilePathsCheck"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"schema": {
+							"type": "boolean"
+						}
+					}
+				},
+				"security": [
+					{
+						"ApiKeyAuth": []
+					},
+					{
+						"Timestamp": []
+					}
+				],
+				"summary": "Check file deletion restrictions",
+				"tags": [
+					"File"
+				]
+			}
+		},
 		"/files/depth/size": {
 			"post": {
 				"consumes": [
@@ -36649,7 +36687,8 @@ const docTemplate = `{
 					"enum": [
 						"SystemIP",
 						"DockerSockPath",
-						"FileRecycleBin"
+						"FileRecycleBin",
+						"FileFavoriteProtection"
 					],
 					"type": "string"
 				},
@@ -46339,6 +46378,9 @@ const docTemplate = `{
 					"type": "string"
 				},
 				"dockerSockPath": {
+					"type": "string"
+				},
+				"fileFavoriteProtection": {
 					"type": "string"
 				},
 				"fileRecycleBin": {

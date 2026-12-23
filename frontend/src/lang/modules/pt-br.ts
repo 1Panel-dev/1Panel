@@ -3915,6 +3915,9 @@ const message = {
         clearRecycleBin: 'Limpar',
         clearRecycleBinHelper: 'Você deseja limpar a lixeira?',
         favorite: 'Favoritos',
+        favoriteProtection: 'Proteger favoritos contra exclusão',
+        favoriteProtectionHelp:
+            'Ao ativar, favoritos, itens em pastas favoritas e pastas que contêm favoritos não podem ser excluídos nem movidos para a lixeira.',
         removeFavorite: 'Remover dos favoritos?',
         addFavorite: 'Adicionar/Remover aos favoritos',
         addFavoriteAction: 'Adicionar aos favoritos',

@@ -3731,6 +3731,9 @@ const message = {
         clearRecycleBin: 'ລ້າງ',
         clearRecycleBinHelper: 'ລ້າງຖັງຂີ້ເຫຍື້ອ?',
         favorite: 'ລາຍການທີ່ມັກ',
+        favoriteProtection: 'ປ້ອງກັນການລຶບລາຍການທີ່ມັກ',
+        favoriteProtectionHelp:
+            'ເມື່ອເປີດໃຊ້ ຈະບໍ່ສາມາດລຶບ ຫຼື ຍ້າຍລາຍການທີ່ມັກ, ເນື້ອຫາໃນໂຟນເດີທີ່ມັກ ແລະ ໂຟນເດີທີ່ມີລາຍການທີ່ມັກໄປຖັງຂີ້ເຫຍື້ອໄດ້.',
         removeFavorite: 'ເອົາອອກຈາກລາຍການທີ່ມັກ?',
         addFavorite: 'ເພີ່ມ/ເອົາອອກ ຈາກລາຍການທີ່ມັກ',
         addFavoriteAction: 'ເພີ່ມເຂົ້າໃນລາຍການທີ່ມັກ',

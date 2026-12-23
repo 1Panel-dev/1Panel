@@ -223,6 +223,39 @@ func (b *BaseApi) CreateFile(c *gin.Context) {
 	helper.Success(c)
 }
 
+func fileDeleteError(c *gin.Context, err error) {
+	var be buserr.BusinessError
+	if errors.As(err, &be) && be.Msg == "ErrFavoriteDeleteProtected" {
+		helper.ErrorWithDetail(c, http.StatusBadRequest, be.Msg, be)
+		return
+	}
+	helper.InternalServer(c, err)
+}
+
+// @Tags File
+// @Summary Check file deletion restrictions
+// @Accept json
+// @Param request body request.FilePathsCheck true "request"
+// @Success 200 {boolean} boolean
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /files/del/check [post]
+func (b *BaseApi) CheckFileDelete(c *gin.Context) {
+	var req request.FilePathsCheck
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	if len(req.Paths) == 0 {
+		helper.BadRequest(c, errors.New("empty paths"))
+		return
+	}
+	if err := fileService.CheckDelete(req.Paths...); err != nil {
+		fileDeleteError(c, err)
+		return
+	}
+	helper.SuccessWithData(c, true)
+}
+
 // @Tags File
 // @Summary Delete file
 // @Accept json
@@ -237,9 +270,8 @@ func (b *BaseApi) DeleteFile(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	err := fileService.Delete(req)
-	if err != nil {
-		helper.InternalServer(c, err)
+	if err := fileService.Delete(req); err != nil {
+		fileDeleteError(c, err)
 		return
 	}
 	helper.Success(c)
@@ -259,9 +291,8 @@ func (b *BaseApi) BatchDeleteFile(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	err := fileService.BatchDelete(req)
-	if err != nil {
-		helper.InternalServer(c, err)
+	if err := fileService.BatchDelete(req); err != nil {
+		fileDeleteError(c, err)
 		return
 	}
 	helper.Success(c)

@@ -3770,6 +3770,9 @@ const message = {
         clearRecycleBin: '정리',
         clearRecycleBinHelper: '휴지통을 정리하시겠습니까?',
         favorite: '즐겨찾기',
+        favoriteProtection: '즐겨찾기 삭제 방지',
+        favoriteProtectionHelp:
+            '활성화하면 즐겨찾기, 즐겨찾기 폴더 안의 항목, 즐겨찾기를 포함하는 폴더를 삭제하거나 휴지통으로 이동할 수 없습니다.',
         removeFavorite: '즐겨찾기에서 제거하시겠습니까?',
         addFavorite: '즐겨찾기 추가 / 제거',
         addFavoriteAction: '즐겨찾기에 추가',
