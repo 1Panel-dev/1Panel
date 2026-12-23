@@ -247,7 +247,10 @@
                                             />
                                         </div>
                                         <div class="metric-item metric-primary metric-memory">
-                                            <span>
+                                            <span v-if="item.type === 'hygon' && !item.memTotal">
+                                                {{ $t('aiTools.gpu.memoryUsage') }}
+                                            </span>
+                                            <span v-else>
                                                 {{
                                                     $t(
                                                         item.type !== 'ascend' && item.sharedMemory
@@ -262,7 +265,10 @@
                                                     <el-icon><InfoFilled /></el-icon>
                                                 </el-tooltip>
                                             </span>
-                                            <strong>
+                                            <strong v-if="item.type === 'hygon' && !item.memTotal">
+                                                {{ item.memoryUtil || '—' }}
+                                            </strong>
+                                            <strong v-else>
                                                 <span
                                                     v-for="(part, index) in formatMemory(
                                                         item.memUsed,
@@ -306,20 +312,23 @@
                                             </strong>
                                         </div>
                                         <div class="metric-item">
-                                            <span>
-                                                {{
-                                                    item.type === 'ascend'
-                                                        ? $t('commons.table.status')
-                                                        : $t('aiTools.gpu.fanSpeed')
-                                                }}
-                                            </span>
-                                            <strong v-if="item.type === 'ascend'">{{ item.health || 'N/A' }}</strong>
-                                            <strong v-else>
-                                                {{
-                                                    [item.fanSpeed, item.fanRPM].filter(isAvailable).join(' / ') ||
-                                                    'N/A'
-                                                }}
-                                            </strong>
+                                            <template v-if="item.type === 'ascend'">
+                                                <span>{{ $t('commons.table.status') }}</span>
+                                                <strong>{{ item.health || 'N/A' }}</strong>
+                                            </template>
+                                            <template v-else-if="item.type === 'hygon'">
+                                                <span>{{ $t('aiTools.gpu.memoryTemperature') }}</span>
+                                                <strong>{{ formatTemperature(item.memoryTemperature || '') }}</strong>
+                                            </template>
+                                            <template v-else>
+                                                <span>{{ $t('aiTools.gpu.fanSpeed') }}</span>
+                                                <strong>
+                                                    {{
+                                                        [item.fanSpeed, item.fanRPM].filter(isAvailable).join(' / ') ||
+                                                        'N/A'
+                                                    }}
+                                                </strong>
+                                            </template>
                                         </div>
                                     </div>
                                 </el-card>
@@ -780,6 +789,7 @@ const vendorTitle = (vendor: string): string => {
         xpu: 'Intel',
         ascend: 'Huawei Ascend',
         amd: 'AMD',
+        hygon: 'Hygon',
     };
     if (vendor === 'mixed') {
         const vendors = new Set(gpuInfo.value.gpu.map((device) => device.type as string));
@@ -835,6 +845,7 @@ const summaryMemoryUsage = (vendor?: string) => {
         used = used !== null && deviceUsed !== null && deviceUsed >= 0 ? used + deviceUsed * 1024 ** 2 : null;
         total = total !== null && deviceTotal !== null && deviceTotal >= 0 ? total + deviceTotal * 1024 ** 2 : null;
     }
+    if (used === null && total === null) return null;
     return {
         used,
         total,
@@ -1029,6 +1040,7 @@ const checkDescription = (check: AI.GPUEnvironmentCheck) => {
         intel: 'xpu-smi',
         ascend: 'npu-smi',
         amd: 'amd-smi',
+        hygon: 'hy-smi',
     };
     const tool = managementTools[check.vendor];
     let key: string;
@@ -1409,6 +1421,7 @@ const openHistory = (item: AcceleratorDevice | AI.XpuInfo['xpu'][number]) => {
 };
 
 const deviceTitle = (item: AcceleratorDevice) => {
+    if (item.type === 'hygon') return `HCU ${item.index}`;
     return item.type === 'ascend' ? `Chip ${item.chipIndex}` : `GPU ${item.index}`;
 };
 
@@ -1450,6 +1463,7 @@ const formatTemperature = (value: string) => {
 };
 
 const memoryPercentage = (item: AcceleratorDevice): number | null => {
+    if (item.type === 'hygon' && !item.memTotal) return item.memoryUtil ? percentage(item.memoryUtil) : null;
     return memoryPercentageValues(item.memUsed, item.memTotal);
 };
 
@@ -1468,10 +1482,7 @@ const formatMemory = (usedValue: string, totalValue: string) => {
     if (used === null || total === null) {
         return `${usedValue} / ${totalValue}`;
     }
-    if (total >= 1024) {
-        return `${formatQuantity(used / 1024)} / ${formatQuantity(total / 1024)} GiB`;
-    }
-    return `${formatQuantity(used)} / ${formatQuantity(total)} MiB`;
+    return `${computeSizeForDocker(used * 1024 ** 2)} / ${computeSizeForDocker(total * 1024 ** 2)}`;
 };
 
 const memoryMiB = (value: string): number | null => {
@@ -1496,8 +1507,6 @@ const memoryMiB = (value: string): number | null => {
     const factor = factors[parsed.unit];
     return factor === undefined ? null : parsed.value * factor;
 };
-
-const formatQuantity = (value: number) => Number(value.toFixed(1)).toString();
 
 const hasUsage = (usedValue?: string, totalValue?: string) => {
     return isAvailable(usedValue) || isAvailable(totalValue);

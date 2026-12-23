@@ -205,6 +205,7 @@ type GPUInfo struct {
 	PowerDraw        string `json:"powerDraw"`
 	MaxPowerLimit    string `json:"maxPowerLimit"`
 	MemoryUsage      string `json:"memoryUsage"`
+	MemoryUtil       string `json:"memoryUtil,omitempty"`
 	MemUsed          string `json:"memUsed"`
 	MemTotal         string `json:"memTotal"`
 	FanSpeed         string `json:"fanSpeed"`

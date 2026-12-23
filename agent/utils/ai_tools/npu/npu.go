@@ -62,28 +62,42 @@ func parseAscendSMI(data string) *Info {
 		info.DriverVersion = match[1]
 	}
 
-	processSection := false
+	processColumn := 0
+	idleNPUs := make(map[uint]bool)
 	deviceIndexes := make(map[ascendDeviceKey]int)
 	chipMetricsHeader := ""
 	var pending *Device
 
 	for _, line := range strings.Split(data, "\n") {
+		cells := ascendTableCells(line)
 		if strings.Contains(line, "Process id") && strings.Contains(line, "Process memory") {
-			processSection = true
+			processColumn = 1
+			if len(cells) == 5 && cells[2] == "Process id" {
+				processColumn = 2
+			}
 			pending = nil
 			continue
 		}
 
-		cells := ascendTableCells(line)
-		if len(cells) == 3 && strings.Contains(strings.ToUpper(cells[2]), "AICORE") {
-			chipMetricsHeader = cells[2]
-			continue
-		}
-		if processSection {
-			if len(cells) != 4 && len(cells) != 5 {
+		if processColumn > 0 {
+			truncated := len(cells) == 0 && strings.HasPrefix(strings.TrimSpace(line), "|")
+			if truncated {
+				cells = ascendTableCells(line + "|")
+			}
+			if len(cells) == 0 {
+				continue
+			}
+			if id, empty := strings.CutPrefix(cells[0], "No running processes found in NPU "); empty {
+				npuID, err := strconv.ParseUint(strings.TrimSpace(id), 10, 32)
+				if err == nil && !truncated {
+					idleNPUs[uint(npuID)] = true
+				}
 				continue
 			}
 			deviceFields := strings.Fields(cells[0])
+			if processColumn == 2 && len(deviceFields) == 1 && len(cells) > 1 {
+				deviceFields = append(deviceFields, cells[1])
+			}
 			if len(deviceFields) == 0 {
 				continue
 			}
@@ -102,15 +116,28 @@ func parseAscendSMI(data string) *Info {
 			if !ok {
 				continue
 			}
-			processOffset := len(cells) - 3
-			info.Devices[index].Processes = append(info.Devices[index].Processes, Process{
-				PID:         strings.TrimSpace(cells[processOffset]),
-				ProcessName: strings.TrimSpace(cells[processOffset+1]),
-				UsedMemory:  ascendValueWithUnit(cells[processOffset+2], "MB"),
+			device := &info.Devices[index]
+			if truncated || len(cells) < processColumn+3 || len(cells) > 5 {
+				device.ProcessStatus = "unavailable"
+				continue
+			}
+			pid, err := strconv.ParseUint(cells[processColumn], 10, 32)
+			if err != nil || pid == 0 {
+				device.ProcessStatus = "unavailable"
+				continue
+			}
+			device.Processes = append(device.Processes, Process{
+				PID:         cells[processColumn],
+				ProcessName: cells[processColumn+1],
+				UsedMemory:  ascendValueWithUnit(cells[processColumn+2], "MB"),
 			})
 			continue
 		}
 
+		if len(cells) == 3 && strings.Contains(strings.ToUpper(cells[2]), "AICORE") {
+			chipMetricsHeader = cells[2]
+			continue
+		}
 		if len(cells) != 3 {
 			continue
 		}
@@ -178,9 +205,14 @@ func parseAscendSMI(data string) *Info {
 	}
 
 	for i := range info.Devices {
-		info.Devices[i].ProcessStatus = "unavailable"
-		if processSection {
-			info.Devices[i].ProcessStatus = "ok"
+		device := &info.Devices[i]
+		if device.ProcessStatus == "unavailable" {
+			continue
+		}
+		if len(device.Processes) > 0 || idleNPUs[device.NPUIndex] {
+			device.ProcessStatus = "ok"
+		} else {
+			device.ProcessStatus = "unavailable"
 		}
 	}
 	return info
