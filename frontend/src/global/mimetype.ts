@@ -198,6 +198,10 @@ export const DNSTypes = [
         value: 'HuaweiCloud',
     },
     {
+        label: 'Hurricane Electric (dns.he.net)',
+        value: 'Hurricane',
+    },
+    {
         label: 'GoDaddy',
         value: 'Godaddy',
     },

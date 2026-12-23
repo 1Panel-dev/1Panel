@@ -527,7 +527,11 @@ func (w WebsiteSSLService) obtainSSL(id uint, autoRenew bool) error {
 				}
 				switch websiteSSL.Provider {
 				case constant.DNSAccount:
-					if err = client.UseDns(ssl.DnsType(dnsAccount.Type), dnsAccount.Authorization, *websiteSSL); err != nil {
+					authorization, err := dnsChallengeAuthorization(dnsAccount)
+					if err != nil {
+						return err
+					}
+					if err = client.UseDns(ssl.DnsType(dnsAccount.Type), authorization, *websiteSSL); err != nil {
 						return err
 					}
 				case constant.Http:

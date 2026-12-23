@@ -3,11 +3,14 @@ package ssl
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"reflect"
+	"strings"
 	"time"
 
 	"github.com/go-acme/lego/v5/challenge"
+	"github.com/go-acme/lego/v5/platform/env"
 	"github.com/go-acme/lego/v5/providers/dns/acmedns"
 	"github.com/go-acme/lego/v5/providers/dns/alidns"
 	"github.com/go-acme/lego/v5/providers/dns/aliesa"
@@ -20,6 +23,7 @@ import (
 	"github.com/go-acme/lego/v5/providers/dns/freemyip"
 	"github.com/go-acme/lego/v5/providers/dns/godaddy"
 	"github.com/go-acme/lego/v5/providers/dns/huaweicloud"
+	"github.com/go-acme/lego/v5/providers/dns/hurricane"
 	"github.com/go-acme/lego/v5/providers/dns/ionos"
 	"github.com/go-acme/lego/v5/providers/dns/ionoscloud"
 	"github.com/go-acme/lego/v5/providers/dns/namecheap"
@@ -37,6 +41,7 @@ import (
 	"github.com/go-acme/lego/v5/providers/dns/vercel"
 	"github.com/go-acme/lego/v5/providers/dns/volcengine"
 	"github.com/go-acme/lego/v5/providers/dns/westcn"
+	"golang.org/x/net/idna"
 )
 
 type DnsType string
@@ -54,6 +59,7 @@ const (
 	FreeMyIP     DnsType = "FreeMyIP"
 	Godaddy      DnsType = "Godaddy"
 	HuaweiCloud  DnsType = "HuaweiCloud"
+	Hurricane    DnsType = "Hurricane"
 	Ionos        DnsType = "Ionos"
 	IonosCloud   DnsType = "IonosCloud"
 	NameCheap    DnsType = "NameCheap"
@@ -102,6 +108,30 @@ var (
 	pollingInterval    = 10 * time.Second
 	manualDnsTimeout   = 10 * time.Minute
 )
+
+// HurricaneCredentials normalizes lego credentials for account validation and DNS challenges.
+func HurricaneCredentials(raw string) (map[string]string, error) {
+	pairs, err := env.ParsePairs(raw)
+	if err != nil || strings.HasSuffix(raw, ",") {
+		// ParsePairs includes the offending pair in its error, which may expose a token.
+		return nil, fmt.Errorf("Hurricane Electric: expected comma-separated domain:token pairs")
+	}
+	profile := idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
+	credentials := make(map[string]string, len(pairs))
+	for name, token := range pairs {
+		domain, err := profile.ToASCII(strings.TrimSuffix(strings.TrimPrefix(name, "*."), "."))
+		if err != nil || !strings.Contains(domain, ".") || net.ParseIP(domain) != nil ||
+			token == "" || strings.ContainsAny(token, " \t\r\n") {
+			return nil, fmt.Errorf("Hurricane Electric: invalid domain or token")
+		}
+		credentials[domain] = token
+	}
+	// Both ParsePairs and domain normalization can merge duplicate keys.
+	if len(credentials) != strings.Count(raw, ",")+1 {
+		return nil, fmt.Errorf("Hurricane Electric: duplicate domain")
+	}
+	return credentials, nil
+}
 
 func getDNSProviderConfig(dnsType DnsType, params string, httpClient *http.Client) (challenge.Provider, error) {
 	var (
@@ -220,6 +250,23 @@ func getDNSProviderConfig(dnsType DnsType, params string, httpClient *http.Clien
 		config.PropagationTimeout = propagationTimeout
 		config.PollingInterval = pollingInterval
 		p, err = huaweicloud.NewDNSProviderConfig(config)
+	case Hurricane:
+		// lego dumps the form body, including the TXT password, in HTTP debug mode.
+		if env.GetOrDefaultBool("LEGO_DEBUG_DNS_API_HTTP_CLIENT", false) {
+			return nil, fmt.Errorf("Hurricane Electric: disable LEGO_DEBUG_DNS_API_HTTP_CLIENT to protect DNS tokens")
+		}
+		config := newDNSProviderConfig(hurricane.NewDefaultConfig(), httpClient)
+		// Never replay the credential-bearing POST to a redirect target.
+		client := *config.HTTPClient
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		config.HTTPClient = &client
+		config.Credentials, err = HurricaneCredentials(param.Token)
+		if err != nil {
+			return nil, err
+		}
+		config.PropagationTimeout = propagationTimeout
+		config.PollingInterval = pollingInterval
+		p, err = hurricane.NewDNSProviderConfig(config)
 	case Ionos:
 		config := newDNSProviderConfig(ionos.NewDefaultConfig(), httpClient)
 		config.APIKey = param.APIPrefix + "." + param.APISecret

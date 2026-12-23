@@ -5023,6 +5023,9 @@ const message = {
         cfHelper: '請勿使用 Global API Key',
         deprecated: '即將廢棄',
         deprecatedHelper: '已經停止維護，可能會在以後的某個版本廢棄，請使用騰訊雲方式解析',
+        hurricaneHelp:
+            '請先在 dns.he.net 建立 _acme-challenge.example.org 的 TXT 記錄，啟用動態更新並產生權杖。按 example.org:token 填寫，多筆用英文逗號分隔。',
+        hurricaneEdit: '留空保留現有權杖，填寫後將替換全部權杖。',
         dnsPodRemoved: '已移除',
         dnsPodRemovedTip: 'DnsPod 已被 lego v5 移除，當前帳號無法用於證書申請/續簽，請改用騰訊雲 DNS 帳號',
         dnsPodRemovedSSLTip: '此證書綁定的 DnsPod 帳號在 lego v5 已不可用，自動續簽將失敗，請將 DNS 帳號切換到騰訊雲',

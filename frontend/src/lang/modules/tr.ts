@@ -5512,6 +5512,9 @@ const message = {
         deprecated: 'kaldırılacak',
         deprecatedHelper:
             'Bakım durduruldu ve gelecek bir sürümde terk edilebilir. Lütfen analiz için Tencent Cloud yöntemini kullanın',
+        hurricaneHelp:
+            'dns.he.net üzerinde _acme-challenge.example.org için bir TXT kaydı oluşturun, dinamik güncellemeleri etkinleştirin ve bir belirteç oluşturun. example.org:token biçimini kullanın ve girdileri virgülle ayırın.',
+        hurricaneEdit: 'Mevcut belirteçleri korumak için boş bırakın. Yeni liste tüm belirteçlerin yerini alır.',
         dnsPodRemoved: 'kaldırıldı',
         dnsPodRemovedTip:
             'DnsPod, lego v5 sürümünde kaldırıldı; bu hesap sertifika başvurusu/yenilemesi için kullanılamaz. Lütfen TencentCloud DNS hesabına geçin.',

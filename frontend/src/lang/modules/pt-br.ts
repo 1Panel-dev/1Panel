@@ -5534,6 +5534,9 @@ const message = {
         deprecated: 'será descontinuado',
         deprecatedHelper:
             'A manutenção foi interrompida e pode ser abandonada em uma versão futura. Use o método Tencent Cloud para análise',
+        hurricaneHelp:
+            'Crie um registro TXT para _acme-challenge.example.org em dns.he.net, ative as atualizações dinâmicas e gere um token. Use o formato example.org:token e separe as entradas com vírgulas.',
+        hurricaneEdit: 'Deixe em branco para manter os tokens atuais. Uma nova lista substitui todos os tokens.',
         dnsPodRemoved: 'removido',
         dnsPodRemovedTip:
             'O DnsPod foi removido no lego v5; esta conta não pode ser usada para emissão/renovação de certificados. Por favor, mude para uma conta DNS do TencentCloud.',
