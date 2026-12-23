@@ -3,28 +3,11 @@
         <el-form ref="formRef" label-position="top" :model="form" @submit.prevent v-loading="loading">
             <el-form-item :label="$t('toolbox.fail2ban.banAction')" prop="banAction" :rules="Rules.requiredSelect">
                 <el-select v-model="form.banAction">
-                    <el-option value="iptables-allports" class="option">
-                        <span class="option-content">iptables-allports</span>
+                    <el-option v-for="item in availableActions" :key="item.value" :value="item.value" class="option">
+                        <span class="option-content">{{ item.value }}</span>
                         <span class="input-help option-helper">
-                            {{ $t('toolbox.fail2ban.banActionOption', ['iptables']) + $t('toolbox.fail2ban.allPorts') }}
-                        </span>
-                    </el-option>
-                    <el-option value="iptables-multiport" class="option">
-                        <span class="option-content">iptables-multiport</span>
-                        <span class="input-help option-helper">
-                            {{ $t('toolbox.fail2ban.banActionOption', ['iptables']) }}
-                        </span>
-                    </el-option>
-                    <el-option value="firewallcmd-ipset" class="option">
-                        <span class="option-content">firewallcmd-ipset</span>
-                        <span class="input-help option-helper">
-                            {{ $t('toolbox.fail2ban.banActionOption', ['firewallcmd ipset']) }}
-                        </span>
-                    </el-option>
-                    <el-option value="ufw" class="option">
-                        <span class="option-content">ufw</span>
-                        <span class="input-help option-helper">
-                            {{ $t('toolbox.fail2ban.banActionOption', ['ufw']) }}
+                            {{ $t('toolbox.fail2ban.banActionOption', [item.backend]) }}
+                            <template v-if="item.allPorts">{{ $t('toolbox.fail2ban.allPorts') }}</template>
                         </span>
                     </el-option>
                 </el-select>
@@ -41,18 +24,30 @@
     </DrawerPro>
 </template>
 <script lang="ts" setup>
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { FormInstance } from 'element-plus';
 import { Rules } from '@/global/form-rules';
 import { updateFail2ban } from '@/api/modules/toolbox';
 
+const props = defineProps<{ nftablesSupported: boolean }>();
 const emit = defineEmits<{ (e: 'search'): void }>();
 
 interface DialogProps {
     banAction: string;
 }
+const actions = [
+    { value: 'iptables-allports', backend: 'iptables', allPorts: true },
+    { value: 'iptables-multiport', backend: 'iptables' },
+    { value: 'nftables-allports', backend: 'nftables', allPorts: true },
+    { value: 'nftables-multiport', backend: 'nftables' },
+    { value: 'firewallcmd-ipset', backend: 'firewallcmd ipset' },
+    { value: 'ufw', backend: 'ufw' },
+];
+const availableActions = computed(() =>
+    actions.filter((item) => item.backend !== 'nftables' || props.nftablesSupported),
+);
 const drawerVisible = ref();
 const loading = ref();
 
@@ -63,7 +58,7 @@ const form = reactive({
 const formRef = ref<FormInstance>();
 
 const acceptParams = (params: DialogProps): void => {
-    form.banAction = params.banAction;
+    form.banAction = !props.nftablesSupported && params.banAction.startsWith('nftables') ? '' : params.banAction;
     drawerVisible.value = true;
 };
 

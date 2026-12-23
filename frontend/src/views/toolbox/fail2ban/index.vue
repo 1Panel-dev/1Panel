@@ -223,7 +223,7 @@
         <MaxRetry ref="maxRetryRef" @search="search" />
         <BanTime ref="banTimeRef" @search="search" />
         <FindTime ref="findTimeRef" @search="search" />
-        <BanAction ref="banActionRef" @search="search" />
+        <BanAction ref="banActionRef" :nftables-supported="form.nftablesSupported" @search="search" />
         <LogPath ref="logPathRef" @search="search" />
         <Port ref="portRef" @search="search" />
 
@@ -282,6 +282,7 @@ const form = reactive({
     findTime: '',
     findTimeItem: '',
     banAction: '',
+    nftablesSupported: false,
     logPath: '',
 });
 
@@ -383,6 +384,12 @@ const search = async () => {
     form.findTime = res.data.findTime;
     form.findTimeItem = transTimeUnit(form.findTime);
     form.banAction = res.data.banAction;
+    form.nftablesSupported = res.data.nftablesSupported;
+    if (form.banAction === 'nftables[type=allports]') {
+        form.banAction = 'nftables-allports';
+    } else if (form.banAction === 'nftables[type=multiport]') {
+        form.banAction = 'nftables-multiport';
+    }
     form.logPath = res.data.logPath;
 };
 

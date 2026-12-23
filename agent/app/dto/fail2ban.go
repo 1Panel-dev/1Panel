@@ -13,6 +13,8 @@ type Fail2BanBaseInfo struct {
 	BanAction string `json:"banAction"`
 	LogPath   string `json:"logPath"`
 	Mode      string `json:"mode"`
+
+	NftablesSupported bool `json:"nftablesSupported"`
 }
 
 type Fail2BanSearch struct {
