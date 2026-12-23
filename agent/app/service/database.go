@@ -171,7 +171,7 @@ func (u *DatabaseService) CheckDatabase(req dto.DatabaseCreate) bool {
 		}
 		err = connectErr
 	case "mysql", "mariadb":
-		_, err = mysql.NewMysqlClient(client.DBInfo{
+		mysqlClient, connectErr := mysql.NewMysqlClient(client.DBInfo{
 			From:     "remote",
 			Address:  req.Address,
 			Port:     req.Port,
@@ -185,6 +185,10 @@ func (u *DatabaseService) CheckDatabase(req dto.DatabaseCreate) bool {
 			SkipVerify: req.SkipVerify,
 			Timeout:    req.Timeout,
 		})
+		if connectErr == nil {
+			mysqlClient.Close()
+		}
+		err = connectErr
 	}
 	if err != nil {
 		global.LOG.Errorf("check database connection failed, err: %v", err)
@@ -240,7 +244,7 @@ func (u *DatabaseService) Create(req dto.DatabaseCreate) error {
 		defer cancel()
 		defer client.Disconnect(ctx)
 	case "mysql", "mariadb":
-		if _, err := mysql.NewMysqlClient(client.DBInfo{
+		mysqlClient, err := mysql.NewMysqlClient(client.DBInfo{
 			From:     "remote",
 			Address:  req.Address,
 			Port:     req.Port,
@@ -253,9 +257,11 @@ func (u *DatabaseService) Create(req dto.DatabaseCreate) error {
 			ClientCert: req.ClientCert,
 			SkipVerify: req.SkipVerify,
 			Timeout:    req.Timeout,
-		}); err != nil {
+		})
+		if err != nil {
 			return err
 		}
+		mysqlClient.Close()
 	default:
 		return errors.New("database type not supported")
 	}
@@ -372,7 +378,7 @@ func (u *DatabaseService) Update(req dto.DatabaseUpdate) error {
 		defer cancel()
 		defer client.Disconnect(ctx)
 	case "mysql", "mariadb":
-		if _, err := mysql.NewMysqlClient(client.DBInfo{
+		mysqlClient, err := mysql.NewMysqlClient(client.DBInfo{
 			From:     "remote",
 			Address:  req.Address,
 			Port:     req.Port,
@@ -385,9 +391,11 @@ func (u *DatabaseService) Update(req dto.DatabaseUpdate) error {
 			ClientCert: req.ClientCert,
 			SkipVerify: req.SkipVerify,
 			Timeout:    req.Timeout,
-		}); err != nil {
+		})
+		if err != nil {
 			return err
 		}
+		mysqlClient.Close()
 	default:
 		return errors.New("database type not supported")
 	}
