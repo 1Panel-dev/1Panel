@@ -355,6 +355,7 @@ const emit = defineEmits([
     'update:loading',
     'update:name',
     'update:version',
+    'update:ipv6-enabled',
 ]);
 
 const loadBaseInfo = async () => {
@@ -382,6 +383,7 @@ const loadBaseInfo = async () => {
         emit('update:is-init', isDirectManaged.value ? anyFamilyInitialized.value : baseInfo.value.isInit);
         emit('update:is-bind', isDirectManaged.value ? anyFamilyBound.value : baseInfo.value.isBind);
         emit('update:version', baseInfo.value.version);
+        emit('update:ipv6-enabled', baseInfo.value.ipv6Enabled !== false);
 
         if (!baseInfo.value.lifecycleTaskID) {
             await nextTick();

@@ -5760,6 +5760,10 @@ const message = {
         reject: 'Отклонить',
         allPorts: 'Все Порта',
         allProtocolHelper: 'Все протоколы и порты',
+        allIPv4: 'Все IPv4',
+        allIPv6: 'Все IPv6',
+        allIPv4AndIPv6: 'Все IPv4 и IPv6',
+        customSource: 'Свой вариант',
         sourceAddressPlaceholder: 'например: 172.16.10.11, 172.16.0.0/24, 2001:db8::1 или 2001:db8::/64',
         whitelistServicePortsHelper:
             'Введите один порт (1-65535). Порт прослушивания службы не изменится. Изменение порта в настройках службы также обновит эту запись белого списка.',

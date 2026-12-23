@@ -5550,6 +5550,10 @@ const message = {
         reject: '거부',
         allPorts: '모든 포트',
         allProtocolHelper: '모든 프로토콜 및 포트',
+        allIPv4: '모든 IPv4',
+        allIPv6: '모든 IPv6',
+        allIPv4AndIPv6: '모든 IPv4 및 IPv6',
+        customSource: '사용자 지정',
         sourceAddressPlaceholder: '예: 172.16.10.11, 172.16.0.0/24, 2001:db8::1 또는 2001:db8::/64',
         whitelistServicePortsHelper:
             '포트 하나를 입력하세요(1-65535). 서비스의 수신 포트는 변경되지 않습니다. 서비스 설정에서 포트를 변경하면 이 화이트리스트 항목도 업데이트됩니다.',

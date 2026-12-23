@@ -5768,6 +5768,10 @@ const message = {
         reject: 'Rechazar',
         allPorts: 'Todos los Puertos',
         allProtocolHelper: 'Todos los protocolos y puertos',
+        allIPv4: 'Todas las IPv4',
+        allIPv6: 'Todas las IPv6',
+        allIPv4AndIPv6: 'Todas las IPv4 e IPv6',
+        customSource: 'Personalizado',
         sourceAddressPlaceholder: 'p. ej. 172.16.10.11, 172.16.0.0/24, 2001:db8::1 o 2001:db8::/64',
         whitelistServicePortsHelper:
             'Introduzca un único puerto (1-65535). Esto no cambia el puerto de escucha del servicio. Al cambiar el puerto en los ajustes del servicio, también se actualiza esta entrada de la lista blanca.',

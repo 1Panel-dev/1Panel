@@ -5241,6 +5241,10 @@ const message = {
         reject: '拒絕',
         allPorts: '所有埠',
         allProtocolHelper: '所有協定和連接埠',
+        allIPv4: '所有 IPv4',
+        allIPv6: '所有 IPv6',
+        allIPv4AndIPv6: '所有 IPv4 和 IPv6',
+        customSource: '自訂',
         sourceAddressPlaceholder: '例如：172.16.10.11、172.16.0.0/24、2001:db8::1 或 2001:db8::/64',
         whitelistServicePortsHelper:
             '手動填寫一個連接埠（1-65535），不會修改服務監聽連接埠。在服務設定中修改連接埠時，會同步更新此白名單設定。',

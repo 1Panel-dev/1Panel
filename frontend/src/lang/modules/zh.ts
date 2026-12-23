@@ -5280,6 +5280,10 @@ const message = {
         reject: '拒绝',
         allPorts: '所有端口',
         allProtocolHelper: '所有协议和端口',
+        allIPv4: '所有 IPv4',
+        allIPv6: '所有 IPv6',
+        allIPv4AndIPv6: '所有 IPv4 和 IPv6',
+        customSource: '自定义',
         sourceAddressPlaceholder: '例如：172.16.10.11、172.16.0.0/24、2001:db8::1 或 2001:db8::/64',
         whitelistServicePortsHelper:
             '手动填写一个端口（1-65535），不会修改服务监听端口。在服务设置中修改端口时，会同步更新此白名单配置。',

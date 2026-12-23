@@ -38,25 +38,47 @@
                     </el-option>
                 </el-select>
             </el-form-item>
-            <el-form-item label="IP" prop="sourceAddresses">
-                <div v-for="(item, index) of form.sourceAddresses" :key="index" class="source-address-row mt-2">
-                    <el-input
-                        ref="sourceAddressRefs"
-                        v-model.trim="item.address"
-                        class="source-address-select"
-                        :disabled="contentReadonly"
-                        clearable
-                        :placeholder="$t('firewall.sourceAddressPlaceholder')"
-                        @keyup.enter.prevent="addSourceAddressOnEnter(index)"
+            <el-form-item v-if="!descriptionOnly || editingRule?.sourceAddress" label="IP" prop="sourceAddresses">
+                <el-radio-group
+                    v-model="form.sourceMode"
+                    :disabled="contentReadonly"
+                    :validate-event="false"
+                    @change="formRef?.clearValidate(['sourceAddresses', 'destinationPorts'])"
+                >
+                    <el-radio-button
+                        v-for="family in sourceFamilies"
+                        :key="family"
+                        :value="family"
+                        :disabled="mode === 'create' && !portProtocol"
                     >
-                        <template #append>
-                            <el-button v-if="mode === 'create'" icon="Delete" @click="removeSourceAddress(index)" />
-                        </template>
-                    </el-input>
-                </div>
-                <el-button v-if="mode === 'create'" class="mt-2" @click="addSourceAddress">
-                    {{ $t('commons.button.add') }}
-                </el-button>
+                        {{ $t(sourceLabels[family]) }}
+                    </el-radio-button>
+                    <el-radio-button value="custom">{{ $t('firewall.customSource') }}</el-radio-button>
+                </el-radio-group>
+                <template v-if="form.sourceMode === 'custom'">
+                    <div v-for="(_, index) of form.sourceAddresses" :key="index" class="source-address-row mt-2">
+                        <el-input
+                            ref="sourceAddressRefs"
+                            v-model.trim="form.sourceAddresses[index]"
+                            class="source-address-select"
+                            :disabled="contentReadonly"
+                            clearable
+                            :placeholder="
+                                props.ipv6Enabled
+                                    ? $t('firewall.sourceAddressPlaceholder')
+                                    : '172.16.10.11, 172.16.0.0/24'
+                            "
+                            @keyup.enter.prevent="addSourceAddressOnEnter(index)"
+                        >
+                            <template #append>
+                                <el-button v-if="mode === 'create'" icon="Delete" @click="removeSourceAddress(index)" />
+                            </template>
+                        </el-input>
+                    </div>
+                    <el-button v-if="mode === 'create'" class="mt-2" @click="addSourceAddress">
+                        {{ $t('commons.button.add') }}
+                    </el-button>
+                </template>
             </el-form-item>
             <el-form-item :label="$t('commons.table.port')" prop="destinationPorts">
                 <div v-for="(_, index) of form.destinationPorts" :key="index" class="destination-port-row mt-2">
@@ -132,6 +154,7 @@ import {
     splitTagValues,
 } from '@/views/host/firewall/utils/validation';
 
+const props = defineProps<{ ipv6Enabled: boolean }>();
 const provider = ref<Firewall.Provider>('iptables');
 const mode = ref<'create' | 'edit'>('create');
 const editingTarget = ref<Firewall.RuleTarget>();
@@ -157,7 +180,8 @@ interface SourceAddressItem {
 
 const form = reactive({
     protocol: 'tcp',
-    sourceAddresses: [{ family: 'ipv4', address: '' }] as SourceAddressItem[],
+    sourceMode: 'ipv4' as Firewall.Family | 'custom',
+    sourceAddresses: [''],
     sourcePort: '',
     destinationAddress: '',
     destinationPorts: [''] as string[],
@@ -166,28 +190,61 @@ const form = reactive({
     description: '',
 });
 
-const defaultFamily = (): Firewall.Family => 'ipv4';
-type ValidationCallback = (error?: Error) => void;
-const hasRuleTarget = () =>
-    splitTagValues(form.sourceAddresses.map((item) => item.address)).length > 0 ||
-    Boolean(form.destinationAddress) ||
-    Boolean(form.sourcePort) ||
-    splitTagValues(form.destinationPorts).length > 0;
+const sourceLabels = {
+    ipv4: 'firewall.allIPv4',
+    ipv6: 'firewall.allIPv6',
+    inet: 'firewall.allIPv4AndIPv6',
+};
+const sourceFamilies = computed<Firewall.Family[]>(() => {
+    if (editingRule.value) return [editingRule.value.scope.family];
+    return props.ipv6Enabled ? ['ipv4', 'ipv6', 'inet'] : ['ipv4'];
+});
+const ruleSources = computed<SourceAddressItem[]>(() => {
+    if (form.sourceMode === 'custom') {
+        return splitTagValues(form.sourceAddresses).map((address) => ({
+            family: inferAddressFamily(address),
+            address,
+        }));
+    }
+    if (form.sourceMode === 'inet' && provider.value !== 'firewalld') {
+        return [
+            { family: 'ipv4', address: '' },
+            { family: 'ipv6', address: '' },
+        ];
+    }
+    return [{ family: form.sourceMode, address: '' }];
+});
 
-const validateSourceAddresses = (_rule: unknown, value: SourceAddressItem[], callback: ValidationCallback) => {
-    const addresses = splitTagValues((value || []).map((item) => item.address));
-    if (addresses.some((address) => !isValidIPOrCIDR(address))) {
+type ValidationCallback = (error?: Error) => void;
+const validateSourceAddresses = (_rule: unknown, _value: string[], callback: ValidationCallback) => {
+    const addresses = ruleSources.value;
+    if (
+        !props.ipv6Enabled &&
+        addresses.some(({ family }) => family !== 'ipv4' && family !== editingRule.value?.scope.family)
+    ) {
+        callback(new Error(i18n.global.t('firewall.ipv6Disabled')));
+        return;
+    }
+    if (form.sourceMode !== 'custom') {
+        callback();
+        return;
+    }
+    if (!addresses.length) {
+        callback(new Error(i18n.global.t('commons.rule.requiredInput')));
+        return;
+    }
+    if (addresses.some(({ address }) => !isValidIPOrCIDR(address))) {
         callback(new Error(i18n.global.t('commons.rule.ip')));
         return;
     }
-    if (mode.value === 'edit' && addresses.length > 1) {
+    if (
+        editingRule.value &&
+        (addresses.length > 1 ||
+            (provider.value !== 'firewalld' && addresses[0].family !== editingRule.value.scope.family))
+    ) {
         callback(
             new Error(`${i18n.global.t('firewall.sourceIP')}: ${i18n.global.t('commons.msg.notSupportOperation')}`),
         );
-        return;
-    }
-    if (!hasRuleTarget()) {
-        callback(new Error(i18n.global.t('firewall.ruleTargetRequired')));
         return;
     }
     callback();
@@ -195,6 +252,10 @@ const validateSourceAddresses = (_rule: unknown, value: SourceAddressItem[], cal
 
 const validateDestinationPorts = (_rule: unknown, value: string[], callback: ValidationCallback) => {
     const ports = splitTagValues(value || []);
+    if (form.sourceMode !== 'custom' && !ports.length && !form.sourcePort && !form.destinationAddress) {
+        callback(new Error(i18n.global.t('firewall.ruleTargetRequired')));
+        return;
+    }
     if (ports.some((port) => !isValidPortRange(port))) {
         callback(new Error(i18n.global.t('commons.rule.port')));
         return;
@@ -210,7 +271,6 @@ const rules = reactive<FormRules>({
 });
 
 const portProtocol = computed(() => ['tcp', 'udp', 'tcp/udp'].includes(form.protocol));
-const isWildcardAddress = (_family: Firewall.Family, address?: string) => !address?.trim();
 const priorityFieldLabel = computed(() => i18n.global.t('firewall.priority'));
 const showPriorityField = computed(() => {
     if (provider.value !== 'firewalld') return mode.value === 'edit';
@@ -218,65 +278,15 @@ const showPriorityField = computed(() => {
         firewalldPrioritySupported.value && (mode.value === 'create' || editingRule.value?.nativeKind === 'rich_rule')
     );
 });
-const selectedPositionRanges = computed(() => {
-    const families =
-        mode.value === 'edit' && editingRule.value
-            ? [editingRule.value.scope.family]
-            : [...new Set(form.sourceAddresses.map((item) => item.family))];
-    if (families.length === 0) return [{ min: 1, max: 1 }];
-    return families.map((family) => positionRanges.value[family] || { min: 1, max: 1 });
-});
-const priorityMin = computed(() => Math.max(...selectedPositionRanges.value.map((range) => range.min)));
-const priorityMax = computed(() => Math.min(...selectedPositionRanges.value.map((range) => range.max)));
-const normalizeSourceAddresses = () => {
-    const seen = new Set<string>();
-    let normalized = form.sourceAddresses.flatMap((item) => {
-        const addresses = splitTagValues([item.address]);
-        if (addresses.length === 0) return [{ family: item.family, address: '' }];
-        return addresses.flatMap((address) => {
-            const family = inferAddressFamily(address);
-            const key = `${family}:${address}`;
-            if (seen.has(key)) return [];
-            seen.add(key);
-            return [{ family, address }];
-        });
-    });
-    if (normalized.some((item) => item.address)) {
-        normalized = normalized.filter((item) => item.address);
-    }
-    if (mode.value === 'edit' && normalized.length > 1) {
-        MsgError(`${i18n.global.t('firewall.sourceIP')}: ${i18n.global.t('commons.msg.notSupportOperation')}`);
-        return false;
-    }
-    const fallback = form.sourceAddresses[0] || { family: 'ipv4', address: '' };
-    form.sourceAddresses =
-        mode.value === 'edit'
-            ? [normalized[0] || { ...fallback, address: '' }]
-            : normalized.length > 0
-              ? normalized
-              : [{ ...fallback, address: '' }];
-    return true;
-};
-const normalizeDestinationPorts = (values = form.destinationPorts) => {
-    const normalized = splitTagValues(values).map(normalizePortRange);
-    if (provider.value === 'ufw' || provider.value === 'iptables') {
-        form.destinationPorts = [normalized.join(',')];
-        return true;
-    }
-    if (mode.value === 'edit' && normalized.length > 1) {
-        MsgError(i18n.global.t('commons.msg.notSupportOperation'));
-        return false;
-    }
-    form.destinationPorts = normalized.length > 0 ? normalized : [''];
-    return true;
-};
+const priorityRange = computed(() => positionRanges.value[editingRule.value?.scope.family || 'ipv4']);
+const priorityMin = computed(() => priorityRange.value?.min ?? 1);
+const priorityMax = computed(() => priorityRange.value?.max ?? 1);
 const addSourceAddress = () => {
-    const family = form.sourceAddresses.at(-1)?.family || 'ipv4';
-    form.sourceAddresses.push({ family, address: '' });
+    form.sourceAddresses.push('');
 };
 const addSourceAddressOnEnter = async (index: number) => {
     await nextTick();
-    if (mode.value !== 'create' || !form.sourceAddresses[index]?.address.trim()) return;
+    if (mode.value !== 'create' || !form.sourceAddresses[index]?.trim()) return;
     if (index < form.sourceAddresses.length - 1) {
         sourceAddressRefs.value[index + 1]?.focus();
         return;
@@ -286,7 +296,8 @@ const addSourceAddressOnEnter = async (index: number) => {
     sourceAddressRefs.value.at(-1)?.focus();
 };
 const removeSourceAddress = (index: number) => {
-    form.sourceAddresses.splice(index, 1);
+    if (form.sourceAddresses.length === 1) form.sourceAddresses[0] = '';
+    else form.sourceAddresses.splice(index, 1);
 };
 const addRuleRow = () => {
     form.destinationPorts.push('');
@@ -307,7 +318,8 @@ const removeRuleRow = (index: number) => {
 
 const resetForm = () => {
     form.protocol = 'tcp';
-    form.sourceAddresses = [{ family: defaultFamily(), address: '' }];
+    form.sourceMode = 'ipv4';
+    form.sourceAddresses = [''];
     form.sourcePort = '';
     form.destinationAddress = '';
     form.destinationPorts = [''];
@@ -348,12 +360,8 @@ const acceptParams = (
         };
         form.protocol =
             provider.value === 'ufw' && rule.protocol === 'all' && rule.destinationPort ? 'tcp/udp' : rule.protocol;
-        form.sourceAddresses = [
-            {
-                family: rule.scope.family,
-                address: formatHostAddress(rule.sourceAddress, rule.scope.family),
-            },
-        ];
+        form.sourceMode = rule.sourceAddress ? 'custom' : rule.scope.family;
+        form.sourceAddresses = [formatHostAddress(rule.sourceAddress, rule.scope.family)];
         form.sourcePort = rule.sourcePort || '';
         form.destinationAddress = formatHostAddress(rule.destinationAddress, rule.scope.family);
         form.destinationPorts = [rule.destinationPort || ''];
@@ -384,27 +392,19 @@ const resetBatch = () => {
 
 const changeProtocol = () => {
     if (!portProtocol.value) {
+        if (mode.value === 'create') form.sourceMode = 'custom';
+        formRef.value?.clearValidate('destinationPorts');
         form.sourcePort = '';
         form.destinationPorts = [''];
     }
 };
 
 const buildRule = (
-    source: SourceAddressItem = form.sourceAddresses[0] || { family: 'ipv4', address: '' },
+    source: SourceAddressItem = ruleSources.value[0],
     destinationPort = form.destinationPorts[0] || '',
     protocol = form.protocol,
 ): Firewall.Rule => {
-    const family = source.address
-        ? source.family
-        : protocol === 'icmpv6'
-          ? 'ipv6'
-          : protocol === 'icmp'
-            ? 'ipv4'
-            : mode.value === 'edit'
-              ? editingRule.value?.scope.family || source.family
-              : provider.value === 'firewalld'
-                ? 'inet'
-                : source.family;
+    const { family, address } = source;
     const action =
         mode.value === 'edit' && editingRule.value?.action === 'reject' && form.action === 'drop'
             ? 'reject'
@@ -434,7 +434,7 @@ const buildRule = (
                         direction: 'input',
                     },
         protocol: mode.value === 'edit' && provider.value === 'ufw' && protocol === 'tcp/udp' ? 'all' : protocol,
-        sourceAddress: isWildcardAddress(source.family, source.address) ? '' : source.address,
+        sourceAddress: address,
         sourcePort: form.sourcePort,
         destinationAddress: form.destinationAddress,
         destinationPort,
@@ -465,12 +465,13 @@ const changedRuleFields = (before: Firewall.Rule, after: Firewall.Rule) =>
 const isMetadataOnlyEdit = (before: Firewall.Rule, after: Firewall.Rule) =>
     changedRuleFields(before, after).every((field) => ['description', 'orderIndex', 'priority'].includes(field));
 
-const buildPreviewRules = () => {
-    if (!normalizeSourceAddresses()) return false;
-    if (!normalizeDestinationPorts()) return false;
-    const addresses =
-        form.sourceAddresses.length > 0 ? form.sourceAddresses : [{ family: 'ipv4' as const, address: '' }];
-    const ports = form.destinationPorts.length > 0 ? form.destinationPorts : [''];
+const prepareRulesFromForm = async () => {
+    const valid = await formRef.value?.validate().catch(() => false);
+    if (!valid) return false;
+    const addresses = ruleSources.value;
+    let ports = splitTagValues(form.destinationPorts).map(normalizePortRange);
+    if (provider.value === 'ufw' || provider.value === 'iptables') ports = [ports.join(',')];
+    if (!ports.length) ports = [''];
     const protocolCount = (port: string) => {
         if (form.protocol === 'tcp/udp') {
             return provider.value === 'ufw' && port && !/[,-]/.test(port) ? 1 : 2;
@@ -511,15 +512,6 @@ const submitCreateTask = async () => {
     }
     drawerVisible.value = false;
     emit('created', result.taskID);
-};
-
-const prepareRulesFromForm = async () => {
-    if (!formRef.value) return previewRules.value.length > 0;
-    const valid = await formRef.value.validate().catch(() => false);
-    if (!valid) return false;
-    if (!normalizeSourceAddresses()) return false;
-    if (!normalizeDestinationPorts()) return false;
-    return buildPreviewRules();
 };
 
 const executeEdit = async () => {
@@ -565,7 +557,8 @@ const onSubmit = async () => {
             await submitCreateTask();
         } else if (
             originalFormRule.value &&
-            (descriptionOnly.value || isMetadataOnlyEdit(originalFormRule.value, buildRule()))
+            (descriptionOnly.value ||
+                (ruleSources.value.length === 1 && isMetadataOnlyEdit(originalFormRule.value, buildRule())))
         ) {
             const rule = descriptionOnly.value
                 ? { ...originalFormRule.value, description: form.description }

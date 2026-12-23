@@ -11,6 +11,7 @@
                 v-model:is-bind="isBind"
                 v-model:name="provider"
                 v-model:version="firewallVersion"
+                v-model:ipv6-enabled="ipv6Enabled"
                 current-tab="base"
                 @search="search"
             >
@@ -288,7 +289,7 @@
                 </LayoutContent>
             </div>
         </div>
-        <RuleOperate ref="ruleOperateRef" @search="search" @created="openRuleTask" />
+        <RuleOperate ref="ruleOperateRef" :ipv6-enabled="ipv6Enabled" @search="search" @created="openRuleTask" />
         <RuleImport ref="ruleImportRef" @created="openRuleTask" />
         <TaskLog ref="ruleTaskLogRef" @close="fireStatusRef?.acceptParams()" />
         <ProcessDetail ref="processDetailRef" />
@@ -404,6 +405,7 @@ const showFirewallUnavailablePrompt = computed(
     () => (isDirectBackend.value && (!isInit.value || !isBind.value)) || (isServiceBackend.value && !isActive.value),
 );
 const firewallVersion = ref('');
+const ipv6Enabled = ref(false);
 const selectedRuleFilters = ref<RuleFilter[]>(loadCachedFilterValues(ruleFilterStorageKey, ruleFilterOptions, []));
 const searchName = ref('');
 const inventoryItems = ref<Firewall.InventoryItem[]>([]);
@@ -432,10 +434,15 @@ const paginationConfig = reactive({
     pageSize: 20,
     total: 0,
 });
+const reloadFirewall = () => {
+    searchRequestID++;
+    loading.value = true;
+    fireStatusRef.value?.acceptParams();
+};
 useSearchState(
     'host/firewall/rule/index',
     { search: searchName, page: toRef(paginationConfig, 'currentPage'), pageSize: toRef(paginationConfig, 'pageSize') },
-    { onRevisit: () => search() },
+    { onRevisit: reloadFirewall },
 );
 
 const providerScopes = (): Firewall.Scope[] => {
@@ -1076,10 +1083,7 @@ const operationButtons: FuTableOperationButton<RuleRow>[] = [
     },
 ];
 
-onMounted(() => {
-    loading.value = true;
-    fireStatusRef.value?.acceptParams();
-});
+onMounted(reloadFirewall);
 
 onBeforeUnmount(() => {
     searchRequestID++;

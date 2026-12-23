@@ -5648,6 +5648,10 @@ const message = {
         reject: '拒否',
         allPorts: 'すべてのポート',
         allProtocolHelper: 'すべてのプロトコルとポート',
+        allIPv4: 'すべての IPv4',
+        allIPv6: 'すべての IPv6',
+        allIPv4AndIPv6: 'すべての IPv4 と IPv6',
+        customSource: 'カスタム',
         sourceAddressPlaceholder: '例: 172.16.10.11、172.16.0.0/24、2001:db8::1、2001:db8::/64',
         whitelistServicePortsHelper:
             'ポートを1つ入力してください（1-65535）。サービスの待受ポートは変更されません。サービス設定でポートを変更すると、このホワイトリスト項目も更新されます。',
