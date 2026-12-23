@@ -47,6 +47,7 @@ func (u *Fail2BanService) LoadBaseInfo() (dto.Fail2BanBaseInfo, error) {
 		baseInfo.Version = "-"
 	} else {
 		baseInfo.Version = client.Version()
+		baseInfo.NftablesSupported = client.CheckNftables() == nil
 	}
 	conf, err := os.ReadFile(defaultFail2BanPath)
 	if err != nil {
@@ -160,6 +161,18 @@ func (u *Fail2BanService) UpdateConf(req dto.Fail2BanUpdate) error {
 			isActive, _ := client.Status()
 			if !isActive {
 				return buserr.WithName("ErrBanAction", itemName)
+			}
+		}
+		action, _, _ := strings.Cut(req.Value, "[")
+		switch strings.TrimSpace(action) {
+		case "nftables", "nftables-allports", "nftables-multiport":
+			if err := toolbox.CheckFail2BanNftables(); err != nil {
+				return err
+			}
+			if req.Value == "nftables-allports" {
+				req.Value = "nftables[type=allports]"
+			} else if req.Value == "nftables-multiport" {
+				req.Value = "nftables[type=multiport]"
 			}
 		}
 	}

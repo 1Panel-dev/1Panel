@@ -103,6 +103,7 @@ export namespace Toolbox {
         banTime: string;
         findTime: string;
         banAction: string;
+        nftablesSupported: boolean;
         logPath: string;
         mode: string;
     }
