@@ -8097,7 +8097,8 @@ const message = {
         cluster: {
             planNextRun: '下次執行',
             planScheduleCustomHelp: '支援五欄 Cron 表達式（例如 {0}）或執行間隔（例如 {1} 或 {2}）。',
-            planAlertNoTargets: '目前沒有可新增告警的叢集備份計畫。',
+            planAlertNoTargets: '目前沒有可選的叢集備份計畫。',
+            planAlertReselectTask: '原任務「{0}」關聯的叢集無法使用，請重新選擇任務。',
             planAlertNoChannels: '目前沒有可用的告警管道。',
             planAlertUpgradeRequired: '請更新 Core 後，再從此處建立叢集備份告警。',
             planAlertUnavailable: '暫時無法讀取主節點的告警管道。',

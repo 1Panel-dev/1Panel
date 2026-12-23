@@ -8577,7 +8577,8 @@ const message = {
         cluster: {
             planNextRun: '다음 실행',
             planScheduleCustomHelp: '{0} 같은 5필드 cron 표현식이나 {1}, {2} 같은 실행 간격을 입력하세요.',
-            planAlertNoTargets: '새 알림을 추가할 수 있는 클러스터 백업 계획이 없습니다.',
+            planAlertNoTargets: '선택할 수 있는 클러스터 백업 계획이 없습니다.',
+            planAlertReselectTask: '기존 작업 “{0}”에 연결된 클러스터를 사용할 수 없습니다. 다른 작업을 선택하세요.',
             planAlertNoChannels: '사용할 수 있는 알림 채널이 없습니다.',
             planAlertUpgradeRequired: '이 페이지에서 클러스터 백업 알림을 만들려면 Core를 업데이트하세요.',
             planAlertUnavailable: '현재 패널 주 노드의 알림 채널을 불러올 수 없습니다.',

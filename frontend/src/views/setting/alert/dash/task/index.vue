@@ -17,13 +17,7 @@
             <el-row type="flex" justify="center">
                 <el-col :span="22">
                     <el-form-item :label="$t('xpack.alert.taskType')" prop="type">
-                        <el-input
-                            v-if="clusterEditor?.mode === 'edit'"
-                            :model-value="$t('cronjob.clusterBackup')"
-                            disabled
-                        />
                         <el-select
-                            v-else
                             class="selectClass"
                             @change="changeType"
                             v-model="dialogData.rowData!.type"
@@ -55,7 +49,7 @@
                     </el-form-item>
 
                     <el-form-item
-                        v-if="dialogData.rowData!.type === 'cronJob' && clusterEditor?.mode !== 'edit'"
+                        v-if="dialogData.rowData!.type === 'cronJob'"
                         :label="$t('xpack.alert.cronJobType')"
                         prop="subType"
                     >
@@ -70,7 +64,7 @@
                             <el-option value="website" :label="$t('cronjob.website')" />
                             <el-option value="database" :label="$t('cronjob.database')" />
                             <el-option
-                                v-if="canUseClusterAlerts && dialogData.title === 'create'"
+                                v-if="canUseClusterAlerts"
                                 :value="clusterBackupTaskType"
                                 :label="$t('cronjob.clusterBackup')"
                             />
@@ -196,18 +190,15 @@
                         :label="$t('xpack.alert.taskName')"
                         prop="project"
                     >
-                        <el-input
-                            v-if="clusterEditor?.mode === 'edit'"
-                            :model-value="clusterEditor.planName"
-                            disabled
-                        />
                         <el-select
-                            v-else
                             class="selectClass"
-                            default-first-option
+                            :default-first-option="clusterEditor?.mode !== 'edit'"
                             v-model="dialogData.rowData!.project"
                             :loading="clusterEditor?.loading"
-                            :disabled="Boolean(clusterEditor && !clusterPlanOptions.length)"
+                            :disabled="
+                                Boolean(clusterEditor && !clusterPlanOptions.length) ||
+                                (clusterEditor?.mode === 'edit' && clusterEditor.plan.canReassign !== true)
+                            "
                         >
                             <el-option
                                 v-for="item in clusterEditor ? clusterPlanOptions : cronJobOptions"
@@ -218,12 +209,10 @@
                                 <span>{{ item.name }}</span>
                             </el-option>
                         </el-select>
-                        <span
-                            v-if="
-                                clusterEditor?.mode === 'create' && clusterEditor.options && !clusterPlanOptions.length
-                            "
-                            class="input-help"
-                        >
+                        <span v-if="clusterEditor?.mode === 'edit' && !clusterEditor.plan.canManage" class="input-help">
+                            {{ $t('xpack.cluster.planAlertReselectTask', [clusterEditor.plan.planName]) }}
+                        </span>
+                        <span v-if="clusterEditor?.options && !clusterPlanOptions.length" class="input-help">
                             {{
                                 $t(
                                     Array.isArray(clusterEditor.options.plans)
@@ -467,7 +456,7 @@
                             (!clusterEditor.options?.available ||
                                 loading ||
                                 !allConfigValues.length ||
-                                (clusterEditor.mode === 'create' && !clusterPlanOptions.length)),
+                                !dialogData.rowData?.project),
                         )
                     "
                 >
@@ -521,12 +510,20 @@ onMounted(() => {
 });
 
 const ALL_SEND_METHOD = '__all__';
-type ClusterEditor = ({ mode: 'create' } | { mode: 'edit'; planID: number; planName: string; updatedAt?: string }) & {
+type ClusterEditor = ({ mode: 'create' } | { mode: 'edit'; plan: Alert.ClusterBackupAlert }) & {
     loading: boolean;
     options?: ClusterBackupPlanAlertOptions;
 };
 const clusterEditor = ref<ClusterEditor>();
-const clusterPlanOptions = computed(() => clusterEditor.value?.options?.plans ?? []);
+const clusterPlanOptions = computed(() => {
+    const editor = clusterEditor.value;
+    const plans = editor?.options?.plans ?? [];
+    if (editor?.mode !== 'edit') return plans;
+    // The options endpoint excludes plans with existing alerts. Keep a valid source selectable for in-place edits.
+    const { planID, planName, canManage, canReassign, updatedAt } = editor.plan;
+    const targets = canReassign === true && updatedAt ? plans.filter(({ id }) => id !== planID) : [];
+    return canManage ? [{ id: planID, name: planName }, ...targets] : targets;
+});
 
 const configOptions = computed(() => {
     if (clusterEditor.value) {
@@ -680,16 +677,14 @@ const acceptClusterPlan = async (plan: Alert.ClusterBackupAlert) => {
     if (
         loading.value ||
         !canUseClusterAlerts.value ||
-        !plan.canManage ||
+        (!plan.canManage && plan.canReassign !== true) ||
         !Number.isSafeInteger(plan.planID) ||
         plan.planID < 1
     )
         return;
     clusterEditor.value = {
         mode: 'edit',
-        planID: plan.planID,
-        planName: plan.planName,
-        updatedAt: plan.updatedAt,
+        plan,
         loading: true,
     };
     dialogData.value = {
@@ -699,7 +694,7 @@ const acceptClusterPlan = async (plan: Alert.ClusterBackupAlert) => {
             type: 'cronJob',
             subType: clusterBackupTaskType,
             title: plan.planName,
-            project: String(plan.planID),
+            project: plan.canManage ? String(plan.planID) : '',
             cycle: 0,
             count: 0,
             interval: 0,
@@ -719,7 +714,8 @@ const acceptClusterPlan = async (plan: Alert.ClusterBackupAlert) => {
 const loadClusterAlertOptions = async (editor: ClusterEditor) => {
     try {
         const extension = await loadClusterBackupCronjobExtension();
-        const options = await extension?.loadClusterBackupPlanAlertOptions(editor.mode === 'create' || undefined);
+        const includePlans = editor.mode === 'create' || editor.plan.canReassign === true;
+        const options = await extension?.loadClusterBackupPlanAlertOptions(includePlans || undefined);
         if (clusterEditor.value !== editor || !visible.value) return;
         editor.options = options;
         setSendMethods(dialogData.value.rowData);
@@ -1132,11 +1128,9 @@ const onSubmit = async (formEl: FormInstance | undefined) => {
         const sendMethods = row.sendMethod.includes(ALL_SEND_METHOD) ? allConfigValues.value : row.sendMethod;
         if (editor) {
             try {
-                const planID =
-                    editor.mode === 'edit'
-                        ? editor.planID
-                        : clusterPlanOptions.value.find(({ id }) => String(id) === row.project)?.id;
-                if (!planID) return;
+                const selectedID = clusterPlanOptions.value.find(({ id }) => String(id) === row.project)?.id;
+                if (!selectedID) return;
+                const planID = editor.mode === 'edit' ? editor.plan.planID : selectedID;
                 const invalid = sendMethods.find((method) => !allConfigValues.value.includes(method));
                 if (invalid) {
                     MsgError(t('xpack.alert.methodInvalid', [invalid]));
@@ -1146,7 +1140,8 @@ const onSubmit = async (formEl: FormInstance | undefined) => {
                 if (!extension || editor !== clusterEditor.value || !visible.value || !canUseClusterAlerts.value)
                     return;
                 await extension.updateClusterBackupAlert(planID, {
-                    ...(editor.mode === 'create' ? { create: true } : { updatedAt: editor.updatedAt }),
+                    ...(editor.mode === 'create' ? { create: true } : { updatedAt: editor.plan.updatedAt }),
+                    ...(selectedID !== planID ? { targetPlanID: selectedID } : {}),
                     alertCount: row.sendCount,
                     alertMethod: sendMethods.join(','),
                     alertTriggerMode: row.alertTriggerMode || 'failed',

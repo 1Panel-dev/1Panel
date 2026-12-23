@@ -8906,7 +8906,8 @@ const message = {
             planNextRun: 'Sonraki çalıştırma',
             planScheduleCustomHelp:
                 '{0} gibi beş alanlı bir cron ifadesi ya da {1} veya {2} gibi bir çalışma aralığı kullanın.',
-            planAlertNoTargets: 'Yeni bir uyarı eklenebilecek küme yedekleme planı yok.',
+            planAlertNoTargets: 'Seçilebilecek küme yedekleme planı yok.',
+            planAlertReselectTask: 'Önceki “{0}” göreviyle ilişkili küme kullanılamıyor. Lütfen başka bir görev seçin.',
             planAlertNoChannels: 'Kullanılabilir bir uyarı bildirim kanalı yok.',
             planAlertUpgradeRequired:
                 'Bu sayfadan küme yedekleme uyarıları oluşturmak için Core bileşenini güncelleyin.',

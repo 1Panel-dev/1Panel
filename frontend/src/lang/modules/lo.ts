@@ -8468,7 +8468,8 @@ const message = {
         cluster: {
             planNextRun: 'ການເຮັດວຽກຄັ້ງຕໍ່ໄປ',
             planScheduleCustomHelp: 'ໃຊ້ນິພົດ cron 5 ຊ່ອງ ເຊັ່ນ {0} ຫຼື ໄລຍະຫ່າງ ເຊັ່ນ {1} ຫຼື {2}.',
-            planAlertNoTargets: 'ບໍ່ມີແຜນສຳຮອງຄລັດສະເຕີທີ່ສາມາດເພີ່ມການແຈ້ງເຕືອນໃໝ່ໄດ້.',
+            planAlertNoTargets: 'ບໍ່ມີແຜນສຳຮອງຄລັດສະເຕີໃຫ້ເລືອກ.',
+            planAlertReselectTask: 'ຄລັດສະເຕີທີ່ເຊື່ອມໂຍງກັບງານເດີມ “{0}” ບໍ່ສາມາດໃຊ້ງານໄດ້. ກະລຸນາເລືອກງານອື່ນ.',
             planAlertNoChannels: 'ບໍ່ມີຊ່ອງທາງແຈ້ງເຕືອນທີ່ໃຊ້ໄດ້.',
             planAlertUpgradeRequired: 'ອັບເດດ Core ເພື່ອສ້າງການແຈ້ງເຕືອນການສຳຮອງຄລັດສະເຕີຈາກໜ້ານີ້.',
             planAlertUnavailable: 'ບໍ່ສາມາດໂຫຼດຊ່ອງທາງແຈ້ງເຕືອນຈາກໂນດຫຼັກໄດ້ໃນຂະນະນີ້.',

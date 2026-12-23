@@ -44,6 +44,7 @@ export namespace Alert {
         alertTriggerMode: CronjobAlertTriggerMode;
         enabled: boolean;
         canManage: boolean;
+        canReassign?: boolean;
         canDelete?: boolean;
         createdAt: string;
         updatedAt?: string;
@@ -53,6 +54,7 @@ export namespace Alert {
 
     export interface ClusterBackupAlertUpdate {
         create?: boolean;
+        targetPlanID?: number;
         enabled?: boolean;
         updatedAt?: string;
         alertCount?: number;

@@ -8750,7 +8750,9 @@ const message = {
             planNextRun: '次回実行',
             planScheduleCustomHelp:
                 '{0} のような5フィールドの cron 式、または {1} や {2} のような間隔を入力してください。',
-            planAlertNoTargets: '新しいアラートを追加できるクラスターバックアップ計画がありません。',
+            planAlertNoTargets: '選択できるクラスターバックアップ計画がありません。',
+            planAlertReselectTask:
+                '元のタスク「{0}」に関連付けられたクラスターを利用できません。タスクを選択し直してください。',
             planAlertNoChannels: '利用できるアラート通知チャネルがありません。',
             planAlertUpgradeRequired:
                 'この画面からクラスターバックアップのアラートを作成するには、Core を更新してください。',

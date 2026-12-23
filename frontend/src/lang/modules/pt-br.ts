@@ -8961,7 +8961,9 @@ const message = {
             planNextRun: 'Próxima execução',
             planScheduleCustomHelp:
                 'Use uma expressão cron de cinco campos, como {0}, ou um intervalo, como {1} ou {2}.',
-            planAlertNoTargets: 'Não há planos de backup de cluster disponíveis para criar um alerta.',
+            planAlertNoTargets: 'Não há planos de backup de cluster disponíveis.',
+            planAlertReselectTask:
+                'O cluster associado à tarefa original “{0}” está indisponível. Selecione outra tarefa.',
             planAlertNoChannels: 'Nenhum canal de notificação de alertas está disponível.',
             planAlertUpgradeRequired: 'Atualize o Core para criar alertas de backup de cluster nesta página.',
             planAlertUnavailable: 'Não foi possível carregar os canais de alerta do nó principal no momento.',

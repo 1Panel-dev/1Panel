@@ -8896,7 +8896,9 @@ const message = {
             planNextRun: 'Pelaksanaan seterusnya',
             planScheduleCustomHelp:
                 'Gunakan ungkapan cron lima medan seperti {0} atau selang masa seperti {1} atau {2}.',
-            planAlertNoTargets: 'Tiada pelan sandaran kluster yang tersedia untuk menambah makluman baharu.',
+            planAlertNoTargets: 'Tiada pelan sandaran kluster yang tersedia.',
+            planAlertReselectTask:
+                'Kluster yang dikaitkan dengan tugas asal “{0}” tidak tersedia. Sila pilih tugas lain.',
             planAlertNoChannels: 'Tiada saluran pemberitahuan yang tersedia.',
             planAlertUpgradeRequired: 'Kemas kini Core untuk mencipta makluman sandaran kluster dari halaman ini.',
             planAlertUnavailable: 'Saluran makluman daripada nod utama tidak dapat dimuatkan buat masa ini.',

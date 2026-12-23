@@ -91,28 +91,16 @@
                     ></el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status" width="110px">
                         <template #default="{ row }">
-                            <span v-if="isClusterAlert(row) && !row.canManage">
+                            <el-button
+                                v-permission
+                                class="alert-status"
+                                link
+                                :disabled="isClusterAlert(row) && !row.canManage"
+                                :icon="row.status === 'Enable' ? 'VideoPlay' : 'VideoPause'"
+                                :type="row.status === 'Enable' ? 'success' : 'danger'"
+                                @click="updateAlertStatus(row.status === 'Enable' ? 'disable' : 'enable', row)"
+                            >
                                 {{ $t(row.status === 'Enable' ? 'commons.status.enabled' : 'commons.status.disabled') }}
-                            </span>
-                            <el-button
-                                v-else-if="row.status === 'Enable'"
-                                v-permission
-                                @click="updateAlertStatus('disable', row)"
-                                link
-                                icon="VideoPlay"
-                                type="success"
-                            >
-                                {{ $t('commons.status.enabled') }}
-                            </el-button>
-                            <el-button
-                                v-permission
-                                v-else
-                                icon="VideoPause"
-                                link
-                                type="danger"
-                                @click="updateAlertStatus('enable', row)"
-                            >
-                                {{ $t('commons.status.disabled') }}
                             </el-button>
                         </template>
                     </el-table-column>
@@ -230,10 +218,10 @@ const buttons = [
     {
         label: i18n.global.t('commons.button.edit'),
         permission: true,
-        show: (row: AlertRow) => !isClusterAlert(row) || row.canManage,
+        show: (row: AlertRow) => !isClusterAlert(row) || row.canManage || row.canReassign === true,
         click: function (row: AlertRow) {
             if (isClusterAlert(row)) {
-                if (row.canManage) addTaskRef.value.acceptClusterPlan(row);
+                addTaskRef.value.acceptClusterPlan(row);
                 return;
             }
             openView('edit', row);
@@ -486,6 +474,10 @@ watch([currentNode, showClusterAlerts], changeFilter);
 </script>
 
 <style lang="scss" scoped>
+.alert-status.is-link:disabled {
+    color: var(--el-button-text-color);
+}
+
 .dropdowns {
     display: flex;
     flex-wrap: wrap;

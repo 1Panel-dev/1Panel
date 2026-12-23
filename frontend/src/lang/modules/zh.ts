@@ -8150,7 +8150,8 @@ const message = {
         cluster: {
             planNextRun: '下次执行',
             planScheduleCustomHelp: '支持五段 Cron 表达式（如 {0}）或执行间隔（如 {1}、{2}）。',
-            planAlertNoTargets: '暂无可新建告警的集群备份计划。',
+            planAlertNoTargets: '暂无可选的集群备份计划。',
+            planAlertReselectTask: '原任务「{0}」关联的集群不可用，请重新选择任务。',
             planAlertNoChannels: '暂无可用的告警渠道。',
             planAlertUpgradeRequired: '请更新 Core 后，再从此处创建集群备份告警。',
             planAlertUnavailable: '暂时无法读取主节点的告警渠道。',

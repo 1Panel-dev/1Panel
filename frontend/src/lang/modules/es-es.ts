@@ -8943,7 +8943,9 @@ const message = {
             planNextRun: 'Próxima ejecución',
             planScheduleCustomHelp:
                 'Utiliza una expresión cron de cinco campos como {0} o un intervalo como {1} o {2}.',
-            planAlertNoTargets: 'No hay planes de copia de seguridad de clústeres disponibles para crear una alerta.',
+            planAlertNoTargets: 'No hay planes de copia de seguridad de clústeres disponibles.',
+            planAlertReselectTask:
+                'El clúster asociado a la tarea original «{0}» no está disponible. Seleccione otra tarea.',
             planAlertNoChannels: 'No hay canales de notificación de alertas disponibles.',
             planAlertUpgradeRequired:
                 'Actualice Core para crear alertas de copia de seguridad de clústeres desde esta página.',

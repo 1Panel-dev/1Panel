@@ -8759,7 +8759,8 @@ const message = {
         cluster: {
             planNextRun: 'Next run',
             planScheduleCustomHelp: 'Use a five-field cron expression such as {0} or an interval such as {1} or {2}.',
-            planAlertNoTargets: 'No cluster backup plans are available for a new alert.',
+            planAlertNoTargets: 'No cluster backup plans are available.',
+            planAlertReselectTask: 'The cluster linked to the original task “{0}” is unavailable. Select another task.',
             planAlertNoChannels: 'No alert notification channel is available.',
             planAlertUpgradeRequired: 'Update Core to create cluster backup alerts from this page.',
             planAlertUnavailable: 'Temporarily unable to load alert channels from the primary panel node.',
