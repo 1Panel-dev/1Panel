@@ -22,6 +22,15 @@
                 {{ $t('commons.table.date') }}
             </el-checkbox>
         </div>
+        <el-button
+            class="margin-button"
+            icon="CopyDocument"
+            :disabled="!selectedText"
+            @mousedown.prevent
+            @click="copySelection()"
+        >
+            {{ $t('container.copySelection') }}
+        </el-button>
         <el-button class="margin-button" :loading="downloading" @click="openDownloadDialog" icon="Download">
             {{ $t('commons.button.download') }}
         </el-button>
@@ -50,7 +59,12 @@
     </div>
     <div class="log-container" :style="styleVars">
         <div v-if="previewStatus" class="preview-status" role="status">{{ previewStatus }}</div>
-        <div class="xterm-log-viewer" ref="terminalElement"></div>
+        <div
+            class="xterm-log-viewer"
+            ref="terminalElement"
+            @mousedown.left.capture="startSelection"
+            @copy="onCopy"
+        ></div>
     </div>
     <DialogPro
         v-model="downloadDialogVisible"
@@ -92,7 +106,7 @@
 <script lang="ts" setup>
 import { cleanComposeLog, cleanContainerLog, DownloadFile } from '@/api/modules/container';
 import { FitAddon } from '@xterm/addon-fit';
-import { Terminal } from '@xterm/xterm';
+import { Terminal, type IMarker } from '@xterm/xterm';
 import { Base64 } from 'js-base64';
 import '@xterm/xterm/css/xterm.css';
 import i18n from '@/lang';
@@ -154,7 +168,119 @@ const connecting = ref(false);
 let term: Terminal | null = null;
 const fitAddon = new FitAddon();
 const MAX_VIEW_LINES = 20000;
-let followBottom = true;
+const selectedText = ref('');
+let selectionAnchor: IMarker | undefined;
+let dragging = false;
+let pinned = false;
+
+const releaseAnchor = () => {
+    selectionAnchor?.dispose();
+    selectionAnchor = undefined;
+    pinned = false;
+};
+
+const rememberViewport = () => {
+    if (!term || selectionAnchor) return;
+    const { viewportY, baseY, cursorY } = term.buffer.active;
+    if (viewportY === baseY) selectionAnchor = term.registerMarker(-cursorY);
+};
+
+// Capture once on selection, before progress updates or scrollback trimming change the text.
+const syncSelection = () => {
+    if (!term || dragging) return;
+    selectedText.value = term.getSelection();
+    if (selectedText.value) {
+        rememberViewport();
+    } else if (selectionAnchor) {
+        const resume = term.buffer.active.viewportY === selectionAnchor.line;
+        releaseAnchor();
+        if (resume) term.scrollToBottom();
+    }
+};
+
+const removeDragListeners = () => {
+    dragging = false;
+    window.removeEventListener('mouseup', stopDrag);
+    window.removeEventListener('blur', stopDrag);
+};
+
+const stopDrag = () => {
+    removeDragListeners();
+    syncSelection();
+};
+
+const resetSelection = () => {
+    removeDragListeners();
+    releaseAnchor();
+    selectedText.value = '';
+};
+
+const startSelection = () => {
+    // xterm reports a mouse selection only after the drag ends.
+    dragging = true;
+    selectedText.value = '';
+    rememberViewport();
+    window.addEventListener('mouseup', stopDrag);
+    window.addEventListener('blur', stopDrag);
+};
+
+// Override xterm's live buffer text for native shortcuts and the context menu.
+const onCopy = (event: ClipboardEvent) => {
+    if (!event.clipboardData || !selectedText.value) return;
+    event.clipboardData.setData('text/plain', selectedText.value);
+    event.preventDefault();
+};
+
+const copySelection = async (native = false) => {
+    const text = selectedText.value;
+    if (!term || !text) return;
+    try {
+        if (!native && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text);
+        } else {
+            term.focus();
+            if (document.activeElement !== term.textarea || !document.execCommand('copy')) {
+                throw new Error('Copy failed');
+            }
+        }
+        MsgSuccess(i18n.global.t('commons.msg.copySuccess'));
+    } catch {
+        MsgError(i18n.global.t('commons.msg.copyFailed'));
+    }
+};
+
+const bindSelection = (terminal: Terminal) => {
+    terminal.attachCustomKeyEventHandler((event) => {
+        const copy =
+            event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'c';
+        if (event.type !== 'keydown' || !copy || !selectedText.value) return true;
+        // Let the browser issue its native copy event. macOS only does this for Cmd+C.
+        if (/mac/i.test(navigator.platform)) {
+            event.preventDefault();
+            if (!event.repeat) void copySelection(true);
+        }
+        return false;
+    });
+    terminal.onSelectionChange(syncSelection);
+    terminal.onScroll(() => {
+        if (!selectionAnchor) return;
+        const { viewportY, baseY } = terminal.buffer.active;
+        // Once pinned, any movement away from the marker is a manual scroll.
+        if ((pinned || viewportY < baseY) && viewportY !== selectionAnchor.line) releaseAnchor();
+    });
+    terminal.onWriteParsed(() => {
+        if (!selectionAnchor && !selectedText.value) return;
+        if (selectionAnchor?.isDisposed) releaseAnchor();
+        // Eviction doesn't fire onSelectionChange. Keep the snapshot until the whole selection is gone.
+        if (selectedText.value && !terminal.hasSelection()) syncSelection();
+        if (!selectionAnchor || pinned) return;
+        const { viewportY, baseY } = terminal.buffer.active;
+        if (viewportY === baseY && viewportY !== selectionAnchor.line) {
+            pinned = true;
+            terminal.scrollToLine(selectionAnchor.line);
+        }
+    });
+};
 
 const logSearch = reactive({
     isWatch: true,
@@ -204,8 +330,9 @@ const stopListening = () => {
 
 const clearTerminal = () => {
     // Queue the reset after pending writes so old logs cannot appear in a new search.
+    resetSelection();
+    term?.clearSelection();
     term?.write('\x1bc');
-    followBottom = true;
 };
 
 const showStreamError = (message: string) => {
@@ -220,6 +347,7 @@ const initTerminal = () => {
         cursorBlink: false,
         cursorStyle: 'block',
         disableStdin: true,
+        rightClickSelectsWord: false,
         convertEol: true,
         scrollback: MAX_VIEW_LINES,
         fontSize: 14,
@@ -247,15 +375,7 @@ const initTerminal = () => {
     term.open(terminalElement.value);
     term.loadAddon(fitAddon);
     fitAddon.fit();
-    // Terminal.dispose() also disposes these listeners.
-    term.onScroll(() => {
-        if (!term) return;
-        const active = term.buffer.active;
-        followBottom = active.viewportY >= active.baseY;
-    });
-    term.onWriteParsed(() => {
-        if (followBottom) term?.scrollToBottom();
-    });
+    bindSelection(term);
 };
 
 const searchLogs = async (preserveLogs = false) => {
@@ -419,6 +539,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     stopListening();
+    resetSelection();
     if (term) {
         term.dispose();
         term = null;

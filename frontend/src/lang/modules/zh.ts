@@ -2577,6 +2577,7 @@ const message = {
         fetch: '过滤',
         lines: '条数',
         linesHelper: '请输入正确的日志获取条数！',
+        copySelection: '复制选中内容',
         downloadLinesHelper: '选择或者输入日志下载行数',
         lastDay: '最近一天',
         last4Hour: '最近 4 小时',

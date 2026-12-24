@@ -2782,6 +2782,7 @@ const message = {
         fetch: 'Dapatkan',
         lines: 'Baris',
         linesHelper: 'Sila masukkan bilangan log yang betul untuk diambil!',
+        copySelection: 'Salin pilihan',
         downloadLinesHelper: 'Pilih atau masukkan bilangan baris log untuk dimuat turun.',
         lastDay: 'Hari terakhir',
         last4Hour: '4 jam terakhir',
