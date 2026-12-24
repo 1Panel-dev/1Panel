@@ -15,6 +15,7 @@ import (
 	"github.com/1Panel-dev/1Panel/core/app/auth"
 	"github.com/1Panel-dev/1Panel/core/app/dto"
 	"github.com/1Panel-dev/1Panel/core/app/service"
+	"github.com/1Panel-dev/1Panel/core/utils/common"
 	contract "github.com/1Panel-dev/1Panel/core/utils/mcp"
 	"github.com/gin-gonic/gin"
 )
@@ -111,7 +112,7 @@ func mcpManagement(c *gin.Context, write bool, admin bool) (*service.MCPService,
 		return nil, owner, false
 	}
 	c.Header("Cache-Control", "no-store")
-	return s, owner, true
+	return s.WithAuditIP(common.AuditClientIP(c)), owner, true
 }
 func (b *BaseApi) MCPCatalog(c *gin.Context) {
 	s, owner, ok := mcpManagement(c, false, false)

@@ -118,8 +118,9 @@ func (s *MCPService) enrollmentActive(key model.MCPCredential, allowDisabled boo
 }
 
 func (s *MCPService) Reveal(owner auth.APIKeyOwner, req dto.MCPCredentialMutation) (result *dto.MCPCredentialSecret, resultErr error) {
+	var credentialName string
 	defer func() {
-		if err := s.auditEnrollment(s.DB, owner, "reveal", req, resultErr); err != nil {
+		if err := s.auditEnrollment(s.DB, owner, "reveal", req, credentialName, resultErr); err != nil {
 			result, resultErr = nil, err
 		}
 	}()
@@ -129,6 +130,7 @@ func (s *MCPService) Reveal(owner auth.APIKeyOwner, req dto.MCPCredentialMutatio
 	if err != nil {
 		return nil, err
 	}
+	credentialName = key.Name
 	token, err := s.openCredentialToken(key)
 	if err != nil {
 		return nil, err
@@ -139,7 +141,7 @@ func (s *MCPService) Reveal(owner auth.APIKeyOwner, req dto.MCPCredentialMutatio
 func (s *MCPService) Rotate(owner auth.APIKeyOwner, req dto.MCPCredentialMutation) (result *dto.MCPCredentialCreated, resultErr error) {
 	defer func() {
 		if resultErr != nil {
-			if err := s.auditEnrollment(s.DB, owner, "rotate", req, resultErr); err != nil {
+			if err := s.auditEnrollment(s.DB, owner, "rotate", req, "", resultErr); err != nil {
 				result, resultErr = nil, err
 			}
 		}
@@ -175,7 +177,7 @@ func (s *MCPService) Rotate(owner auth.APIKeyOwner, req dto.MCPCredentialMutatio
 		if err != nil {
 			return err
 		}
-		return s.auditEnrollment(tx, owner, "rotate", dto.MCPCredentialMutation{ID: key.ID, Revision: item.Revision}, nil)
+		return s.auditEnrollment(tx, owner, "rotate", dto.MCPCredentialMutation{ID: key.ID, Revision: item.Revision}, key.Name, nil)
 	})
 	if err != nil {
 		return nil, err
@@ -231,8 +233,9 @@ func mcpEnrollmentDocument(locale, client, syntax, config, endpoint string) (str
 }
 
 func (s *MCPService) ExportMarkdown(owner auth.APIKeyOwner, req dto.MCPEnrollmentExport, endpoint, locale string) (result *dto.MCPEnrollmentDocument, resultErr error) {
+	var credentialName string
 	defer func() {
-		if err := s.auditEnrollment(s.DB, owner, "export", req.MCPCredentialMutation, resultErr); err != nil {
+		if err := s.auditEnrollment(s.DB, owner, "export", req.MCPCredentialMutation, credentialName, resultErr); err != nil {
 			result, resultErr = nil, err
 		}
 	}()
@@ -248,6 +251,7 @@ func (s *MCPService) ExportMarkdown(owner auth.APIKeyOwner, req dto.MCPEnrollmen
 	if err != nil {
 		return nil, err
 	}
+	credentialName = key.Name
 	token, err := s.openCredentialToken(key)
 	if err != nil {
 		return nil, err

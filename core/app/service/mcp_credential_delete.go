@@ -14,7 +14,7 @@ import (
 func (s *MCPService) Delete(owner auth.APIKeyOwner, req dto.MCPCredentialMutation) (resultErr error) {
 	defer func() {
 		if resultErr != nil {
-			if err := s.auditEnrollment(s.DB, owner, "delete", req, resultErr); err != nil {
+			if err := s.auditEnrollment(s.DB, owner, "delete", req, "", resultErr); err != nil {
 				resultErr = err
 			}
 		}
@@ -52,6 +52,6 @@ func (s *MCPService) Delete(owner auth.APIKeyOwner, req dto.MCPCredentialMutatio
 		if deleted != 1 {
 			return contract.Conflict("credential_revision_changed", "Credential changed; refresh and retry")
 		}
-		return s.auditEnrollment(tx, owner, "delete", req, nil)
+		return s.auditEnrollment(tx, owner, "delete", req, key.Name, nil)
 	})
 }

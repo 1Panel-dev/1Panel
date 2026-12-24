@@ -1,8 +1,11 @@
 package v2
 
 import (
+	"strings"
+
 	"github.com/1Panel-dev/1Panel/core/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/core/app/dto"
+	"github.com/1Panel-dev/1Panel/core/constant"
 	"github.com/gin-gonic/gin"
 )
 
@@ -50,6 +53,15 @@ func (b *BaseApi) GetOperationLogs(c *gin.Context) {
 	if err != nil {
 		helper.InternalServer(c, err)
 		return
+	}
+	for i := range list {
+		log := &list[i]
+		if log.Source != "mcp" || log.Status != constant.StatusFailed {
+			continue
+		}
+		if strings.HasPrefix(log.Path, "/core/mcp/credentials/") && strings.HasPrefix(log.Message, "MCP_") {
+			log.Message = mcpManagementMessage(log.Message)
+		}
 	}
 
 	helper.SuccessWithData(c, dto.PageResult{

@@ -14,6 +14,11 @@ import (
 	"gorm.io/gorm"
 )
 
+func (s MCPService) WithAuditIP(ip string) *MCPService {
+	s.auditIP = ip
+	return &s
+}
+
 func mcpEnrollmentAuditCode(err error) string {
 	if err == nil {
 		return "MCP_OK"
@@ -28,9 +33,11 @@ func mcpEnrollmentAuditCode(err error) string {
 	return "MCP_ENROLLMENT_FAILED"
 }
 
-func (s *MCPService) auditEnrollment(db *gorm.DB, owner auth.APIKeyOwner, action string, req dto.MCPCredentialMutation, outcome error) error {
+func (s *MCPService) auditEnrollment(db *gorm.DB, owner auth.APIKeyOwner, action string, req dto.MCPCredentialMutation, credentialName string, outcome error) error {
 	failed := contract.Fail("MCP_AUDIT_UNAVAILABLE", 503, "Credential access could not be audited; no secret was returned")
-	if action != "create" && action != "reveal" && action != "rotate" && action != "export" && action != "delete" {
+	switch action {
+	case "create", "update", "reveal", "rotate", "export", "delete":
+	default:
 		return failed
 	}
 	id := "invalid"
@@ -40,18 +47,28 @@ func (s *MCPService) auditEnrollment(db *gorm.DB, owner auth.APIKeyOwner, action
 	status := constant.StatusSuccess
 	if outcome != nil {
 		status = constant.StatusFailed
+		credentialName = ""
 	}
 	metadata := struct {
-		OwnerType    string `json:"ownerType"`
-		OwnerID      string `json:"ownerId"`
-		Action       string `json:"action"`
-		CredentialID string `json:"credentialId"`
-		Revision     uint64 `json:"revision"`
-		Outcome      string `json:"outcome"`
-		Code         string `json:"code"`
-	}{owner.Type, owner.ID, action, id, req.Revision, status, mcpEnrollmentAuditCode(outcome)}
+		OwnerType      string `json:"ownerType"`
+		OwnerID        string `json:"ownerId"`
+		Action         string `json:"action"`
+		CredentialID   string `json:"credentialId"`
+		CredentialName string `json:"credentialName,omitempty"`
+		Revision       uint64 `json:"revision"`
+		Outcome        string `json:"outcome"`
+		Code           string `json:"code"`
+	}{
+		OwnerType: owner.Type, OwnerID: owner.ID, Action: action,
+		CredentialID: id, CredentialName: credentialName, Revision: req.Revision,
+		Outcome: status, Code: mcpEnrollmentAuditCode(outcome),
+	}
 	detail, _ := json.Marshal(metadata)
-	record := &model.OperationLog{Source: "mcp", User: owner.Name, AuthMethod: "session", Node: "local", Path: "/core/mcp/credentials/" + action, Method: "post", Status: status, Message: metadata.Code, DetailEN: string(detail), DetailZH: string(detail)}
+	record := &model.OperationLog{
+		Source: "mcp", User: owner.Name, AuthMethod: "session", IP: s.auditIP, Node: "local",
+		Path: "/core/mcp/credentials/" + action, Method: "post",
+		Status: status, Message: metadata.Code, DetailEN: string(detail), DetailZH: string(detail),
+	}
 	if db == nil {
 		return failed
 	}
