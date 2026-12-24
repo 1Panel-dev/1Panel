@@ -1564,6 +1564,7 @@ func (u *MysqlService) LoadFormatOption(req dto.OperationWithName) []dto.MysqlFo
 	if err != nil {
 		return defaultList
 	}
+	defer client.Close()
 	options, err := client.LoadFormatCollation(3)
 	if err != nil {
 		return defaultList
