@@ -16,7 +16,7 @@
             :closable="false"
         />
         <el-form v-loading="busy" label-position="top" @submit.prevent>
-            <el-form-item :label="t('language')">
+            <el-form-item :label="t('switchInstalled')">
                 <div class="controls">
                     <el-select v-model="selected" filterable>
                         <template #label>{{ languageLabel(selected) }}</template>
@@ -39,37 +39,33 @@
                 </el-button>
             </el-form-item>
             <el-button v-if="!adding" link type="primary" icon="Plus" @click="addLanguage">
-                {{ t('addLanguage') }}
+                {{ t('newLanguage') }}
             </el-button>
             <template v-else>
                 <el-divider />
-                <div class="heading">
-                    {{ t('newLanguage') }}
-                    <el-button link type="primary" @click="reset">
-                        {{ $t('commons.button.cancel') }}
-                    </el-button>
-                </div>
-                <div class="controls">
-                    <el-select v-model="chosen" filterable clearable :placeholder="t('chooseLanguage')">
-                        <el-option
-                            v-for="item in options"
-                            :key="item.code"
-                            :label="item.label"
-                            :value="item.code"
-                            :disabled="item.installed"
+                <el-form-item :label="t('newLanguage')">
+                    <div class="controls">
+                        <el-select
+                            v-model="chosen"
+                            filterable
+                            clearable
+                            :disabled="!options.length"
+                            :placeholder="t(supported && !options.length ? 'noLanguages' : 'chooseLanguage')"
                         >
-                            {{ item.label }}
-                            <span v-if="item.installed" class="installed">{{ t('installedLanguage') }}</span>
-                        </el-option>
-                    </el-select>
-                    <el-button type="primary" :disabled="!chosen" @click="onInstall">
-                        {{ $t('commons.button.confirm') }}
-                    </el-button>
-                </div>
-                <span class="help-block">{{ t('terminalHint') }}</span>
-                <span v-if="supported && !hasAvailableLanguage" class="help-block">
-                    {{ t('noLanguages') }}
-                </span>
+                            <el-option v-for="code in options" :key="code" :label="languageLabel(code)" :value="code" />
+                        </el-select>
+                        <el-button type="primary" :disabled="!chosen" @click="onInstall">
+                            {{ $t('commons.button.install') }}
+                        </el-button>
+                        <el-button link type="primary" @click="reset">
+                            {{ $t('commons.button.cancel') }}
+                        </el-button>
+                    </div>
+                    <span v-if="supported" class="help-block">
+                        {{ t('installHint') }}
+                        {{ t('terminalHint') }}
+                    </span>
+                </el-form-item>
             </template>
         </el-form>
         <template #footer>
@@ -105,11 +101,8 @@ const adding = ref(false);
 const chosen = ref('');
 const options = computed(() => {
     const installed = new Set(info.value.installed);
-    const codes = new Set([...(supported.value ?? []), ...installed]);
-    return Array.from(codes, (code) => ({ code, label: languageLabel(code), installed: installed.has(code) }));
+    return (supported.value ?? []).filter((code) => !installed.has(code));
 });
-
-const hasAvailableLanguage = computed(() => options.value.some((item) => !item.installed));
 
 async function addLanguage() {
     adding.value = true;
@@ -200,8 +193,7 @@ async function execute(action: 'switch' | 'install', value: string, confirmed?: 
 defineExpose({ open });
 </script>
 <style scoped lang="scss">
-.controls,
-.heading {
+.controls {
     display: flex;
     width: 100%;
     gap: 8px;
@@ -215,13 +207,10 @@ defineExpose({ open });
         margin: 0;
     }
 }
-.heading {
-    margin-bottom: 8px;
-    color: var(--el-text-color-regular);
-}
-.installed {
-    float: right;
-    margin-left: 12px;
-    font-size: 12px;
+.help-block {
+    width: 100%;
+    margin-top: 4px;
+    line-height: 1.5;
+    color: var(--el-text-color-secondary);
 }
 </style>
