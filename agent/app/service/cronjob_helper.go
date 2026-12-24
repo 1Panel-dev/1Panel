@@ -170,9 +170,8 @@ func (u *CronjobService) loadTask(cronjob *model.Cronjob, record *model.JobRecor
 }
 
 func (u *CronjobService) handleShell(cronjob model.Cronjob, taskItem *task.Task) {
-	cmdMgr := cmd.NewCommandMgr(cmd.WithTask(*taskItem), cmd.WithContext(taskItem.TaskCtx))
-
-	taskItem.AddSubTaskWithOps(i18n.GetWithName("HandleShell", cronjob.Name), func(t *task.Task) error {
+	taskItem.AddSubTaskWithContext(i18n.GetWithName("HandleShell", cronjob.Name), func(ctx context.Context, t *task.Task) error {
+		cmdMgr := cmd.NewCommandMgr(cmd.WithTask(*t), cmd.WithContext(ctx))
 		if len(cronjob.ContainerName) != 0 {
 			scriptItem := cronjob.Script
 			if cronjob.ScriptMode == "select" {
@@ -190,12 +189,13 @@ func (u *CronjobService) handleShell(cronjob model.Cronjob, taskItem *task.Task)
 			}
 			return cmdMgr.Run("docker", "exec", cronjob.ContainerName, command, "-c", scriptItem)
 		}
-		if len(cronjob.Executor) == 0 {
-			cronjob.Executor = "bash"
+		executor := cronjob.Executor
+		if len(executor) == 0 {
+			executor = "bash"
 		}
 		if cronjob.ScriptMode == "input" {
 			suffix := ".sh"
-			if strings.HasPrefix(cronjob.Executor, "python") {
+			if strings.HasPrefix(executor, "python") {
 				suffix = ".py"
 			}
 			fileItem := pathUtils.Join(global.Dir.DataDir, "task", "shell", cronjob.Name, cronjob.Name+suffix)
@@ -209,14 +209,14 @@ func (u *CronjobService) handleShell(cronjob model.Cronjob, taskItem *task.Task)
 				return err
 			}
 			if len(cronjob.User) == 0 {
-				return cmdMgr.Run(cronjob.Executor, fileItem)
+				return cmdMgr.Run(executor, fileItem)
 			}
-			return cmdMgr.Run("sudo", "-u", cronjob.User, cronjob.Executor, fileItem)
+			return cmdMgr.Run("sudo", "-u", cronjob.User, executor, fileItem)
 		}
 		if len(cronjob.User) == 0 {
-			return cmdMgr.Run(cronjob.Executor, cronjob.Script)
+			return cmdMgr.Run(executor, cronjob.Script)
 		}
-		if err := cmdMgr.Run("sudo", "-u", cronjob.User, cronjob.Executor, cronjob.Script); err != nil {
+		if err := cmdMgr.Run("sudo", "-u", cronjob.User, executor, cronjob.Script); err != nil {
 			return err
 		}
 		return nil
@@ -234,9 +234,9 @@ func (u *CronjobService) handleCurl(cronjob model.Cronjob, taskItem *task.Task) 
 	for _, item := range items {
 		url := item.URL
 		args := cronjobCurlArgs(item)
-		taskItem.AddSubTaskWithOps(i18n.GetWithName("HandleCurl", url), func(t *task.Task) error {
-			taskItem.LogStart(i18n.GetWithName("HandleCurl", url))
-			cmdMgr := cmd.NewCommandMgr(cmd.WithTask(*taskItem))
+		taskItem.AddSubTaskWithContext(i18n.GetWithName("HandleCurl", url), func(ctx context.Context, t *task.Task) error {
+			t.LogStart(i18n.GetWithName("HandleCurl", url))
+			cmdMgr := cmd.NewCommandMgr(cmd.WithTask(*t), cmd.WithContext(ctx))
 			return cmdMgr.Run("curl", args...)
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
