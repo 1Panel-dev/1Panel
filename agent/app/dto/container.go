@@ -138,6 +138,7 @@ type ContainerOperate struct {
 	Cmd             []string       `json:"cmd"`
 	Entrypoint      []string       `json:"entrypoint"`
 	CPUShares       int64          `json:"cpuShares"`
+	BlkioWeight     *uint16        `json:"blkioWeight,omitempty" validate:"omitempty,eq=0|gte=10,lte=1000"`
 	NanoCPUs        float64        `json:"nanoCPUs"`
 	Memory          float64        `json:"memory"`
 	Privileged      bool           `json:"privileged"`

@@ -2756,6 +2756,9 @@ const message = {
         memCache: 'メモリキャッシュ',
         loadSize: 'コンテナサイズを取得',
         ip: 'IPアドレス',
+        blkioWeight: 'ディスク I/O の重み',
+        blkioWeightHelper:
+            'ディスク I/O の相対的な重み（10～1000）。空欄または 0 で既定値を使用します。値が大きいほど優先度が高くなります（ホストの対応状況によります）。',
         cpuShare: 'CPU共有',
         cpuShareHelper:
             'コンテナエンジンは、CPU株に1024の基本値を使用します。それを増やして、コンテナにCPU時間を増やすことができます。',

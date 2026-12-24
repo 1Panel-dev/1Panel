@@ -106,6 +106,7 @@ export namespace Container {
         gpu?: AI.ModelGPUConfig;
         gpuReadOnly?: boolean;
         cpuShares: number;
+        blkioWeight?: number;
         memory: number;
         volumes: Array<Volume>;
         extraHosts: Array<ExtraHost>;

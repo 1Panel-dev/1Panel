@@ -2724,6 +2724,9 @@ const message = {
         memCache: '메모리 캐시',
         loadSize: '컨테이너 크기 가져오기',
         ip: 'IP 주소',
+        blkioWeight: '디스크 I/O 가중치',
+        blkioWeightHelper:
+            '디스크 I/O 상대 가중치(10-1000)입니다. 비워 두거나 0을 입력하면 기본값을 사용합니다. 호스트가 지원하는 경우 값이 클수록 우선순위가 높아집니다.',
         cpuShare: 'CPU 공유',
         cpuShareHelper:
             '컨테이너 엔진은 기본값으로 1024를 사용합니다. 이를 늘리면 컨테이너에 더 많은 CPU 시간을 할당할 수 있습니다.',

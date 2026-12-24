@@ -2815,6 +2815,9 @@ const message = {
         memCache: 'Cache de memória',
         loadSize: 'Obter Tamanho do Contêiner',
         ip: 'Endereço IP',
+        blkioWeight: 'Peso de E/S do disco',
+        blkioWeightHelper:
+            'Peso relativo de E/S do disco (10-1000). Deixe em branco ou digite 0 para usar o padrão. Quanto maior o valor, maior a prioridade, se o host oferecer suporte.',
         cpuShare: 'Atribuição de CPU',
         cpuShareHelper:
             'O mecanismo de contêiner usa um valor base de 1024 para a atribuição de CPU. Você pode aumentá-lo para dar mais tempo de CPU ao contêiner.',

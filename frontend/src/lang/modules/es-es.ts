@@ -2819,6 +2819,9 @@ const message = {
         memCache: 'Caché de memoria',
         loadSize: 'Obtener Tamaño del Contenedor',
         ip: 'Dirección IP',
+        blkioWeight: 'Peso de E/S de disco',
+        blkioWeightHelper:
+            'Peso relativo de E/S de disco (10-1000). Deje en blanco o introduzca 0 para usar el valor predeterminado. A mayor peso, mayor prioridad si el host lo admite.',
         cpuShare: 'Proporción de CPU',
         cpuShareHelper:
             'El motor de contenedores usa un valor base de 1024 para la proporción de CPU. Puede aumentarlo para darle al contenedor más tiempo de CPU.',

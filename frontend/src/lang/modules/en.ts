@@ -2777,6 +2777,9 @@ const message = {
         memCache: 'Memory cache',
         loadSize: 'Get Container Size',
         ip: 'IP address',
+        blkioWeight: 'Block I/O weight',
+        blkioWeightHelper:
+            'Relative disk I/O weight (10-1000). Leave blank or enter 0 for default; higher values get higher priority (depends on host support).',
         cpuShare: 'CPU shares',
         cpuShareHelper:
             'Container engine uses a base value of 1024 for CPU shares. You can increase it to give the container more CPU time.',

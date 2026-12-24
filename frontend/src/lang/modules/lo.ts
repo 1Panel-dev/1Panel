@@ -2696,6 +2696,9 @@ const message = {
         memCache: 'Memory Cache',
         loadSize: 'ກວດສອບຂະໜາດຄອນເທນເນີ',
         ip: 'ທີ່ຢູ່ IP',
+        blkioWeight: 'ນ້ຳໜັກ I/O ຂອງດິສກ໌',
+        blkioWeightHelper:
+            'ນ້ຳໜັກສຳພັດຂອງ I/O ດິສກ໌ (10-1000). ປ່ອຍຫວ່າງ ຫຼື ໃສ່ 0 ເພື່ອໃຊ້ຄ່າເລີ່ມຕົ້ນ. ຄ່າຍິ່ງສູງ ສິດບູລິມະສິດຍິ່ງສູງ ຖ້າໂຮສຮອງຮັບ.',
         cpuShare: 'CPU Shares',
         cpuShareHelper:
             'Docker ໃຊ້ຄ່າພື້ນຖານ 1024 ສຳລັບ CPU shares. ທ່ານສາມາດເພີ່ມຄ່ານີ້ເພື່ອໃຫ້ຄອນເທນເນີໄດ້ເວລາ CPU ຫຼາຍຂຶ້ນ.',

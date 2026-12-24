@@ -2802,6 +2802,9 @@ const message = {
         memCache: 'Cache memori',
         loadSize: 'Dapatkan Saiz Bekas',
         ip: 'Alamat IP',
+        blkioWeight: 'Pemberat I/O cakera',
+        blkioWeightHelper:
+            'Pemberat relatif I/O cakera (10-1000). Biarkan kosong atau masukkan 0 untuk nilai lalai. Semakin tinggi nilai, semakin tinggi keutamaan jika disokong oleh hos.',
         cpuShare: 'Bahagian CPU',
         cpuShareHelper:
             'Enjin kontena menggunakan nilai asas 1024 untuk bahagian CPU. Anda boleh meningkatkannya untuk memberikan lebih masa CPU kepada kontena.',
