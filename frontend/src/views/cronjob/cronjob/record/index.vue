@@ -192,6 +192,7 @@
                                     </p>
                                     <el-row v-if="showLog">
                                         <LogFile
+                                            selectable
                                             :defaultButton="true"
                                             class="w-full"
                                             :key="currentRecord.taskID"

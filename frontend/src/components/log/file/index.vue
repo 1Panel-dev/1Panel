@@ -28,23 +28,30 @@
             </span>
         </div>
         <div
-            :class="['log-container', { 'task-mode': isTaskMode }]"
+            :class="['log-container', { 'task-mode': isTaskMode, 'selectable-log': useEditor }]"
             ref="logContainer"
             @scroll="onScroll"
             :style="containerStyle"
         >
-            <div class="log-spacer" :style="{ height: `${totalHeight}px` }"></div>
-            <div class="log-viewport" :style="{ transform: `translateY(${offsetY}px)` }">
-                <div
-                    v-for="(log, index) in visibleLogs"
-                    :key="`${startIndex + index}-${log}`"
-                    :class="['log-item', { 'task-mode': isTaskMode }]"
-                    :style="{ height: `${logHeight}px` }"
-                >
-                    <Highlight :log="log" :type="config.colorMode ?? 'nginx'"></Highlight>
+            <div v-if="useEditor" ref="editorHost" class="log-editor"></div>
+            <template v-else>
+                <div class="log-spacer" :style="{ height: `${totalHeight}px` }"></div>
+                <div class="log-viewport" :style="{ transform: `translateY(${offsetY}px)` }">
+                    <div
+                        v-for="(log, index) in visibleLogs"
+                        :key="`${startIndex + index}-${log}`"
+                        :class="['log-item', { 'task-mode': isTaskMode }]"
+                        :style="{ height: `${logHeight}px` }"
+                    >
+                        <span v-if="selectable && log.length > MAX_HIGHLIGHT_LENGTH" class="whitespace-pre">
+                            {{ log }}
+                        </span>
+                        <Highlight v-else :log="log" :type="config.colorMode ?? 'nginx'"></Highlight>
+                    </div>
                 </div>
-            </div>
-            <Highlight v-if="logs.length === 0" :log="$t('commons.log.noLog')" type="system"></Highlight>
+            </template>
+            <span v-if="useEditor && !logs.length" class="empty-log">{{ $t('commons.log.noLog') }}</span>
+            <Highlight v-if="!useEditor && !logs.length" :log="$t('commons.log.noLog')" type="system"></Highlight>
         </div>
     </div>
 </template>
@@ -56,6 +63,8 @@ import { readTaskLogByLine } from '@/api/modules/log';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import bus from '@/global/bus';
 import Highlight from '@/components/log/custom-highlight/index.vue';
+import { MAX_HIGHLIGHT_LENGTH } from '../custom-highlight/highlight';
+import { MAX_LOG_LINES, updateLogPages } from './pages';
 import { translateTaskText } from '@/utils/task';
 const { currentNode } = useGlobalStore();
 
@@ -94,6 +103,7 @@ const props = defineProps({
         type: Boolean,
         default: true,
     },
+    selectable: Boolean,
     preload: Boolean,
     loading: {
         type: Boolean,
@@ -153,6 +163,12 @@ const showTail = ref(false);
 const isTailDisabled = ref();
 const firstLoading = ref(false);
 const logs = ref<string[]>([]);
+const pages = new Map<number, string[]>();
+const maxEditorChars = 4 * 1024 * 1024;
+const editorFailed = ref(false);
+const useEditor = computed(() => props.selectable && !editorFailed.value);
+const editorHost = ref<HTMLElement>();
+let editor: ReturnType<typeof import('./editor').createLogEditor>;
 const logContainer = ref<HTMLElement | null>(null);
 const isTaskMode = computed(() => props.config.colorMode === 'task');
 const logHeight = computed(() => (isTaskMode.value ? 16 : 23));
@@ -196,22 +212,31 @@ const updateContainerHeight = () => {
     }
 };
 
-const onScroll = async () => {
-    if (!logContainer.value) return;
+const onScroll = async (event: Event) => {
+    const container = event.currentTarget as HTMLElement;
 
-    scrollTop.value = logContainer.value.scrollTop;
-    const scrollHeight = logContainer.value.scrollHeight;
-    const clientHeight = logContainer.value.clientHeight;
+    scrollTop.value = container.scrollTop;
+    const scrollHeight = container.scrollHeight;
+    const clientHeight = container.clientHeight;
 
     lastScrollTop.value = scrollTop.value;
 
-    if (isLoading.value) return;
+    if (isLoading.value || editor?.hasSelection()) return;
+
+    if (props.selectable) {
+        if (scrollTop.value <= 50 && minPage.value > 1) {
+            await getContent(true, minPage.value - 1);
+        } else if (scrollHeight - scrollTop.value - clientHeight <= 50 && maxPage.value < totalPages.value) {
+            await getContent(false, maxPage.value + 1);
+        }
+        return;
+    }
 
     if (scrollTop.value <= 50 && readReq.page > 1) {
         if (minPage.value <= 1) {
             return;
         }
-        readReq.page = minPage.value > 1 ? minPage.value - 1 : 1;
+        readReq.page = minPage.value - 1;
         minPage.value = readReq.page;
         await getContent(true);
         return;
@@ -254,12 +279,51 @@ const changeTail = (fromOutSide: boolean) => {
 
 const clearLog = (): void => {
     logs.value = [];
+    pages.clear();
+    if (props.selectable) {
+        minPage.value = maxPage.value = totalPages.value = 0;
+        readReq.latest = true;
+    }
+    editor?.update([]);
     scrollTop.value = 0;
     readReq.page = 1;
     lastLogs.value = [];
 };
 
-const getContent = async (pre: boolean) => {
+const fallbackToList = async () => {
+    editorFailed.value = true;
+    initialScrollPending = true;
+    await nextTick();
+    scrollToEndOnFirstShow();
+};
+
+const applyLogPage = (page: number, lines: string[], total: number, browsing: boolean) => {
+    if (readReq.latest || total < totalPages.value || !total) pages.clear();
+    const result = updateLogPages(pages, page, lines, readReq.pageSize);
+    minPage.value = result.first;
+    maxPage.value = readReq.page = result.last;
+    readReq.latest = false;
+    totalPages.value = total;
+    logs.value = result.lines;
+    emit('update:hasContent', logs.value.length > 0);
+
+    if (useEditor.value) {
+        if (result.lines.reduce((size, line) => size + line.length + 1, 0) > maxEditorChars) {
+            void fallbackToList();
+            return;
+        }
+        editor?.update(result.lines, result.shift, browsing);
+    } else {
+        nextTick(() => {
+            const container = logContainer.value;
+            if (!container) return;
+            if (browsing) container.scrollTop += result.shift * logHeight.value;
+            else container.scrollTop = container.scrollHeight;
+        });
+    }
+};
+
+const getContent = async (pre: boolean, page?: number) => {
     if (isLoading.value) {
         return;
     }
@@ -268,15 +332,16 @@ const getContent = async (pre: boolean) => {
     }
     isLoading.value = true;
     emit('update:isReading', true);
-    const requestedPage = readReq.page;
+    const requestedPage = page ?? readReq.page;
+    const request = page ? { ...readReq, page } : readReq;
 
     let res;
     try {
         const operateNode = props.config.operateNode || currentNode.value;
         if (readReq.type === 'task') {
-            res = await readTaskLogByLine(readReq, operateNode);
+            res = await readTaskLogByLine(request, operateNode);
         } else {
-            res = await readByLine(readReq, operateNode);
+            res = await readByLine(request, operateNode);
         }
     } catch (error) {
         isLoading.value = false;
@@ -297,16 +362,36 @@ const getContent = async (pre: boolean) => {
     logPath.value = res.data.path;
     firstLoading.value = false;
 
+    const newLogs: string[] = (res.data.lines ?? []).map((line: string) =>
+        translateTaskText(line.replace(/\\u(\w{4})/g, (_, grp) => String.fromCharCode(parseInt(grp, 16)))),
+    );
+    const stopped = newLogs.length > 0 && stopSignals.some((signal) => newLogs[newLogs.length - 1].endsWith(signal));
+    if (props.selectable) {
+        const total = res.data.total || 0;
+        const current = readReq.latest ? total || 1 : requestedPage;
+        const finished = res.data.taskStatus && res.data.taskStatus !== 'Executing';
+        // Catch up only when polling the live end, never while browsing older pages.
+        const follow = !page && (current >= totalPages.value || current > maxPage.value);
+        isLoading.value = false;
+        if (total && (current > total || (follow && (total - current) * readReq.pageSize > MAX_LOG_LINES))) {
+            readReq.latest = true;
+            await getContent(false);
+            return;
+        }
+        applyLogPage(current, newLogs, total, !!page);
+        if (follow && current < total) {
+            readReq.page = current + 1;
+            await getContent(false);
+        } else if (stopped || finished) {
+            onCloseLog();
+        }
+        return;
+    }
+
     if (!end.value && res.data.end) {
         lastLogs.value = [...logs.value];
     }
-    if (res.data.lines && res.data.lines.length > 0) {
-        res.data.lines = res.data.lines.map((line) =>
-            line.replace(/\\u(\w{4})/g, function (match, grp) {
-                return String.fromCharCode(parseInt(grp, 16));
-            }),
-        );
-        const newLogs = res.data.lines.map((line) => translateTaskText(line));
+    if (newLogs.length) {
         if (tailLog.value && newLogs.length === readReq.pageSize && readReq.page < res.data.total) {
             readReq.page++;
         }
@@ -320,7 +405,7 @@ const getContent = async (pre: boolean) => {
             return;
         }
 
-        if (stopSignals.some((signal) => newLogs[newLogs.length - 1].endsWith(signal))) {
+        if (stopped) {
             onCloseLog();
         }
 
@@ -373,7 +458,7 @@ const getContent = async (pre: boolean) => {
     } else {
         maxPage.value = Math.max(maxPage.value, readReq.page);
     }
-    if (logs.value && logs.value.length > 3000) {
+    if (logs.value && logs.value.length > MAX_LOG_LINES) {
         const removedCount = readReq.pageSize;
         const currentScrollRatio = scrollTop.value / (logs.value.length * logHeight.value);
 
@@ -438,8 +523,12 @@ const init = async () => {
     readReq.latest = true;
     await getContent(false);
     if (readReq.page > 1 && totalPages.value == maxPage.value) {
-        readReq.page--;
-        await getContent(true);
+        if (props.selectable) {
+            await getContent(true, readReq.page - 1);
+        } else {
+            readReq.page--;
+            await getContent(true);
+        }
     }
 };
 
@@ -450,7 +539,7 @@ const containerStyle = computed(() => ({
 let initialLoad: Promise<void> | undefined;
 let initialScrollPending = true;
 const scrollToEndOnFirstShow = () => {
-    const container = logContainer.value;
+    const container = useEditor.value ? editor?.scrollDOM : logContainer.value;
     if (initialScrollPending && container?.clientHeight) {
         container.scrollTop = container.scrollHeight;
         initialScrollPending = false;
@@ -462,6 +551,25 @@ const waitForInitialLoad = async () => {
     await nextTick();
     return !!logContainer.value;
 };
+
+watch(editorHost, async (host, _, onCleanup) => {
+    if (!host) return;
+    try {
+        const { createLogEditor } = await import('./editor');
+        if (editorHost.value !== host) return;
+        editor = createLogEditor(host, props.config.colorMode ?? 'nginx', onScroll);
+        onCleanup(() => {
+            editor.destroy();
+            editor = undefined;
+        });
+        editor.update(logs.value);
+        scrollToEndOnFirstShow();
+    } catch {
+        if (editorHost.value !== host) return;
+        // Keep logs readable if a deployment invalidates the lazy-loaded chunk.
+        await fallbackToList();
+    }
+});
 
 onMounted(async () => {
     showTail.value = props.showTail;
@@ -553,5 +661,43 @@ defineExpose({ changeTail, onDownload, clearLog, waitForInitialLoad });
 .log-content {
     font-size: 14px;
     line-height: 20px;
+}
+
+.selectable-log {
+    overflow: hidden;
+    color: #666666;
+    font-size: 14px;
+    font-weight: 500;
+
+    .log-editor,
+    :deep(.cm-editor) {
+        height: 100%;
+        background: transparent;
+    }
+
+    :deep(.cm-scroller) {
+        font-family: 'JetBrains Mono', Monaco, Menlo, Consolas, 'Courier New', monospace;
+        line-height: 23px;
+    }
+
+    :deep(.cm-content) {
+        padding: 0;
+    }
+
+    :deep(.ip) {
+        text-decoration: underline dotted;
+    }
+
+    &.task-mode :deep(.cm-scroller) {
+        font-family: 'SFMono-Regular', 'SF Mono', Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+        line-height: 16px;
+        font-variant-ligatures: none;
+    }
+
+    .empty-log {
+        position: absolute;
+        top: 0;
+        pointer-events: none;
+    }
 }
 </style>
