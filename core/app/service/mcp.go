@@ -84,6 +84,7 @@ type MCPService struct {
 	LoadCatalog     func() ([]contract.Tool, error)
 	SecretKey       func() (string, error)
 	EnrollmentAudit func(*gorm.DB, *model.OperationLog) error
+	auditIP         string
 }
 
 var NewMCPService = func() *MCPService {
@@ -313,7 +314,7 @@ func tokenDigest(token string) string {
 func (s *MCPService) Create(owner auth.APIKeyOwner, req dto.MCPCredentialCreate) (result *dto.MCPCredentialCreated, resultErr error) {
 	defer func() {
 		if resultErr != nil {
-			if err := s.auditEnrollment(s.DB, owner, "create", dto.MCPCredentialMutation{}, resultErr); err != nil {
+			if err := s.auditEnrollment(s.DB, owner, "create", dto.MCPCredentialMutation{}, "", resultErr); err != nil {
 				result, resultErr = nil, err
 			}
 		}
@@ -367,7 +368,7 @@ func (s *MCPService) Create(owner auth.APIKeyOwner, req dto.MCPCredentialCreate)
 		if err = store.ReplaceTools(key.ID, grants); err != nil {
 			return err
 		}
-		return s.auditEnrollment(tx, owner, "create", dto.MCPCredentialMutation{ID: key.ID, Revision: key.Revision}, nil)
+		return s.auditEnrollment(tx, owner, "create", dto.MCPCredentialMutation{ID: key.ID, Revision: key.Revision}, key.Name, nil)
 	})
 	mcpMutationMu.Unlock()
 	if err != nil {
@@ -419,7 +420,14 @@ func (s *MCPService) mutate(owner auth.APIKeyOwner, req dto.MCPCredentialMutatio
 		return nil
 	})
 }
-func (s *MCPService) Update(owner auth.APIKeyOwner, req dto.MCPCredentialUpdate) error {
+func (s *MCPService) Update(owner auth.APIKeyOwner, req dto.MCPCredentialUpdate) (resultErr error) {
+	defer func() {
+		if resultErr != nil {
+			if err := s.auditEnrollment(s.DB, owner, "update", req.MCPCredentialMutation, "", resultErr); err != nil {
+				resultErr = err
+			}
+		}
+	}()
 	if _, err := uuid.Parse(req.ID); err != nil || req.Revision == 0 {
 		return contract.Invalid()
 	}
@@ -440,7 +448,10 @@ func (s *MCPService) Update(owner auth.APIKeyOwner, req dto.MCPCredentialUpdate)
 		key.Description = req.Description
 		key.NodeIDs = mcpEncodeNodeIDs(req.NodeIDs)
 		key.ExpiresAt = req.ExpiresAt
-		return (repo.MCPRepo{DB: tx}).ReplaceTools(key.ID, grants)
+		if err := (repo.MCPRepo{DB: tx}).ReplaceTools(key.ID, grants); err != nil {
+			return err
+		}
+		return s.auditEnrollment(tx, owner, "update", dto.MCPCredentialMutation{ID: key.ID, Revision: key.Revision + 1}, key.Name, nil)
 	})
 }
 func (s *MCPService) Status(owner auth.APIKeyOwner, req dto.MCPCredentialStatus) error {

@@ -61,7 +61,7 @@ func Build(c *gin.Context, event Event) (*model.OperationLog, error) {
 		event.KeyID = "legacy:" + event.OwnerType + ":" + event.OwnerID
 	}
 	record := &model.OperationLog{
-		Source: "auth", User: event.User,
+		Source: "auth", Node: "local", User: event.User,
 		AuthMethod: "session", Status: event.Status, Message: event.Message,
 		DetailZH: fmt.Sprintf("%s [%s] (%s)", label[0], event.KeyName, event.KeyID),
 		DetailEN: fmt.Sprintf("%s [%s] (%s)", label[1], event.KeyName, event.KeyID),
