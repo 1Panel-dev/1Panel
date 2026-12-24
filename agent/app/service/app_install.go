@@ -713,6 +713,12 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 		}
 	}
 
+	envPath := path.Join(installed.GetPath(), ".env")
+	oldEnvMaps, err := godotenv.Read(envPath)
+	if err != nil {
+		return err
+	}
+	prepareAppWeightUpdate(&req, oldEnvMaps)
 	backupDockerCompose := installed.DockerCompose
 	if req.Advanced && req.EditCompose {
 		installed.DockerCompose = req.DockerCompose
@@ -776,13 +782,8 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 		}
 	}
 
-	envPath := path.Join(installed.GetPath(), ".env")
-	oldEnvMaps, err := godotenv.Read(envPath)
-	if err != nil {
-		return err
-	}
 	backupEnvMaps := maps.Clone(oldEnvMaps)
-	MergeAppEnvironment(req.Params, oldEnvMaps)
+	mergeAppUpdateEnv(req, oldEnvMaps)
 	if oldEnvMaps["PANEL_REDIS_HOST"] != backupEnvMaps["PANEL_REDIS_HOST"] {
 		delete(oldEnvMaps, "PANEL_REDIS_HOST_NAME")
 	}

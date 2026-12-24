@@ -31,10 +31,12 @@ const (
 	AppResourceRemote = "remote"
 	AppResourceCustom = "custom"
 
-	CPUS          = "CPUS"
-	MemoryLimit   = "MEMORY_LIMIT"
-	HostIP        = "HOST_IP"
-	ContainerName = "CONTAINER_NAME"
+	CPUS           = "CPUS"
+	AppCPUShares   = "PANEL_APP_CPU_SHARES"
+	AppBlkioWeight = "PANEL_APP_BLKIO_WEIGHT"
+	MemoryLimit    = "MEMORY_LIMIT"
+	HostIP         = "HOST_IP"
+	ContainerName  = "CONTAINER_NAME"
 )
 
 func ClusterAppKeys() []string {

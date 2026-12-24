@@ -4802,6 +4802,10 @@ const message = {
         syncStart: 'Iniciando a sincronização! Por favor, atualize a loja de aplicativos mais tarde',
         advanced: 'Configurações avançadas',
         cpuCore: 'núcleo(s)',
+        cpuShares: 'Peso da CPU',
+        blkioWeight: 'Peso de E/S do disco',
+        weightHelper:
+            '{0}-{1}. Deixe em branco ou digite 0 para usar o padrão. Pesos maiores têm prioridade em caso de disputa se o host oferecer suporte.',
         containerName: 'Nome do container',
         containerNameHelper: 'O nome do container será gerado automaticamente quando não definido',
         allowPort: 'Acesso externo',

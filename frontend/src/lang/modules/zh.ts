@@ -2600,7 +2600,7 @@ const message = {
         loadSize: '获取容器大小',
         ip: 'IP 地址',
         cpuShare: 'CPU 权重',
-        cpuShareHelper: '容器默认份额为 1024 个 CPU，增大可使当前容器获得更多的 CPU 时间',
+        cpuShareHelper: '容器默认份额为 1024，增大可使当前容器获得更多的 CPU 时间',
         inputIpv4: '请输入 IPv4 地址',
         inputIpv6: '请输入 IPv6 地址',
 
@@ -4398,6 +4398,9 @@ const message = {
         syncStart: '开始同步！请稍后刷新应用商店',
         advanced: '高级设置',
         cpuCore: '核心数',
+        cpuShares: 'CPU 权重',
+        blkioWeight: '磁盘 I/O 权重',
+        weightHelper: '范围 {0}-{1}，留空或填 0 使用默认值。资源竞争时，权重越高，优先级越高（取决于宿主机支持）',
         containerName: '容器名称',
         containerNameHelper: '可以为空，为空自动生成',
         allowPort: '端口外部访问',

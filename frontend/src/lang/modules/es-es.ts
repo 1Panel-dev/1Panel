@@ -4806,6 +4806,10 @@ const message = {
         syncStart: '¡Sincronizando! Actualice la tienda después',
         advanced: 'Configuración avanzada',
         cpuCore: 'núcleo(s)',
+        cpuShares: 'Peso de CPU',
+        blkioWeight: 'Peso de E/S de disco',
+        weightHelper:
+            '{0}-{1}. En blanco o 0 para el valor predeterminado. Mayor peso da mayor prioridad en caso de contención si el host lo admite.',
         containerName: 'Nombre del contenedor',
         containerNameHelper: 'El nombre se generará automáticamente si no se establece',
         allowPort: 'Acceso externo',

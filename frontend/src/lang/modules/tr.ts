@@ -4780,6 +4780,10 @@ const message = {
         syncStart: 'Senkronizasyon başlıyor! Lütfen uygulama mağazasını daha sonra yenileyin',
         advanced: 'Gelişmiş ayarlar',
         cpuCore: 'çekirdek(ler)',
+        cpuShares: 'CPU ağırlığı',
+        blkioWeight: 'Disk G/Ç ağırlığı',
+        weightHelper:
+            '{0}-{1}. Varsayılan için boş bırakın veya 0 girin. Ana makine destekliyorsa kaynak rekabetinde daha yüksek ağırlık öncelik sağlar.',
         containerName: 'Konteyner adı',
         containerNameHelper: 'Konteyner adı ayarlanmadığında otomatik olarak oluşturulacaktır',
         allowPort: 'Dış erişim',

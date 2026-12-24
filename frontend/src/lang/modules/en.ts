@@ -4706,6 +4706,10 @@ const message = {
         syncStart: 'Start syncing! Please refresh the app store later',
         advanced: 'Advanced settings',
         cpuCore: 'core(s)',
+        cpuShares: 'CPU shares',
+        blkioWeight: 'Block I/O weight',
+        weightHelper:
+            '{0}-{1}. Leave blank or enter 0 for default. Higher weights get higher priority under contention if supported by the host.',
         containerName: 'Container name',
         containerNameHelper: 'The container name will be automatically generated when not set',
         allowPort: 'External access',
