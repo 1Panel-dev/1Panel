@@ -34,6 +34,9 @@ func newExternalHTTPClient(transport *http.Transport, timeout time.Duration, opt
 	} else {
 		verified.TLSClientConfig = verified.TLSClientConfig.Clone()
 	}
+	if verified.Proxy != nil && verified.Protocols == nil && !verified.ForceAttemptHTTP2 {
+		verified.TLSClientConfig.NextProtos = []string{"http/1.1"}
+	}
 	verified.TLSClientConfig.InsecureSkipVerify = false
 	verified.TLSClientConfig.ServerName = ""
 	verified.DialTLS = nil
