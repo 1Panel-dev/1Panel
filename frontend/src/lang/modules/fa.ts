@@ -2730,6 +2730,7 @@ const message = {
         fetch: 'دریافت',
         lines: 'خطوط',
         linesHelper: 'تعداد صحیح خطوط لاگ برای دریافت را وارد کنید!',
+        copySelection: 'کپی متن انتخاب‌شده',
         downloadLinesHelper: 'تعداد خطوط لاگ را برای دانلود انتخاب یا وارد کنید.',
         lastDay: 'روز گذشته',
         last4Hour: '۴ ساعت گذشته',
