@@ -66,10 +66,12 @@ func NewMysqlClient(conn client.DBInfo) (MysqlClient, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(conn.Timeout)*time.Second)
 	defer cancel()
 	if err := db.PingContext(ctx); err != nil {
+		_ = db.Close()
 		global.LOG.Errorf("test mysql conn failed, err: %v", err)
 		return nil, err
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		_ = db.Close()
 		return nil, buserr.New("ErrExecTimeOut")
 	}
 
