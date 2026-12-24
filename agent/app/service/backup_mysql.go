@@ -143,6 +143,7 @@ func handleMysqlRecover(req dto.CommonRecover, parentTask *task.Task, isRollback
 		if err != nil {
 			return err
 		}
+		defer cli.Close()
 
 		if !isRollback {
 			rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("database/%s/%s_%s.sql.gz", req.Type, req.DetailName, time.Now().Format(constant.DateTimeSlimLayout)))
@@ -235,6 +236,7 @@ func doMysqlBackup(db DatabaseHelper, targetDir, fileName, secret string) error 
 	if err != nil {
 		return err
 	}
+	defer cli.Close()
 	backupInfo := client.BackupInfo{
 		Name:      db.Name,
 		Type:      db.DBType,
