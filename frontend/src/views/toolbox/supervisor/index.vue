@@ -158,7 +158,7 @@
                         :buttons="buttons"
                         :label="$t('commons.table.operate')"
                         :fixed="isMobile ? false : 'right'"
-                        width="280px"
+                        width="330px"
                         fix
                     />
                 </ComplexTable>
@@ -186,6 +186,7 @@ import ProcessDetail from '@/views/host/process/process/detail/index.vue';
 import { getSupervisorProcess, operateSupervisorProcess } from '@/api/modules/host-tool';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import i18n from '@/lang';
+import { getSupervisorAction } from '@/utils/supervisor';
 import { HostTool } from '@/api/interface/host-tool';
 import { MsgSuccess } from '@/utils/message';
 import { routerToFileWithPath } from '@/utils/router';
@@ -370,6 +371,13 @@ const buttons = [
             openLog(row.name);
         },
     },
+    ...['start', 'stop'].map((action) => ({
+        label: i18n.global.t('commons.operate.' + action),
+        permission: true as const,
+        nodeAdmin: true,
+        show: (row: HostTool.SupervisorProcess) => getSupervisorAction(row.status) === action,
+        click: (row: HostTool.SupervisorProcess) => operate(action, row.name),
+    })),
     {
         label: i18n.global.t('commons.button.restart'),
         permission: true,
