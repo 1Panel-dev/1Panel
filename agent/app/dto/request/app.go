@@ -44,6 +44,8 @@ type NodePushConfig struct {
 type AppContainerConfig struct {
 	Advanced      bool    `json:"advanced"`
 	CpuQuota      float64 `json:"cpuQuota"`
+	CPUShares     *int    `json:"cpuShares,omitempty" validate:"omitempty,eq=0|gte=2,lte=262144"`
+	BlkioWeight   *int    `json:"blkioWeight,omitempty" validate:"omitempty,eq=0|gte=10,lte=1000"`
 	MemoryLimit   float64 `json:"memoryLimit"`
 	MemoryUnit    string  `json:"memoryUnit"`
 	ContainerName string  `json:"containerName"`

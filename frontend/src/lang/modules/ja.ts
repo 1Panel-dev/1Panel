@@ -4711,6 +4711,10 @@ const message = {
         syncStart: '同期を開始します！後でアプリストアを更新してください',
         advanced: '高度な設定',
         cpuCore: 'コア',
+        cpuShares: 'CPU の重み',
+        blkioWeight: 'ディスク I/O の重み',
+        weightHelper:
+            '{0}～{1}。空欄または 0 で既定値を使用します。ホストが対応している場合、競合時には重みが大きいほど優先されます。',
         containerName: 'コンテナ名',
         containerNameHelper: 'コンテナ名は設定されていないときに自動的に生成されます',
         allowPort: '外部アクセス',

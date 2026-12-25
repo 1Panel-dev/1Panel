@@ -1,6 +1,7 @@
 <template>
     <DrawerPro v-model="open" :header="$t('commons.button.install')" @close="handleClose" size="large">
         <AppInstallForm
+            show-resource-weights
             ref="installFormRef"
             v-model="formData"
             :loading="loading"
@@ -77,6 +78,8 @@ const handleSubmit = async () => {
     if (!isValid) return;
 
     const submitData = installFormRef.value?.getFormData();
+    submitData.cpuShares = Number(submitData.cpuShares) || undefined;
+    submitData.blkioWeight = Number(submitData.blkioWeight) || undefined;
 
     if (submitData.editCompose && submitData.dockerCompose === '') {
         MsgError(i18n.global.t('app.composeNullErr'));

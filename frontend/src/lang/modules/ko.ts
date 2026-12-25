@@ -4634,6 +4634,10 @@ const message = {
         syncStart: '동기화 시작! 나중에 앱 스토어를 새로고침 해주세요.',
         advanced: '고급 설정',
         cpuCore: '코어',
+        cpuShares: 'CPU 가중치',
+        blkioWeight: '디스크 I/O 가중치',
+        weightHelper:
+            '{0}-{1}. 비워 두거나 0을 입력하면 기본값을 사용합니다. 호스트에서 지원하는 경우 경합 시 가중치가 높을수록 우선순위가 높습니다.',
         containerName: '컨테이너 이름',
         containerNameHelper: '설정되지 않으면 컨테이너 이름이 자동으로 생성됩니다.',
         allowPort: '외부 접근 허용',

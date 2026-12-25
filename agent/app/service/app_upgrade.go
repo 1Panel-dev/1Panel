@@ -384,6 +384,11 @@ func (u *appUpgradeContext) stageUpgradeConfiguration(logger *logrus.Logger) (*t
 
 	u.candidate = stagedInstall
 	u.candidate.Name = u.original.Name
+	if u.req.DockerCompose == "" {
+		if err = syncUpgradeWeights(&u.candidate, u.oldEnvContent); err != nil {
+			return nil, err
+		}
+	}
 	u.candidate.DockerCompose, err = renderUpgradeCompose(&u.candidate, u.detail, u.req.DockerCompose)
 	if err != nil {
 		return nil, err

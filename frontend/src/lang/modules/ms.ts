@@ -4808,6 +4808,10 @@ const message = {
         syncStart: 'Mulakan penyegerakan! Sila segar semula kedai aplikasi kemudian',
         advanced: 'Tetapan lanjutan',
         cpuCore: 'teras',
+        cpuShares: 'Wajaran CPU',
+        blkioWeight: 'Wajaran I/O cakera',
+        weightHelper:
+            '{0}-{1}. Kosongkan atau masukkan 0 untuk nilai lalai. Wajaran lebih tinggi diberi keutamaan semasa persaingan jika disokong oleh hos.',
         containerName: 'Nama kontena',
         containerNameHelper: 'Nama kontena akan dijana secara automatik jika tidak ditetapkan',
         allowPort: 'Akses luaran',
