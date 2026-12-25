@@ -7,6 +7,7 @@ import (
 type OperationLog struct {
 	BaseModel
 	Source     string `json:"source"`
+	Resource   string `json:"-" gorm:"->;-:migration"`
 	User       string `json:"user"`
 	APIKeyID   string `json:"apiKeyID"`
 	APIKeyName string `json:"apiKeyName"`

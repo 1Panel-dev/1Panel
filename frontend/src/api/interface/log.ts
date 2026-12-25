@@ -5,6 +5,7 @@ export namespace Log {
     export interface OperationLog {
         id: number;
         source: string;
+        resource?: string;
         user: string;
         apiKeyID?: string;
         apiKeyName?: string;
@@ -23,6 +24,7 @@ export namespace Log {
     }
     export interface SearchOpLog extends ReqPage {
         source: string;
+        resource?: string;
         status: string;
         operation: string;
         node?: string;

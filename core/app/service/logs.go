@@ -30,7 +30,7 @@ type ILogService interface {
 	PageLoginLog(ctx *gin.Context, search dto.SearchLgLogWithPage) (int64, interface{}, error)
 
 	CreateOperationLog(operation *model.OperationLog) error
-	PageOperationLog(search dto.SearchOpLogWithPage) (int64, []dto.OperationLog, error)
+	PageOperationLog(search dto.SearchOpLogWithPage) (int64, interface{}, error)
 
 	CleanLogs(logtype string) error
 }
@@ -80,13 +80,16 @@ func (u *LogService) CreateOperationLog(operation *model.OperationLog) error {
 	return logRepo.CreateOperationLog(operation)
 }
 
-func (u *LogService) PageOperationLog(req dto.SearchOpLogWithPage) (int64, []dto.OperationLog, error) {
+func (u *LogService) PageOperationLog(req dto.SearchOpLogWithPage) (int64, interface{}, error) {
 	options := []global.DBOption{
 		repo.WithOrderDesc("created_at"),
 		logRepo.WithByLikeOperation(req.Operation),
 	}
 	if len(req.Source) != 0 {
 		options = append(options, logRepo.WithBySource(req.Source))
+	}
+	if req.Resource != "" {
+		options = append(options, repo.WithOperationLogResource(req.Resource))
 	}
 	if len(req.Status) != 0 {
 		options = append(options, repo.WithByStatus(req.Status))
