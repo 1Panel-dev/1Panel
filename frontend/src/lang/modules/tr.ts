@@ -2804,6 +2804,9 @@ const message = {
         memCache: 'Bellek önbelleği',
         loadSize: 'Konteyner Boyutunu Al',
         ip: 'IP adresi',
+        blkioWeight: 'Disk G/Ç ağırlığı',
+        blkioWeightHelper:
+            'Göreli disk G/Ç ağırlığı (10-1000). Varsayılan değer için boş bırakın veya 0 girin. Ana makine destekliyorsa değer arttıkça öncelik de artar.',
         cpuShare: 'CPU paylaşımları',
         cpuShareHelper:
             'Konteyner motoru CPU paylaşımları için 1024 temel değerini kullanır. Konteynere daha fazla CPU zamanı vermek için bunu artırabilirsiniz.',
