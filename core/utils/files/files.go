@@ -238,6 +238,9 @@ func DownloadFile(url, dst string) error {
 		return err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return fmt.Errorf("remote download returned HTTP %d", resp.StatusCode)
+	}
 
 	out, err := os.Create(dst)
 	if err != nil {
