@@ -7,6 +7,7 @@ import (
 type OperationLog struct {
 	ID         uint   `json:"id"`
 	Source     string `json:"source"`
+	Resource   string `json:"resource"`
 	User       string `json:"user"`
 	APIKeyID   string `json:"apiKeyID"`
 	APIKeyName string `json:"apiKeyName"`
@@ -29,6 +30,7 @@ type OperationLog struct {
 type SearchOpLogWithPage struct {
 	PageInfo
 	Source    string `json:"source"`
+	Resource  string `json:"resource"`
 	Status    string `json:"status"`
 	Node      string `json:"node"`
 	Operation string `json:"operation"`

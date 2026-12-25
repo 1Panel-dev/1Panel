@@ -10,7 +10,7 @@
                 </el-button>
             </template>
             <template #rightToolBar>
-                <el-select v-model="searchGroup" @change="search()" clearable filterable class="p-w-200">
+                <el-select v-model="searchGroup" @change="onResourceChange" clearable filterable class="p-w-200">
                     <template #prefix>{{ $t('logs.resource') }}</template>
                     <el-option :label="$t('commons.table.all')" value="" />
                     <el-option :label="$t('logs.detail.dashboard')" value="dashboard" />
@@ -55,6 +55,7 @@
                     <el-option :label="$t('logs.detail.users')" value="users" />
                     <el-option :label="$t('logs.detail.roles')" value="roles" />
                     <el-option :label="$t('logs.detail.auth')" value="auth" />
+                    <el-option :label="$t('logs.detail.api_key')" value="api_key" />
                     <el-option :label="$t('logs.detail.auth_sources')" value="auth-sources" />
                     <el-option :label="$t('logs.detail.commands')" value="commands" />
                 </el-select>
@@ -86,12 +87,9 @@
                     @search="search"
                     :heightDiff="330"
                 >
-                    <el-table-column :label="$t('logs.resource')" prop="group" min-width="110" fix>
+                    <el-table-column :label="$t('logs.resource')" prop="resource" min-width="110" fix>
                         <template #default="{ row }">
-                            <span v-if="row.source && row.source.indexOf('-') === -1">
-                                {{ $t('logs.detail.' + row.source) }}
-                            </span>
-                            <span v-else>{{ $t('logs.detail.' + row.source.replace('-', '_')) }}</span>
+                            <span>{{ $t('logs.detail.' + (row.resource || row.source).replace('-', '_')) }}</span>
                         </template>
                     </el-table-column>
                     <el-table-column
@@ -168,10 +166,7 @@
                     </el-table-column>
                     <el-table-column :label="$t('commons.table.status')" prop="status">
                         <template #default="{ row }">
-                            <Status
-                                :status="row.status"
-                                :msg="row.mcpCredential && row.status === 'Success' ? '' : row.message"
-                            />
+                            <Status :status="row.status" :msg="operationLogMessage(row, $t)" />
                         </template>
                     </el-table-column>
                     <el-table-column
@@ -195,7 +190,6 @@ import { useSearchState } from '@/utils/search-reset';
 import ConfirmDialog from '@/components/confirm-dialog/index.vue';
 import LogRouter from '@/views/log/router/index.vue';
 import { dateFormat } from '@/utils/date';
-import type { Log } from '@/api/interface/log';
 import { cleanLogs, getOperationLogs } from '@/api/modules/log';
 import { toRef, onMounted, reactive, ref } from 'vue';
 import i18n from '@/lang';
@@ -203,10 +197,10 @@ import { MsgSuccess } from '@/utils/message';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { listNodes } from '@/utils/node';
 import { apiKeyManagementDetail, isAPIKeyAccess } from './api-key';
-import { parseMCPCredential } from './mcp';
+import { operationLogMessage, parseMCPCredential, type OperationLogRow } from './mcp';
 
 const loading = ref();
-const data = ref<(Log.OperationLog & { mcpCredential?: ReturnType<typeof parseMCPCredential> })[]>([]);
+const data = ref<OperationLogRow[]>([]);
 const confirmDialogRef = ref();
 const paginationConfig = reactive({
     currentPage: 1,
@@ -226,13 +220,19 @@ const nodes = ref();
 
 const { globalStore, currentNode, isAdmin, isXpackOrEE, isMobile, language } = useGlobalStore();
 
+const onResourceChange = () => {
+    paginationConfig.currentPage = 1;
+    search();
+};
+
 const search = async () => {
     let params = {
         operation: searchName.value,
         page: paginationConfig.currentPage,
         pageSize: paginationConfig.pageSize,
         status: searchStatus.value,
-        source: searchGroup.value,
+        source: searchGroup.value === 'api_key' ? '' : searchGroup.value,
+        resource: searchGroup.value,
         node: searchNode.value,
     };
     loading.value = true;
