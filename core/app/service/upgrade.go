@@ -276,7 +276,7 @@ func (u *UpgradeService) Upgrade(req dto.Upgrade) error {
 }
 
 func (u *UpgradeService) Rollback(req dto.OperateByID) error {
-	log, _ := upgradeLogRepo.Get(repo.WithByID(req.ID))
+	log, _ := upgradeLogRepo.Get(repo.WithByID(req.ID), upgradeLogRepo.WithByNodeID(0))
 	if log.ID == 0 {
 		return buserr.New("ErrRecordNotFound")
 	}
