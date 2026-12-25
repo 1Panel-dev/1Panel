@@ -253,24 +253,34 @@ func (u *CronjobService) handleDirectory(cronjob model.Cronjob, startTime time.T
 	if !accountMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].isOk {
 		return buserr.New(i18n.GetMsgWithDetail("LoadBackupFailed", accountMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].message))
 	}
-	taskItem.AddSubTaskWithOps(task.GetTaskName(cronjob.SourceDir, task.TaskBackup, task.TaskScopeCronjob), func(task *task.Task) error {
+	taskItem.AddSubTaskWithContext(task.GetTaskName(cronjob.SourceDir, task.TaskBackup, task.TaskScopeCronjob), func(ctx context.Context, task *task.Task) error {
 		fileName := fmt.Sprintf("%s.tar.gz", startTime.Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(2))
 		if cronjob.IsDir || len(strings.Split(cronjob.SourceDir, ",")) == 1 {
 			fileName = loadFileName(cronjob.SourceDir)
 		}
 		fileName = backupArchiveName(simplifiedFileName(fileName), cronjob.CompressType)
 		backupDir := path.Join(global.Dir.LocalBackupDir, fmt.Sprintf("tmp/%s/%s", cronjob.Type, cronjob.Name))
+		if err := os.MkdirAll(backupDir, 0755); err != nil {
+			return err
+		}
+		// A timed-out attempt can still be cleaning up when its retry starts.
+		attemptDir, err := os.MkdirTemp(backupDir, ".backup-attempt-")
+		if err != nil {
+			return err
+		}
+		defer os.Remove(attemptDir)
+		src := path.Join(attemptDir, fileName)
 
 		fileOp := files.NewFileOp()
 		if cronjob.IsDir {
 			taskItem.Logf("Dir: %s, Excludes: %s", cronjob.SourceDir, cronjob.ExclusionRules)
-			if err := fileOp.BackupCompress(cronjob.SourceDir, path.Join(backupDir, fileName), cronjob.Secret, cronjob.ExclusionRules); err != nil {
+			if err := fileOp.BackupCompressWithContext(ctx, cronjob.SourceDir, src, cronjob.Secret, cronjob.ExclusionRules); err != nil {
 				return err
 			}
 		} else {
 			taskItem.Logf("Files: %s", cronjob.SourceDir)
 			fileLists := strings.Split(cronjob.SourceDir, ",")
-			if err := fileOp.BackupCompressFiles(fileLists, path.Join(backupDir, fileName), cronjob.Secret); err != nil {
+			if err := fileOp.BackupCompressFilesWithContext(ctx, fileLists, src, cronjob.Secret); err != nil {
 				return err
 			}
 		}
@@ -282,8 +292,13 @@ func (u *CronjobService) handleDirectory(cronjob model.Cronjob, startTime time.T
 		record.Name = cronjob.Name
 		record.DownloadAccountID, record.SourceAccountIDs = cronjob.DownloadAccountID, cronjob.SourceAccountIDs
 
-		src := path.Join(backupDir, fileName)
-		dst := strings.TrimPrefix(src, global.Dir.LocalBackupDir+"/tmp/")
+		dst := strings.TrimPrefix(path.Join(backupDir, fileName), global.Dir.LocalBackupDir+"/tmp/")
+		if err := ctx.Err(); err != nil {
+			if removeErr := os.Remove(src); removeErr != nil && !os.IsNotExist(removeErr) {
+				global.LOG.Errorf("remove canceled backup %s failed: %v", src, removeErr)
+			}
+			return err
+		}
 		if err := uploadWithMap(*task, accountMap, src, dst, cronjob.SourceAccountIDs, cronjob.DownloadAccountID, cronjob.RetryTimes, true); err != nil {
 			return err
 		}
