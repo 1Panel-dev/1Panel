@@ -2,8 +2,10 @@ package client
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"path"
+	"time"
 
 	"github.com/upyun/go-sdk/upyun"
 )
@@ -32,22 +34,36 @@ func (o upClient) ListBuckets() ([]interface{}, error) {
 }
 
 func (s upClient) Upload(ctx context.Context, src, target string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	client := s.client
-	if _, ok := ctx.Deadline(); ok {
-		client = upyun.NewUpYun(&s.client.UpYunConfig)
-		client.SetHTTPClient(&http.Client{Transport: deadlineTransport{ctx: ctx, base: http.DefaultTransport}})
+	client := *s.client
+	config := &upyun.PutObjectConfig{Path: target, LocalPath: src, UseResumeUpload: true}
+	if ctx.Done() != nil {
+		base := http.DefaultTransport
+		if _, ok := ctx.Deadline(); !ok {
+			// Match the SDK's direct dialer for callers without a deadline.
+			tr := &http.Transport{DialContext: (&net.Dialer{Timeout: time.Minute}).DialContext}
+			defer tr.CloseIdleConnections()
+			base = tr
+		}
+		client.SetHTTPClient(&http.Client{Transport: deadlineTransport{ctx: ctx, base: base}})
+		// The SDK retries canceled multipart requests forever when this is zero.
+		config.MaxResumePutTries = 3
 	}
 	if _, err := client.GetInfo(path.Dir(src)); err != nil {
+		if ctx.Err() != nil {
+			return false, ctx.Err()
+		}
 		_ = client.Mkdir(path.Dir(target))
 	}
-	if err := client.Put(&upyun.PutObjectConfig{
-		Path:            target,
-		LocalPath:       src,
-		UseResumeUpload: true,
-	}); err != nil {
+	if err := client.Put(config); err != nil {
+		if ctx.Err() != nil {
+			return false, ctx.Err()
+		}
 		return false, err
 	}
 	return true, nil
