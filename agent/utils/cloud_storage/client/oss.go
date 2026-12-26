@@ -3,9 +3,11 @@ package client
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	osssdk "github.com/aliyun/aliyun-oss-go-sdk/oss"
 )
@@ -113,13 +115,76 @@ func (o ossClient) Delete(path string) (bool, error) {
 	return true, nil
 }
 
+// The SDK's multipart workers drop WithContext, and its timeout connection is private.
+type ossUploadConn struct {
+	net.Conn
+	timeouts osssdk.HTTPTimeout
+}
+
+func (c ossUploadConn) Read(p []byte) (int, error) {
+	if timeout := c.timeouts.ReadWriteTimeout; timeout > 0 {
+		_ = c.SetReadDeadline(time.Now().Add(timeout))
+	}
+	n, err := c.Conn.Read(p)
+	c.setLongReadDeadline()
+	return n, err
+}
+
+func (c ossUploadConn) Write(p []byte) (int, error) {
+	if timeout := c.timeouts.ReadWriteTimeout; timeout > 0 {
+		_ = c.SetWriteDeadline(time.Now().Add(timeout))
+	}
+	n, err := c.Conn.Write(p)
+	c.setLongReadDeadline()
+	return n, err
+}
+
+func (c ossUploadConn) setLongReadDeadline() {
+	if timeout := c.timeouts.LongTimeout; timeout > 0 {
+		_ = c.SetReadDeadline(time.Now().Add(timeout))
+	}
+}
+
+func ossUploadTransport(cfg *osssdk.Config) *http.Transport {
+	timeouts := cfg.HTTPTimeout
+	dialer := net.Dialer{Timeout: timeouts.ConnectTimeout, KeepAlive: 30 * time.Second}
+	return &http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			conn, err := dialer.DialContext(ctx, network, addr)
+			if err != nil {
+				return nil, err
+			}
+			c := ossUploadConn{conn, timeouts}
+			c.setLongReadDeadline()
+			return c, nil
+		},
+		MaxIdleConns:          cfg.HTTPMaxConns.MaxIdleConns,
+		MaxIdleConnsPerHost:   cfg.HTTPMaxConns.MaxIdleConnsPerHost,
+		MaxConnsPerHost:       cfg.HTTPMaxConns.MaxConnsPerHost,
+		IdleConnTimeout:       timeouts.IdleConnTimeout,
+		ResponseHeaderTimeout: timeouts.HeaderTimeout,
+	}
+}
+
 func (o ossClient) Upload(ctx context.Context, src, target string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	client := o.client
-	if _, ok := ctx.Deadline(); ok {
-		client.HTTPClient = &http.Client{Transport: deadlineTransport{ctx: ctx, base: http.DefaultTransport}}
+	client := &o.client
+	if ctx.Done() != nil {
+		cfg := client.Config
+		tr := ossUploadTransport(cfg)
+		defer tr.CloseIdleConnections()
+		var err error
+		client, err = osssdk.New(cfg.Endpoint, cfg.AccessKeyID, cfg.AccessKeySecret,
+			osssdk.AuthVersion(cfg.AuthVersion), osssdk.Region(cfg.Region), osssdk.UseCname(cfg.IsCname),
+			osssdk.HTTPClient(&http.Client{Transport: deadlineTransport{ctx: ctx, base: tr}}))
+		if err != nil {
+			return false, err
+		}
 	}
 	bucket, err := client.Bucket(o.bucketStr)
 	if err != nil {
