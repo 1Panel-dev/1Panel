@@ -137,9 +137,12 @@ func (s s3Client) Upload(ctx context.Context, src, target string) (bool, error) 
 	}
 	opts.PartSize = partSize
 
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
-		ctx, cancel = s.ctx(s3TransferTimeout)
+		ctx, cancel = context.WithTimeout(ctx, s3TransferTimeout)
 		defer cancel()
 	}
 	if _, err := s.client.PutObject(ctx, s.bucket, target, file, fileInfo.Size(), opts); err != nil {

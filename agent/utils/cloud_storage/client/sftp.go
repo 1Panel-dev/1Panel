@@ -72,6 +72,9 @@ func newSftpClient(ctx context.Context, vars map[string]interface{}) (*sftpClien
 }
 
 func (s sftpClient) Upload(ctx context.Context, src, target string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
@@ -153,18 +156,21 @@ func dialSSHWithContext(ctx context.Context, addr string, config *ssh.ClientConf
 	if err != nil {
 		return nil, err
 	}
-	if deadline, ok := ctx.Deadline(); ok {
-		if err := conn.SetDeadline(deadline); err != nil {
-			_ = conn.Close()
-			return nil, err
-		}
-	} else if config != nil && config.Timeout > 0 {
+	if _, ok := ctx.Deadline(); !ok && config != nil && config.Timeout > 0 {
 		if err := conn.SetDeadline(time.Now().Add(config.Timeout)); err != nil {
 			_ = conn.Close()
 			return nil, err
 		}
 	}
+	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	c, chans, reqs, err := ssh.NewClientConn(conn, addr, config)
+	if !stop() {
+		if c != nil {
+			_ = c.Close()
+		}
+		_ = conn.Close()
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		_ = conn.Close()
 		return nil, err

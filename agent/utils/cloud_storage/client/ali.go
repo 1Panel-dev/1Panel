@@ -75,11 +75,14 @@ func (a aliClient) Delete(pathItem string) (bool, error) {
 }
 
 func (a aliClient) Upload(ctx context.Context, src, target string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	target = path.Join("/root", target)
 	parentID := "root"
 	var err error
 	if path.Dir(target) != "/root" {
-		parentID, err = a.mkdirWithPath(path.Dir(target))
+		parentID, err = a.mkdirWithPath(ctx, path.Dir(target))
 		if err != nil {
 			return false, err
 		}
@@ -254,6 +257,10 @@ func (a aliClient) loadDirWithPath(path string) ([]fileInfo, error) {
 }
 
 func (a aliClient) loadFileWithParentID(parentID string) ([]fileInfo, error) {
+	return a.loadFileWithParentIDContext(context.Background(), parentID)
+}
+
+func (a aliClient) loadFileWithParentIDContext(ctx context.Context, parentID string) ([]fileInfo, error) {
 	client := newALIHTTPClient()
 	data := map[string]interface{}{
 		"drive_id":       a.driveID,
@@ -263,6 +270,7 @@ func (a aliClient) loadFileWithParentID(parentID string) ([]fileInfo, error) {
 	}
 	url := "https://api.aliyundrive.com/adrive/v3/file/list"
 	resp, err := client.R().
+		SetContext(ctx).
 		SetHeader("Authorization", a.token).
 		SetBody(data).
 		Post(url)
@@ -279,7 +287,7 @@ func (a aliClient) loadFileWithParentID(parentID string) ([]fileInfo, error) {
 	return fileResp.Items, nil
 }
 
-func (a aliClient) mkdirWithPath(target string) (string, error) {
+func (a aliClient) mkdirWithPath(ctx context.Context, target string) (string, error) {
 	pathItems := strings.Split(target, "/")
 	var (
 		fileInfos []fileInfo
@@ -290,7 +298,7 @@ func (a aliClient) mkdirWithPath(target string) (string, error) {
 		if len(pathItems[i]) == 0 {
 			continue
 		}
-		fileInfos, err = a.loadFileWithParentID(parentID)
+		fileInfos, err = a.loadFileWithParentIDContext(ctx, parentID)
 		if err != nil {
 			return "", err
 		}
@@ -310,7 +318,7 @@ func (a aliClient) mkdirWithPath(target string) (string, error) {
 			}
 		}
 		if !exist {
-			parentID, err = a.mkdir(parentID, pathItems[i+1])
+			parentID, err = a.mkdir(ctx, parentID, pathItems[i+1])
 			if err != nil {
 				return parentID, err
 			}
@@ -322,7 +330,7 @@ func (a aliClient) mkdirWithPath(target string) (string, error) {
 	return "", errors.New("mkdir failed.")
 }
 
-func (a aliClient) mkdir(parentID, name string) (string, error) {
+func (a aliClient) mkdir(ctx context.Context, parentID, name string) (string, error) {
 	client := newALIHTTPClient()
 	data := map[string]interface{}{
 		"drive_id":       a.driveID,
@@ -333,6 +341,7 @@ func (a aliClient) mkdir(parentID, name string) (string, error) {
 	}
 	url := "https://api.aliyundrive.com/adrive/v2/file/createWithFolders"
 	resp, err := client.R().
+		SetContext(ctx).
 		SetHeader("Authorization", a.token).
 		SetBody(data).
 		Post(url)
