@@ -65,11 +65,14 @@ func (g *googleDriveClient) Delete(pathItem string) (bool, error) {
 }
 
 func (g *googleDriveClient) Upload(ctx context.Context, src, target string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	target = path.Join("/root", target)
 	parentID := "root"
 	var err error
 	if path.Dir(target) != "/root" {
-		parentID, err = g.mkdirWithPath(path.Dir(target))
+		parentID, err = g.mkdirWithPath(ctx, path.Dir(target))
 		if err != nil {
 			return false, err
 		}
@@ -184,7 +187,7 @@ type googleFile struct {
 	Size string `json:"size"`
 }
 
-func (g *googleDriveClient) mkdirWithPath(target string) (string, error) {
+func (g *googleDriveClient) mkdirWithPath(ctx context.Context, target string) (string, error) {
 	pathItems := strings.Split(target, "/")
 	var (
 		fileInfos []googleFile
@@ -195,7 +198,7 @@ func (g *googleDriveClient) mkdirWithPath(target string) (string, error) {
 		if len(pathItems[i]) == 0 {
 			continue
 		}
-		fileInfos, err = g.loadFileWithParentID(parentID)
+		fileInfos, err = g.loadFileWithParentIDContext(ctx, parentID)
 		if err != nil {
 			return "", err
 		}
@@ -215,7 +218,7 @@ func (g *googleDriveClient) mkdirWithPath(target string) (string, error) {
 			}
 		}
 		if !exist {
-			parentID, err = g.mkdir(parentID, pathItems[i+1])
+			parentID, err = g.mkdir(ctx, parentID, pathItems[i+1])
 			if err != nil {
 				return parentID, err
 			}
@@ -231,13 +234,14 @@ type googleMkdirRes struct {
 	ID string `json:"id"`
 }
 
-func (g *googleDriveClient) mkdir(parentID, name string) (string, error) {
+func (g *googleDriveClient) mkdir(ctx context.Context, parentID, name string) (string, error) {
 	data := map[string]interface{}{
 		"name":     name,
 		"parents":  []string{parentID},
 		"mimeType": "application/vnd.google-apps.folder",
 	}
 	res, err := g.googleRequest("https://www.googleapis.com/drive/v3/files", http.MethodPost, func(req *resty.Request) {
+		req.SetContext(ctx)
 		req.SetBody(data)
 	}, nil)
 	if err != nil {
@@ -320,12 +324,17 @@ func (g *googleDriveClient) loadFileWithName(pathItem string) (googleFile, error
 }
 
 func (g *googleDriveClient) loadFileWithParentID(parentID string) ([]googleFile, error) {
+	return g.loadFileWithParentIDContext(context.Background(), parentID)
+}
+
+func (g *googleDriveClient) loadFileWithParentIDContext(ctx context.Context, parentID string) ([]googleFile, error) {
 	query := map[string]string{
 		"fields": "files(id,name,mimeType,size)",
 		"q":      fmt.Sprintf("'%s' in parents and trashed = false", parentID),
 	}
 
 	res, err := g.googleRequest("https://www.googleapis.com/drive/v3/files", http.MethodGet, func(req *resty.Request) {
+		req.SetContext(ctx)
 		req.SetQueryParams(query)
 	}, nil)
 	if err != nil {

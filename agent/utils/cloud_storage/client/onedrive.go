@@ -71,17 +71,20 @@ func (o oneDriveClient) Delete(itemPath string) (bool, error) {
 }
 
 func (o oneDriveClient) Upload(ctx context.Context, src, target string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	target = normalizeDrivePath(target)
 	parentPath := path.Dir(target)
-	if _, err := o.loadIDByPath(parentPath); err != nil {
+	if _, err := o.loadIDByPathContext(ctx, parentPath); err != nil {
 		if !isOneDriveNotFound(err) {
 			return false, err
 		}
-		if err := o.createFolder(parentPath); err != nil {
+		if err := o.createFolder(ctx, parentPath); err != nil {
 			return false, fmt.Errorf("create directory before upload failed: %w", err)
 		}
 	}
-	folderID, err := o.loadIDByPath(parentPath)
+	folderID, err := o.loadIDByPathContext(ctx, parentPath)
 	if err != nil {
 		return false, err
 	}
@@ -141,8 +144,12 @@ func (o *oneDriveClient) ListObjects(prefix string) ([]string, error) {
 }
 
 func (o *oneDriveClient) loadIDByPath(itemPath string) (string, error) {
+	return o.loadIDByPathContext(context.Background(), itemPath)
+}
+
+func (o *oneDriveClient) loadIDByPathContext(ctx context.Context, itemPath string) (string, error) {
 	var item DriveItem
-	if err := o.getDriveItem(context.Background(), itemPath, &item); err != nil {
+	if err := o.getDriveItem(ctx, itemPath, &item); err != nil {
 		return "", err
 	}
 	return item.ID, nil
@@ -159,19 +166,19 @@ func (o *oneDriveClient) getDriveItem(ctx context.Context, itemPath string, resu
 	return nil
 }
 
-func (o *oneDriveClient) createFolder(parent string) error {
+func (o *oneDriveClient) createFolder(ctx context.Context, parent string) error {
 	if parent == "/" {
 		return nil
 	}
-	parentID, err := o.loadIDByPath(path.Dir(parent))
+	parentID, err := o.loadIDByPathContext(ctx, path.Dir(parent))
 	if err != nil {
 		if !isOneDriveNotFound(err) {
 			return err
 		}
-		if err := o.createFolder(path.Dir(parent)); err != nil {
+		if err := o.createFolder(ctx, path.Dir(parent)); err != nil {
 			return err
 		}
-		parentID, err = o.loadIDByPath(path.Dir(parent))
+		parentID, err = o.loadIDByPathContext(ctx, path.Dir(parent))
 		if err != nil {
 			return err
 		}
@@ -181,7 +188,7 @@ func (o *oneDriveClient) createFolder(parent string) error {
 		Folder map[string]interface{} `json:"folder"`
 	}{Name: path.Base(parent), Folder: map[string]interface{}{}}
 	endpoint := fmt.Sprintf("me/drive/items/%s/children", url.PathEscape(parentID))
-	return o.doJSON(context.Background(), http.MethodPost, endpoint, body, nil)
+	return o.doJSON(ctx, http.MethodPost, endpoint, body, nil)
 }
 
 func (o *oneDriveClient) upSmall(ctx context.Context, srcPath, folderID string) (bool, error) {
