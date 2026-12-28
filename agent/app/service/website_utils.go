@@ -1671,7 +1671,7 @@ func getWebsiteDomains(domains []request.WebsiteDomain, defaultHTTPPort, default
 	for _, domain := range domainModels {
 		if exist, _ := websiteDomainRepo.GetFirst(websiteDomainRepo.WithDomain(domain.Domain), websiteDomainRepo.WithPort(domain.Port)); exist.ID > 0 {
 			website, _ := websiteRepo.GetFirst(repo.WithByID(exist.WebsiteID))
-			err = buserr.WithName("ErrDomainIsUsed", website.PrimaryDomain)
+			err = websiteDomainInUseError(domain.Domain, domain.Port, website.PrimaryDomain)
 			return
 		}
 	}

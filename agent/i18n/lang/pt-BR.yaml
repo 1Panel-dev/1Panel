@@ -235,7 +235,7 @@ ErrBackupMatch: 'O arquivo de backup não corresponde a alguns dados atuais do s
 ErrBackupExist: 'A parte correspondente dos dados de origem no arquivo de backup não existe {{ .detail }}'
 ErrPHPResource: 'O ambiente operacional local não suporta comutação'
 ErrPathPermission: 'Uma pasta com permissões diferentes de 1000:1000 foi detectada no diretório de índice, o que pode causar um erro de acesso negado no site. Clique no botão Salvar acima'
-ErrDomainIsUsed: 'O nome de domínio já está sendo usado pelo site [{{ .name }}]'
+ErrDomainIsUsed: 'O nome de domínio{{ if .address }} [{{ .address }}]{{ end }} já está sendo usado pelo site [{{ .name }}]'
 ErrDomainFormat: 'o formato do nome de domínio {{ .name }} está incorreto'
 ErrDefaultAlias: 'padrão é um código reservado, use outro código'
 ErrParentWebsite: 'Você precisa excluir o subsite {{ .name }} primeiro'

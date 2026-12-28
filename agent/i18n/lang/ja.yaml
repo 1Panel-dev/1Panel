@@ -235,7 +235,7 @@ ErrBackupMatch: 'バックアップ ファイルは、現在の Web サイト �
 ErrBackupExist: 'バックアップ ファイル内のソース データの対応する部分が存在しません {{ .detail }}'
 ErrPHPResource: 'ローカルオペレーティング環境は切り替えをサポートしていません'
 ErrPathPermission: 'インデックス ディレクトリに 1000:1000 以外の権限を持つフォルダーが検出されました。これにより、Web サイトでアクセス拒否エラーが発生する可能性があります。上記の保存ボタンをクリックしてください。'
-ErrDomainIsUsed: 'ドメイン名はウェブサイト [{{ .name }}] で既に使用されています'
+ErrDomainIsUsed: 'ドメイン名{{ if .address }} [{{ .address }}]{{ end }}はウェブサイト [{{ .name }}] で既に使用されています'
 ErrDomainFormat: '{{ .name }} ドメイン名の形式が正しくありません'
 ErrDefaultAlias: 'デフォルトは予約済みのコードです。別のコードを使用してください'
 ErrParentWebsite: 'まずサブサイト {{ .name }} を削除する必要があります'
