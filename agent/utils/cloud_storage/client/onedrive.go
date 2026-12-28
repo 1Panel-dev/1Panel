@@ -63,8 +63,12 @@ func (o oneDriveClient) Size(itemPath string) (int64, error) {
 }
 
 func (o oneDriveClient) Delete(itemPath string) (bool, error) {
+	return o.DeleteWithContext(context.Background(), itemPath)
+}
+
+func (o oneDriveClient) DeleteWithContext(ctx context.Context, itemPath string) (bool, error) {
 	itemPath = normalizeDrivePath(itemPath)
-	if err := o.doJSON(context.Background(), http.MethodDelete, "me/drive/root:"+escapeDrivePath(itemPath), nil, nil); err != nil {
+	if err := o.doJSON(ctx, http.MethodDelete, "me/drive/root:"+escapeDrivePath(itemPath), nil, nil); err != nil {
 		return false, fmt.Errorf("delete OneDrive file failed: %w", err)
 	}
 	return true, nil

@@ -538,6 +538,8 @@ accounts:
 	return nil
 }
 
+const cronjobCleanupTimeout = 30 * time.Second
+
 func cleanupCronjobBackupArtifacts(accountMap map[string]backupClientHelper, src, dst string) {
 	if err := os.RemoveAll(src); err != nil {
 		global.LOG.Errorf("remove failed local cronjob backup file %s failed, err: %v", src, err)
@@ -546,8 +548,11 @@ func cleanupCronjobBackupArtifacts(accountMap map[string]backupClientHelper, src
 		if !account.isOk {
 			continue
 		}
-		if _, err := account.client.Delete(path.Join(account.backupPath, dst)); err != nil {
-			global.LOG.Errorf("remove failed cronjob backup file %s failed, err: %v", dst, err)
+		ctx, cancel := context.WithTimeout(context.Background(), cronjobCleanupTimeout)
+		_, err := cloud_storage.DeleteWithContext(ctx, account.client, path.Join(account.backupPath, dst))
+		cancel()
+		if err != nil {
+			global.LOG.Errorf("remove cronjob backup file %s from %s failed, err: %v", dst, account.name, err)
 		}
 	}
 }

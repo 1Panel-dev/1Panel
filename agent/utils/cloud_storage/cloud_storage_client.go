@@ -19,6 +19,20 @@ type CloudStorageClient interface {
 	Size(path string) (int64, error)
 }
 
+type contextDeleter interface {
+	DeleteWithContext(ctx context.Context, path string) (bool, error)
+}
+
+func DeleteWithContext(ctx context.Context, storage CloudStorageClient, path string) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
+	if d, ok := storage.(contextDeleter); ok {
+		return d.DeleteWithContext(ctx, path)
+	}
+	return storage.Delete(path)
+}
+
 func NewCloudStorageClient(backupType string, vars map[string]interface{}) (CloudStorageClient, error) {
 	switch backupType {
 	case constant.Local:

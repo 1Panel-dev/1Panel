@@ -92,7 +92,11 @@ func (c cosClient) Size(path string) (int64, error) {
 }
 
 func (c cosClient) Delete(path string) (bool, error) {
-	if _, err := c.clientWithBucket.Object.Delete(context.Background(), path); err != nil {
+	return c.DeleteWithContext(context.Background(), path)
+}
+
+func (c cosClient) DeleteWithContext(ctx context.Context, path string) (bool, error) {
+	if _, err := c.clientWithBucket.Object.Delete(ctx, path); err != nil {
 		return false, err
 	}
 	return true, nil

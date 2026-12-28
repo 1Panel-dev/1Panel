@@ -203,6 +203,10 @@ func (c *rustFSClient) Exist(key string) (bool, error) {
 func (c *rustFSClient) Delete(key string) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), rustFSRequestTimeout)
 	defer cancel()
+	return c.DeleteWithContext(ctx, key)
+}
+
+func (c *rustFSClient) DeleteWithContext(ctx context.Context, key string) (bool, error) {
 	_, err := c.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: c.bucket, Key: rustFSKey(key)})
 	return err == nil, rustFSError(err)
 }

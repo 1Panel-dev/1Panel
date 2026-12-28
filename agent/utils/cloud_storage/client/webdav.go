@@ -132,7 +132,11 @@ func (s webDAVClient) Size(pathItem string) (int64, error) {
 }
 
 func (s webDAVClient) Delete(pathItem string) (bool, error) {
-	if err := s.client.RemoveAll(path.Join(s.Bucket, pathItem)); err != nil {
+	return s.DeleteWithContext(context.Background(), pathItem)
+}
+
+func (s webDAVClient) DeleteWithContext(ctx context.Context, pathItem string) (bool, error) {
+	if err := s.client.RemoveAllWithContext(ctx, path.Join(s.Bucket, pathItem)); err != nil {
 		return false, err
 	}
 	return true, nil
