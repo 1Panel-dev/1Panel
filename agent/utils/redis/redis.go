@@ -24,8 +24,9 @@ func NewRedisClient(conn DBInfo) (*redis.Client, error) {
 	})
 
 	if _, err := client.Ping().Result(); err != nil {
+		_ = client.Close()
 		global.LOG.Errorf("check redis conn failed, err: %v", err)
-		return client, err
+		return nil, err
 	}
 	return client, nil
 }
