@@ -340,6 +340,9 @@ func opNginxContext(ctx context.Context, containerName, operate string) error {
 	if operate == constant.NginxCheck {
 		return cmdMgr.Run("docker", "exec", "-i", containerName, "nginx", "-t")
 	}
+	if operate == constant.NginxReopen {
+		return cmdMgr.Run("docker", "exec", "-i", containerName, "nginx", "-s", "reopen")
+	}
 	return cmdMgr.Run("docker", "exec", "-i", containerName, "nginx", "-s", "reload")
 }
 

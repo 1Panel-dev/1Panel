@@ -502,6 +502,9 @@ func uploadWithMapWithContext(ctx context.Context, taskItem task.Task, accountMa
 			"backup": name,
 		}))
 		for i := 0; i < int(retry)+1; i++ {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			_, err := itemBackup.client.Upload(ctx, src, path.Join(itemBackup.backupPath, dst))
 			taskItem.LogWithStatus(i18n.GetMsgByKey("Upload"), err)
 			if err != nil {
@@ -512,11 +515,11 @@ func uploadWithMapWithContext(ctx context.Context, taskItem task.Task, accountMa
 					return err
 				}
 			} else {
+				itemBackup.hasBackup = true
+				accountMap[account] = itemBackup
 				break
 			}
 		}
-		itemBackup.hasBackup = true
-		accountMap[account] = itemBackup
 	}
 	if removeSrc {
 		os.RemoveAll(src)

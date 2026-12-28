@@ -3120,6 +3120,7 @@ const message = {
         websiteTimeHint: 'お知らせ：毎日1回実行されます',
         websiteTimeInvalid: '起動時刻と停止時刻を選択してください。起動時刻は停止時刻より前に設定してください',
         cutWebsiteLog: 'ウェブサイトのログローテーション',
+        disableBackupEncryption: 'この形式は暗号化に対応していません。続行するとパスワードが消去され、保存後の新しいバックアップは暗号化されません。続行しますか？',
         cutWebsiteLogHelper: '回転したログファイルは、1パネルのバックアップディレクトリにバックアップされます。',
         syncIpGroup: 'WAF IP グループを同期',
         syncIpGroupHelper: 'WAF のブラック/ホワイトリストで使用するリモート IP グループを同期します',

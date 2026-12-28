@@ -514,9 +514,9 @@
                                 <LayoutCol>
                                     <el-form-item :label="$t('file.compressType')" prop="compressType" required>
                                         <el-select
-                                            v-model="form.compressType"
+                                            :model-value="form.compressType"
                                             class="w-full"
-                                            @change="form.secret = ''"
+                                            @update:model-value="changeCompression"
                                         >
                                             <el-option
                                                 v-for="format in CompressType"
@@ -755,7 +755,7 @@ import { computed, defineAsyncComponent, reactive, ref, watch } from 'vue';
 import { checkNumberRange, Rules } from '@/global/form-rules';
 import { listBackupOptions } from '@/api/modules/backup';
 import i18n from '@/lang';
-import { ElForm } from 'element-plus';
+import { ElForm, ElMessageBox } from 'element-plus';
 import { Cronjob } from '@/api/interface/cronjob';
 import { addCronjob, editCronjob, loadCronjobInfo, loadScriptOptions } from '@/api/modules/cronjob';
 import { listDbItems } from '@/api/modules/database';
@@ -1643,6 +1643,26 @@ const loadContainers = async () => {
     const res = await listContainer();
     containerOptions.value = res.data || [];
 };
+
+async function changeCompression(format: string) {
+    if (form.secret && format !== CompressType.TarGz) {
+        const confirmed = await ElMessageBox.confirm(
+            i18n.global.t('cronjob.disableBackupEncryption'),
+            i18n.global.t('file.compressType'),
+            {
+                type: 'warning',
+                confirmButtonText: i18n.global.t('commons.button.confirm'),
+                cancelButtonText: i18n.global.t('commons.button.cancel'),
+            },
+        ).then(
+            () => true,
+            () => false,
+        );
+        if (!confirmed) return;
+        form.secret = '';
+    }
+    form.compressType = format;
+}
 
 function supportsCompression() {
     return ['directory', 'log', 'cutWebsiteLog'].includes(form.type);

@@ -38,11 +38,12 @@ type CommandHelper struct {
 type Option func(*CommandHelper)
 
 type PipeCommand struct {
-	Name  string
-	Args  []string
-	Env   []string
-	Dir   string
-	Stdin io.Reader
+	IgnoreExit1 bool
+	Name        string
+	Args        []string
+	Env         []string
+	Dir         string
+	Stdin       io.Reader
 }
 
 type lockedBuffer struct {
@@ -173,7 +174,7 @@ func (c *CommandHelper) RunPipe(commands ...PipeCommand) (string, error) {
 		return handleErrString(stdout.String(), stderr.String(), c.IgnoreExist1, err)
 	}
 
-	runErr := c.pipeResultErr(ctx, waitPipeCommands(ctx, cmds))
+	runErr := c.pipeResultErr(ctx, waitPipeCommands(ctx, cmds, commands))
 	if runErr != nil {
 		return handleErrString(stdout.String(), stderr.String(), c.IgnoreExist1, runErr)
 	}
@@ -201,7 +202,7 @@ func (c *CommandHelper) RunPipeToFile(outputFile string, commands ...PipeCommand
 		return handleErrString("", stderr.String(), c.IgnoreExist1, err)
 	}
 
-	runErr := c.pipeResultErr(ctx, waitPipeCommands(ctx, cmds))
+	runErr := c.pipeResultErr(ctx, waitPipeCommands(ctx, cmds, commands))
 	if runErr != nil {
 		return handleErrString("", stderr.String(), c.IgnoreExist1, runErr)
 	}
@@ -290,12 +291,16 @@ func startPipeCommands(cmds []*exec.Cmd, stdout, stderr, pipeStderr io.Writer) e
 	return nil
 }
 
-func waitPipeCommands(ctx context.Context, cmds []*exec.Cmd) error {
+func waitPipeCommands(ctx context.Context, cmds []*exec.Cmd, commands []PipeCommand) error {
 	done := make(chan error, 1)
 	go func() {
 		var runErr error
-		for _, item := range cmds {
-			if err := item.Wait(); err != nil && runErr == nil {
+		for i, item := range cmds {
+			err := item.Wait()
+			if exit, ok := err.(*exec.ExitError); ok && commands[i].IgnoreExit1 && exit.ExitCode() == 1 {
+				continue
+			}
+			if err != nil && runErr == nil {
 				runErr = err
 			}
 		}

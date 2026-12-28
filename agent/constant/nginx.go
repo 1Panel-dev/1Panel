@@ -6,6 +6,7 @@ const (
 	NginxScopeOut    = "out"
 
 	NginxReload  = "reload"
+	NginxReopen  = "reopen"
 	NginxCheck   = "check"
 	NginxRestart = "restart"
 

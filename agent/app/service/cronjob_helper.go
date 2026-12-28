@@ -107,15 +107,11 @@ func (u *CronjobService) handleJob(cronjob *model.Cronjob, scheduled bool) error
 
 func (u *CronjobService) loadTask(cronjob *model.Cronjob, record *model.JobRecords, taskItem *task.Task) error {
 	switch cronjob.Type {
-	case "directory", "log", "cutWebsiteLog":
-		if err := files.ValidateBackupFormat(cronjob.CompressType, cronjob.Secret); err != nil {
-			return err
-		}
-		if _, err := files.NewShellArchiver(files.CompressType(files.NormalizeBackupFormat(cronjob.CompressType))); err != nil {
+	case "directory", "log":
+		if err := files.CheckBackupCommands(cronjob.CompressType, cronjob.Secret); err != nil {
 			return err
 		}
 	}
-
 	var err error
 	switch cronjob.Type {
 	case "shell":
@@ -380,53 +376,14 @@ func (u *CronjobService) handleCutWebsiteLog(cronjob *model.Cronjob, startTime t
 	if !clientMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].isOk {
 		return buserr.New(i18n.GetMsgWithDetail("LoadBackupFailed", clientMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].message))
 	}
+	// Retries are per site. Never replay a completed rotation.
 	taskItem.AddSubTaskWithOps(i18n.GetWithName("CutWebsiteLog", cronjob.Name), func(t *task.Task) error {
 		websites, err := loadWebsForJob(*cronjob)
 		if err != nil {
 			return err
 		}
-		fileOp := files.NewFileOp()
-		baseDir := GetOpenrestyDir(SitesRootDir)
-		for _, website := range websites {
-			taskItem.Log(website.Alias)
-			var record model.BackupRecord
-			record.Status = constant.StatusSuccess
-			record.From = "cronjob"
-			record.Type = "cut-website-log"
-			record.CronjobID = cronjob.ID
-			record.Name = website.Alias
-			record.DetailName = website.Alias
-			record.DownloadAccountID, record.SourceAccountIDs = cronjob.DownloadAccountID, cronjob.SourceAccountIDs
-			backupDir := pathUtils.Join(global.Dir.LocalBackupDir, "log", "website", website.Alias)
-			if !fileOp.Stat(backupDir) {
-				_ = os.MkdirAll(backupDir, constant.DirPerm)
-			}
-			record.FileDir = strings.TrimPrefix(backupDir, global.Dir.LocalBackupDir+"/")
-			record.FileName = fmt.Sprintf("%s_log_%s.%s", website.PrimaryDomain, startTime.Format(constant.DateTimeSlimLayout), files.NormalizeBackupFormat(cronjob.CompressType))
-
-			websiteLogDir := pathUtils.Join(baseDir, website.Alias, "log")
-			srcAccessLogPath := pathUtils.Join(websiteLogDir, "access.log")
-			srcErrorLogPath := pathUtils.Join(websiteLogDir, "error.log")
-
-			dstFilePath := pathUtils.Join(backupDir, record.FileName)
-			if err := fileOp.BackupCompressFiles([]string{srcAccessLogPath, srcErrorLogPath}, dstFilePath, cronjob.Secret); err != nil {
-				taskItem.LogFailedWithErr("CutWebsiteLog", err)
-				return err
-			}
-			if err := backupRepo.CreateRecord(&record); err != nil {
-				global.LOG.Errorf("save backup record failed, err: %v", err)
-				return err
-			}
-			for _, logPath := range []string{srcAccessLogPath, srcErrorLogPath} {
-				if err := fileOp.WriteFile(logPath, strings.NewReader(""), constant.DirPerm); err != nil {
-					return err
-				}
-			}
-			taskItem.Log(i18n.GetMsgWithMap("CutWebsiteLogSuccess", map[string]interface{}{"name": website.PrimaryDomain, "path": dstFilePath}))
-			u.removeExpiredBackup(*cronjob, clientMap, record)
-		}
-		return nil
-	}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
+		return u.rotateWebsiteLogs(t, *cronjob, websites, startTime, clientMap)
+	}, nil, 0, 0)
 	return nil
 }
 
