@@ -118,7 +118,7 @@
                     :buttons="buttons"
                     :label="$t('commons.table.operate')"
                     :fixed="isMobile ? false : 'right'"
-                    width="280px"
+                    width="330px"
                     fix
                 />
             </ComplexTable>
@@ -135,6 +135,7 @@ import Create from './create/index.vue';
 import File from './file/index.vue';
 import { GetSupervisorProcess, operateSupervisorProcess } from '@/api/modules/runtime';
 import i18n from '@/lang';
+import { getSupervisorAction } from '@/utils/supervisor';
 import { HostTool } from '@/api/interface/host-tool';
 import { MsgSuccess } from '@/utils/message';
 import { useGlobalStore } from '@/composables/useGlobalStore';
@@ -337,6 +338,12 @@ const buttons = [
             return row.name != 'php-fpm';
         },
     },
+    ...['start', 'stop'].map((action) => ({
+        label: i18n.global.t('commons.operate.' + action),
+        permission: true as const,
+        show: (row: HostTool.SupervisorProcess) => row.name !== 'php-fpm' && getSupervisorAction(row.status) === action,
+        click: (row: HostTool.SupervisorProcess) => operate(action, row.name),
+    })),
     {
         label: i18n.global.t('commons.button.restart'),
         permission: true,
