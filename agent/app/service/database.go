@@ -157,12 +157,16 @@ func (u *DatabaseService) CheckDatabase(req dto.DatabaseCreate) bool {
 		}
 		err = connectErr
 	case constant.AppRedis:
-		_, err = redisclient.NewRedisClient(redisclient.DBInfo{
+		redisClient, connectErr := redisclient.NewRedisClient(redisclient.DBInfo{
 			Address:  req.Address,
 			Port:     req.Port,
 			Password: req.Password,
 			Timeout:  req.Timeout,
 		})
+		if connectErr == nil {
+			_ = redisClient.Close()
+		}
+		err = connectErr
 	case constant.AppMongodb:
 		client, ctx, cancel, connectErr := newRemoteMongodbClient(mongodbConnectionInfoFromCreate(req))
 		if connectErr == nil {
@@ -228,14 +232,16 @@ func (u *DatabaseService) Create(req dto.DatabaseCreate) error {
 		}
 		pgClient.Close()
 	case constant.AppRedis:
-		if _, err := redisclient.NewRedisClient(redisclient.DBInfo{
+		redisClient, err := redisclient.NewRedisClient(redisclient.DBInfo{
 			Address:  req.Address,
 			Port:     req.Port,
 			Password: req.Password,
 			Timeout:  req.Timeout,
-		}); err != nil {
+		})
+		if err != nil {
 			return err
 		}
+		_ = redisClient.Close()
 	case constant.AppMongodb:
 		client, ctx, cancel, err := newRemoteMongodbClient(mongodbConnectionInfoFromCreate(req))
 		if err != nil {
@@ -351,14 +357,16 @@ func (u *DatabaseService) Update(req dto.DatabaseUpdate) error {
 		}
 		pgClient.Close()
 	case constant.AppRedis:
-		if _, err := redisclient.NewRedisClient(redisclient.DBInfo{
+		redisClient, err := redisclient.NewRedisClient(redisclient.DBInfo{
 			Address:  req.Address,
 			Port:     req.Port,
 			Password: req.Password,
 			Timeout:  req.Timeout,
-		}); err != nil {
+		})
+		if err != nil {
 			return err
 		}
+		_ = redisClient.Close()
 	case constant.AppMongodb:
 		client, ctx, cancel, err := newRemoteMongodbClient(mongodbConnectionInfoFromCreate(dto.DatabaseCreate{
 			Address:    req.Address,
