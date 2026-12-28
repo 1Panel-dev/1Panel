@@ -563,6 +563,8 @@ func loadDiskMounts() string {
 		)
 		if err != nil {
 			global.LOG.Errorf("load disk info with df -hT -P failed, err: %v", err)
+		}
+		if err != nil && !strings.Contains(output, "\n") {
 			cmdMgr2 := cmd.NewCommandMgr(cmd.WithTimeout(1 * time.Second))
 			output, err = cmdMgr2.RunPipe(
 				cmd.PipeCommand{Name: "df", Args: []string{"-lhT", "-P"}},
@@ -570,11 +572,10 @@ func loadDiskMounts() string {
 			)
 			if err != nil {
 				global.LOG.Errorf("load disk info with df -lhT -P failed, err: %v", err)
-				return
 			}
 		}
 
-		stdout = output
+		stdout = output[:strings.LastIndexByte(output, '\n')+1]
 	}()
 	timer := time.NewTimer(3 * time.Second)
 	defer timer.Stop()
