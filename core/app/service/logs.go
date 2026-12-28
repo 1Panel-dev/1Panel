@@ -83,6 +83,7 @@ func (u *LogService) CreateOperationLog(operation *model.OperationLog) error {
 func (u *LogService) PageOperationLog(req dto.SearchOpLogWithPage) (int64, interface{}, error) {
 	options := []global.DBOption{
 		repo.WithOrderDesc("created_at"),
+		repo.WithOrderDesc("id"),
 		logRepo.WithByLikeOperation(req.Operation),
 	}
 	if len(req.Source) != 0 {

@@ -81,5 +81,6 @@ func coreMigrations() []*gormigrate.Migration {
 		migrations.AddNetworkMenu,
 		migrations.AddDnsRecordMenu,
 		migrations.AddPanelMCPAppVersion,
+		migrations.AddOperationLogCreatedAtIDIndex,
 	}
 }
