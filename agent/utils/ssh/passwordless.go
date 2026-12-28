@@ -187,7 +187,7 @@ func ConfigurePasswordless(info ConnInfo) error {
 		return err
 	}
 	command.WaitDelay = time.Second
-	command.Env = append(os.Environ(), "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force", "DISPLAY=1panel:0", "PANEL_SSH_PASSWORD="+password)
+	command.Env = append(os.Environ(), "HOME="+current.HomeDir, "SSH_ASKPASS="+askpass, "SSH_ASKPASS_REQUIRE=force", "DISPLAY=1panel:0", "PANEL_SSH_PASSWORD="+password)
 	if output, err := command.CombinedOutput(); err != nil {
 		if strings.Contains(string(output), "Permission denied (") {
 			return buserr.New("ErrSSHAuth")
