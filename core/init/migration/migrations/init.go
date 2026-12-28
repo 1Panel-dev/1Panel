@@ -1543,3 +1543,10 @@ var AddNetworkMenu = &gormigrate.Migration{
 		}, "7", tx)
 	},
 }
+
+var AddOperationLogCreatedAtIDIndex = &gormigrate.Migration{
+	ID: "20261228-add-operation-log-created-at-id-index",
+	Migrate: func(tx *gorm.DB) error {
+		return tx.Exec("CREATE INDEX IF NOT EXISTS idx_operation_logs_created_at_id ON operation_logs (created_at DESC, id DESC)").Error
+	},
+}
