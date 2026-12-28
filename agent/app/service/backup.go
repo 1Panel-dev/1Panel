@@ -436,9 +436,8 @@ type backupClientHelper struct {
 	backupPath  string
 	client      cloud_storage.CloudStorageClient
 
-	isOk      bool
-	hasBackup bool
-	message   string
+	isOk    bool
+	message string
 }
 
 func NewBackupClientMap(ids []string) map[string]backupClientHelper {
@@ -477,16 +476,19 @@ func uploadWithMap(taskItem task.Task, accountMap map[string]backupClientHelper,
 }
 
 func uploadWithMapWithContext(ctx context.Context, taskItem task.Task, accountMap map[string]backupClientHelper, src, dst, accountIDs string, downloadAccountID, retry uint, cleanOnFailure, removeSrc bool) error {
-	accounts := strings.Split(accountIDs, ",")
-	for _, account := range accounts {
+	// Overlapping attempts share clients, not the set of destinations they touched.
+	attempted := make(map[string]backupClientHelper)
+	downloadAccount := fmt.Sprint(downloadAccountID)
+accounts:
+	for _, account := range strings.Split(accountIDs, ",") {
 		if len(account) == 0 {
+			continue
+		}
+		if _, ok := attempted[account]; ok {
 			continue
 		}
 		itemBackup, ok := accountMap[account]
 		if !ok {
-			continue
-		}
-		if itemBackup.hasBackup {
 			continue
 		}
 		if !itemBackup.isOk {
@@ -497,32 +499,46 @@ func uploadWithMapWithContext(ctx context.Context, taskItem task.Task, accountMa
 		if itemBackup.name == "localhost" {
 			name = i18n.GetMsgByKey("Localhost")
 		}
+		target := path.Join(itemBackup.backupPath, dst)
 		taskItem.LogStart(i18n.GetMsgWithMap("UploadFile", map[string]interface{}{
-			"file":   path.Join(itemBackup.backupPath, dst),
+			"file":   target,
 			"backup": name,
 		}))
-		for i := 0; i < int(retry)+1; i++ {
-			_, err := itemBackup.client.Upload(ctx, src, path.Join(itemBackup.backupPath, dst))
-			taskItem.LogWithStatus(i18n.GetMsgByKey("Upload"), err)
-			if err != nil {
-				if account == fmt.Sprintf("%d", downloadAccountID) {
-					if cleanOnFailure {
-						cleanupCronjobBackupArtifacts(accountMap, src, dst)
-					}
-					return err
-				}
-			} else {
+		for i := uint(0); ; i++ {
+			err := ctx.Err()
+			if err == nil {
+				attempted[account] = itemBackup
+				_, err = itemBackup.client.Upload(ctx, src, target)
+				taskItem.LogWithStatus(i18n.GetMsgByKey("Upload"), err)
+			}
+			if err == nil {
 				break
 			}
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				// Snapshot replicas are optional after the download account succeeded.
+				if _, required := accountMap[downloadAccount]; !required && !cleanOnFailure {
+					break accounts
+				}
+				err = ctxErr
+			} else if account != downloadAccount {
+				if i == retry {
+					break
+				}
+				continue
+			}
+			if cleanOnFailure {
+				cleanupCronjobBackupArtifacts(attempted, src, dst)
+			}
+			return err
 		}
-		itemBackup.hasBackup = true
-		accountMap[account] = itemBackup
 	}
 	if removeSrc {
 		os.RemoveAll(src)
 	}
 	return nil
 }
+
+const cronjobCleanupTimeout = 30 * time.Second
 
 func cleanupCronjobBackupArtifacts(accountMap map[string]backupClientHelper, src, dst string) {
 	if err := os.RemoveAll(src); err != nil {
@@ -532,8 +548,11 @@ func cleanupCronjobBackupArtifacts(accountMap map[string]backupClientHelper, src
 		if !account.isOk {
 			continue
 		}
-		if _, err := account.client.Delete(path.Join(account.backupPath, dst)); err != nil {
-			global.LOG.Errorf("remove failed cronjob backup file %s failed, err: %v", dst, err)
+		ctx, cancel := context.WithTimeout(context.Background(), cronjobCleanupTimeout)
+		_, err := cloud_storage.DeleteWithContext(ctx, account.client, path.Join(account.backupPath, dst))
+		cancel()
+		if err != nil {
+			global.LOG.Errorf("remove cronjob backup file %s from %s failed, err: %v", dst, account.name, err)
 		}
 	}
 }

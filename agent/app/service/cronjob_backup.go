@@ -56,7 +56,6 @@ func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, t
 					return err
 				} else {
 					task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-					cleanAccountMap(accountMap)
 					return nil
 				}
 			}
@@ -69,7 +68,6 @@ func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, t
 					return err
 				}
 				task.Log(i18n.GetMsgWithDetail("IgnoreUploadErr", err.Error()))
-				cleanAccountMap(accountMap)
 				return nil
 			}
 			record.FileDir = path.Dir(dst)
@@ -78,7 +76,6 @@ func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, t
 				return err
 			}
 			u.removeExpiredBackup(cronjob, accountMap, record)
-			cleanAccountMap(accountMap)
 			return nil
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
@@ -118,7 +115,6 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 					return err
 				} else {
 					task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-					cleanAccountMap(accountMap)
 					return nil
 				}
 			}
@@ -131,7 +127,6 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 					return err
 				}
 				task.Log(i18n.GetMsgWithDetail("IgnoreUploadErr", err.Error()))
-				cleanAccountMap(accountMap)
 				return nil
 			}
 			record.FileDir = path.Dir(dst)
@@ -140,7 +135,6 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 				return err
 			}
 			u.removeExpiredBackup(cronjob, accountMap, record)
-			cleanAccountMap(accountMap)
 			return nil
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
@@ -196,7 +190,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 						return err
 					} else {
 						task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-						cleanAccountMap(accountMap)
 						return nil
 					}
 				}
@@ -207,7 +200,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 						return err
 					} else {
 						task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-						cleanAccountMap(accountMap)
 						return nil
 					}
 				}
@@ -218,7 +210,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 						return err
 					} else {
 						task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-						cleanAccountMap(accountMap)
 						return nil
 					}
 				}
@@ -232,7 +223,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 					return err
 				}
 				task.Log(i18n.GetMsgWithDetail("IgnoreUploadErr", err.Error()))
-				cleanAccountMap(accountMap)
 				return nil
 			}
 			record.FileDir = path.Dir(dst)
@@ -241,7 +231,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 				return err
 			}
 			u.removeExpiredBackup(cronjob, accountMap, record)
-			cleanAccountMap(accountMap)
 			return nil
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
@@ -299,15 +288,19 @@ func (u *CronjobService) handleDirectory(cronjob model.Cronjob, startTime time.T
 			}
 			return err
 		}
-		if err := uploadWithMap(*task, accountMap, src, dst, cronjob.SourceAccountIDs, cronjob.DownloadAccountID, cronjob.RetryTimes, true); err != nil {
+		if err := uploadWithMapWithContext(ctx, *task, accountMap, src, dst, cronjob.SourceAccountIDs, cronjob.DownloadAccountID, cronjob.RetryTimes, true, true); err != nil {
 			return err
 		}
+		// A late cancellation must not leave a completed upload untracked.
 		record.FileDir = path.Dir(dst)
 		record.FileName = fileName
 		if err := backupRepo.CreateRecord(&record); err != nil {
+			cleanupCronjobBackupArtifacts(accountMap, src, dst)
 			return err
 		}
-		u.removeExpiredBackup(cronjob, accountMap, record)
+		if ctx.Err() == nil {
+			u.removeExpiredBackup(cronjob, accountMap, record)
+		}
 		return nil
 	}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	return nil
@@ -615,11 +608,4 @@ func simplifiedFileName(name string) string {
 	name = strings.ReplaceAll(name, ">", "_")
 	name = strings.ReplaceAll(name, "|", "_")
 	return name
-}
-
-func cleanAccountMap(accountMap map[string]backupClientHelper) {
-	for key, val := range accountMap {
-		val.hasBackup = false
-		accountMap[key] = val
-	}
 }

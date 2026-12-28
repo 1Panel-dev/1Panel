@@ -264,17 +264,22 @@ func (s sftpClient) Size(filePath string) (int64, error) {
 }
 
 func (s sftpClient) Delete(filePath string) (bool, error) {
-	sshClient, err := ssh.Dial("tcp", s.connInfo, s.config)
+	return s.DeleteWithContext(context.Background(), filePath)
+}
+
+func (s sftpClient) DeleteWithContext(ctx context.Context, filePath string) (bool, error) {
+	sshClient, err := dialSSHWithContext(ctx, s.connInfo, s.config)
 	if err != nil {
 		return false, err
 	}
+	defer sshClient.Close()
+	stop := context.AfterFunc(ctx, func() { _ = sshClient.Close() })
+	defer stop()
 	client, err := sftp.NewClient(sshClient)
 	if err != nil {
-		_ = sshClient.Close()
 		return false, err
 	}
 	defer client.Close()
-	defer sshClient.Close()
 
 	if err := client.Remove(filePath); err != nil {
 		return false, err

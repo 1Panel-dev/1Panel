@@ -50,8 +50,12 @@ func (a aliClient) Size(pathItem string) (int64, error) {
 }
 
 func (a aliClient) Delete(pathItem string) (bool, error) {
+	return a.DeleteWithContext(context.Background(), pathItem)
+}
+
+func (a aliClient) DeleteWithContext(ctx context.Context, pathItem string) (bool, error) {
 	pathItem = path.Join("root", pathItem)
-	fileInfo, err := a.loadFileWithName(pathItem)
+	fileInfo, err := a.loadFileWithNameContext(ctx, pathItem)
 	if err != nil {
 		return false, err
 	}
@@ -62,6 +66,7 @@ func (a aliClient) Delete(pathItem string) (bool, error) {
 	}
 	url := "https://api.alipan.com/v2/file/delete"
 	resp, err := client.R().
+		SetContext(ctx).
 		SetHeader("Authorization", a.token).
 		SetBody(data).
 		Post(url)
@@ -187,6 +192,10 @@ func (a *aliClient) ListObjects(src string) ([]string, error) {
 }
 
 func (a aliClient) loadFileWithName(pathItem string) (fileInfo, error) {
+	return a.loadFileWithNameContext(context.Background(), pathItem)
+}
+
+func (a aliClient) loadFileWithNameContext(ctx context.Context, pathItem string) (fileInfo, error) {
 	pathItems := strings.Split(pathItem, "/")
 	var (
 		fileInfos []fileInfo
@@ -197,7 +206,7 @@ func (a aliClient) loadFileWithName(pathItem string) (fileInfo, error) {
 		if len(pathItems[i]) == 0 {
 			continue
 		}
-		fileInfos, err = a.loadFileWithParentID(parentID)
+		fileInfos, err = a.loadFileWithParentIDContext(ctx, parentID)
 		if err != nil {
 			return fileInfo{}, err
 		}

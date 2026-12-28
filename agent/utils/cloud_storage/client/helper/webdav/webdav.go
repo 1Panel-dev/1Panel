@@ -178,9 +178,13 @@ func (c *Client) StatWithContext(ctx context.Context, path string) (os.FileInfo,
 }
 
 func (c *Client) RemoveAll(path string) error {
-	rs, err := c.req("DELETE", path, nil, nil)
+	return c.RemoveAllWithContext(context.Background(), path)
+}
+
+func (c *Client) RemoveAllWithContext(ctx context.Context, path string) error {
+	rs, err := c.reqWithContext(ctx, "DELETE", path, nil, nil)
 	if err != nil {
-		return fmt.Errorf("handle remove file %s failed, err: %s", path, err)
+		return fmt.Errorf("handle remove file %s failed, err: %w", path, err)
 	}
 	defer rs.Body.Close()
 	if rs.StatusCode == 200 || rs.StatusCode == 204 || rs.StatusCode == 404 {
