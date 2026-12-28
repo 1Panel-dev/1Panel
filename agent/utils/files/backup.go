@@ -63,7 +63,7 @@ func BackupFile(ctx context.Context, source string) (string, error) {
 	defer stage.Remove(tempName)
 	defer out.Close()
 
-	if _, err := io.CopyN(out, newContextReader(ctx, in), info.Size()); err != nil {
+	if _, err := io.CopyN(out, NewContextReader(ctx, in), info.Size()); err != nil {
 		return "", err
 	}
 	current, err = in.Stat()
@@ -128,18 +128,14 @@ func preserveBackupMetadata(out, in *os.File, info os.FileInfo) error {
 
 // CopyBackupSnapshot copies a fixed prefix from an already verified log descriptor.
 func CopyBackupSnapshot(ctx context.Context, src *os.File, dst string, size int64) error {
-	free, err := availableBytes(filepath.Dir(dst))
-	if err != nil {
+	if err := checkBackupSpace(filepath.Dir(dst), uint64(size)); err != nil {
 		return err
-	}
-	if uint64(size) > free {
-		return fmt.Errorf("%s: %w", dst, unix.ENOSPC)
 	}
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
 		return err
 	}
-	_, err = io.CopyN(out, newContextReader(ctx, src), size)
+	_, err = io.CopyN(out, NewContextReader(ctx, src), size)
 	closeErr := out.Close()
 	if err != nil {
 		return err
@@ -147,37 +143,14 @@ func CopyBackupSnapshot(ctx context.Context, src *os.File, dst string, size int6
 	return closeErr
 }
 
-func availableBytes(dir string) (uint64, error) {
+// Count known file sizes without walking entire trees before staging.
+func checkBackupSpace(dir string, required uint64) error {
 	var stat unix.Statfs_t
 	if err := unix.Statfs(dir, &stat); err != nil {
-		return 0, err
-	}
-	return uint64(stat.Bavail) * uint64(stat.Bsize), nil
-}
-
-// Only count known inputs. Walking a tree twice is expensive and filepath
-// patterns cannot predict which entries tar will exclude. The extraction
-// process reports write failures before the archive can be published.
-func checkStageSpace(ctx context.Context, dir string, sources []string) error {
-	free, err := availableBytes(dir)
-	if err != nil {
 		return err
 	}
-	for _, src := range sources {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		info, err := os.Lstat(src)
-		if err != nil {
-			return err
-		}
-		if !info.Mode().IsRegular() {
-			continue
-		}
-		if uint64(info.Size()) > free {
-			return fmt.Errorf("backup staging directory %s: %w", dir, unix.ENOSPC)
-		}
-		free -= uint64(info.Size())
+	if required > uint64(stat.Bavail)*uint64(stat.Bsize) {
+		return fmt.Errorf("%s: %w", dir, unix.ENOSPC)
 	}
 	return nil
 }

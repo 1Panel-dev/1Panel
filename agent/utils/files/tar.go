@@ -35,14 +35,14 @@ func (t TarArchiver) ExtractWithOptions(ctx context.Context, filePath, dstDir, _
 }
 
 func (t TarArchiver) Compress(ctx context.Context, sourcePaths []string, dstFile, secret string) error {
-	args, _, err := backupSources(ctx, sourcePaths, dstFile, nil)
+	inputs, err := backupSources(ctx, sourcePaths, dstFile, nil)
 	if err != nil {
 		return err
 	}
 	if t.CompressType != TarGz && secret != "" {
 		return fmt.Errorf("only tar.gz archives support a password")
 	}
-	return writeTar(ctx, t.CompressType, dstFile, secret, args)
+	return writeTar(ctx, t.CompressType, dstFile, secret, inputs.args)
 }
 
 // Interactive compression stays strict. Only scheduled backups tolerate tar's

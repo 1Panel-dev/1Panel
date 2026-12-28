@@ -1520,10 +1520,14 @@ func (f FileOp) Compress(ctx context.Context, sources []string, dst, name string
 	}
 	target := filepath.Join(dst, name)
 	switch kind {
-	case Rar, X7z:
-		return compressEntries(ctx, kind, sources, target, true)
 	case TarGz, Tar, Gz, Bz2, TarBz2, Tgz, Xz, TarXz:
 		return NewTarArchiver(kind).Compress(ctx, sources, target, secret)
+	}
+	if err := validateArchiveNames(sources); err != nil {
+		return err
+	}
+	if kind == Rar || kind == X7z {
+		return compressEntries(ctx, kind, sources, target, true)
 	}
 	names := make(map[string]string, len(sources))
 	for _, src := range sources {
@@ -2208,7 +2212,7 @@ func ZipFile(ctx context.Context, files []archiver.File, dst afero.File, progres
 			if err != nil {
 				return err
 			}
-			_, err = io.Copy(w, newContextReader(ctx, fileReader))
+			_, err = io.Copy(w, NewContextReader(ctx, fileReader))
 			fileReader.Close()
 			if err != nil {
 				return err
@@ -2226,7 +2230,7 @@ type contextReader struct {
 	r   io.Reader
 }
 
-func newContextReader(ctx context.Context, r io.Reader) io.Reader {
+func NewContextReader(ctx context.Context, r io.Reader) io.Reader {
 	if ctx == nil {
 		return r
 	}

@@ -24,6 +24,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
+	"github.com/google/uuid"
 	"golang.org/x/sys/unix"
 )
 
@@ -257,9 +258,11 @@ func (u *CronjobService) handleDirectory(job model.Cronjob, start time.Time, t *
 		sources = strings.Split(job.SourceDir, ",")
 		exclusions = ""
 	}
-	stem := start.Format(constant.DateTimeSlimLayout) + common.RandStrAndNum(5)
+	stem := start.Format(constant.DateTimeSlimLayout) + "_" + uuid.NewString()
 	if len(sources) == 1 {
-		stem = simplifiedFileName(loadFileName(job.SourceDir))
+		dirs := strings.Split(filepath.ToSlash(filepath.Clean(job.SourceDir)), "/")
+		label := strings.Join(dirs[max(0, len(dirs)-3):], "_")
+		stem = archiveLabel(simplifiedFileName(label)) + "_" + stem
 	}
 	name := backupArchiveName(stem, job.CompressType)
 	return u.scheduleArchive(job, t, job.SourceDir, path.Join("directory", job.Name, name), func(ctx context.Context, dst string) error {
@@ -269,7 +272,7 @@ func (u *CronjobService) handleDirectory(job model.Cronjob, start time.Time, t *
 }
 
 func (u *CronjobService) handleSystemLog(job model.Cronjob, start time.Time, t *task.Task) error {
-	id := start.Format(constant.DateTimeSlimLayout) + common.RandStrAndNum(5)
+	id := start.Format(constant.DateTimeSlimLayout) + "_" + uuid.NewString()
 	name := backupArchiveName("system_log_"+id, job.CompressType)
 	return u.scheduleArchive(job, t, i18n.GetMsgByKey("SystemLog"), path.Join("log", name), func(ctx context.Context, dst string) error {
 		return handleBackupLogs(ctx, t, path.Join(path.Dir(dst), id), name, job.Secret)
@@ -308,25 +311,91 @@ func (u *CronjobService) scheduleArchive(job model.Cronjob, t *task.Task, label,
 		if err := write(ctx, src); err != nil {
 			return err
 		}
-		accounts := maps.Clone(clients)
-		if err := uploadWithMapWithContext(ctx, *attempt, accounts, src, dst, job.SourceAccountIDs, job.DownloadAccountID, job.RetryTimes, false, false); err != nil {
+		record, err := uploadScheduledArchive(ctx, attempt, job, maps.Clone(clients), src, dst)
+		if err != nil {
 			return err
 		}
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		record := model.BackupRecord{
-			Status: constant.StatusSuccess, From: "cronjob", Type: job.Type, CronjobID: job.ID, Name: job.Name,
-			DownloadAccountID: job.DownloadAccountID, SourceAccountIDs: job.SourceAccountIDs,
-			FileDir: path.Dir(dst), FileName: path.Base(dst),
-		}
-		if err := backupRepo.CreateRecord(&record); err != nil {
-			return err
-		}
-		u.removeExpiredBackup(job, accounts, record)
+		u.removeExpiredBackup(job, clients, record)
 		return nil
 	}, nil, int(job.RetryTimes), 0)
 	return nil
+}
+
+// Each execution owns a UUID-qualified object name. Roll back only uploads
+// acknowledged by this attempt, never every account configured on the job.
+func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob, accounts map[string]backupClientHelper, src, dst string) (model.BackupRecord, error) {
+	var record model.BackupRecord
+	// Publish local copies from a private directory on the destination
+	// filesystem. A canceled cp must not leave a partial file for the retry.
+	localTargets := make(map[string]string)
+	for id, account := range accounts {
+		if !account.isOk || account.accountType != constant.Local {
+			continue
+		}
+		target := path.Join(account.backupPath, dst)
+		if err := os.MkdirAll(path.Dir(target), 0700); err != nil {
+			account.isOk, account.message = false, err.Error()
+		} else if _, err := os.Lstat(target); !os.IsNotExist(err) {
+			account.isOk, account.message = false, fmt.Sprintf("backup destination unavailable: %s", target)
+		} else if temp, err := os.MkdirTemp(path.Dir(target), ".upload-"); err != nil {
+			account.isOk, account.message = false, err.Error()
+		} else {
+			defer os.RemoveAll(temp)
+			localTargets[id] = target
+			account.backupPath = temp
+		}
+		accounts[id] = account
+	}
+	err := uploadWithMapWithContext(ctx, *t, accounts, src, dst, job.SourceAccountIDs, job.DownloadAccountID, job.RetryTimes, false, false)
+	var uploaded []string
+	for _, id := range strings.Split(job.SourceAccountIDs, ",") {
+		account := accounts[id]
+		if target, local := localTargets[id]; local && account.hasBackup {
+			if err != nil || ctx.Err() != nil {
+				continue
+			}
+			if publishErr := os.Rename(path.Join(account.backupPath, dst), target); publishErr != nil {
+				t.Logf("Failed to publish backup %s: %v", target, publishErr)
+				continue
+			}
+		}
+		if account.hasBackup {
+			uploaded = append(uploaded, id)
+		} else if id != "" {
+			t.Logf("Backup unavailable on account %s: %s", id, dst)
+		}
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil && !slices.Contains(uploaded, strconv.FormatUint(uint64(job.DownloadAccountID), 10)) {
+		err = fmt.Errorf("missing primary backup for %s", dst)
+	}
+	if err == nil {
+		record = model.BackupRecord{
+			Status: constant.StatusSuccess, From: "cronjob", Type: job.Type, CronjobID: job.ID, Name: job.Name,
+			DownloadAccountID: job.DownloadAccountID, SourceAccountIDs: strings.Join(uploaded, ","),
+			FileDir: path.Dir(dst), FileName: path.Base(dst),
+		}
+		err = backupRepo.CreateRecord(&record)
+	}
+	if err != nil {
+		for _, id := range uploaded {
+			account := accounts[id]
+			target := path.Join(account.backupPath, dst)
+			var cleanupErr error
+			if local, ok := localTargets[id]; ok {
+				target = local
+				cleanupErr = os.Remove(target)
+			} else {
+				_, cleanupErr = account.client.Delete(target)
+			}
+			if cleanupErr != nil {
+				t.Logf("Failed to remove unrecorded backup %s on account %s: %v", target, id, cleanupErr)
+			}
+		}
+	}
+	return record, err
 }
 
 func (u *CronjobService) handleSnapshot(cronjob model.Cronjob, jobRecord model.JobRecords, taskItem *task.Task) error {
@@ -590,17 +659,6 @@ func archiveLabel(label string) string {
 		return label
 	}
 	return strings.ToValidUTF8(label[:160], "")
-}
-
-func loadFileName(src string) string {
-	dirs := strings.Split(filepath.ToSlash(src), "/")
-	var keyPart string
-	if len(dirs) >= 3 {
-		keyPart = filepath.Join(dirs[len(dirs)-3], dirs[len(dirs)-2], dirs[len(dirs)-1])
-	}
-	cleanName := strings.ReplaceAll(keyPart, string(filepath.Separator), "_")
-	timestamp := time.Now().Format(constant.DateTimeSlimLayout)
-	return fmt.Sprintf("%s_%s_%s", archiveLabel(cleanName), timestamp, common.RandStrAndNum(5))
 }
 
 func simplifiedFileName(name string) string {

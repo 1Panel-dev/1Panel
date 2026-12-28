@@ -35,10 +35,13 @@ func waitForLogRelease(ctx context.Context, pending []logRotation, pids []string
 			targets[inodeOf(info)] = i
 		}
 	}
-	for {
+	for delay := 100 * time.Millisecond; ; delay = min(2*delay, time.Second) {
 		busy := map[int]bool{}
 		visible := false
 		for _, pid := range pids {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			dir := filepath.Join(rotationProcRoot, pid, "fd")
 			fds, err := os.ReadDir(dir)
 			if os.IsNotExist(err) {
@@ -98,7 +101,7 @@ func waitForLogRelease(ctx context.Context, pending []logRotation, pids []string
 		select {
 		case <-ctx.Done():
 			return busy, nil
-		case <-time.After(100 * time.Millisecond):
+		case <-time.After(delay):
 		}
 	}
 }

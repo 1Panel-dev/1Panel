@@ -505,7 +505,10 @@ func uploadWithMapWithContext(ctx context.Context, taskItem task.Task, accountMa
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			_, err := itemBackup.client.Upload(ctx, src, path.Join(itemBackup.backupPath, dst))
+			ok, err := itemBackup.client.Upload(ctx, src, path.Join(itemBackup.backupPath, dst))
+			if err == nil && !ok {
+				err = fmt.Errorf("upload to %s was not confirmed", name)
+			}
 			taskItem.LogWithStatus(i18n.GetMsgByKey("Upload"), err)
 			if err != nil {
 				if account == fmt.Sprintf("%d", downloadAccountID) {

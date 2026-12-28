@@ -77,7 +77,9 @@ func (u *CronjobService) rotateWebsiteLogs(t *task.Task, job model.Cronjob, site
 		return fmt.Errorf("cannot rotate OpenResty logs in container state %q", status)
 	}
 	var failures []error
+	failed := make(map[string]bool)
 	report := func(site model.Website, err error) {
+		failed[site.Alias] = true
 		err = fmt.Errorf("%s: %w", site.Alias, err)
 		t.LogFailedWithErr("CutWebsiteLog", err)
 		failures = append(failures, err)
@@ -132,7 +134,9 @@ func (u *CronjobService) rotateWebsiteLogs(t *task.Task, job model.Cronjob, site
 	if err != nil {
 		return errors.Join(append(failures, err)...)
 	}
-	for i, rotation := range pending {
+	completed := make(map[string]*model.BackupRecord)
+	for i := range pending {
+		rotation := &pending[i]
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -140,8 +144,17 @@ func (u *CronjobService) rotateWebsiteLogs(t *task.Task, job model.Cronjob, site
 			report(rotation.site, errors.New("old logs still open, retained for next rotation"))
 			continue
 		}
-		if err := u.archiveRotatedLogs(ctx, t, job, rotation, clients); err != nil {
+		if err := rotation.archive(ctx, t, job); err != nil {
 			report(rotation.site, err)
+			continue
+		}
+		completed[rotation.site.Alias] = rotation.record
+	}
+	// Pruning before every stage is verified can destroy the only evidence
+	// that a partially cleaned log was already archived.
+	for alias, record := range completed {
+		if !failed[alias] && job.RetainCopies > 0 {
+			u.removeExpiredBackup(job, clients, *record)
 		}
 	}
 	return errors.Join(failures...)
@@ -177,10 +190,21 @@ func prepareSiteLogs(ctx context.Context, t *task.Task, site model.Website, job 
 	prefix := fmt.Sprintf(".1panel-rotate-%d-", job.ID)
 	var rotations []logRotation
 	var failures []error
+	partial := false
 	prepare := func(stage, name string, protected bool) {
 		r := logRotation{site: site, stage: filepath.Join(dir, stage), name: name}
 		if err := r.prepare(root, job, prefix, protected); err != nil {
 			failures = append(failures, err)
+			// Isolate complete or committed stages. Only an unfinished rename
+			// still needs a live log to finish this rotation.
+			if r.record == nil || r.record.ID == 0 {
+				for _, file := range []string{"access.log", "error.log"} {
+					if _, err := regularLog(filepath.Join(r.stage, file)); err != nil {
+						partial = true
+						break
+					}
+				}
+			}
 			r.files = nil
 		}
 		rotations = append(rotations, r)
@@ -215,7 +239,7 @@ func prepareSiteLogs(ctx context.Context, t *task.Task, site model.Website, job 
 		prepare(e.Name(), name, protected)
 	}
 	// Finish partial renames first, then include data written since the failure.
-	if len(failures) > 0 {
+	if partial {
 		return rotations, errors.Join(failures...)
 	}
 	fresh := len(rotations) == 0
@@ -387,7 +411,7 @@ func (r logRotation) cleanup(originals []os.FileInfo) error {
 	return root.Remove(stage)
 }
 
-func (u *CronjobService) archiveRotatedLogs(ctx context.Context, t *task.Task, job model.Cronjob, r logRotation, clients map[string]backupClientHelper) error {
+func (r *logRotation) archive(ctx context.Context, t *task.Task, job model.Cronjob) error {
 	dir := filepath.Join("log", "website", r.site.Alias)
 	dst := filepath.Join(global.Dir.LocalBackupDir, dir, r.name)
 	record := r.record
@@ -415,37 +439,8 @@ func (u *CronjobService) archiveRotatedLogs(ctx context.Context, t *task.Task, j
 		proof.Logs[name] = sum
 	}
 	if record.ID == 0 {
-		// Unlike a directory backup, rotation deletes the input. Treat every
-		// nonzero compressor exit as a failure, including tar exit 1.
-		archiver, err := files.NewShellArchiver(files.CompressType(files.BackupArchiveFormat(r.name)))
-		if err != nil {
+		if err := r.compress(ctx, t, job, dst, originals); err != nil {
 			return err
-		}
-		if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
-			return err
-		}
-		for attempt := uint(0); ; attempt++ {
-			err = archiver.Compress(ctx, r.files, dst, job.Secret)
-			if err == nil {
-				break
-			}
-			if attempt >= job.RetryTimes {
-				return err
-			}
-			t.Logf("%s: %v", r.site.Alias, err)
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(time.Second):
-			}
-		}
-		for i, path := range r.files {
-			before := originals[i]
-			after, err := regularLog(path)
-			if err != nil || !sameLog(before, after) {
-				_ = os.Remove(dst)
-				return fmt.Errorf("rotated log changed while archiving: %s", path)
-			}
 		}
 		record = &model.BackupRecord{
 			Status: constant.StatusSuccess, From: "cronjob", Type: "cut-website-log",
@@ -481,11 +476,60 @@ func (u *CronjobService) archiveRotatedLogs(ctx context.Context, t *task.Task, j
 	if err := r.cleanup(originals); err != nil {
 		return err
 	}
-	if job.RetainCopies > 0 {
-		u.removeExpiredBackup(job, clients, *record)
-	}
+	r.record = record
 	t.Log(i18n.GetMsgWithMap("CutWebsiteLogSuccess", map[string]interface{}{"name": r.site.PrimaryDomain, "path": dst}))
 	return nil
+}
+
+func (r logRotation) compress(ctx context.Context, t *task.Task, job model.Cronjob, dst string, originals []os.FileInfo) error {
+	// Unlike a directory backup, rotation deletes the input. Treat every
+	// nonzero compressor exit as a failure, including tar exit 1.
+	archiver, err := files.NewShellArchiver(files.CompressType(files.BackupArchiveFormat(r.name)))
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
+		return err
+	}
+	for attempt := uint(0); ; attempt++ {
+		err = archiver.Compress(ctx, r.files, dst, job.Secret)
+		if err == nil {
+			break
+		}
+		if attempt >= job.RetryTimes {
+			return err
+		}
+		t.Logf("%s: %v", r.site.Alias, err)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(time.Second):
+		}
+	}
+	for i, path := range r.files {
+		before := originals[i]
+		after, err := regularLog(path)
+		if err != nil || !sameLog(before, after) {
+			_ = os.Remove(dst)
+			return fmt.Errorf("rotated log changed while archiving: %s", path)
+		}
+	}
+	return nil
+}
+
+// A delayed retry must not become newer than logs rotated during the outage.
+func rotationTime(record model.BackupRecord) string {
+	const marker = "_log_"
+	if i := strings.LastIndex(record.FileName, marker); i >= 0 {
+		s := record.FileName[i+len(marker):]
+		if len(s) >= len(constant.DateTimeSlimLayout) {
+			stamp := s[:len(constant.DateTimeSlimLayout)]
+			if _, err := time.Parse(constant.DateTimeSlimLayout, stamp); err == nil {
+				return stamp
+			}
+		}
+	}
+	return record.CreatedAt.Format(constant.DateTimeSlimLayout)
 }
 
 type rotationProof struct {
@@ -511,19 +555,8 @@ func rotationDigest(ctx context.Context, path string, expected os.FileInfo) (str
 		return "", fmt.Errorf("file changed: %s", path)
 	}
 	h := sha256.New()
-	buf := make([]byte, 128*1024)
-	for {
-		if err := ctx.Err(); err != nil {
-			return "", err
-		}
-		n, err := f.Read(buf)
-		h.Write(buf[:n])
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return "", err
-		}
+	if _, err := io.CopyN(h, files.NewContextReader(ctx, f), info.Size()); err != nil {
+		return "", err
 	}
 	after, err := regularLog(path)
 	if err != nil || !sameLog(info, after) {

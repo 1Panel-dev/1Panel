@@ -11,6 +11,7 @@ import (
 	"os"
 	pathUtils "path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -402,39 +403,39 @@ func (u *CronjobService) removeExpiredBackup(cronjob model.Cronjob, accountMap m
 		opts = append(opts, repo.WithByName(record.Name))
 		opts = append(opts, repo.WithByDetailName(record.DetailName))
 	}
-	records, _ := backupRepo.ListRecord(opts...)
-	if len(records) <= int(cronjob.RetainCopies) {
+	records, err := backupRepo.ListRecord(opts...)
+	if err != nil {
+		global.LOG.Errorf("list expired backups: %v", err)
 		return
 	}
-	for i := int(cronjob.RetainCopies); i < len(records); i++ {
-		accounts := strings.Split(cronjob.SourceAccountIDs, ",")
+	if uint64(len(records)) <= cronjob.RetainCopies {
+		return
+	}
+	if record.Type == "cut-website-log" {
+		slices.SortStableFunc(records, func(a, b model.BackupRecord) int {
+			return strings.Compare(rotationTime(b), rotationTime(a))
+		})
+	}
+	for _, expired := range records[cronjob.RetainCopies:] {
+		name := pathUtils.Join(expired.FileDir, expired.FileName)
 		if cronjob.Type == "snapshot" {
-			for _, account := range accounts {
-				if len(account) != 0 {
-					if _, ok := accountMap[account]; !ok {
-						continue
-					}
-					if !accountMap[account].isOk {
-						continue
-					}
-					_, _ = accountMap[account].client.Delete(pathUtils.Join(accountMap[account].backupPath, "system_snapshot", records[i].FileName))
-				}
-			}
-			_ = snapshotRepo.Delete(repo.WithByName(strings.TrimSuffix(records[i].FileName, ".tar.gz")))
-		} else {
-			for _, account := range accounts {
-				if len(account) != 0 {
-					if _, ok := accountMap[account]; !ok {
-						continue
-					}
-					if !accountMap[account].isOk {
-						continue
-					}
-					_, _ = accountMap[account].client.Delete(pathUtils.Join(accountMap[account].backupPath, records[i].FileDir, records[i].FileName))
+			name = pathUtils.Join("system_snapshot", expired.FileName)
+		}
+		ids := cronjob.SourceAccountIDs
+		if (cronjob.Type == "directory" || cronjob.Type == "log") && expired.SourceAccountIDs != "" {
+			ids = expired.SourceAccountIDs
+		}
+		for _, id := range strings.Split(ids, ",") {
+			if account := accountMap[id]; id != "" && account.isOk {
+				if _, err := account.client.Delete(pathUtils.Join(account.backupPath, name)); err != nil {
+					global.LOG.Errorf("delete expired backup %s on %s: %v", name, id, err)
 				}
 			}
 		}
-		_ = backupRepo.DeleteRecord(context.Background(), repo.WithByID(records[i].ID))
+		if cronjob.Type == "snapshot" {
+			_ = snapshotRepo.Delete(repo.WithByName(strings.TrimSuffix(expired.FileName, ".tar.gz")))
+		}
+		_ = backupRepo.DeleteRecord(context.Background(), repo.WithByID(expired.ID))
 	}
 }
 

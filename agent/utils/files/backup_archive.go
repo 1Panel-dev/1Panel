@@ -88,64 +88,85 @@ func tarExclusions(src, rules string) ([]string, error) {
 }
 
 // All supported formats store the selected entries by basename.
-func backupSources(ctx context.Context, paths []string, dst string, excludes []string) ([]string, bool, error) {
+func validateArchiveNames(paths []string) error {
+	seen := make(map[string]string, len(paths))
+	for _, src := range paths {
+		name := filepath.Base(src)
+		if prev, ok := seen[name]; ok {
+			return fmt.Errorf("duplicate backup entry %q from %q and %q", name, prev, src)
+		}
+		seen[name] = src
+	}
+	return nil
+}
+
+type archiveInputs struct {
+	args      []string
+	sameDir   bool
+	fileBytes uint64
+}
+
+func backupSources(ctx context.Context, paths []string, dst string, excludes []string) (archiveInputs, error) {
+	inputs := archiveInputs{sameDir: true}
+	if err := validateArchiveNames(paths); err != nil {
+		return inputs, err
+	}
 	if len(paths) == 0 {
-		return nil, false, fmt.Errorf("backup source paths cannot be empty")
+		return inputs, fmt.Errorf("backup source paths cannot be empty")
 	}
 	dst, err := filepath.Abs(dst)
 	if err != nil {
-		return nil, false, err
+		return inputs, err
 	}
 	out, err := filepath.EvalSymlinks(filepath.Dir(dst))
 	if err != nil {
-		return nil, false, err
+		return inputs, err
 	}
-	seen := make(map[string]string, len(paths))
-	sameDir := true
-	var args []string
+	var firstDir string
 	for _, src := range paths {
 		if ctx != nil && ctx.Err() != nil {
-			return nil, false, ctx.Err()
+			return inputs, ctx.Err()
 		}
 		if src == "" {
-			return nil, false, fmt.Errorf("empty backup source")
+			return inputs, fmt.Errorf("empty backup source")
 		}
 		src, err := filepath.Abs(src)
 		if err != nil {
-			return nil, false, err
+			return inputs, err
 		}
 		info, err := os.Lstat(src)
 		if err != nil {
-			return nil, false, err
+			return inputs, err
 		}
 		if src == dst {
-			return nil, false, fmt.Errorf("backup destination equals source %q", src)
+			return inputs, fmt.Errorf("backup destination equals source %q", src)
 		}
 		if info.IsDir() {
 			dir, err := filepath.EvalSymlinks(src)
 			if err != nil {
-				return nil, false, err
+				return inputs, err
 			}
 			rel, err := filepath.Rel(dir, out)
 			if err != nil {
-				return nil, false, err
+				return inputs, err
 			}
 			if filepath.IsLocal(rel) && !excludedOutput(rel, excludes) {
-				return nil, false, fmt.Errorf("backup destination %q is inside source %q", dst, src)
+				return inputs, fmt.Errorf("backup destination %q is inside source %q", dst, src)
 			}
 		}
-		name := filepath.Base(src)
-		if prev, ok := seen[name]; ok {
-			return nil, false, fmt.Errorf("duplicate backup entry %q from %q and %q", name, prev, src)
+		if info.Mode().IsRegular() {
+			inputs.fileBytes += uint64(info.Size())
 		}
-		seen[name] = src
-		if len(args) > 0 && filepath.Dir(src) != args[1] {
-			sameDir = false
+		dir := filepath.Dir(src)
+		if firstDir == "" {
+			firstDir = dir
+		} else if dir != firstDir {
+			inputs.sameDir = false
 		}
 		// A global "--" would disable subsequent -C options.
-		args = append(args, "-C", filepath.Dir(src), archiveOperand(name))
+		inputs.args = append(inputs.args, "-C", dir, archiveOperand(filepath.Base(src)))
 	}
-	return args, sameDir, nil
+	return inputs, nil
 }
 
 // Only accept an explicitly excluded directory ancestor. A wildcard that
@@ -234,19 +255,19 @@ func BackupArchive(ctx context.Context, sources []string, dst, secret, exclusion
 			return err
 		}
 	}
-	args, sameDir, err := backupSources(ctx, sources, dst, excludes)
+	inputs, err := backupSources(ctx, sources, dst, excludes)
 	if err != nil {
 		return err
 	}
-	args = append(excludes, args...)
+	args := append(excludes, inputs.args...)
 	kind := CompressType(format)
 	switch kind {
 	case Zip, Rar, X7z:
-		if sameDir && len(excludes) == 0 {
+		if inputs.sameDir && len(excludes) == 0 {
 			return compressEntries(ctx, kind, sources, dst, true)
 		}
 		if len(excludes) == 0 {
-			if err := checkStageSpace(ctx, dir, sources); err != nil {
+			if err := checkBackupSpace(dir, inputs.fileBytes); err != nil {
 				return err
 			}
 		}
