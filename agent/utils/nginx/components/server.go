@@ -643,6 +643,16 @@ func (s *Server) AddHTTP2HTTPS(httpsPort int) {
 	s.Directives = directives
 }
 
+func (s *Server) RemoveHTTP2HTTPS() {
+	s.Directives = slices.DeleteFunc(s.Directives, func(dir IDirective) bool {
+		if dir.GetName() == "error_page" {
+			params := dir.GetParameters()
+			return len(params) == 2 && params[0] == "497" && IsHTTPToHTTPSRedirectTarget(params[1])
+		}
+		return isHTTP2HTTPSRedirect(dir)
+	})
+}
+
 func isHTTP2HTTPSRedirect(dir IDirective) bool {
 	_, ok := http2HTTPSRedirectTarget(dir)
 	return ok
