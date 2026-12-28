@@ -190,54 +190,11 @@
                         sortable="custom"
                     >
                         <template #default="{ row }">
-                            <el-dropdown
-                                placement="bottom"
-                                @visible-change="
-                                    (visible) => handleStatusDropdownVisibleChange(row.containerID, visible)
-                                "
-                            >
-                                <Status v-permission :status="row.state" :operate="true" />
-                                <template #dropdown>
-                                    <el-dropdown-menu v-if="activeDropdownContainerId === row.containerID">
-                                        <el-dropdown-item
-                                            :disabled="checkStatus('start', row)"
-                                            @click="onOperate('start', row)"
-                                        >
-                                            {{ $t('commons.operate.start') }}
-                                        </el-dropdown-item>
-                                        <el-dropdown-item
-                                            :disabled="checkStatus('stop', row)"
-                                            @click="onOperate('stop', row)"
-                                        >
-                                            {{ $t('commons.operate.stop') }}
-                                        </el-dropdown-item>
-                                        <el-dropdown-item
-                                            :disabled="checkStatus('restart', row)"
-                                            @click="onOperate('restart', row)"
-                                        >
-                                            {{ $t('commons.button.restart') }}
-                                        </el-dropdown-item>
-                                        <el-dropdown-item
-                                            :disabled="checkStatus('kill', row)"
-                                            @click="onOperate('kill', row)"
-                                        >
-                                            {{ $t('container.kill') }}
-                                        </el-dropdown-item>
-                                        <el-dropdown-item
-                                            :disabled="checkStatus('pause', row)"
-                                            @click="onOperate('pause', row)"
-                                        >
-                                            {{ $t('container.pause') }}
-                                        </el-dropdown-item>
-                                        <el-dropdown-item
-                                            :disabled="checkStatus('unpause', row)"
-                                            @click="onOperate('unpause', row)"
-                                        >
-                                            {{ $t('container.unpause') }}
-                                        </el-dropdown-item>
-                                    </el-dropdown-menu>
-                                </template>
-                            </el-dropdown>
+                            <ContainerStatusMenu
+                                :key="row.containerID"
+                                :state="row.state"
+                                @operate="onOperate($event, row)"
+                            />
                         </template>
                     </el-table-column>
                     <el-table-column
@@ -524,7 +481,7 @@
             </DialogPro>
         </LayoutContent>
 
-        <OpDialog ref="opRef" @search="search" @submit="onSubmitOperate" />
+        <OpDialog ref="opRef" @search="search" />
 
         <ContainerInspectDialog ref="containerInspectRef" />
         <PruneDialog @search="search" ref="dialogPruneRef" />
@@ -561,7 +518,8 @@ import Backups from '@/components/backup/index.vue';
 import Uploads from '@/components/upload/index.vue';
 import DockerStatus from '@/views/container/docker-status/index.vue';
 import ContainerLogDialog from '@/components/log/container-drawer/index.vue';
-import Status from '@/components/status/index.vue';
+import ContainerStatusMenu from './status-menu.vue';
+import { containerOperationDialog, isOperationDisabled } from './operation';
 import { toRef, computed, onMounted, onActivated, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue';
 import { ArrowDown } from '@element-plus/icons-vue';
 import {
@@ -571,7 +529,6 @@ import {
     type ContainerImageCheckUpdateStatus,
     containerItemStats,
     containerListStats,
-    containerOperator,
     inspect,
     loadContainerStatus,
     searchContainer,
@@ -584,7 +541,6 @@ import { routerToName, routerToNameWithQuery } from '@/utils/router';
 import router from '@/routers';
 import { computeSize2 } from '@/utils/size';
 import ContainerResource from '@/components/container-resource/index.vue';
-import { newUUID } from '@/utils/id';
 import { updateCommonDescription } from '@/api/modules/setting';
 
 const { currentNode, isAdminOrNodeAdmin, isMobile } = useGlobalStore();
@@ -622,8 +578,6 @@ const opRef = ref();
 const includeAppStore = ref(localStorage.getItem('includeAppStore') !== 'false');
 const columns = ref([]);
 
-const batchNames = ref();
-const batchOp = ref();
 const batchOperation = ref('');
 const taskLogRef = ref();
 
@@ -643,7 +597,6 @@ useSearchState(
     { onRevisit: () => search() },
 );
 
-const activeDropdownContainerId = ref('');
 const statFields = [
     'cpuTotalUsage',
     'systemUsage',
@@ -727,16 +680,6 @@ const updateTags = (status: Record<string, any>) => {
         nextTags.push({ key: 'exited', count: status.exited });
     }
     tags.value = nextTags;
-};
-
-const handleStatusDropdownVisibleChange = (containerID: string, visible: boolean) => {
-    if (visible) {
-        activeDropdownContainerId.value = containerID;
-        return;
-    }
-    if (activeDropdownContainerId.value === containerID) {
-        activeDropdownContainerId.value = '';
-    }
 };
 
 const goDashboard = async (port: any) => {
@@ -1056,84 +999,24 @@ const onClean = () => {
 };
 
 const checkStatus = (operation: string, row: Container.ContainerInfo | null) => {
-    let opList = row ? [row] : selects.value;
-    if (opList.length < 1) {
-        return true;
-    }
-    switch (operation) {
-        case 'start':
-            for (const item of opList) {
-                if (item.state === 'running') {
-                    return true;
-                }
-            }
-            return false;
-        case 'stop':
-            for (const item of opList) {
-                if (item.state === 'stopped' || item.state === 'exited') {
-                    return true;
-                }
-            }
-            return false;
-        case 'pause':
-            for (const item of opList) {
-                if (item.state === 'paused' || item.state === 'exited') {
-                    return true;
-                }
-            }
-            return false;
-        case 'unpause':
-            for (const item of opList) {
-                if (item.state !== 'paused') {
-                    return true;
-                }
-            }
-            return false;
-    }
+    const items: Container.ContainerInfo[] = row ? [row] : selects.value;
+    return !items.length || items.some((item) => isOperationDisabled(operation, item.state));
 };
 
-const onOperate = async (op: string, row: Container.ContainerInfo | null) => {
+const onOperate = (op: string, row: Container.ContainerInfo | null) => {
     if (op === 'upgrade') {
         dialogUpgradeRef.value.acceptParams(selects.value);
         return;
     }
-    let opList = row ? [row] : selects.value;
-    let msg = i18n.global.t('container.operatorHelper', [i18n.global.t('container.' + op)]);
-    batchNames.value = [];
-    batchOp.value = op;
-    for (const item of opList) {
-        batchNames.value.push(item.name);
-        if (item.isFromApp) {
-            msg =
-                op == 'remove'
-                    ? i18n.global.t('container.containerDeleteHelper', [i18n.global.t('container.' + op)])
-                    : i18n.global.t('container.operatorAppHelper', [i18n.global.t('container.' + op)]);
-        }
-    }
-    const successMsg = `${i18n.global.t('container.' + op)}${i18n.global.t('commons.status.success')}`;
-    opRef.value.acceptParams({
-        title: i18n.global.t('container.' + op),
-        names: batchNames.value,
-        msg: msg,
-        api: null,
-        params: null,
-        successMsg,
-    });
-};
-
-const onSubmitOperate = async () => {
-    loading.value = true;
-    let taskID = newUUID();
-    await containerOperator({ names: batchNames.value, operation: batchOp.value, taskID: taskID })
-        .then(() => {
-            loading.value = false;
-            search();
-            openTaskLog(taskID);
-            MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));
-        })
-        .catch(() => {
-            loading.value = false;
-        });
+    const items: Container.ContainerInfo[] = row ? [row] : selects.value;
+    opRef.value.acceptParams(
+        containerOperationDialog(
+            op,
+            items.map((item) => item.name),
+            items.some((item) => item.isFromApp),
+            openTaskLog,
+        ),
+    );
 };
 
 const openTaskLog = (taskID: string) => {
