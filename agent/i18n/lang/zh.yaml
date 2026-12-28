@@ -235,7 +235,7 @@ ErrBackupMatch: '该备份文件与当前网站部分数据不匹配 {{ .detail 
 ErrBackupExist: '该备份文件对应部分源数据不存在 {{ .detail }}'
 ErrPHPResource: '本地运行环境不支持切换！'
 ErrPathPermission: 'index 目录存在非 1000:1000 权限目录，可能导致 Access denied，请点击上方保存'
-ErrDomainIsUsed: "域名已被网站【{{ .name }}】使用"
+ErrDomainIsUsed: "域名{{ if .address }}【{{ .address }}】{{ end }}已被网站【{{ .name }}】使用"
 ErrDomainFormat: "{{ .name }} 域名格式不正确"
 ErrDefaultAlias: "default 为保留代号，请使用其他代号"
 ErrParentWebsite: "需要先删除子网站 {{ .name }}"

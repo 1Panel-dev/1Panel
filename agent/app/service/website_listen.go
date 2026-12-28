@@ -1,6 +1,10 @@
 package service
 
 import (
+	"maps"
+	"net"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -10,6 +14,13 @@ import (
 )
 
 var websiteListenMutation sync.Mutex
+
+func websiteDomainInUseError(domain string, port int, primaryDomain string) error {
+	return buserr.WithMap("ErrDomainIsUsed", map[string]interface{}{
+		"address": net.JoinHostPort(domain, strconv.Itoa(port)),
+		"name":    primaryDomain,
+	}, nil)
+}
 
 func websiteListenPorts(website model.Website, httpPort, httpsPort int) map[int]struct{} {
 	ports := make(map[int]struct{})
@@ -62,9 +73,10 @@ func checkWebsiteListenPorts(website model.Website, ports map[int]struct{}, http
 			if _, match := names[strings.ToLower(domain.Domain)]; !match {
 				continue
 			}
-			for port := range websiteListenPorts(other, httpPort, httpsPort) {
+			otherPorts := websiteListenPorts(other, httpPort, httpsPort)
+			for _, port := range slices.Sorted(maps.Keys(otherPorts)) {
 				if _, occupied := ports[port]; occupied {
-					return buserr.WithName("ErrDomainIsUsed", other.PrimaryDomain)
+					return websiteDomainInUseError(domain.Domain, port, other.PrimaryDomain)
 				}
 			}
 			break
