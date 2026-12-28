@@ -2,12 +2,16 @@ package client
 
 import (
 	"context"
+	"errors"
+	"io"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
+	"github.com/minio/minio-go/v7/pkg/s3utils"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -137,15 +141,70 @@ func (s s3Client) Upload(ctx context.Context, src, target string) (bool, error) 
 	}
 	opts.PartSize = partSize
 
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
-		ctx, cancel = s.ctx(s3TransferTimeout)
+		ctx, cancel = context.WithTimeout(ctx, s3TransferTimeout)
 		defer cancel()
 	}
-	if _, err := s.client.PutObject(ctx, s.bucket, target, file, fileInfo.Size(), opts); err != nil {
-		return false, err
+	if fileInfo.Size() <= int64(partSize) || s3utils.IsGoogleEndpoint(*s.client.EndpointURL()) {
+		_, err = s.client.PutObject(ctx, s.bucket, target, file, fileInfo.Size(), opts)
+	} else {
+		err = s.uploadMultipart(ctx, file, target, fileInfo.Size(), opts)
 	}
-	return true, nil
+	return err == nil, err
+}
+
+func (s s3Client) uploadMultipart(ctx context.Context, file *os.File, target string, size int64, opts minio.PutObjectOptions) error {
+	count, partSize, _, err := minio.OptimalPartInfo(size, opts.PartSize)
+	if err != nil {
+		return err
+	}
+	core := minio.Core{Client: s.client}
+	uploadID, err := core.NewMultipartUpload(ctx, s.bucket, target, opts)
+	if err != nil {
+		return err
+	}
+	if uploadID == "" {
+		return errors.New("S3 returned an empty multipart upload ID")
+	}
+
+	parts := make([]minio.CompletePart, count)
+	g, partCtx := errgroup.WithContext(ctx)
+	g.SetLimit(4)
+	for i := range parts {
+		if partCtx.Err() != nil {
+			break
+		}
+		g.Go(func() error {
+			if err := partCtx.Err(); err != nil {
+				return err
+			}
+			offset := int64(i) * partSize
+			length := min(partSize, size-offset)
+			reader := io.NewSectionReader(file, offset, length)
+			part, err := core.PutObjectPart(partCtx, s.bucket, target, uploadID, i+1, reader, length, minio.PutObjectPartOptions{})
+			if err != nil {
+				return err
+			}
+			parts[i] = minio.CompletePart{PartNumber: part.PartNumber, ETag: part.ETag}
+			return nil
+		})
+	}
+	if err = g.Wait(); err == nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		_, err = core.CompleteMultipartUpload(ctx, s.bucket, target, uploadID, parts, minio.PutObjectOptions{})
+	}
+	if err != nil {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), s3DefaultTimeout)
+		defer cancel()
+		_ = core.AbortMultipartUpload(cleanup, s.bucket, target, uploadID)
+	}
+	return err
 }
 
 func (s s3Client) Download(src, target string) (bool, error) {
