@@ -3,13 +3,12 @@ package client
 import (
 	"context"
 	"fmt"
-	"net"
-	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
 	osssdk "github.com/aliyun/aliyun-oss-go-sdk/oss"
+	"golang.org/x/sync/errgroup"
 )
 
 type ossClient struct {
@@ -115,57 +114,6 @@ func (o ossClient) Delete(path string) (bool, error) {
 	return true, nil
 }
 
-// The SDK's multipart workers drop WithContext, and its timeout connection is private.
-type ossUploadConn struct {
-	net.Conn
-	timeouts osssdk.HTTPTimeout
-}
-
-func (c ossUploadConn) Read(p []byte) (int, error) {
-	if timeout := c.timeouts.ReadWriteTimeout; timeout > 0 {
-		_ = c.SetReadDeadline(time.Now().Add(timeout))
-	}
-	n, err := c.Conn.Read(p)
-	c.setLongReadDeadline()
-	return n, err
-}
-
-func (c ossUploadConn) Write(p []byte) (int, error) {
-	if timeout := c.timeouts.ReadWriteTimeout; timeout > 0 {
-		_ = c.SetWriteDeadline(time.Now().Add(timeout))
-	}
-	n, err := c.Conn.Write(p)
-	c.setLongReadDeadline()
-	return n, err
-}
-
-func (c ossUploadConn) setLongReadDeadline() {
-	if timeout := c.timeouts.LongTimeout; timeout > 0 {
-		_ = c.SetReadDeadline(time.Now().Add(timeout))
-	}
-}
-
-func ossUploadTransport(cfg *osssdk.Config) *http.Transport {
-	timeouts := cfg.HTTPTimeout
-	dialer := net.Dialer{Timeout: timeouts.ConnectTimeout, KeepAlive: 30 * time.Second}
-	return &http.Transport{
-		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			conn, err := dialer.DialContext(ctx, network, addr)
-			if err != nil {
-				return nil, err
-			}
-			c := ossUploadConn{conn, timeouts}
-			c.setLongReadDeadline()
-			return c, nil
-		},
-		MaxIdleConns:          cfg.HTTPMaxConns.MaxIdleConns,
-		MaxIdleConnsPerHost:   cfg.HTTPMaxConns.MaxIdleConnsPerHost,
-		MaxConnsPerHost:       cfg.HTTPMaxConns.MaxConnsPerHost,
-		IdleConnTimeout:       timeouts.IdleConnTimeout,
-		ResponseHeaderTimeout: timeouts.HeaderTimeout,
-	}
-}
-
 func (o ossClient) Upload(ctx context.Context, src, target string) (bool, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -173,28 +121,53 @@ func (o ossClient) Upload(ctx context.Context, src, target string) (bool, error)
 	if err := ctx.Err(); err != nil {
 		return false, err
 	}
-	client := &o.client
-	if ctx.Done() != nil {
-		cfg := client.Config
-		tr := ossUploadTransport(cfg)
-		defer tr.CloseIdleConnections()
-		var err error
-		client, err = osssdk.New(cfg.Endpoint, cfg.AccessKeyID, cfg.AccessKeySecret,
-			osssdk.AuthVersion(cfg.AuthVersion), osssdk.Region(cfg.Region), osssdk.UseCname(cfg.IsCname),
-			osssdk.HTTPClient(&http.Client{Transport: deadlineTransport{ctx: ctx, base: tr}}))
-		if err != nil {
-			return false, err
-		}
-	}
-	bucket, err := client.Bucket(o.bucketStr)
+	bucket, err := o.client.Bucket(o.bucketStr)
 	if err != nil {
 		return false, err
 	}
-	if err := bucket.UploadFile(target, src,
-		200*1024*1024,
-		osssdk.Routines(5),
-		osssdk.Checkpoint(true, ""),
-		osssdk.ObjectStorageClass(osssdk.StorageClassType(o.scType))); err != nil {
+	chunks, err := osssdk.SplitFileByPartSize(src, 200*1024*1024)
+	if err != nil {
+		return false, err
+	}
+	storageClass := osssdk.ObjectStorageClass(osssdk.StorageClassType(o.scType))
+	if len(chunks) <= 1 {
+		err := bucket.PutObjectFromFile(target, src, storageClass, osssdk.WithContext(ctx))
+		return err == nil, err
+	}
+
+	imur, err := bucket.InitiateMultipartUpload(target, storageClass, osssdk.WithContext(ctx))
+	if err != nil {
+		return false, err
+	}
+	parts := make([]osssdk.UploadPart, len(chunks))
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(5)
+	for i, chunk := range chunks {
+		if gctx.Err() != nil {
+			break
+		}
+		g.Go(func() error {
+			if err := gctx.Err(); err != nil {
+				return err
+			}
+			part, err := bucket.UploadPartFromFile(imur, src, chunk.Offset, chunk.Size, chunk.Number, osssdk.WithContext(gctx))
+			if err != nil {
+				return err
+			}
+			parts[i] = part
+			return nil
+		})
+	}
+	if err = g.Wait(); err == nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		_, err = bucket.CompleteMultipartUpload(imur, parts, osssdk.WithContext(ctx))
+	}
+	if err != nil {
+		abortCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+		defer cancel()
+		_ = bucket.AbortMultipartUpload(imur, osssdk.WithContext(abortCtx))
 		return false, err
 	}
 	return true, nil
