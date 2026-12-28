@@ -222,6 +222,14 @@
                                         <el-input class="mini-form-item" v-model.number="form.cpuShares" />
                                         <span class="input-help">{{ $t('container.cpuShareHelper') }}</span>
                                     </el-form-item>
+                                    <el-form-item :label="$t('container.blkioWeight')" prop="blkioWeightInput">
+                                        <el-input
+                                            class="mini-form-item"
+                                            v-model.trim="form.blkioWeightInput"
+                                            clearable
+                                        />
+                                        <span class="input-help">{{ $t('container.blkioWeightHelper') }}</span>
+                                    </el-form-item>
                                     <el-form-item
                                         :label="$t('container.cpuQuota')"
                                         prop="nanoCPUs"
@@ -416,7 +424,7 @@ const onTabChange = (name: string | number) => {
 };
 const volumeRef = ref();
 const networkRef = ref();
-const form = reactive<Container.ContainerHelper>({
+const form = reactive<Container.ContainerHelper & { blkioWeightInput: string }>({
     taskID: '',
     name: '',
     image: '',
@@ -439,6 +447,7 @@ const form = reactive<Container.ContainerHelper>({
     exposedPorts: [],
     nanoCPUs: 0,
     cpuShares: 1024,
+    blkioWeightInput: '',
     memory: 0,
     volumes: [],
     extraHosts: [],
@@ -469,6 +478,11 @@ const onGPUReady = (node: string) => {
 };
 const gpuChanged = computed(() => !!originalGPU.value && !isEqual(originalGPU.value, gpuSelection.value));
 
+const setBlkioWeight = (weight?: number) => {
+    form.blkioWeight = weight;
+    form.blkioWeightInput = String(weight || '');
+};
+
 const search = async () => {
     if (!isCreate.value) {
         loading.value = true;
@@ -486,6 +500,7 @@ const search = async () => {
                 form.publishAllPorts = res.data.publishAllPorts;
                 form.nanoCPUs = res.data.nanoCPUs;
                 form.cpuShares = res.data.cpuShares;
+                setBlkioWeight(res.data.blkioWeight);
                 form.gpuReadOnly = res.data.gpuReadOnly;
                 form.gpu = res.data.gpu;
                 form.privileged = res.data.privileged;
@@ -549,6 +564,9 @@ const rules = reactive({
     name: [Rules.requiredInput, Rules.containerName],
     image: [Rules.imageName],
     cpuShares: [Rules.integerNumberWith0, checkNumberRange(0, 262144)],
+    blkioWeightInput: [
+        { pattern: /^(0|[1-9]\d{1,2}|1000)$/, message: i18n.global.t('commons.rule.numberRange', [10, 1000]) },
+    ],
     nanoCPUs: [Rules.floatNumber],
     memory: [Rules.floatNumber],
 });
@@ -652,7 +670,12 @@ const submit = async () => {
     form.nanoCPUs = Number(form.nanoCPUs);
 
     loading.value = true;
-    const payload = { ...form, gpu: gpuChanged.value ? gpuSelection.value : undefined };
+    const { blkioWeightInput, ...params } = form;
+    const payload = {
+        ...params,
+        blkioWeight: blkioWeightInput === String(form.blkioWeight || '') ? undefined : Number(blkioWeightInput),
+        gpu: gpuChanged.value ? gpuSelection.value : undefined,
+    };
     if (isCreate.value) {
         await createContainer(payload)
             .then(() => {
@@ -752,6 +775,7 @@ const checkExist = async () => {
             return;
         } else {
             isCreate.value = true;
+            setBlkioWeight();
         }
     });
 };
@@ -783,6 +807,7 @@ onMounted(() => {
         form.name = String(router.currentRoute.value.query.name);
     } else {
         isCreate.value = true;
+        setBlkioWeight();
     }
     search();
 });

@@ -2594,6 +2594,9 @@ const message = {
         memCache: '快取使用',
         loadSize: '取得容器大小',
         ip: 'IP 位址',
+        blkioWeight: '磁碟 I/O 權重',
+        blkioWeightHelper:
+            '磁碟 I/O 相對權重（10-1000），留空或填 0 使用預設值，數值越大優先順序越高（實際效果取決於主機支援）',
         cpuShare: 'CPU 權重',
         cpuShareHelper: '容器預設份額為 1024 個 CPU，增大可使目前容器獲得更多的 CPU 時間',
         inputIpv4: '請輸入 IPv4 位址',

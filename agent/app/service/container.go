@@ -676,6 +676,7 @@ func (u *ContainerService) ContainerInfo(req dto.OperationWithName) (*dto.Contai
 	gpu, _, gpuErr := readContainerGPU(oldContainer.HostConfig.DeviceRequests)
 	data.GPU, data.GPUReadOnly = gpu, gpuErr != nil
 	data.CPUShares = oldContainer.HostConfig.CPUShares
+	data.BlkioWeight = &oldContainer.HostConfig.BlkioWeight
 	for key, val := range oldContainer.Config.Labels {
 		data.Labels = append(data.Labels, fmt.Sprintf("%s=%s", key, val))
 	}
@@ -2017,6 +2018,9 @@ func loadConfigInfo(isCreate bool, req dto.ContainerOperate, oldContainer *conta
 	hostConf.Privileged = req.Privileged
 	hostConf.AutoRemove = req.AutoRemove
 	hostConf.CPUShares = req.CPUShares
+	if req.BlkioWeight != nil {
+		hostConf.BlkioWeight = *req.BlkioWeight
+	}
 	hostConf.PublishAllPorts = req.PublishAllPorts
 	hostConf.RestartPolicy = container.RestartPolicy{Name: container.RestartPolicyMode(req.RestartPolicy)}
 	if req.RestartPolicy == "on-failure" {
