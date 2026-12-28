@@ -284,6 +284,10 @@ http: 'HTTP'
 ApplySSLFailed: '申請[{{ .domain }}] 憑證失敗， {{ .detail }}'
 ApplySSLSuccess: '申請[{{ .domain }}] 憑證成功！'
 DNSAccountName: 'DNS 帳號[{{ .name }}] 廠商[{{ .type }}]'
+ErrSSLShellPermission: "僅超級管理員和節點管理員可管理或執行憑證指令碼。"
+ErrSSLConfigChanged: "憑證設定已變更，請重新整理後再次確認。"
+ErrSSLDirectoryWrite: "寫入憑證失敗，請檢查目標目錄、符號連結和權限。"
+PushSSLDirectory: "推送憑證到本機目錄"
 PushDirLog: '憑證推送到目錄[{{ .path }}] {{ .status }}'
 ErrDeleteCAWithSSL: '目前機構下存在已簽發憑證，無法刪除'
 ErrDeleteWithPanelSSL: '面板SSL 設定使用此憑證，無法刪除'

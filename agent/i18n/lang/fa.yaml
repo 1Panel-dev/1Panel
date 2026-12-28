@@ -284,6 +284,10 @@ http: 'HTTP'
 ApplySSLFailed: 'درخواست گواهی برای [{{ .domain }}] ناموفق بود: {{ .detail }}'
 ApplySSLSuccess: 'گواهی برای [{{ .domain }}] صادر شد'
 DNSAccountName: 'حساب DNS [{{ .name }}]، ارائه‌دهنده [{{ .type }}]'
+ErrSSLShellPermission: "فقط مدیران ارشد و مدیران گره می‌توانند اسکریپت گواهی را مدیریت یا اجرا کنند."
+ErrSSLConfigChanged: "تنظیمات گواهی تغییر کرده است. صفحه را تازه و دوباره تأیید کنید."
+ErrSSLDirectoryWrite: "نوشتن گواهی ناموفق بود. پوشه، پیوندهای نمادین و مجوزها را بررسی کنید."
+PushSSLDirectory: "ارسال گواهی به دایرکتوری محلی"
 PushDirLog: 'گواهی به دایرکتوری [{{ .path }}] ارسال شد {{ .status }}'
 ErrDeleteCAWithSSL: 'CA گواهی‌هایی صادر کرده است؛ قابل حذف نیست'
 ErrDeleteWithPanelSSL: 'گواهی در تنظیمات SSL پنل در حال استفاده است'

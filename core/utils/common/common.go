@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 	"net"
+	"net/url"
 	"os"
 	"path"
 	"sort"
@@ -246,4 +247,14 @@ func IsPrivateIP(ipStr string) bool {
 		return false
 	}
 	return ip.IsPrivate() || ip.IsLoopback()
+}
+
+// RequestTargetNode uses the same node selection for proxy routing and authorization.
+// An empty result denotes the local agent.
+func RequestTargetNode(c *gin.Context) (string, error) {
+	name := c.Query("operateNode")
+	if name == "" || name == "undefined" {
+		name = c.GetHeader("CurrentNode")
+	}
+	return url.QueryUnescape(name)
 }

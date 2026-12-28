@@ -274,6 +274,10 @@ http: 'HTTP'
 ApplySSLFailed: 'ການຮ້ອງຂໍໃບຮັບຮອງສຳລັບ [{{ .domain }}] ລົ້ມເຫຼວ: {{ .detail }}'
 ApplySSLSuccess: 'ອອກໃບຮັບຮອງສຳລັບ [{{ .domain }}] ສຳເລັດແລ້ວ'
 DNSAccountName: 'ບັນຊີ DNS [{{ .name }}], ຜູ້ໃຫ້ບໍລິການ [{{ .type }}]'
+ErrSSLShellPermission: "ສະເພາະຜູ້ດູແລສູງສຸດ ແລະ ຜູ້ດູແລໂນດສາມາດຈັດການ ຫຼື ແລ່ນສະຄຣິບໃບຢັ້ງຢືນ."
+ErrSSLConfigChanged: "ການຕັ້ງຄ່າໃບຢັ້ງຢືນປ່ຽນແລ້ວ. ໂຫຼດໜ້າໃໝ່ ແລະ ຢືນຢັນອີກຄັ້ງ."
+ErrSSLDirectoryWrite: "ຂຽນໃບຢັ້ງຢືນບໍ່ສຳເລັດ. ກວດສອບໂຟນເດີ, ລິ້ງສັນຍາລັກ ແລະ ສິດ."
+PushSSLDirectory: "ສົ່ງໃບຢັ້ງຢືນໄປຍັງໂຟນເດີໃນເຄື່ອງ"
 PushDirLog: 'ສົ່ງໃບຮັບຮອງໄປທີ່ໂຟນເດີ [{{ .path }}] {{ .status }}'
 ErrDeleteCAWithSSL: 'CA ໄດ້ອອກໃບຮັບຮອງແລ້ວ; ບໍ່ສາມາດລຶບໄດ້'
 ErrDeleteWithPanelSSL: 'ໃບຮັບຮອງກຳລັງຖືກໃຊ້ໃນການຕັ້ງຄ່າ SSL ຂອງແຜງຄວບຄຸມ'

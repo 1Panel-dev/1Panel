@@ -102,7 +102,7 @@ func Routers() *gin.Engine {
 	Router.Use(middleware.PasswordExpired())
 	Router.Use(middleware.CSRFTokenGuard())
 	Router.Use(xpack.AuthProvider.CoreRBACMiddlewares()...)
-	Router.Use(Proxy(panelMCPTaskProxyPolicy(), opsReportProxyPolicy()))
+	Router.Use(Proxy(panelMCPTaskProxyPolicy(), opsReportProxyPolicy(), certificateProxyPolicy()))
 
 	PrivateGroup := Router.Group("/api/v2/core")
 	PrivateGroup.Use(middleware.SetPasswordPublicKey())

@@ -1,6 +1,10 @@
 package request
 
-import "github.com/1Panel-dev/1Panel/agent/app/dto"
+import (
+	"time"
+
+	"github.com/1Panel-dev/1Panel/agent/app/dto"
+)
 
 type WebsiteSSLSearch struct {
 	dto.PageInfo
@@ -48,6 +52,7 @@ type WebsiteSSLRenew struct {
 }
 
 type WebsiteSSLApply struct {
+	DenyShell    bool     `json:"-" swaggerignore:"true"`
 	ID           uint     `json:"ID" validate:"required"`
 	SkipDNSCheck bool     `json:"skipDNSCheck"`
 	Nameservers  []string `json:"nameservers"`
@@ -96,6 +101,7 @@ type WebsiteBatchDelReq struct {
 }
 
 type WebsiteSSLUpdate struct {
+	DenyShell     bool   `json:"-" swaggerignore:"true"`
 	ID            uint   `json:"id" validate:"required"`
 	AutoRenew     bool   `json:"autoRenew"`
 	Description   string `json:"description"`
@@ -130,6 +136,13 @@ type WebsiteSSLUpload struct {
 	Nodes           string `json:"nodes"`
 }
 
+type WebsiteSSLExecute struct {
+	UpdatedAt time.Time `json:"updatedAt" validate:"required"`
+	ID        uint      `json:"id" validate:"required"`
+	PushDir   bool      `json:"pushDir"`
+	ExecShell bool      `json:"execShell"`
+}
+
 type WebsiteSSLPush struct {
 	SyncDir  string `json:"syncDir"`
 	ID       uint   `json:"id" validate:"required"`
@@ -155,6 +168,7 @@ type WebsiteCACreate struct {
 }
 
 type WebsiteCAObtain struct {
+	DenyShell   bool   `json:"-" swaggerignore:"true"`
 	ID          uint   `json:"id" validate:"required"`
 	Domains     string `json:"domains" validate:"required"`
 	KeyType     string `json:"keyType" validate:"required,oneof=EC256 EC384 RSA2048 RSA3072 RSA4096 RSA8192"`

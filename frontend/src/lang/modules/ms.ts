@@ -5513,6 +5513,8 @@ const message = {
         selfSign: 'Keluarkan sijil',
         days: 'Tempoh sah',
         domainHelper: 'Satu nama domain setiap baris, menyokong * dan alamat IP',
+        reExecute: 'Jalankan semula',
+        reExecuteHelp: 'Jalankan tindakan yang dipilih dengan sijil semasa tanpa meminta sijil baharu.',
         pushDir: 'Tolakkan sijil ke direktori tempatan',
         dir: 'Direktori',
         pushDirHelper:

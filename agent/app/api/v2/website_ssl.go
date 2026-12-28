@@ -5,15 +5,26 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
-
-	"github.com/1Panel-dev/1Panel/agent/app/model"
 
 	"github.com/1Panel-dev/1Panel/agent/app/api/v2/helper"
 	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
+	"github.com/1Panel-dev/1Panel/agent/app/model"
+	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/utils/mcpapi"
 	"github.com/gin-gonic/gin"
 )
+
+// Enterprise Core replaces the client header after checking the target node role.
+func certificateShellAllowed(c *gin.Context) bool {
+	values := c.Request.Header.Values("X-1Panel-Certificate-Admin")
+	if len(values) == 0 {
+		return !global.CONF.Base.IsEnterprise
+	}
+	return len(values) == 1 && values[0] == "true" && mcpapi.TrustedTransport(c.Request)
+}
 
 // @Tags Website SSL
 // @Summary Page website ssl
@@ -32,6 +43,11 @@ func (b *BaseApi) PageWebsiteSSL(c *gin.Context) {
 	if err != nil {
 		helper.InternalServer(c, err)
 		return
+	}
+	if !certificateShellAllowed(c) {
+		for i := range accounts {
+			accounts[i].Shell = ""
+		}
 	}
 	helper.SuccessWithDataGzipped(c, dto.PageResult{
 		Total: total,
@@ -57,6 +73,11 @@ func (b *BaseApi) ListWebsiteSSL(c *gin.Context) {
 		helper.InternalServer(c, err)
 		return
 	}
+	if !certificateShellAllowed(c) {
+		for i := range list {
+			list[i].Shell = ""
+		}
+	}
 	helper.SuccessWithDataGzipped(c, list)
 }
 
@@ -72,6 +93,10 @@ func (b *BaseApi) ListWebsiteSSL(c *gin.Context) {
 func (b *BaseApi) CreateWebsiteSSL(c *gin.Context) {
 	var req request.WebsiteSSLCreate
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	if req.ExecShell && !certificateShellAllowed(c) {
+		helper.ErrorWithDetail(c, http.StatusForbidden, "ErrSSLShellPermission", os.ErrPermission)
 		return
 	}
 	res, err := websiteSSLService.Create(req)
@@ -96,6 +121,7 @@ func (b *BaseApi) ApplyWebsiteSSL(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
+	req.DenyShell = !certificateShellAllowed(c)
 	if err := websiteSSLService.ObtainSSL(req); err != nil {
 		helper.InternalServer(c, err)
 		return
@@ -164,6 +190,9 @@ func (b *BaseApi) GetWebsiteSSLByWebsiteId(c *gin.Context) {
 		helper.InternalServer(c, err)
 		return
 	}
+	if !certificateShellAllowed(c) {
+		websiteSSL.Shell = ""
+	}
 	helper.SuccessWithData(c, websiteSSL)
 }
 
@@ -186,6 +215,9 @@ func (b *BaseApi) GetWebsiteSSLById(c *gin.Context) {
 		helper.InternalServer(c, err)
 		return
 	}
+	if !certificateShellAllowed(c) {
+		websiteSSL.Shell = ""
+	}
 	helper.SuccessWithData(c, websiteSSL)
 }
 
@@ -203,11 +235,38 @@ func (b *BaseApi) UpdateWebsiteSSL(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
+	req.DenyShell = !certificateShellAllowed(c)
 	if err := websiteSSLService.Update(req); err != nil {
 		helper.InternalServer(c, err)
 		return
 	}
 	helper.Success(c)
+}
+
+// @Tags Website SSL
+// @Summary Run saved certificate actions
+// @Accept json
+// @Param request body request.WebsiteSSLExecute true "request"
+// @Success 200 {string} string
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /websites/ssl/execute [post]
+// @x-panel-log {"bodyKeys":["id"],"paramKeys":[],"BeforeFunctions":[{"input_column":"id","input_value":"id","isList":false,"db":"website_ssls","output_column":"primary_domain","output_value":"domain"}],"formatZH":"执行证书后续操作 [domain]","formatEN":"Run saved certificate actions [domain]"}
+func (b *BaseApi) ExecuteWebsiteSSL(c *gin.Context) {
+	var req request.WebsiteSSLExecute
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	if req.ExecShell && !certificateShellAllowed(c) {
+		helper.ErrorWithDetail(c, http.StatusForbidden, "ErrSSLShellPermission", os.ErrPermission)
+		return
+	}
+	taskID, err := websiteSSLService.Execute(req)
+	if err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.SuccessWithData(c, taskID)
 }
 
 // @Tags Website SSL

@@ -284,6 +284,10 @@ http: 'HTTP'
 ApplySSLFailed: 'Permohonan untuk sijil [{{ .domain }}] gagal, {{ .detail }}'
 ApplySSLSuccess: 'Berjaya memohon sijil [{{ .domain }}]'
 DNSAccountName: 'Akaun DNS [{{ .name }}] vendor [{{ .type }}]'
+ErrSSLShellPermission: "Hanya pentadbir super dan pentadbir nod boleh mengurus atau menjalankan skrip sijil."
+ErrSSLConfigChanged: "Tetapan sijil berubah. Muat semula dan sahkan semula."
+ErrSSLDirectoryWrite: "Gagal menulis sijil. Semak direktori, pautan simbolik dan kebenaran."
+PushSSLDirectory: "Tolakkan sijil ke direktori tempatan"
 PushDirLog: 'Sijil ditolak ke direktori [{{ .path }}] {{ .status }}'
 ErrDeleteCAWithSSL: 'Organisasi semasa mempunyai sijil yang telah dikeluarkan dan tidak boleh dipadamkan.'
 ErrDeleteWithPanelSSL: 'Konfigurasi SSL Panel menggunakan sijil ini dan tidak boleh dipadamkan'
