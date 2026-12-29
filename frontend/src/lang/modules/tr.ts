@@ -213,6 +213,7 @@ const message = {
             serialNumber: 'Seri numarası',
             setGroup: 'Grup ata',
             manageGroup: 'Grupları Yönet',
+            allGroups: 'Tüm gruplar',
             backToList: 'Listeye Dön',
             keepEdit: 'Düzenlemeye Devam Et',
             pin: 'Üste sabitle',
@@ -2795,6 +2796,8 @@ const message = {
         newName: 'Yeni ad',
         workingDir: 'Çalışma Dizini',
         composeFileMissing: 'Compose dosyasi algilanmadi',
+        deleteComposeGroup:
+            '“{0}” grubu silinsin mi? Compose projeleri çalışan konteynerleri etkilemeden varsayılan gruba taşınacak.',
         source: 'Kaynak kullanımı',
         cpuUsage: 'CPU kullanımı',
         cpuTotal: 'CPU toplam',

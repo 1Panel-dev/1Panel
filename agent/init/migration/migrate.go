@@ -133,6 +133,7 @@ func agentDBMigrations() []*gormigrate.Migration {
 		migrations.RegisterPgvectorDatabases,
 		migrations.AddBackupCompression,
 		migrations.AddPbootCMSPHPExtensions,
+		migrations.AddComposeGroup,
 	}
 }
 

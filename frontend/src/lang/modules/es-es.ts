@@ -212,6 +212,7 @@ const message = {
             serialNumber: 'Número de serie',
             setGroup: 'Asignar grupo',
             manageGroup: 'Gestionar grupos',
+            allGroups: 'Todos los grupos',
             backToList: 'Volver a la lista',
             keepEdit: 'Continuar Editando',
             pin: 'Fijar arriba',
@@ -2811,6 +2812,8 @@ const message = {
         newName: 'Nuevo nombre',
         workingDir: 'Directorio de trabajo',
         composeFileMissing: 'No se detecto el archivo de Compose',
+        deleteComposeGroup:
+            '¿Eliminar el grupo «{0}»? Sus proyectos de Compose se moverán al grupo predeterminado sin afectar a los contenedores en ejecución.',
         source: 'Uso de recursos',
         cpuUsage: 'Uso de CPU',
         cpuTotal: 'CPU total',

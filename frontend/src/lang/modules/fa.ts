@@ -214,6 +214,7 @@ const message = {
             serialNumber: 'شماره',
             setGroup: 'تعیین گروه',
             manageGroup: 'مدیریت گروه‌ها',
+            allGroups: 'همه گروه‌ها',
             backToList: 'بازگشت به لیست',
             keepEdit: 'ادامه ویرایش',
             pin: 'سنجاق کردن در بالا',
@@ -2744,6 +2745,8 @@ const message = {
         newName: 'نام جدید',
         workingDir: 'دایرکتوری کار',
         composeFileMissing: 'فایل Compose شناسایی نشد',
+        deleteComposeGroup:
+            'گروه «{0}» حذف شود؟ پروژه‌های Compose آن بدون تأثیر بر کانتینرهای در حال اجرا به گروه پیش‌فرض منتقل می‌شوند.',
         source: 'استفاده از منابع',
         cpuUsage: 'استفاده از CPU',
         cpuTotal: 'کل CPU',

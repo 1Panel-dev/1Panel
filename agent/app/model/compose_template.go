@@ -14,4 +14,5 @@ type Compose struct {
 	Name     string `json:"name"`
 	Path     string `json:"path"`
 	IsPinned bool   `json:"isPinned"`
+	GroupID  uint   `gorm:"not null;default:0" json:"groupID"`
 }

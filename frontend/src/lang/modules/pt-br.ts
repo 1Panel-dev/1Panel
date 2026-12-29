@@ -211,6 +211,7 @@ const message = {
             serialNumber: 'Número de série',
             setGroup: 'Definir grupo',
             manageGroup: 'Gerenciar Grupos',
+            allGroups: 'Todos os grupos',
             backToList: 'Voltar à Lista',
             keepEdit: 'Continuar Editando',
             pin: 'Fixar no topo',
@@ -3066,6 +3067,8 @@ const message = {
         finishTime: 'Horário da última parada',
         workingDir: 'Diretório de trabalho',
         composeFileMissing: 'Arquivo Compose nao detectado',
+        deleteComposeGroup:
+            'Excluir o grupo “{0}”? Os projetos do Compose serão movidos para o grupo padrão sem afetar os contêineres em execução.',
         resource: 'Recurso',
         macAddr: 'Endereço MAC',
         volumeHelper: 'Garanta que o conteúdo do volume esteja correto',

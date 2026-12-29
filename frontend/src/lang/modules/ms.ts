@@ -210,6 +210,7 @@ const message = {
             serialNumber: 'Nombor siri',
             setGroup: 'Tetapkan Kumpulan',
             manageGroup: 'Urus Kumpulan',
+            allGroups: 'Semua kumpulan',
             backToList: 'Kembali ke Senarai',
             keepEdit: 'Teruskan Mengedit',
             pin: 'Semat ke atas',
@@ -3049,6 +3050,8 @@ const message = {
         finishTime: 'Masa berhenti terakhir',
         workingDir: 'Direktori kerja',
         composeFileMissing: 'Fail Compose tidak dikesan',
+        deleteComposeGroup:
+            'Padam kumpulan “{0}”? Projek Compose akan dipindahkan ke kumpulan lalai tanpa menjejaskan kontena yang sedang berjalan.',
         resource: 'Sumber',
         macAddr: 'Alamat MAC',
         volumeHelper: 'Pastikan kandungan volum storan adalah betul',

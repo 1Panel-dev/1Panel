@@ -1782,6 +1782,21 @@ var AddWebsiteTemplateTable = &gormigrate.Migration{
 	},
 }
 
+var AddComposeGroup = &gormigrate.Migration{
+	ID: "20261228-add-compose-group",
+	Migrate: func(tx *gorm.DB) error {
+		if err := tx.AutoMigrate(&model.Compose{}); err != nil {
+			return err
+		}
+		var group model.Group
+		if err := tx.Where("type = ? AND is_default = ?", "compose", true).
+			Attrs(model.Group{Name: "Default", Type: "compose", IsDefault: true}).FirstOrCreate(&group).Error; err != nil {
+			return err
+		}
+		return tx.Model(&model.Compose{}).Where("path <> '' AND group_id = 0").UpdateColumn("group_id", group.ID).Error
+	},
+}
+
 var AddComposePinned = &gormigrate.Migration{
 	ID: "20260729-add-compose-pinned",
 	Migrate: func(tx *gorm.DB) error {

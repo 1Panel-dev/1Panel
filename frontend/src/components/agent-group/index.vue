@@ -1,5 +1,5 @@
 <template>
-    <DrawerPro v-model="open" :header="$t('commons.table.group')" @close="handleClose" size="large" :back="handleClose">
+    <DrawerPro v-model="open" :header="$t('commons.table.group')" @close="handleClose" size="large">
         <template #content>
             <ComplexTable :data="data" @search="search()">
                 <template #toolbar>
@@ -146,10 +146,18 @@ const openCreate = () => {
     data.value.unshift(g);
 };
 
-const removeGroup = (index: number) => {
+const removeGroup = async (index: number) => {
     const group = data.value[index];
 
     if (group.id > 0) {
+        if (type.value === 'compose') {
+            const confirmed = await ElMessageBox.confirm(
+                i18n.global.t('container.deleteComposeGroup', [group.name]),
+                i18n.global.t('commons.button.delete'),
+                { type: 'warning' },
+            ).catch(() => false);
+            if (!confirmed) return;
+        }
         deleteAgentGroup(group.id).then(() => {
             data.value.splice(index, 1);
             MsgSuccess(i18n.global.t('commons.msg.deleteSuccess'));
