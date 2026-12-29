@@ -1,5 +1,22 @@
 <template>
     <div class="app-status" v-if="data.isExist">
+        <DefinePortHint>
+            <el-tooltip
+                :enterable="false"
+                effect="dark"
+                :content="$t('website.openrestyHelper', [httpPort, httpsPort])"
+                placement="top-start"
+            >
+                <el-alert
+                    :title="$t('app.checkTitle')"
+                    :closable="false"
+                    center
+                    type="warning"
+                    show-icon
+                    class="h-6 check-title"
+                />
+            </el-tooltip>
+        </DefinePortHint>
         <el-card>
             <div class="flex w-full flex-col gap-4 md:flex-row">
                 <div class="flex flex-wrap gap-4 ml-3">
@@ -50,31 +67,24 @@
                         {{ $t('commons.operate.reload') }}
                     </el-button>
                     <el-divider v-if="data.app === 'OpenResty'" direction="vertical" />
-                    <el-button
-                        v-if="!hideSetting"
-                        type="primary"
-                        @click="setting"
-                        link
-                        :disabled="data.status === 'Installing'"
+                    <div
+                        v-if="!hideSetting || (showPortHint && !isWide)"
+                        class="inline-flex items-center gap-3 align-middle md:contents"
                     >
-                        {{ $t('commons.button.set') }}
-                    </el-button>
+                        <el-button
+                            v-if="!hideSetting"
+                            type="primary"
+                            @click="setting"
+                            link
+                            :disabled="data.status === 'Installing'"
+                        >
+                            {{ $t('commons.button.set') }}
+                        </el-button>
+                        <PortHint v-if="showPortHint && !isWide" />
+                    </div>
                 </div>
-                <div class="ml-5" v-if="key === 'openresty' && (httpPort != 80 || httpsPort != 443)">
-                    <el-tooltip
-                        effect="dark"
-                        :content="$t('website.openrestyHelper', [httpPort, httpsPort])"
-                        placement="top-start"
-                    >
-                        <el-alert
-                            :title="$t('app.checkTitle')"
-                            :closable="false"
-                            center
-                            type="warning"
-                            show-icon
-                            class="h-6 check-title"
-                        />
-                    </el-tooltip>
+                <div class="ml-5" v-if="showPortHint && isWide">
+                    <PortHint />
                 </div>
             </div>
         </el-card>
@@ -82,7 +92,8 @@
 </template>
 <script lang="ts" setup>
 import { checkAppInstalled, installedOp } from '@/api/modules/app';
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { createReusableTemplate, useMediaQuery } from '@vueuse/core';
 import Status from '@/components/status/index.vue';
 import { ElMessageBox } from 'element-plus';
 import i18n from '@/lang';
@@ -122,6 +133,9 @@ let operateReq = reactive({
 let refresh = ref(1);
 const httpPort = ref(0);
 const httpsPort = ref(0);
+const [DefinePortHint, PortHint] = createReusableTemplate();
+const isWide = useMediaQuery('(min-width: 48rem)');
+const showPortHint = computed(() => key.value === 'openresty' && (httpPort.value != 80 || httpsPort.value != 443));
 
 const em = defineEmits([
     'setting',
