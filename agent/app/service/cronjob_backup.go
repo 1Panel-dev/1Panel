@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -21,8 +22,11 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
+	"github.com/google/uuid"
+	"golang.org/x/sys/unix"
 )
 
 func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, taskItem *task.Task) error {
@@ -237,109 +241,151 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 	return nil
 }
 
-func (u *CronjobService) handleDirectory(cronjob model.Cronjob, startTime time.Time, taskItem *task.Task) error {
-	accountMap := NewBackupClientMap(strings.Split(cronjob.SourceAccountIDs, ","))
-	if !accountMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].isOk {
-		return buserr.New(i18n.GetMsgWithDetail("LoadBackupFailed", accountMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].message))
+func (u *CronjobService) handleDirectory(job model.Cronjob, start time.Time, t *task.Task) error {
+	sources := []string{job.SourceDir}
+	exclusions := job.ExclusionRules
+	if !job.IsDir {
+		sources = strings.Split(job.SourceDir, ",")
+		exclusions = ""
 	}
-	taskItem.AddSubTaskWithContext(task.GetTaskName(cronjob.SourceDir, task.TaskBackup, task.TaskScopeCronjob), func(ctx context.Context, task *task.Task) error {
-		fileName := fmt.Sprintf("%s.tar.gz", startTime.Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(2))
-		if cronjob.IsDir || len(strings.Split(cronjob.SourceDir, ",")) == 1 {
-			fileName = loadFileName(cronjob.SourceDir)
+	stem := start.Format(constant.DateTimeSlimLayout) + "_" + uuid.NewString()
+	if len(sources) == 1 {
+		dirs := strings.Split(filepath.ToSlash(filepath.Clean(job.SourceDir)), "/")
+		label := strings.Join(dirs[max(0, len(dirs)-3):], "_")
+		stem = archiveLabel(simplifiedFileName(label)) + "_" + stem
+	}
+	name := backupArchiveName(stem, job.CompressType)
+	return u.scheduleArchive(job, t, job.SourceDir, path.Join("directory", job.Name, name), func(ctx context.Context, dst string) error {
+		t.Logf("Backup: %s, Excludes: %s", job.SourceDir, exclusions)
+		return files.BackupArchive(ctx, sources, dst, job.Secret, exclusions)
+	})
+}
+
+func (u *CronjobService) handleSystemLog(job model.Cronjob, start time.Time, t *task.Task) error {
+	id := start.Format(constant.DateTimeSlimLayout) + "_" + uuid.NewString()
+	name := backupArchiveName("system_log_"+id, job.CompressType)
+	return u.scheduleArchive(job, t, i18n.GetMsgByKey("SystemLog"), path.Join("log", name), func(ctx context.Context, dst string) error {
+		return handleBackupLogs(ctx, t, path.Join(path.Dir(dst), id), name, job.Secret)
+	})
+}
+
+// Keep one remote name per job execution but isolate temporary files and upload
+// flags per attempt, including a retry after a failed record insert.
+func (u *CronjobService) scheduleArchive(job model.Cronjob, t *task.Task, label, dst string, write func(context.Context, string) error) error {
+	clients := NewBackupClientMap(strings.Split(job.SourceAccountIDs, ","))
+	primary := clients[strconv.FormatUint(uint64(job.DownloadAccountID), 10)]
+	if !primary.isOk {
+		return buserr.New(i18n.GetMsgWithDetail("LoadBackupFailed", primary.message))
+	}
+	if !filepath.IsLocal(dst) {
+		return fmt.Errorf("invalid backup path %q", dst)
+	}
+	t.AddSubTaskWithContext(task.GetTaskName(label, task.TaskBackup, task.TaskScopeCronjob), func(ctx context.Context, attempt *task.Task) error {
+		// Own the attempt deadline here: the scheduler must wait for the upload
+		// and deferred cleanup to finish before starting another attempt.
+		if job.Timeout > 0 {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, time.Duration(job.Timeout)*time.Second)
+			defer cancel()
 		}
-		fileName = backupArchiveName(simplifiedFileName(fileName), cronjob.CompressType)
-		backupDir := path.Join(global.Dir.LocalBackupDir, fmt.Sprintf("tmp/%s/%s", cronjob.Type, cronjob.Name))
-		if err := os.MkdirAll(backupDir, 0755); err != nil {
+		base := path.Join(global.Dir.LocalBackupDir, "tmp", job.Type)
+		if err := os.MkdirAll(base, 0700); err != nil {
 			return err
 		}
-		// A timed-out attempt can still be cleaning up when its retry starts.
-		attemptDir, err := os.MkdirTemp(backupDir, ".backup-attempt-")
+		tmp, err := os.MkdirTemp(base, ".archive-")
 		if err != nil {
 			return err
 		}
-		defer os.Remove(attemptDir)
-		src := path.Join(attemptDir, fileName)
-
-		fileOp := files.NewFileOp()
-		if cronjob.IsDir {
-			taskItem.Logf("Dir: %s, Excludes: %s", cronjob.SourceDir, cronjob.ExclusionRules)
-			if err := fileOp.BackupCompressWithContext(ctx, cronjob.SourceDir, src, cronjob.Secret, cronjob.ExclusionRules); err != nil {
-				return err
-			}
-		} else {
-			taskItem.Logf("Files: %s", cronjob.SourceDir)
-			fileLists := strings.Split(cronjob.SourceDir, ",")
-			if err := fileOp.BackupCompressFilesWithContext(ctx, fileLists, src, cronjob.Secret); err != nil {
-				return err
-			}
-		}
-		var record model.BackupRecord
-		record.Status = constant.StatusSuccess
-		record.From = "cronjob"
-		record.Type = "directory"
-		record.CronjobID = cronjob.ID
-		record.Name = cronjob.Name
-		record.DownloadAccountID, record.SourceAccountIDs = cronjob.DownloadAccountID, cronjob.SourceAccountIDs
-
-		dst := strings.TrimPrefix(path.Join(backupDir, fileName), global.Dir.LocalBackupDir+"/tmp/")
-		if err := ctx.Err(); err != nil {
-			if removeErr := os.Remove(src); removeErr != nil && !os.IsNotExist(removeErr) {
-				global.LOG.Errorf("remove canceled backup %s failed: %v", src, removeErr)
-			}
+		defer os.RemoveAll(tmp)
+		src := path.Join(tmp, path.Base(dst))
+		if err := write(ctx, src); err != nil {
 			return err
 		}
-		if err := uploadWithMapWithContext(ctx, *task, accountMap, src, dst, cronjob.SourceAccountIDs, cronjob.DownloadAccountID, cronjob.RetryTimes, true, true); err != nil {
-			return err
-		}
-		// A late cancellation must not leave a completed upload untracked.
-		record.FileDir = path.Dir(dst)
-		record.FileName = fileName
-		if err := backupRepo.CreateRecord(&record); err != nil {
-			cleanupCronjobBackupArtifacts(accountMap, src, dst)
+		record, err := uploadScheduledArchive(ctx, attempt, job, maps.Clone(clients), src, dst)
+		if err != nil {
 			return err
 		}
 		if ctx.Err() == nil {
-			u.removeExpiredBackup(cronjob, accountMap, record)
+			u.removeExpiredBackup(job, clients, record)
 		}
 		return nil
-	}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
+	}, nil, int(job.RetryTimes), 0)
 	return nil
 }
 
-func (u *CronjobService) handleSystemLog(cronjob model.Cronjob, startTime time.Time, taskItem *task.Task) error {
-	accountMap := NewBackupClientMap(strings.Split(cronjob.SourceAccountIDs, ","))
-	if !accountMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].isOk {
-		return buserr.New(i18n.GetMsgWithDetail("LoadBackupFailed", accountMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].message))
+// Each execution owns a UUID-qualified object name. Roll back only uploads
+// acknowledged by this attempt, never every account configured on the job.
+func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob, accounts map[string]backupClientHelper, src, dst string) (model.BackupRecord, error) {
+	var record model.BackupRecord
+	// Publish local copies from a private directory on the destination
+	// filesystem. A canceled cp must not leave a partial file for the retry.
+	localTargets := make(map[string]string)
+	for id, account := range accounts {
+		if !account.isOk || account.accountType != constant.Local {
+			continue
+		}
+		target := path.Join(account.backupPath, dst)
+		if err := os.MkdirAll(path.Dir(target), 0700); err != nil {
+			account.isOk, account.message = false, err.Error()
+		} else if _, err := os.Lstat(target); !os.IsNotExist(err) {
+			account.isOk, account.message = false, fmt.Sprintf("backup destination unavailable: %s", target)
+		} else if temp, err := os.MkdirTemp(path.Dir(target), ".upload-"); err != nil {
+			account.isOk, account.message = false, err.Error()
+		} else {
+			defer os.RemoveAll(temp)
+			localTargets[id] = target
+			account.backupPath = temp
+		}
+		accounts[id] = account
 	}
-	taskItem.AddSubTaskWithOps(task.GetTaskName(i18n.GetMsgByKey("SystemLog"), task.TaskBackup, task.TaskScopeCronjob), func(task *task.Task) error {
-		nameItem := startTime.Format(constant.DateTimeSlimLayout) + common.RandStrAndNum(5)
-		fileName := backupArchiveName("system_log_"+nameItem, cronjob.CompressType)
-		backupDir := path.Join(global.Dir.LocalBackupDir, "tmp/log", nameItem)
-		if err := handleBackupLogs(taskItem, backupDir, fileName, cronjob.Secret); err != nil {
-			return err
+	confirmed, err := uploadBackupAccounts(ctx, *t, accounts, src, dst, job.SourceAccountIDs, job.DownloadAccountID, job.RetryTimes, false, false)
+	var uploaded []string
+	for _, id := range confirmed {
+		account := accounts[id]
+		if target, local := localTargets[id]; local {
+			if err != nil || ctx.Err() != nil {
+				continue
+			}
+			if publishErr := os.Rename(path.Join(account.backupPath, dst), target); publishErr != nil {
+				t.Logf("Failed to publish backup %s: %v", target, publishErr)
+				continue
+			}
 		}
-		var record model.BackupRecord
-		record.Status = constant.StatusSuccess
-		record.From = "cronjob"
-		record.Type = "log"
-		record.CronjobID = cronjob.ID
-		record.Name = cronjob.Name
-		record.DownloadAccountID, record.SourceAccountIDs = cronjob.DownloadAccountID, cronjob.SourceAccountIDs
-
-		src := path.Join(path.Dir(backupDir), fileName)
-		dst := strings.TrimPrefix(src, global.Dir.LocalBackupDir+"/tmp/")
-		if err := uploadWithMap(*task, accountMap, src, dst, cronjob.SourceAccountIDs, cronjob.DownloadAccountID, cronjob.RetryTimes, true); err != nil {
-			return err
+		uploaded = append(uploaded, id)
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil && !slices.Contains(uploaded, strconv.FormatUint(uint64(job.DownloadAccountID), 10)) {
+		err = fmt.Errorf("missing primary backup for %s", dst)
+	}
+	if err == nil {
+		record = model.BackupRecord{
+			Status: constant.StatusSuccess, From: "cronjob", Type: job.Type, CronjobID: job.ID, Name: job.Name,
+			DownloadAccountID: job.DownloadAccountID, SourceAccountIDs: strings.Join(uploaded, ","),
+			FileDir: path.Dir(dst), FileName: path.Base(dst),
 		}
-		record.FileDir = path.Dir(dst)
-		record.FileName = fileName
-		if err := backupRepo.CreateRecord(&record); err != nil {
-			return err
+		err = backupRepo.CreateRecord(&record)
+	}
+	if err != nil {
+		for _, id := range uploaded {
+			account := accounts[id]
+			target := path.Join(account.backupPath, dst)
+			var cleanupErr error
+			if local, ok := localTargets[id]; ok {
+				target = local
+				cleanupErr = os.Remove(target)
+			} else {
+				cleanupCtx, cancel := context.WithTimeout(context.Background(), cronjobCleanupTimeout)
+				_, cleanupErr = cloud_storage.DeleteWithContext(cleanupCtx, account.client, target)
+				cancel()
+			}
+			if cleanupErr != nil {
+				t.Logf("Failed to remove unrecorded backup %s on account %s: %v", target, id, cleanupErr)
+			}
 		}
-		u.removeExpiredBackup(cronjob, accountMap, record)
-		return nil
-	}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
-	return nil
+	}
+	return record, err
 }
 
 func (u *CronjobService) handleSnapshot(cronjob model.Cronjob, jobRecord model.JobRecords, taskItem *task.Task) error {
@@ -458,83 +504,92 @@ func loadDbsForJob(cronjob model.Cronjob) ([]DatabaseHelper, error) {
 	return dbs, nil
 }
 
-func handleBackupLogs(taskItem *task.Task, targetDir, fileName string, secret string) error {
-	fileOp := files.NewFileOp()
+func handleBackupLogs(ctx context.Context, taskItem *task.Task, targetDir, fileName string, secret string) error {
+	if err := os.MkdirAll(path.Dir(targetDir), 0700); err != nil {
+		return err
+	}
+	if err := os.Mkdir(targetDir, 0700); err != nil {
+		return err
+	}
+	defer os.RemoveAll(targetDir)
 	websites, err := websiteRepo.List()
 	if err != nil {
 		return err
 	}
-	if len(websites) != 0 {
-		webItem := GetOpenrestyDir(SitesRootDir)
-		for _, website := range websites {
-			taskItem.Logf("%s Website logs %s...", i18n.GetMsgByKey("TaskBackup"), website.Alias)
-			dirItem := path.Join(targetDir, "website", website.Alias)
-			if _, err := os.Stat(dirItem); err != nil && os.IsNotExist(err) {
-				if err = os.MkdirAll(dirItem, os.ModePerm); err != nil {
-					return err
-				}
-			}
-			itemDir := path.Join(webItem, website.Alias, "log")
-			logFiles, _ := os.ReadDir(itemDir)
-			if len(logFiles) != 0 {
-				for i := 0; i < len(logFiles); i++ {
-					if !logFiles[i].IsDir() {
-						_ = fileOp.CopyFile(path.Join(itemDir, logFiles[i].Name()), dirItem)
-					}
-				}
-			}
-			itemDir2 := path.Join(global.Dir.LocalBackupDir, "tmp/log/website", website.Alias)
-			logFiles2, _ := os.ReadDir(itemDir2)
-			if len(logFiles2) != 0 {
-				for i := 0; i < len(logFiles2); i++ {
-					if !logFiles2[i].IsDir() {
-						_ = fileOp.CopyFile(path.Join(itemDir2, logFiles2[i].Name()), dirItem)
-					}
-				}
-			}
+	webRoot := GetOpenrestyDir(SitesRootDir)
+	for _, site := range websites {
+		if !filepath.IsLocal(site.Alias) || filepath.Base(site.Alias) != site.Alias || site.Alias == "." {
+			return fmt.Errorf("invalid site alias %q", site.Alias)
 		}
-	}
-	taskItem.Logf("%s Website logs...", i18n.GetMsgByKey("TaskBackup"))
-
-	systemDir := path.Join(targetDir, "system")
-	if _, err := os.Stat(systemDir); err != nil && os.IsNotExist(err) {
-		if err = os.MkdirAll(systemDir, os.ModePerm); err != nil {
+		taskItem.Logf("%s Website logs %s...", i18n.GetMsgByKey("TaskBackup"), site.Alias)
+		dst := path.Join(targetDir, "website", site.Alias)
+		if err := copyLogDirectory(ctx, path.Join(webRoot, site.Alias, "log"), dst, nil); err != nil {
 			return err
 		}
-	}
-
-	systemLogFiles, _ := os.ReadDir(global.Dir.LogDir)
-	if len(systemLogFiles) != 0 {
-		for i := 0; i < len(systemLogFiles); i++ {
-			if !systemLogFiles[i].IsDir() {
-				_ = fileOp.CopyFile(path.Join(global.Dir.LogDir, systemLogFiles[i].Name()), systemDir)
+		for _, base := range []string{"log/website", "tmp/log/website"} {
+			src := path.Join(global.Dir.LocalBackupDir, base, site.Alias)
+			if _, err := os.Lstat(src); os.IsNotExist(err) {
+				continue
+			}
+			if err := copyLogDirectory(ctx, src, path.Join(dst, "rotated", path.Dir(base)), nil); err != nil {
+				return err
 			}
 		}
 	}
 	taskItem.Logf("%s System logs...", i18n.GetMsgByKey("TaskBackup"))
+	if err := copyLogDirectory(ctx, global.Dir.LogDir, path.Join(targetDir, "system"), nil); err != nil {
+		return err
+	}
+	taskItem.Logf("%s SSH logs...", i18n.GetMsgByKey("TaskBackup"))
+	if err := copyLogDirectory(ctx, "/var/log", path.Join(targetDir, "login"), func(name string) bool {
+		return strings.HasPrefix(name, "secure") || strings.HasPrefix(name, "auth.log")
+	}); err != nil {
+		return err
+	}
+	return files.BackupArchive(ctx, []string{targetDir}, path.Join(path.Dir(targetDir), fileName), secret, "")
+}
 
-	loginLogFiles, _ := os.ReadDir("/var/log")
-	loginDir := path.Join(targetDir, "login")
-	if _, err := os.Stat(loginDir); err != nil && os.IsNotExist(err) {
-		if err = os.MkdirAll(loginDir, os.ModePerm); err != nil {
+func copyLogDirectory(ctx context.Context, src, dst string, include func(string) bool) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dst, 0700); err != nil {
+		return err
+	}
+	dir, err := os.OpenFile(src, os.O_RDONLY|unix.O_DIRECTORY|unix.O_NOFOLLOW, 0)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	entries, err := dir.ReadDir(-1)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.Type().IsRegular() || (include != nil && !include(name)) {
+			continue
+		}
+		fd, err := unix.Openat(int(dir.Fd()), name, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("open log %q: %w", name, err)
+		}
+		file := os.NewFile(uintptr(fd), name)
+		info, err := file.Stat()
+		if err == nil && info.Mode().IsRegular() {
+			err = files.CopyBackupSnapshot(ctx, file, path.Join(dst, name), info.Size())
+		}
+		file.Close()
+		if err != nil {
 			return err
 		}
 	}
-	if len(loginLogFiles) != 0 {
-		for i := 0; i < len(loginLogFiles); i++ {
-			if !loginLogFiles[i].IsDir() && (strings.HasPrefix(loginLogFiles[i].Name(), "secure") || strings.HasPrefix(loginLogFiles[i].Name(), "auth.log")) {
-				_ = fileOp.CopyFile(path.Join("/var/log", loginLogFiles[i].Name()), loginDir)
-			}
-		}
-	}
-	taskItem.Logf("%s SSH logs...", i18n.GetMsgByKey("TaskBackup"))
-
-	if err := fileOp.BackupCompress(targetDir, path.Join(path.Dir(targetDir), fileName), secret, ""); err != nil {
-		return err
-	}
-	defer func() {
-		_ = os.RemoveAll(targetDir)
-	}()
 	return nil
 }
 
@@ -587,15 +642,13 @@ func loadSnapWithRule(cronjob model.Cronjob) (dto.SnapshotData, error) {
 	return itemData, nil
 }
 
-func loadFileName(src string) string {
-	dirs := strings.Split(filepath.ToSlash(src), "/")
-	var keyPart string
-	if len(dirs) >= 3 {
-		keyPart = filepath.Join(dirs[len(dirs)-3], dirs[len(dirs)-2], dirs[len(dirs)-1])
+// Reserve space for job ID, rotation marker, timestamp and archive extension
+// within a 255-byte filename, without splitting a UTF-8 character.
+func archiveLabel(label string) string {
+	if len(label) <= 160 {
+		return label
 	}
-	cleanName := strings.ReplaceAll(keyPart, string(filepath.Separator), "_")
-	timestamp := time.Now().Format(constant.DateTimeSlimLayout)
-	return fmt.Sprintf("%s_%s_%s.tar.gz", cleanName, timestamp, common.RandStrAndNum(2))
+	return strings.ToValidUTF8(label[:160], "")
 }
 
 func simplifiedFileName(name string) string {

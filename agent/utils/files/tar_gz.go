@@ -4,13 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path"
-	"path/filepath"
-	"time"
 
-	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
-	"github.com/1Panel-dev/1Panel/agent/utils/common"
 )
 
 type TarGzArchiver struct {
@@ -36,36 +31,7 @@ func (t TarGzArchiver) ExtractWithOptions(ctx context.Context, filePath, dstDir,
 }
 
 func (t TarGzArchiver) Compress(ctx context.Context, sourcePaths []string, dstFile string, secret string) error {
-	tmpFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("%s%s.tar.gz", common.RandStr(50), time.Now().Format("20060102150405")))
-	op := NewFileOp()
-	var err error
-	defer func() {
-		_ = op.DeleteFile(tmpFile)
-		if err != nil {
-			_ = op.DeleteFile(dstFile)
-		}
-	}()
-
-	var itemDirs []string
-	for _, item := range sourcePaths {
-		itemDirs = append(itemDirs, filepath.Base(item))
-	}
-	aheadDir := filepath.Dir(sourcePaths[0])
-	if len(aheadDir) == 0 {
-		aheadDir = "/"
-	}
-	if len(secret) != 0 {
-		err = runTarGzEncryptToFile(cmd.NewCommandMgr(cmd.WithContext(ctx)), tmpFile, secret, append([]string{"-C", aheadDir, "--"}, itemDirs...)...)
-	} else {
-		err = runTarGzToFile(cmd.NewCommandMgr(cmd.WithContext(ctx)), tmpFile, append([]string{"-C", aheadDir, "--"}, itemDirs...)...)
-	}
-	if err != nil {
-		return err
-	}
-	if err = op.Mv(tmpFile, dstFile); err != nil {
-		return err
-	}
-	return nil
+	return NewTarArchiver(TarGz).Compress(ctx, sourcePaths, dstFile, secret)
 }
 
 func runTarGzToFile(cmdMgr *cmd.CommandHelper, dst string, tarArgs ...string) error {
@@ -75,8 +41,11 @@ func runTarGzToFile(cmdMgr *cmd.CommandHelper, dst string, tarArgs ...string) er
 
 func runTarGzEncryptToFile(cmdMgr *cmd.CommandHelper, dst, secret string, tarArgs ...string) error {
 	args := append([]string{"-zcf", "-"}, tarArgs...)
-	_, err := cmdMgr.RunPipe(
-		cmd.PipeCommand{Name: "tar", Args: args},
+	// Only the archive producer can tolerate a changed file. Encryption must succeed.
+	pipe := *cmdMgr
+	pipe.IgnoreExist1 = false
+	_, err := pipe.RunPipe(
+		cmd.PipeCommand{Name: "tar", Args: args, IgnoreExit1: cmdMgr.IgnoreExist1},
 		cmd.PipeCommand{Name: "openssl", Args: []string{"enc", "-aes-256-cbc", "-salt", "-pass", "env:BACKUP_SECRET", "-out", dst}, Env: []string{"BACKUP_SECRET=" + secret}},
 	)
 	return err

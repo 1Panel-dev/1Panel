@@ -2936,6 +2936,7 @@ const message = {
         websiteTimeHint: '溫馨提示：執行週期為每天一次',
         websiteTimeInvalid: '請選擇開啟和停止時間，開啟時間必須早於停止時間',
         cutWebsiteLog: '切割網站日誌',
+        disableBackupEncryption: '此格式不支援密碼加密。繼續將清除目前密碼，儲存後新產生的備份將不再加密。是否繼續？',
         cutWebsiteLogHelper: '切割的日誌檔案會備份到 1Panel 的 backup 目錄下',
         syncIpGroup: '同步 WAF IP 組',
         syncIpGroupHelper: '同步 WAF 黑白名單中的遠端 IP 組',

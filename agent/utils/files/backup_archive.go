@@ -49,40 +49,12 @@ func BackupArchiveStem(name string) string {
 	return strings.TrimSuffix(name, "."+format)
 }
 
-// BackupCompress includes the source entry itself and preserves backup exclusion semantics.
 func (f FileOp) BackupCompress(src, dst, secret, exclusions string) error {
 	return f.BackupCompressWithContext(context.Background(), src, dst, secret, exclusions)
 }
 
 func (f FileOp) BackupCompressWithContext(ctx context.Context, src, dst, secret, exclusions string) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-	if _, err := os.Lstat(src); err != nil {
-		return err
-	}
-
-	base, item := filepath.Dir(src), filepath.Base(src)
-	args := []string{}
-	for _, exclude := range strings.Split(exclusions, ",") {
-		if exclude == "" {
-			continue
-		}
-		if filepath.IsAbs(exclude) {
-			var err error
-			exclude, err = filepath.Rel(src, exclude)
-			if err != nil {
-				return err
-			}
-		}
-		args = append(args, "--exclude", exclude)
-	}
-	args = append(args, "-C", base, item)
-	var directPaths []string
-	if exclusions == "" {
-		directPaths = []string{src}
-	}
-	return compressBackupArchive(ctx, dst, secret, args, directPaths)
+	return BackupArchive(ctx, []string{src}, dst, secret, exclusions)
 }
 
 func (f FileOp) BackupCompressFiles(paths []string, dst, secret string) error {
@@ -90,32 +62,170 @@ func (f FileOp) BackupCompressFiles(paths []string, dst, secret string) error {
 }
 
 func (f FileOp) BackupCompressFilesWithContext(ctx context.Context, paths []string, dst, secret string) error {
-	if len(paths) == 0 {
-		return fmt.Errorf("backup source paths cannot be empty")
-	}
-	args := []string{}
-	for _, p := range paths {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if _, err := os.Lstat(p); err != nil {
-			return err
-		}
-		args = append(args, "-C", filepath.Dir(p), filepath.Base(p))
-	}
-	directPaths := paths
-	for _, p := range paths[1:] {
-		if filepath.Dir(p) != filepath.Dir(paths[0]) {
-			directPaths = nil
-			break
-		}
-	}
-	return compressBackupArchive(ctx, dst, secret, args, directPaths)
+	return BackupArchive(ctx, paths, dst, secret, "")
 }
 
-// Tar handles exclusions and arbitrary source directories directly. Other formats
-// use the source paths when possible, otherwise stage the filtered archive tree.
-func compressBackupArchive(ctx context.Context, dst, secret string, tarArgs, directPaths []string) error {
+func tarExclusions(src, rules string) ([]string, error) {
+	var args []string
+	seen := make(map[string]bool)
+	for _, rule := range strings.Split(rules, ",") {
+		if rule == "" {
+			continue
+		}
+		if filepath.IsAbs(rule) {
+			rel, err := filepath.Rel(src, rule)
+			if err != nil {
+				return nil, err
+			}
+			rule = rel
+		}
+		if !seen[rule] {
+			args = append(args, "--exclude", rule)
+			seen[rule] = true
+		}
+	}
+	return args, nil
+}
+
+// All supported formats store the selected entries by basename.
+func validateArchiveNames(paths []string) error {
+	seen := make(map[string]string, len(paths))
+	for _, src := range paths {
+		name := filepath.Base(src)
+		if prev, ok := seen[name]; ok {
+			return fmt.Errorf("duplicate backup entry %q from %q and %q", name, prev, src)
+		}
+		seen[name] = src
+	}
+	return nil
+}
+
+type archiveInputs struct {
+	args      []string
+	sameDir   bool
+	fileBytes uint64
+}
+
+func backupSources(ctx context.Context, paths []string, dst string, excludes []string) (archiveInputs, error) {
+	inputs := archiveInputs{sameDir: true}
+	if err := validateArchiveNames(paths); err != nil {
+		return inputs, err
+	}
+	if len(paths) == 0 {
+		return inputs, fmt.Errorf("backup source paths cannot be empty")
+	}
+	dst, err := filepath.Abs(dst)
+	if err != nil {
+		return inputs, err
+	}
+	out, err := filepath.EvalSymlinks(filepath.Dir(dst))
+	if err != nil {
+		return inputs, err
+	}
+	var firstDir string
+	for _, src := range paths {
+		if ctx != nil && ctx.Err() != nil {
+			return inputs, ctx.Err()
+		}
+		if src == "" {
+			return inputs, fmt.Errorf("empty backup source")
+		}
+		src, err := filepath.Abs(src)
+		if err != nil {
+			return inputs, err
+		}
+		info, err := os.Lstat(src)
+		if err != nil {
+			return inputs, err
+		}
+		if src == dst {
+			return inputs, fmt.Errorf("backup destination equals source %q", src)
+		}
+		if info.IsDir() {
+			dir, err := filepath.EvalSymlinks(src)
+			if err != nil {
+				return inputs, err
+			}
+			rel, err := filepath.Rel(dir, out)
+			if err != nil {
+				return inputs, err
+			}
+			if filepath.IsLocal(rel) && !excludedOutput(rel, excludes) {
+				return inputs, fmt.Errorf("backup destination %q is inside source %q", dst, src)
+			}
+		}
+		if info.Mode().IsRegular() {
+			inputs.fileBytes += uint64(info.Size())
+		}
+		dir := filepath.Dir(src)
+		if firstDir == "" {
+			firstDir = dir
+		} else if dir != firstDir {
+			inputs.sameDir = false
+		}
+		// A global "--" would disable subsequent -C options.
+		inputs.args = append(inputs.args, "-C", dir, archiveOperand(filepath.Base(src)))
+	}
+	return inputs, nil
+}
+
+// Only accept an explicitly excluded directory ancestor. A wildcard that
+// matches the archive name alone cannot protect the temporary output tree.
+func excludedOutput(rel string, excludes []string) bool {
+	for i := 1; i < len(excludes); i += 2 {
+		rule := excludes[i]
+		if rule == "." || !filepath.IsLocal(rule) || strings.ContainsAny(rule, "*?[]\\") {
+			continue
+		}
+		if rel == rule || strings.HasPrefix(rel, rule+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
+}
+
+func archiveOperand(name string) string {
+	if strings.HasPrefix(name, "-") || strings.HasPrefix(name, "@") {
+		return "./" + name
+	}
+	return name
+}
+
+// CheckBackupCommands checks the external tools needed by a scheduled archive.
+func CheckBackupCommands(format, secret string) error {
+	if err := ValidateBackupFormat(format, secret); err != nil {
+		return err
+	}
+	kind := CompressType(NormalizeBackupFormat(format))
+	var commands []string
+	switch kind {
+	case Zip, Rar, X7z:
+		commands = []string{string(kind)}
+	case TarGz, Tgz, Gz:
+		commands = []string{"tar", "gzip"}
+	case TarXz, Xz:
+		commands = []string{"tar", "xz"}
+	case TarBz2, Bz2:
+		commands = []string{"tar", "bzip2"}
+	default:
+		commands = []string{"tar"}
+	}
+	if secret != "" {
+		commands = append(commands, "openssl")
+	}
+	for _, name := range commands {
+		if err := checkCmdAvailability(name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func BackupArchive(ctx context.Context, sources []string, dst, secret, exclusions string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	format := BackupArchiveFormat(dst)
 	if format == "" {
 		return fmt.Errorf("unsupported backup archive: %s", dst)
@@ -123,86 +233,99 @@ func compressBackupArchive(ctx context.Context, dst, secret string, tarArgs, dir
 	if err := ValidateBackupFormat(format, secret); err != nil {
 		return err
 	}
-	archiver, err := NewShellArchiver(CompressType(format))
+	dst, err := filepath.Abs(dst)
 	if err != nil {
 		return err
 	}
-	if err = os.MkdirAll(filepath.Dir(dst), 0755); err != nil {
+	dir := filepath.Dir(dst)
+	if err = os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
-	mgr := cmd.NewCommandMgr(cmd.WithContext(ctx))
-	if format == "tar.gz" {
-		return atomicBackupArchive(ctx, dst, func(output string) error {
-			if secret != "" {
-				return runTarGzEncryptToFile(mgr, output, secret, tarArgs...)
+	var excludes []string
+	if exclusions != "" {
+		if len(sources) != 1 {
+			return fmt.Errorf("exclusions require one backup source")
+		}
+		src, err := filepath.Abs(sources[0])
+		if err != nil {
+			return err
+		}
+		excludes, err = tarExclusions(src, exclusions)
+		if err != nil {
+			return err
+		}
+	}
+	inputs, err := backupSources(ctx, sources, dst, excludes)
+	if err != nil {
+		return err
+	}
+	args := append(excludes, inputs.args...)
+	kind := CompressType(format)
+	switch kind {
+	case Zip, Rar, X7z:
+		if inputs.sameDir && len(excludes) == 0 {
+			return compressEntries(ctx, kind, sources, dst, true)
+		}
+		if len(excludes) == 0 {
+			if err := checkBackupSpace(dir, inputs.fileBytes); err != nil {
+				return err
 			}
-			return runTarGzToFile(mgr, output, tarArgs...)
-		})
+		}
+		return compressStagedEntries(ctx, kind, dst, args)
 	}
-	// Tar variants support the existing exclusions and multi-directory arguments directly.
-	if tarArchiver, ok := archiver.(*TarArchiver); ok {
-		return atomicBackupArchive(ctx, dst, func(output string) error {
-			args := append([]string{tarArchiver.getOptionStr("compress"), output}, tarArgs...)
-			return mgr.Run("tar", args...)
-		})
-	}
-	if zipArchiver, ok := archiver.(*ZipArchiver); ok {
-		zipArchiver.PreserveLinks = true
-	}
-	if len(directPaths) > 0 {
-		return atomicBackupArchive(ctx, dst, func(output string) error {
-			return archiver.Compress(ctx, directPaths, output, "")
-		})
+	return writeTar(ctx, kind, dst, secret, args, cmd.WithIgnoreExist1())
+}
+
+// Non-tar tools require a common parent directory and cannot apply tar exclusions.
+func compressStagedEntries(ctx context.Context, kind CompressType, dst string, args []string) error {
+	if err := checkCmdAvailability("tar"); err != nil {
+		return err
 	}
 	stage, err := os.MkdirTemp(filepath.Dir(dst), ".backup-stage-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(stage)
-	payload := filepath.Join(stage, "payload")
-	if err = os.Mkdir(payload, 0700); err != nil {
-		return err
-	}
-	if _, err = mgr.RunPipe(
-		cmd.PipeCommand{Name: "tar", Args: append([]string{"-cf", "-"}, tarArgs...)},
-		cmd.PipeCommand{Name: "tar", Args: []string{"-xf", "-", "-C", payload}},
-	); err != nil {
-		return err
-	}
-	entries, err := os.ReadDir(payload)
+	_, err = cmd.NewCommandMgr(cmd.WithContext(ctx)).RunPipe(
+		cmd.PipeCommand{Name: "tar", Args: append([]string{"-cf", "-"}, args...), IgnoreExit1: true},
+		cmd.PipeCommand{Name: "tar", Args: []string{"-xf", "-", "-C", stage}},
+	)
 	if err != nil {
 		return err
 	}
-	paths := []string{}
+	entries, err := os.ReadDir(stage)
+	if err != nil {
+		return err
+	}
+	paths := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		paths = append(paths, filepath.Join(payload, entry.Name()))
+		paths = append(paths, filepath.Join(stage, entry.Name()))
 	}
 	if len(paths) == 0 {
 		return fmt.Errorf("no files remain after applying backup exclusions")
 	}
-	output := filepath.Join(stage, "archive."+format)
-	if err = archiver.Compress(ctx, paths, output, ""); err != nil {
-		return err
-	}
-	return publishBackupArchive(ctx, output, dst)
+	return compressEntries(ctx, kind, paths, dst, true)
 }
 
-func atomicBackupArchive(ctx context.Context, dst string, write func(string) error) error {
+func atomicArchive(ctx context.Context, kind CompressType, dst string, write func(string) error) error {
 	temp, err := os.MkdirTemp(filepath.Dir(dst), ".backup-output-")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(temp)
-	output := filepath.Join(temp, filepath.Base(dst))
+	output := filepath.Join(temp, "archive."+string(kind))
 	if err = write(output); err != nil {
 		return err
 	}
-	return publishBackupArchive(ctx, output, dst)
-}
-
-func publishBackupArchive(ctx context.Context, output, dst string) error {
-	if err := ctx.Err(); err != nil {
+	if ctx != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	info, err := os.Stat(output)
+	if err != nil {
 		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() == 0 {
+		return fmt.Errorf("empty or invalid archive: %s", dst)
 	}
 	return os.Rename(output, dst)
 }

@@ -11,6 +11,7 @@ import (
 	"os"
 	pathUtils "path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -107,15 +108,11 @@ func (u *CronjobService) handleJob(cronjob *model.Cronjob, scheduled bool) error
 
 func (u *CronjobService) loadTask(cronjob *model.Cronjob, record *model.JobRecords, taskItem *task.Task) error {
 	switch cronjob.Type {
-	case "directory", "log", "cutWebsiteLog":
-		if err := files.ValidateBackupFormat(cronjob.CompressType, cronjob.Secret); err != nil {
-			return err
-		}
-		if _, err := files.NewShellArchiver(files.CompressType(files.NormalizeBackupFormat(cronjob.CompressType))); err != nil {
+	case "directory", "log":
+		if err := files.CheckBackupCommands(cronjob.CompressType, cronjob.Secret); err != nil {
 			return err
 		}
 	}
-
 	var err error
 	switch cronjob.Type {
 	case "shell":
@@ -380,53 +377,14 @@ func (u *CronjobService) handleCutWebsiteLog(cronjob *model.Cronjob, startTime t
 	if !clientMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].isOk {
 		return buserr.New(i18n.GetMsgWithDetail("LoadBackupFailed", clientMap[fmt.Sprintf("%d", cronjob.DownloadAccountID)].message))
 	}
+	// Retries are per site. Never replay a completed rotation.
 	taskItem.AddSubTaskWithOps(i18n.GetWithName("CutWebsiteLog", cronjob.Name), func(t *task.Task) error {
 		websites, err := loadWebsForJob(*cronjob)
 		if err != nil {
 			return err
 		}
-		fileOp := files.NewFileOp()
-		baseDir := GetOpenrestyDir(SitesRootDir)
-		for _, website := range websites {
-			taskItem.Log(website.Alias)
-			var record model.BackupRecord
-			record.Status = constant.StatusSuccess
-			record.From = "cronjob"
-			record.Type = "cut-website-log"
-			record.CronjobID = cronjob.ID
-			record.Name = website.Alias
-			record.DetailName = website.Alias
-			record.DownloadAccountID, record.SourceAccountIDs = cronjob.DownloadAccountID, cronjob.SourceAccountIDs
-			backupDir := pathUtils.Join(global.Dir.LocalBackupDir, "log", "website", website.Alias)
-			if !fileOp.Stat(backupDir) {
-				_ = os.MkdirAll(backupDir, constant.DirPerm)
-			}
-			record.FileDir = strings.TrimPrefix(backupDir, global.Dir.LocalBackupDir+"/")
-			record.FileName = fmt.Sprintf("%s_log_%s.%s", website.PrimaryDomain, startTime.Format(constant.DateTimeSlimLayout), files.NormalizeBackupFormat(cronjob.CompressType))
-
-			websiteLogDir := pathUtils.Join(baseDir, website.Alias, "log")
-			srcAccessLogPath := pathUtils.Join(websiteLogDir, "access.log")
-			srcErrorLogPath := pathUtils.Join(websiteLogDir, "error.log")
-
-			dstFilePath := pathUtils.Join(backupDir, record.FileName)
-			if err := fileOp.BackupCompressFiles([]string{srcAccessLogPath, srcErrorLogPath}, dstFilePath, cronjob.Secret); err != nil {
-				taskItem.LogFailedWithErr("CutWebsiteLog", err)
-				return err
-			}
-			if err := backupRepo.CreateRecord(&record); err != nil {
-				global.LOG.Errorf("save backup record failed, err: %v", err)
-				return err
-			}
-			for _, logPath := range []string{srcAccessLogPath, srcErrorLogPath} {
-				if err := fileOp.WriteFile(logPath, strings.NewReader(""), constant.DirPerm); err != nil {
-					return err
-				}
-			}
-			taskItem.Log(i18n.GetMsgWithMap("CutWebsiteLogSuccess", map[string]interface{}{"name": website.PrimaryDomain, "path": dstFilePath}))
-			u.removeExpiredBackup(*cronjob, clientMap, record)
-		}
-		return nil
-	}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
+		return u.rotateWebsiteLogs(t, *cronjob, websites, startTime, clientMap)
+	}, nil, 0, 0)
 	return nil
 }
 
@@ -445,39 +403,39 @@ func (u *CronjobService) removeExpiredBackup(cronjob model.Cronjob, accountMap m
 		opts = append(opts, repo.WithByName(record.Name))
 		opts = append(opts, repo.WithByDetailName(record.DetailName))
 	}
-	records, _ := backupRepo.ListRecord(opts...)
-	if len(records) <= int(cronjob.RetainCopies) {
+	records, err := backupRepo.ListRecord(opts...)
+	if err != nil {
+		global.LOG.Errorf("list expired backups: %v", err)
 		return
 	}
-	for i := int(cronjob.RetainCopies); i < len(records); i++ {
-		accounts := strings.Split(cronjob.SourceAccountIDs, ",")
+	if uint64(len(records)) <= cronjob.RetainCopies {
+		return
+	}
+	if record.Type == "cut-website-log" {
+		slices.SortStableFunc(records, func(a, b model.BackupRecord) int {
+			return strings.Compare(rotationTime(b), rotationTime(a))
+		})
+	}
+	for _, expired := range records[cronjob.RetainCopies:] {
+		name := pathUtils.Join(expired.FileDir, expired.FileName)
 		if cronjob.Type == "snapshot" {
-			for _, account := range accounts {
-				if len(account) != 0 {
-					if _, ok := accountMap[account]; !ok {
-						continue
-					}
-					if !accountMap[account].isOk {
-						continue
-					}
-					_, _ = accountMap[account].client.Delete(pathUtils.Join(accountMap[account].backupPath, "system_snapshot", records[i].FileName))
-				}
-			}
-			_ = snapshotRepo.Delete(repo.WithByName(strings.TrimSuffix(records[i].FileName, ".tar.gz")))
-		} else {
-			for _, account := range accounts {
-				if len(account) != 0 {
-					if _, ok := accountMap[account]; !ok {
-						continue
-					}
-					if !accountMap[account].isOk {
-						continue
-					}
-					_, _ = accountMap[account].client.Delete(pathUtils.Join(accountMap[account].backupPath, records[i].FileDir, records[i].FileName))
+			name = pathUtils.Join("system_snapshot", expired.FileName)
+		}
+		ids := cronjob.SourceAccountIDs
+		if (cronjob.Type == "directory" || cronjob.Type == "log") && expired.SourceAccountIDs != "" {
+			ids = expired.SourceAccountIDs
+		}
+		for _, id := range strings.Split(ids, ",") {
+			if account := accountMap[id]; id != "" && account.isOk {
+				if _, err := account.client.Delete(pathUtils.Join(account.backupPath, name)); err != nil {
+					global.LOG.Errorf("delete expired backup %s on %s: %v", name, id, err)
 				}
 			}
 		}
-		_ = backupRepo.DeleteRecord(context.Background(), repo.WithByID(records[i].ID))
+		if cronjob.Type == "snapshot" {
+			_ = snapshotRepo.Delete(repo.WithByName(strings.TrimSuffix(expired.FileName, ".tar.gz")))
+		}
+		_ = backupRepo.DeleteRecord(context.Background(), repo.WithByID(expired.ID))
 	}
 }
 

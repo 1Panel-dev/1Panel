@@ -1508,94 +1508,58 @@ func getFormat(cType CompressType) archiver.CompressedArchive {
 	return format
 }
 
-func (f FileOp) Compress(ctx context.Context, srcRiles []string, dst string, name string, cType CompressType, secret string, progress func(current, total int, message string)) error {
-	format := getFormat(cType)
-
-	fileMaps := make(map[string]string, len(srcRiles))
-	for _, s := range srcRiles {
-		base := filepath.Base(s)
-		fileMaps[s] = base
+func (f FileOp) Compress(ctx context.Context, sources []string, dst, name string, kind CompressType, secret string, progress func(current, total int, message string)) error {
+	if len(sources) == 0 {
+		return fmt.Errorf("no files to archive")
 	}
-
-	if !f.Stat(dst) {
-		_ = f.CreateDir(dst, constant.DirPerm)
+	if ctx == nil {
+		ctx = context.Background()
 	}
-
-	files, err := archiver.FilesFromDisk(nil, fileMaps)
+	if err := f.Fs.MkdirAll(dst, constant.DirPerm); err != nil {
+		return err
+	}
+	target := filepath.Join(dst, name)
+	switch kind {
+	case TarGz, Tar, Gz, Bz2, TarBz2, Tgz, Xz, TarXz:
+		return NewTarArchiver(kind).Compress(ctx, sources, target, secret)
+	}
+	if err := validateArchiveNames(sources); err != nil {
+		return err
+	}
+	if kind == Rar || kind == X7z {
+		return compressEntries(ctx, kind, sources, target, true)
+	}
+	names := make(map[string]string, len(sources))
+	for _, src := range sources {
+		names[src] = filepath.Base(src)
+	}
+	entries, err := archiver.FilesFromDisk(nil, names)
 	if err != nil {
 		return err
 	}
-	dstFile := filepath.Join(dst, name)
-
-	switch cType {
-	case Zip, SdkZip:
-		out, err := f.Fs.Create(dstFile)
-		if err != nil {
-			return err
-		}
-		defer out.Close()
-		if err := ZipFile(ctx, files, out, progress); err == nil {
-			return nil
-		}
-		_ = f.DeleteFile(dstFile)
-		return NewZipArchiver().Compress(ctx, srcRiles, dstFile, "")
-	case Tar, Gz, Bz2, TarBz2, Tgz, Xz, TarXz:
-		err = NewTarArchiver(cType).Compress(ctx, srcRiles, dstFile, secret)
-		if err != nil {
-			_ = f.DeleteFile(dstFile)
-			return err
-		}
-	case TarGz:
-		err = NewTarGzArchiver().Compress(ctx, srcRiles, dstFile, secret)
-		if err != nil {
-			_ = f.DeleteFile(dstFile)
-			return err
-		}
-	case Rar:
-		if err := checkCmdAvailability("rar"); err != nil {
-			return err
-		}
-		err = NewRarArchiver().Compress(ctx, srcRiles, dstFile, secret)
-		if err != nil {
-			_ = f.DeleteFile(dstFile)
-			return err
-		}
-	case X7z:
-		if err := checkCmdAvailability("7z"); err != nil {
-			return err
-		}
-		err = NewX7zArchiver().Compress(ctx, srcRiles, dstFile, secret)
-		if err != nil {
-			_ = f.DeleteFile(dstFile)
-			return err
-		}
-	default:
-		tmpFile, err := os.CreateTemp(dst, fmt.Sprintf("temp_*%s", filepath.Ext(name)))
-		if err != nil {
-			return err
-		}
-		success := false
-		defer func() {
-			_ = tmpFile.Close()
-			if !success {
-				_ = os.Remove(tmpFile.Name())
-				_ = f.DeleteFile(dstFile)
-			}
-		}()
-
-		err = format.Archive(ctx, &contextAwareWriter{ctx: ctx, writer: tmpFile}, files)
-		if err != nil {
-			return err
-		}
-		if err = tmpFile.Close(); err != nil {
-			return err
-		}
-		if err = os.Rename(tmpFile.Name(), dstFile); err != nil {
-			return err
-		}
-		success = true
+	// The destination is published only when both the encoder and file have closed.
+	isZip := kind == Zip || kind == SdkZip
+	sdkKind := SdkTarGz
+	if isZip {
+		sdkKind = SdkZip
 	}
-	return nil
+	err = atomicArchive(ctx, sdkKind, target, func(output string) error {
+		out, err := os.Create(output)
+		if err != nil {
+			return err
+		}
+		if isZip {
+			err = ZipFile(ctx, entries, out, progress)
+		} else {
+			format := getFormat(kind)
+			err = format.Archive(ctx, &contextAwareWriter{ctx: ctx, writer: out}, entries)
+		}
+		return errors.Join(err, out.Close())
+	})
+	if err != nil && isZip && ctx.Err() == nil {
+		return NewZipArchiver().Compress(ctx, sources, target, "")
+	}
+	return err
 }
 
 type contextAwareWriter struct {
@@ -2206,7 +2170,6 @@ func (f FileOp) DecompressWithOptions(ctx context.Context, srcFile string, dst s
 
 func ZipFile(ctx context.Context, files []archiver.File, dst afero.File, progress func(current, total int, message string)) error {
 	zw := zip.NewWriter(dst)
-	defer zw.Close()
 
 	total := len(files)
 	for i, file := range files {
@@ -2249,7 +2212,7 @@ func ZipFile(ctx context.Context, files []archiver.File, dst afero.File, progres
 			if err != nil {
 				return err
 			}
-			_, err = io.Copy(w, newContextReader(ctx, fileReader))
+			_, err = io.Copy(w, NewContextReader(ctx, fileReader))
 			fileReader.Close()
 			if err != nil {
 				return err
@@ -2259,7 +2222,7 @@ func ZipFile(ctx context.Context, files []archiver.File, dst afero.File, progres
 			progress(i+1, total, file.NameInArchive)
 		}
 	}
-	return nil
+	return zw.Close()
 }
 
 type contextReader struct {
@@ -2267,7 +2230,7 @@ type contextReader struct {
 	r   io.Reader
 }
 
-func newContextReader(ctx context.Context, r io.Reader) io.Reader {
+func NewContextReader(ctx context.Context, r io.Reader) io.Reader {
 	if ctx == nil {
 		return r
 	}
@@ -2345,51 +2308,20 @@ func (f FileOp) TarGzCompressPro(withDir bool, src, dst, secret, exclusionRules 
 		workdir = path.Dir(src)
 		srcItem = path.Base(src)
 	}
-	exMap := make(map[string]struct{})
-	excludeArgs := []string{}
-	excludes := strings.Split(exclusionRules, ",")
-	for _, exclude := range excludes {
-		if len(exclude) == 0 {
-			continue
-		}
-		if strings.HasPrefix(exclude, "/") {
-			exclude, _ = filepath.Rel(src, exclude)
-		}
-		if _, ok := exMap[exclude]; ok {
-			continue
-		}
-		excludeArgs = append(excludeArgs, "--exclude", exclude)
-		exMap[exclude] = struct{}{}
+	tarArgs, err := tarExclusions(src, exclusionRules)
+	if err != nil {
+		return err
 	}
-
-	tarArgs := append([]string{}, excludeArgs...)
-	if len(secret) != 0 {
-		cmdMgr := cmd.NewCommandMgr(cmd.WithWorkDir(workdir), cmd.WithIgnoreExist1())
-		return runTarGzEncryptToFile(cmdMgr, dst, secret, append(tarArgs, srcItem)...)
-	} else {
-		cmdMgr := cmd.NewCommandMgr(cmd.WithWorkDir(workdir), cmd.WithIgnoreExist1())
-		return runTarGzToFile(cmdMgr, dst, append(tarArgs, srcItem)...)
+	tarArgs = append(tarArgs, "--", srcItem)
+	mgr := cmd.NewCommandMgr(cmd.WithWorkDir(workdir), cmd.WithIgnoreExist1())
+	if secret != "" {
+		return runTarGzEncryptToFile(mgr, dst, secret, tarArgs...)
 	}
+	return runTarGzToFile(mgr, dst, tarArgs...)
 }
 
 func (f FileOp) TarGzFilesWithCompressPro(list []string, dst, secret string) error {
-	if !f.Stat(path.Dir(dst)) {
-		if err := f.Fs.MkdirAll(path.Dir(dst), constant.FilePerm); err != nil {
-			return err
-		}
-	}
-
-	var tarArgs []string
-	for _, item := range list {
-		tarArgs = append(tarArgs, "-C", path.Dir(item), path.Base(item))
-	}
-	if len(secret) != 0 {
-		cmdMgr := cmd.NewCommandMgr(cmd.WithIgnoreExist1())
-		return runTarGzEncryptToFile(cmdMgr, dst, secret, tarArgs...)
-	} else {
-		cmdMgr := cmd.NewCommandMgr(cmd.WithIgnoreExist1())
-		return runTarGzToFile(cmdMgr, dst, tarArgs...)
-	}
+	return f.BackupCompressFiles(list, dst, secret)
 }
 
 func (f FileOp) TarGzExtractPro(src, dst string, secret string) error {

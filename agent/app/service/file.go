@@ -586,12 +586,6 @@ func (f *FileService) Compress(c request.FileCompress) error {
 			t.Log(i18n.GetMsgWithMap("FileTaskFormat", map[string]interface{}{"format": strconv.Quote(c.Type)}))
 			compressType := files.CompressType(c.Type)
 			dstFile := filepath.Join(c.Dst, c.Name)
-			success := false
-			defer func() {
-				if !success {
-					_ = os.Remove(dstFile)
-				}
-			}()
 			if err := fo.Compress(t.TaskCtx, c.Files, c.Dst, c.Name, compressType, c.Secret, nil); err != nil {
 				return err
 			}
@@ -602,7 +596,7 @@ func (f *FileService) Compress(c request.FileCompress) error {
 			if info.Size() == 0 {
 				return fmt.Errorf("compressed file not generated: %s", dstFile)
 			}
-			success = true
+
 			return nil
 		}, nil)
 		_ = taskItem.Execute()

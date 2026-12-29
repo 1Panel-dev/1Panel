@@ -3,7 +3,6 @@ package files
 import (
 	"context"
 	"fmt"
-	"path/filepath"
 
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 )
@@ -35,19 +34,31 @@ func (t TarArchiver) ExtractWithOptions(ctx context.Context, filePath, dstDir, _
 	return cmd.NewCommandMgr(cmd.WithContext(ctx)).Run(t.Cmd, args...)
 }
 
-func (t TarArchiver) Compress(ctx context.Context, sourcePaths []string, dstFile string, _ string) error {
-	if len(sourcePaths) == 0 {
-		return fmt.Errorf("source paths cannot be empty")
-	}
-	if err := checkCmdAvailability(t.Cmd); err != nil {
+func (t TarArchiver) Compress(ctx context.Context, sourcePaths []string, dstFile, secret string) error {
+	inputs, err := backupSources(ctx, sourcePaths, dstFile, nil)
+	if err != nil {
 		return err
 	}
-	baseDir := filepath.Dir(sourcePaths[0])
-	args := []string{t.getOptionStr("compress"), dstFile, "-C", baseDir, "--"}
-	for _, sourcePath := range sourcePaths {
-		args = append(args, filepath.Base(sourcePath))
+	if t.CompressType != TarGz && secret != "" {
+		return fmt.Errorf("only tar.gz archives support a password")
 	}
-	return cmd.NewCommandMgr(cmd.WithContext(ctx)).Run(t.Cmd, args...)
+	return writeTar(ctx, t.CompressType, dstFile, secret, inputs.args)
+}
+
+// Interactive compression stays strict. Only scheduled backups tolerate tar's
+// changed-file exit status, and never apply that exception to OpenSSL.
+func writeTar(ctx context.Context, kind CompressType, dst, secret string, args []string, opts ...cmd.Option) error {
+	if err := checkCmdAvailability("tar"); err != nil {
+		return err
+	}
+	return atomicArchive(ctx, kind, dst, func(output string) error {
+		mgr := cmd.NewCommandMgr(append(opts, cmd.WithContext(ctx))...)
+		if secret != "" {
+			return runTarGzEncryptToFile(mgr, output, secret, args...)
+		}
+		option := TarArchiver{CompressType: kind}.getOptionStr("compress")
+		return mgr.Run("tar", append([]string{option, output}, args...)...)
+	})
 }
 
 func (t TarArchiver) getOptionStr(option string) string {
