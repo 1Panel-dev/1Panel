@@ -1057,6 +1057,8 @@ func (f *FileService) Wget(w request.FileWget) (string, error) {
 	options := files.DownloadOptions{
 		IgnoreCertificate: w.IgnoreCertificate,
 		UseServerFilename: w.UseServerFilename,
+		IsShare:           w.IsShare,
+		SharePassword:     w.SharePassword,
 	}
 	if w.UseProxy {
 		systemProxy, err := NewISettingService().GetSystemProxy()

@@ -395,6 +395,8 @@ type DownloadOptions struct {
 	IgnoreCertificate bool
 	UseServerFilename bool
 	Proxy             *DownloadProxyConfig
+	IsShare           bool
+	SharePassword     string
 }
 
 func downloadResponseFilename(header string) string {
@@ -525,6 +527,16 @@ func (f FileOp) DownloadFileWithProcess(rawURL, dst, key string, options Downloa
 			return fmt.Errorf("download target must be a regular file")
 		}
 	}
+	if options.IsShare {
+		if !prepareShareDownload(request.URL, options.SharePassword) {
+			client.CloseIdleConnections()
+			return buserr.New("ErrFileShareInvalid")
+		}
+		rawURL = request.URL.String()
+		// The public share endpoint serves the file directly. Never forward
+		// the password or the share URL as a Referer to a redirect target.
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	task := &downloadTask{cancel: cancel, done: make(chan struct{}), dst: dst}
 	if options.UseServerFilename {
@@ -561,10 +573,14 @@ func (f FileOp) DownloadFileWithProcess(rawURL, dst, key string, options Downloa
 		process := Process{Key: key, Name: filepath.Base(dst), Status: "Downloading"}
 		nameResolved := !options.UseServerFilename
 		resolveName := func(resp *http.Response) (string, error) {
+			name := downloadResponseFilename(resp.Header.Get("Content-Disposition"))
+			// A failed share check may return JSON with HTTP 200.
+			if options.IsShare && name == "" {
+				return "", buserr.New("ErrWgetShareFailed")
+			}
 			if nameResolved {
 				return dst, nil
 			}
-			name := downloadResponseFilename(resp.Header.Get("Content-Disposition"))
 			if name == "" {
 				name = filepath.Base(dst)
 			}

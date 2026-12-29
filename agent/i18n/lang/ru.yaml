@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'В этом пути нет файлов или ката�
 # удаленная загрузка
 ErrWgetRemoteFailed: 'Неверный или недоступный URL удалённой загрузки: {{ .detail }}'
 ErrWgetInvalidContentType: 'Удалённый сервер вернул не файл (возможно, страницу ошибки), {{ .detail }}'
+ErrWgetShareFailed: "Не удалось скачать файл. Проверьте ссылку общего доступа и пароль."
 ErrWgetProxyNotConfigured: 'Сначала настройте прокси-сервер в настройках панели'
 ErrWgetProxyInvalid: 'Недопустимый адрес прокси-сервера: {{ .detail }}'
 

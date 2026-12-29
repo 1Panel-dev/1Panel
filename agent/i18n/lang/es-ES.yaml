@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'No hay archivos ni carpetas bajo esta ruta (o todos fuero
 # descarga remota
 ErrWgetRemoteFailed: 'La descarga remota falló o la URL no es accesible: {{ .detail }}'
 ErrWgetInvalidContentType: 'La URL remota no devolvió un archivo (posiblemente una página de error), {{ .detail }}'
+ErrWgetShareFailed: "No se pudo descargar el archivo compartido. Compruebe el enlace y la contraseña."
 ErrWgetProxyNotConfigured: 'Configure primero un servidor proxy en los ajustes del panel'
 ErrWgetProxyInvalid: 'Dirección del servidor proxy no válida: {{ .detail }}'
 

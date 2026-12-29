@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'Bu yol altında listelenecek dosya veya klasör yok (veya
 # uzaktan indirme
 ErrWgetRemoteFailed: 'Uzak indirme başarısız veya URL erişilemiyor: {{ .detail }}'
 ErrWgetInvalidContentType: 'Uzak URL bir dosya değil, muhtemelen bir hata sayfası döndürdü, {{ .detail }}'
+ErrWgetShareFailed: "Paylaşılan dosya indirilemedi. Paylaşım bağlantısını ve parolayı kontrol edin."
 ErrWgetProxyNotConfigured: 'Önce panel ayarlarında bir proxy sunucusu yapılandırın'
 ErrWgetProxyInvalid: 'Proxy sunucusu adresi geçersiz: {{ .detail }}'
 
