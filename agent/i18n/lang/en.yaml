@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'No files or directories found under this path (or all ent
 # remote download
 ErrWgetRemoteFailed: 'Remote download failed or URL is unreachable: {{ .detail }}'
 ErrWgetInvalidContentType: 'Remote URL did not return a file (possibly an error page), {{ .detail }}'
+ErrWgetShareFailed: "Could not download the shared file. Check the share link and password."
 ErrWgetProxyNotConfigured: 'Configure a proxy server in panel settings first'
 ErrWgetProxyInvalid: 'Invalid proxy server address: {{ .detail }}'
 

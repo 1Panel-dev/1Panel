@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'Tiada fail atau direktori di bawah laluan ini (atau semua
 # muat turun jauh
 ErrWgetRemoteFailed: 'Muat turun jauh gagal atau URL tidak boleh diakses: {{ .detail }}'
 ErrWgetInvalidContentType: 'URL jauh tidak mengembalikan fail (mungkin halaman ralat), {{ .detail }}'
+ErrWgetShareFailed: "Fail yang dikongsi tidak dapat dimuat turun. Semak pautan perkongsian dan kata laluan."
 ErrWgetProxyNotConfigured: 'Sila konfigurasikan pelayan proksi dalam tetapan panel dahulu'
 ErrWgetProxyInvalid: 'Alamat pelayan proksi tidak sah: {{ .detail }}'
 

@@ -214,13 +214,14 @@ const normalizeUrlFilename = (value: string) => {
     } catch {
         // Keep the original value when it contains an incomplete escape sequence.
     }
-    return (
-        decoded
-            .replace(/[\u0000-\u001f\u007f]/g, '')
-            .split(/[\\/]/)
-            .pop()
-            ?.trim() || ''
-    );
+    const name = decoded
+        .replace(/\p{Cc}/gu, '')
+        .split(/[\\/]/)
+        .pop()
+        ?.trim();
+    // The Agent validates the fallback filename before requesting the remote URL.
+    if (!name || name === '.' || name === '..' || name.includes(':')) return '';
+    return new TextEncoder().encode(name).length <= 255 ? name : '';
 };
 
 const getFilenameFromContentDisposition = (contentDisposition: string) => {

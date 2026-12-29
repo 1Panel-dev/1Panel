@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'このパス以下に一覧できるファイルまたは
 # リモートダウンロード
 ErrWgetRemoteFailed: 'リモートのダウンロード URL が無効か、到達できません：{{ .detail }}'
 ErrWgetInvalidContentType: 'リモート URL がファイルではなくエラーページ等を返しました、{{ .detail }}'
+ErrWgetShareFailed: "共有ファイルをダウンロードできません。共有リンクとパスワードを確認してください。"
 ErrWgetProxyNotConfigured: '先にパネル設定でプロキシサーバーを設定してください'
 ErrWgetProxyInvalid: 'プロキシサーバーのアドレスが無効です：{{ .detail }}'
 

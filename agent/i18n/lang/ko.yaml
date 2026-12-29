@@ -24,6 +24,7 @@ FileAISearchEmptyDir: '이 경로에 나열할 파일이나 디렉터리가 없�
 # 원격 다운로드
 ErrWgetRemoteFailed: '원격 다운로드 주소가 잘못되었거나 접근할 수 없습니다: {{ .detail }}'
 ErrWgetInvalidContentType: '원격 주소가 파일이 아닌 콘텐츠를 반환했습니다 (오류 페이지일 수 있음), {{ .detail }}'
+ErrWgetShareFailed: "공유 파일을 다운로드할 수 없습니다. 공유 링크와 비밀번호를 확인하세요."
 ErrWgetProxyNotConfigured: '먼저 패널 설정에서 프록시 서버를 구성하세요'
 ErrWgetProxyInvalid: '프록시 서버 주소가 잘못되었습니다: {{ .detail }}'
 

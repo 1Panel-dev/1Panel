@@ -128,6 +128,8 @@ type FileWget struct {
 	IgnoreCertificate bool   `json:"ignoreCertificate"`
 	UseProxy          bool   `json:"useProxy"`
 	UseServerFilename bool   `json:"useServerFilename"`
+	IsShare           bool   `json:"isShare"`
+	SharePassword     string `json:"sharePassword,omitempty"`
 }
 
 type FileMove struct {

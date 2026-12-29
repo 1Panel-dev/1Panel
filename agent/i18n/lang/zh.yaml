@@ -24,6 +24,7 @@ FileAISearchEmptyDir: "当前目录下没有可列出的文件或文件夹（或
 # 远程下载
 ErrWgetRemoteFailed: "远程下载地址无效或无法访问：{{ .detail }}"
 ErrWgetInvalidContentType: "远程地址返回的不是文件内容（可能是错误页），{{ .detail }}"
+ErrWgetShareFailed: "无法下载分享文件，请检查分享链接和访问密码。"
 ErrWgetProxyNotConfigured: "请先在面板设置中配置代理服务器"
 ErrWgetProxyInvalid: "代理服务器地址无效：{{ .detail }}"
 

@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'هیچ فایل یا دایرکتوری در این مس�
 # دانلود از راه دور
 ErrWgetRemoteFailed: 'دانلود از راه دور ناموفق بود یا URL قابل دسترس نیست: {{ .detail }}'
 ErrWgetInvalidContentType: 'URL از راه دور فایلی را برنگرداند (احتمالاً صفحه خطا)، {{ .detail }}'
+ErrWgetShareFailed: "دانلود فایل اشتراکی ممکن نیست. پیوند اشتراک و گذرواژه را بررسی کنید."
 ErrWgetProxyNotConfigured: 'ابتدا یک سرور پروکسی در تنظیمات پنل پیکربندی کنید'
 ErrWgetProxyInvalid: 'آدرس سرور پروکسی نامعتبر است: {{ .detail }}'
 

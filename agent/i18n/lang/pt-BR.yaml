@@ -24,6 +24,7 @@ FileAISearchEmptyDir: 'Nenhum arquivo ou pasta encontrado neste caminho (ou todo
 # download remoto
 ErrWgetRemoteFailed: 'Falha no download remoto ou URL inacessível: {{ .detail }}'
 ErrWgetInvalidContentType: 'A URL remota não retornou um arquivo (possivelmente uma página de erro), {{ .detail }}'
+ErrWgetShareFailed: "Não foi possível baixar o arquivo compartilhado. Verifique o link de compartilhamento e a senha."
 ErrWgetProxyNotConfigured: 'Configure primeiro um servidor proxy nas configurações do painel'
 ErrWgetProxyInvalid: 'Endereço do servidor proxy inválido: {{ .detail }}'
 

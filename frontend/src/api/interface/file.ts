@@ -219,6 +219,8 @@ export namespace File {
         ignoreCertificate?: boolean;
         useProxy?: boolean;
         useServerFilename?: boolean;
+        isShare?: boolean;
+        sharePassword?: string;
     }
 
     export interface FileWgetRes {

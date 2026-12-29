@@ -24,6 +24,7 @@ FileAISearchEmptyDir: '目前目錄下沒有可列出的檔案或資料夾（或
 # 遠端下載
 ErrWgetRemoteFailed: '遠端下載網址無效或無法存取：{{ .detail }}'
 ErrWgetInvalidContentType: '遠端網址未回傳檔案內容（可能是錯誤頁），{{ .detail }}'
+ErrWgetShareFailed: "無法下載分享檔案，請檢查分享連結和存取密碼。"
 ErrWgetProxyNotConfigured: '請先在面板設定中設定代理伺服器'
 ErrWgetProxyInvalid: '代理伺服器位址無效：{{ .detail }}'
 
