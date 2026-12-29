@@ -18,6 +18,10 @@ func AuditClientIP(c *gin.Context) string {
 			return clientIP
 		}
 	}
+	return PanelClientIP(c)
+}
+
+func PanelClientIP(c *gin.Context) string {
 	if clientIP := c.GetString(AuditClientIPContextKey); clientIP != "" {
 		return clientIP
 	}

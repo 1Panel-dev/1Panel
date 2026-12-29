@@ -191,14 +191,15 @@ func checkBindDomain(c *gin.Context) bool {
 
 func checkIPLimit(c *gin.Context) bool {
 	settingRepo := repo.NewISettingRepo()
-	status, _ := settingRepo.Get(repo.WithByKey("AllowIPs"))
-	if len(status.Value) == 0 {
+	status, err := settingRepo.Get(repo.WithByKey("AllowIPs"))
+	return err == nil && PanelIPAllowed(status.Value, common.PanelClientIP(c))
+}
+
+func PanelIPAllowed(allowIPs, clientIP string) bool {
+	if allowIPs == "" {
 		return true
 	}
-	trustedProxies, _ := settingRepo.Get(repo.WithByKey("AllowIPTrustedProxies"))
-	clientIP := common.ResolveClientIP(c, trustedProxies.Value)
-
-	for _, ip := range strings.Split(status.Value, ",") {
+	for _, ip := range strings.Split(allowIPs, ",") {
 		if len(ip) == 0 {
 			continue
 		}

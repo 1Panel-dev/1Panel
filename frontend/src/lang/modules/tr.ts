@@ -4354,6 +4354,10 @@ const message = {
         passkeyHelper: 'Hızlı giriş için en fazla 5 passkey bağlanabilir',
         passkeyRequireSSL: 'Passkey kullanmak için alan adı bağlayın ve HTTPS erişimi sağlayın',
         passkeyTrustedProxies: 'Güvenilir proxyler',
+        panelProxiesHelper:
+            'Oturum açma, erişim denetimi ve günlükler için istemci IP adresini kullanır. Doğrudan bağlantı IP adresi için boş bırakın.',
+        panelProxiesWarning:
+            'Yalnızca kullandığınız ve iletim başlıklarını doğru ayarlayan ters proxy veya CDN IP adreslerini ya da CIDR bloklarını virgülle veya yeni satırla ayırarak girin. Geniş aralıklar IP sahteciliğine izin verir. İzin listesini kontrol edin.',
         passkeyTrustedProxiesHelper:
             'Sadece bu IP/CIDR kaynaklarından gelen isteklerde Forwarded ve X-Forwarded-Proto HTTPS belirlenmesinde kullanılır',
         passkeyNotSupported: 'Tarayıcı/ortam passkey desteklemiyor; alan adı ve HTTPS erişimini doğrulayın',

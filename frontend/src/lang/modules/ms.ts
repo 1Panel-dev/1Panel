@@ -4346,6 +4346,10 @@ const message = {
         passkeyHelper: 'Untuk log masuk pantas, maksimum 5 passkey boleh dipautkan',
         passkeyRequireSSL: 'Passkey memerlukan nama domain terikat dan akses HTTPS',
         passkeyTrustedProxies: 'Proksi dipercayai',
+        panelProxiesHelper:
+            'Gunakan IP klien untuk log masuk, semakan akses dan log. Biarkan kosong untuk menggunakan IP sambungan langsung.',
+        panelProxiesWarning:
+            'Masukkan hanya IP atau CIDR proksi songsang atau CDN yang digunakan dan menetapkan pengepala dengan betul. Pisahkan dengan koma atau baris baharu. Julat luas membolehkan pemalsuan IP. Semak senarai IP yang dibenarkan.',
         passkeyTrustedProxiesHelper:
             'Hanya permintaan daripada IP/CIDR ini akan mempercayai Forwarded dan X-Forwarded-Proto untuk menentukan HTTPS',
         passkeyNotSupported: 'Pelayar atau persekitaran semasa tidak menyokong passkey',

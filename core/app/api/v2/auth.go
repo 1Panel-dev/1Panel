@@ -34,7 +34,7 @@ func (b *BaseApi) Login(c *gin.Context) {
 		return
 	}
 
-	ip := common.GetRealClientIP(c)
+	ip := common.PanelClientIP(c)
 	if global.IPTracker.IsLocked(ip) {
 		helper.BadAuth(c, "ErrLoginLocked", nil)
 		return
@@ -95,7 +95,7 @@ func (b *BaseApi) MFALogin(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	ip := common.GetRealClientIP(c)
+	ip := common.PanelClientIP(c)
 	if global.IPTracker.IsLocked(ip) {
 		helper.BadAuth(c, "ErrLoginLocked", nil)
 		return
@@ -170,7 +170,7 @@ func (b *BaseApi) PasskeyFinishLogin(c *gin.Context) {
 	go saveLoginLogs(snapshotLoginLog(c, loginLogUserName(user, ""), wrapLoginErr(msgKey, err)))
 	if msgKey == "ErrAuth" || msgKey == "ErrEntrance" || msgKey == "ErrNoneNode" {
 		if msgKey == "ErrAuth" {
-			global.IPTracker.SetNeedCaptcha(common.GetRealClientIP(c))
+			global.IPTracker.SetNeedCaptcha(common.PanelClientIP(c))
 		}
 		helper.BadAuth(c, msgKey, err)
 		return
@@ -180,11 +180,11 @@ func (b *BaseApi) PasskeyFinishLogin(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		global.IPTracker.SetNeedCaptcha(common.GetRealClientIP(c))
+		global.IPTracker.SetNeedCaptcha(common.PanelClientIP(c))
 		helper.InternalServer(c, err)
 		return
 	}
-	global.IPTracker.Clear(common.GetRealClientIP(c))
+	global.IPTracker.Clear(common.PanelClientIP(c))
 	helper.SuccessWithData(c, user)
 }
 
@@ -233,7 +233,7 @@ func (b *BaseApi) GetLoginSetting(c *gin.Context) {
 		helper.InternalServer(c, err)
 		return
 	}
-	ip := common.GetRealClientIP(c)
+	ip := common.PanelClientIP(c)
 	needCaptcha := global.IPTracker.NeedCaptcha(ip)
 	res := &dto.LoginSetting{
 		IsDemo:             global.CONF.Base.IsDemo,

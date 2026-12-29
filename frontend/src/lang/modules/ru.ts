@@ -4329,6 +4329,10 @@ const message = {
         passkeyHelper: 'Для быстрого входа можно привязать до 5 passkey',
         passkeyRequireSSL: 'Для passkey нужно привязать домен и заходить по HTTPS',
         passkeyTrustedProxies: 'Доверенные прокси',
+        panelProxiesHelper:
+            'Использовать IP клиента для входа, проверки доступа и журналов. Оставьте поле пустым для использования IP прямого подключения.',
+        panelProxiesWarning:
+            'Укажите через запятую или с новой строки только IP или CIDR используемых обратных прокси или CDN, корректно задающих заголовки. Слишком широкие диапазоны допускают подмену IP. Проверьте список разрешённых адресов.',
         passkeyTrustedProxiesHelper:
             'Только запросы с этих IP/CIDR будут доверять заголовкам Forwarded и X-Forwarded-Proto при определении HTTPS',
         passkeyNotSupported: 'Текущий браузер или среда не поддерживает passkey; проверьте домен и HTTPS',

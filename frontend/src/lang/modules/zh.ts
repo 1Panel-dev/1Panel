@@ -4157,6 +4157,10 @@ const message = {
         passkeyHelper: '用于快速登录，最多可绑定 5 个通行密钥',
         passkeyRequireSSL: '需设置域名绑定并通过 HTTPS 访问后才可使用通行密钥',
         passkeyTrustedProxies: '可信代理',
+        panelProxiesHelper:
+            '通过反向代理或 CDN 访问时，使用客户端 IP 校验登录、检查访问权限并记录日志。留空则使用直连 IP。',
+        panelProxiesWarning:
+            '仅填写实际使用且会正确设置转发头的反向代理或 CDN 的 IP 或 CIDR，用逗号或换行分隔。范围过大会导致客户端 IP 被伪造。启用访问限制时，请先确认新 IP 已获允许。',
         passkeyTrustedProxiesHelper: '仅当请求来源命中以下 IP/CIDR 时，才信任 Forwarded 与 X-Forwarded-Proto 头',
         passkeyNotSupported: '当前浏览器或环境不支持通行密钥',
         passkeyPrereqTitle: '使用通行密钥需满足以下前置条件',

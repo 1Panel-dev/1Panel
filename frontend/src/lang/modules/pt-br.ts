@@ -4355,6 +4355,10 @@ const message = {
         passkeyHelper: 'Para login rápido, é possível vincular até 5 passkeys',
         passkeyRequireSSL: 'Passkeys exigem domínio vinculado e acesso via HTTPS',
         passkeyTrustedProxies: 'Proxies confiáveis',
+        panelProxiesHelper:
+            'Usa o IP do cliente no login, controle de acesso e logs. Deixe em branco para usar o IP da conexão direta.',
+        panelProxiesWarning:
+            'Informe apenas IPs ou CIDRs de proxies reversos ou CDNs em uso que definam corretamente os cabeçalhos de encaminhamento. Separe com vírgulas ou quebras de linha. Faixas amplas permitem falsificação de IP. Confira a lista de IPs permitidos.',
         passkeyTrustedProxiesHelper:
             'Somente requisições originadas nesses IP/CIDR confiarão em Forwarded e X-Forwarded-Proto para detectar HTTPS',
         passkeyNotSupported: 'O navegador ou ambiente atual não suporta passkeys',

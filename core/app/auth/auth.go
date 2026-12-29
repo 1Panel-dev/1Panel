@@ -85,7 +85,7 @@ func MFALogin(c *gin.Context, info dto.MFALogin, entrance string) (*dto.UserLogi
 }
 
 func BeginMFALogin(c *gin.Context, name, entrance, mfaStatus string) *dto.UserLoginInfo {
-	ip := common.GetRealClientIP(c)
+	ip := common.PanelClientIP(c)
 	mfaSession := initauth.GetMFASessionStore().Set(name, entrance, ip)
 	return &dto.UserLoginInfo{Name: name, MfaStatus: mfaStatus, MfaSession: mfaSession}
 }
@@ -96,7 +96,7 @@ func BeginAuthSourceMFALogin(
 	authSourceID uint,
 	authSourceConfigVersion uint64,
 ) *dto.UserLoginInfo {
-	ip := common.GetRealClientIP(c)
+	ip := common.PanelClientIP(c)
 	mfaSession := initauth.GetMFASessionStore().SetWithAuthSource(
 		name,
 		entrance,
@@ -117,7 +117,7 @@ func BeginAuthSourceMFALoginWithSession(
 	externalSessionExpiresAt time.Time,
 	externalSessionRequired bool,
 ) *dto.UserLoginInfo {
-	ip := common.GetRealClientIP(c)
+	ip := common.PanelClientIP(c)
 	mfaSession := initauth.GetMFASessionStore().SetWithAuthSourceSession(
 		name, entrance, ip, authSource, authSourceID, authSourceConfigVersion,
 		externalIssuer, externalNameID, externalNameIDFormat, externalSessionIndex,
@@ -134,7 +134,7 @@ func VerifyMFALogin(c *gin.Context, sessionID, code, entrance string) (string, s
 	if !ok {
 		return "", "ErrMFA", nil
 	}
-	if session.IP != common.GetRealClientIP(c) {
+	if session.IP != common.PanelClientIP(c) {
 		return "", "ErrMFA", nil
 	}
 	if session.Entrance != entrance {
