@@ -470,7 +470,7 @@ const getAcmeAccounts = async () => {
 };
 
 const getDnsAccounts = async () => {
-    const res = await searchDnsAccount(dnsReq);
+    const res = await searchDnsAccount({ ...dnsReq, summaryOnly: true });
     dnsAccounts.value = res.data.items || [];
     if (dnsAccounts.value.length > 0 && ssl.value.dnsAccountId == undefined) {
         ssl.value.dnsAccountId = res.data.items[0].id;

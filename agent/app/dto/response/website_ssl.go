@@ -20,7 +20,8 @@ type WebsiteAcmeAccountDTO struct {
 
 type WebsiteDnsAccountDTO struct {
 	model.WebsiteDnsAccount
-	Authorization map[string]string `json:"authorization"`
+	RecordManagement bool              `json:"recordManagement"`
+	Authorization    map[string]string `json:"authorization"`
 }
 
 type WebsiteCADTO struct {

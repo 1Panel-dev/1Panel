@@ -1,8 +1,6 @@
 package service
 
 import (
-	"encoding/json"
-
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/buserr"
@@ -29,8 +27,11 @@ func (w WebsiteDnsRecordService) client(accountID uint) (dns.Client, error) {
 	if err != nil || account == nil {
 		return nil, buserr.New("ErrDnsAccountNotFound")
 	}
-	auth := make(map[string]string)
-	if err := json.Unmarshal([]byte(account.Authorization), &auth); err != nil {
+	if !dns.IsSupported(account.Type) {
+		return nil, buserr.New("ErrDnsRecordUnsupported")
+	}
+	auth, err := dnsAuthorization(account)
+	if err != nil {
 		return nil, err
 	}
 	return dns.NewClient(account.Type, auth)
@@ -56,6 +57,7 @@ func toDnsRecord(req request.DnsRecordOperate) dns.Record {
 	// Negative values select provider defaults. Zero is a valid DNS TTL or MX priority.
 	record := dns.Record{
 		ID:       req.ID,
+		Revision: req.Revision,
 		Name:     req.Name,
 		Type:     req.Type,
 		Value:    req.Value,
@@ -95,5 +97,5 @@ func (w WebsiteDnsRecordService) DeleteRecord(req request.DnsRecordDelete) error
 	if err != nil {
 		return err
 	}
-	return client.DeleteRecord(dns.Zone{ID: req.ZoneID, Name: req.ZoneName}, dns.Record{ID: req.ID, Name: req.Name, Type: req.Type})
+	return client.DeleteRecord(dns.Zone{ID: req.ZoneID, Name: req.ZoneName}, dns.Record{ID: req.ID, Revision: req.Revision, Name: req.Name, Type: req.Type})
 }

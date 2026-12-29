@@ -227,6 +227,7 @@ export namespace Website {
     }
 
     export interface DnsAccount extends CommonModel {
+        recordManagement?: boolean;
         name: string;
         type: string;
         authorization: object;
@@ -256,6 +257,7 @@ export namespace Website {
     }
 
     export interface DnsRecord {
+        revision?: string;
         id: string;
         name: string;
         type: string;
@@ -279,6 +281,7 @@ export namespace Website {
     }
 
     export interface DnsRecordOperate extends DnsRecordSearch {
+        revision?: string;
         id?: string;
         name: string;
         type: string;
@@ -290,6 +293,7 @@ export namespace Website {
     }
 
     export interface DnsRecordDelete extends DnsRecordSearch {
+        revision?: string;
         id: string;
         name: string;
         type: string;

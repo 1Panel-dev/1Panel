@@ -11,6 +11,7 @@ type DnsRecordSearch struct {
 }
 
 type DnsRecordOperate struct {
+	Revision  string `json:"revision"`
 	AccountID uint   `json:"accountId" validate:"required"`
 	ZoneID    string `json:"zoneId" validate:"required"`
 	ZoneName  string `json:"zoneName" validate:"required"`
@@ -25,6 +26,7 @@ type DnsRecordOperate struct {
 }
 
 type DnsRecordDelete struct {
+	Revision  string `json:"revision"`
 	AccountID uint   `json:"accountId" validate:"required"`
 	ZoneID    string `json:"zoneId" validate:"required"`
 	ZoneName  string `json:"zoneName" validate:"required"`

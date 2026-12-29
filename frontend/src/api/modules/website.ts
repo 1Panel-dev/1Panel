@@ -87,7 +87,7 @@ export const updateNginxConfig = (req: Website.NginxConfigReq) => {
     return http.post<any>(`/websites/config/update`, req);
 };
 
-export const searchDnsAccount = (req: ReqPage) => {
+export const searchDnsAccount = (req: ReqPage & { summaryOnly?: boolean }) => {
     return http.post<ResPage<Website.DnsAccount>>(`/websites/dns/search`, req);
 };
 

@@ -8,24 +8,25 @@
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordHost')" prop="name">
                 <el-input v-model.trim="record.name" :disabled="record.deleteProtected" />
+                <span class="input-help">{{ $t('website.dnsRecordHostHelper') }}</span>
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordValue')" prop="value">
                 <div class="flex w-full gap-2">
-                    <el-input
-                        class="flex-1"
-                        v-model.trim="record.value"
-                        :type="accountType === 'AWSRoute53' ? 'textarea' : 'text'"
-                    />
+                    <el-input class="flex-1" v-model.trim="record.value" :type="multiValue ? 'textarea' : 'text'" />
                     <el-button v-if="['A', 'AAAA'].includes(record.type)" :loading="ipLoading" @click="useServerIP">
                         {{ $t('website.dnsRecordUseIP') }}
                     </el-button>
                 </div>
-                <span class="input-help" v-if="accountType === 'AWSRoute53'">
-                    {{ $t(route53MX ? 'website.dnsRecordMxHelper' : 'website.dnsRecordValueHelper') }}
+                <span class="input-help" v-if="multiValue">
+                    {{
+                        $t(multiValueMX ? 'website.dnsRecordMxHelper' : 'website.dnsRecordValueHelper', [
+                            accountType === 'HuaweiCloud' ? $t('website.huaweicloud') : 'Route 53',
+                        ])
+                    }}
                 </span>
             </el-form-item>
             <el-form-item :label="$t('website.dnsRecordTTL')" prop="ttl">
-                <el-input-number v-model="record.ttl" :min="0" :max="2147483647" />
+                <el-input-number v-model="record.ttl" :min="accountType === 'HuaweiCloud' ? 1 : 0" :max="2147483647" />
                 <span class="input-help" v-if="accountType === 'CloudFlare'">
                     {{ $t('website.dnsRecordCfTTLHelper') }}
                 </span>
@@ -33,7 +34,7 @@
             <el-form-item
                 :label="$t('website.dnsRecordPriority')"
                 prop="priority"
-                v-if="record.type === 'MX' && !route53MX"
+                v-if="record.type === 'MX' && !multiValueMX"
             >
                 <el-input-number v-model="record.priority" :min="0" :max="65535" />
             </el-form-item>
@@ -73,7 +74,7 @@ import { getAgentSettingInfo } from '@/api/modules/setting';
 import { useGlobalStore } from '@/composables/useGlobalStore';
 import { FormInstance, FormRules } from 'element-plus';
 import { computed, ref } from 'vue';
-import { commentLength, validRoute53MX } from '../validation';
+import { commentLength, validMultiValueMX } from '../validation';
 
 interface RecordProps {
     mode: string;
@@ -83,7 +84,10 @@ interface RecordProps {
     form?: Website.DnsRecord;
 }
 
-const recordTypes = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS'];
+const commonTypes = ['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'NS'];
+const recordTypes = computed(() =>
+    accountType.value === 'HuaweiCloud' ? [...commonTypes, 'SRV', 'CAA'] : commonTypes,
+);
 const open = ref(false);
 const loading = ref(false);
 const mode = ref('create');
@@ -106,7 +110,8 @@ const emptyRecord = (): Website.DnsRecord => ({
     remark: '',
 });
 const record = ref<Website.DnsRecord>(emptyRecord());
-const route53MX = computed(() => accountType.value === 'AWSRoute53' && record.value.type === 'MX');
+const multiValue = computed(() => ['AWSRoute53', 'HuaweiCloud'].includes(accountType.value));
+const multiValueMX = computed(() => multiValue.value && record.value.type === 'MX');
 const canProxy = computed(
     () => accountType.value === 'CloudFlare' && ['A', 'AAAA', 'CNAME'].includes(record.value.type),
 );
@@ -117,7 +122,7 @@ const rules: FormRules = {
         Rules.requiredInput,
         {
             validator: (_rule, value, done) => {
-                if (route53MX.value && !validRoute53MX(value))
+                if (multiValueMX.value && !validMultiValueMX(value))
                     return done(new Error(i18n.global.t('website.dnsRecordMxHelper')));
                 done();
             },
@@ -155,7 +160,11 @@ const useServerIP = async () => {
             MsgError(i18n.global.t('website.dnsRecordUseIPMismatch', [ip]));
             return;
         }
-        record.value.value = ip;
+        if (accountType.value === 'HuaweiCloud' && record.value.value) {
+            record.value.value = [...new Set([...record.value.value.split('\n'), ip])].join('\n');
+        } else {
+            record.value.value = ip;
+        }
         recordForm.value?.clearValidate('value');
     } finally {
         ipLoading.value = false;

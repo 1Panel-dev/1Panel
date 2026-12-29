@@ -10,17 +10,21 @@ import (
 // @Tags Website DNS
 // @Summary Page website dns accounts
 // @Accept json
-// @Param request body dto.PageInfo true "request"
+// @Param request body request.WebsiteDnsAccountSearch true "request"
 // @Success 200 {object} dto.PageResult
 // @Security ApiKeyAuth
 // @Security Timestamp
 // @Router /websites/dns/search [post]
 func (b *BaseApi) PageWebsiteDnsAccount(c *gin.Context) {
-	var req dto.PageInfo
+	var req request.WebsiteDnsAccountSearch
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
-	total, accounts, err := websiteDnsAccountService.Page(req)
+	page := websiteDnsAccountService.Page
+	if req.SummaryOnly {
+		page = websiteDnsAccountService.Summary
+	}
+	total, accounts, err := page(req.PageInfo)
 	if err != nil {
 		helper.InternalServer(c, err)
 		return
