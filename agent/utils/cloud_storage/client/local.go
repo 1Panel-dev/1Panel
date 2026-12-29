@@ -58,7 +58,7 @@ func (c localClient) Upload(ctx context.Context, src, target string) (bool, erro
 	}
 
 	if err := fileOp.CopyAndReNameWithContext(ctx, src, target, "", true); err != nil {
-		return false, fmt.Errorf("cp file failed, err: %v", err)
+		return false, fmt.Errorf("cp file failed, err: %w", err)
 	}
 	return true, nil
 }

@@ -1,4 +1,6 @@
 # 基本エラー
+ErrBackupDiskSpace: '空き容量またはクォータ不足のためバックアップの書き込みを停止しました（{{ .path }}、空き：{{ .available }}、確保：{{ .reserve }}{{ if .required }}、書き込み：{{ .required }}{{ end }}）'
+ErrBackupDiskSpaceCheck: 'バックアップ先 {{ .path }} の空き容量を確認できません'
 ErrInvalidParams: '不正なリクエスト{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'MCP カスタム引数の形式が正しくありません'
 ErrMcpGatewayArgsConflict: '引数 {{ .name }} は 1Panel によって管理されているため、カスタム引数には設定できません'

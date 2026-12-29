@@ -303,6 +303,22 @@ func (s *SubTask) Execute() error {
 	return err
 }
 
+type nonRetryable struct{ error }
+
+func (e nonRetryable) Unwrap() error { return e.error }
+
+func NonRetryable(err error) error {
+	if err == nil || IsNonRetryable(err) {
+		return err
+	}
+	return nonRetryable{err}
+}
+
+func IsNonRetryable(err error) bool {
+	var target nonRetryable
+	return errors.As(err, &target)
+}
+
 func (s *SubTask) executeWithContext(subTaskName string) error {
 	parentCtx := s.RootTask.TaskCtx
 	if parentCtx == nil {
@@ -357,9 +373,13 @@ func (s *SubTask) executeWithContext(subTaskName string) error {
 			return nil
 		}
 
-		if i == s.Retry {
+		stopRetry := IsNonRetryable(err)
+		if i == s.Retry || stopRetry {
 			if s.Rollback != nil {
 				s.Rollback(s.RootTask)
+			}
+			if stopRetry {
+				return err
 			}
 		}
 		select {

@@ -1,4 +1,6 @@
 # ralat asas
+ErrBackupDiskSpace: 'Penulisan sandaran dihentikan: ruang atau kuota tidak mencukupi di {{ .path }} (tersedia: {{ .available }}, rizab: {{ .reserve }}{{ if .required }}, untuk ditulis: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: 'Tidak dapat menyemak ruang tersedia untuk sandaran di {{ .path }}'
 ErrInvalidParams: 'Permintaan tidak sah{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'Format argumen tersuai MCP tidak sah'
 ErrMcpGatewayArgsConflict: 'Argumen {{ .name }} diurus oleh 1Panel dan tidak boleh ditetapkan dalam argumen tersuai'

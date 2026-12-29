@@ -1,4 +1,6 @@
 # 基礎錯誤
+ErrBackupDiskSpace: '磁碟空間或配額不足，已停止寫入備份（路徑：{{ .path }}，可用：{{ .available }}，需保留：{{ .reserve }}{{ if .required }}，待寫入：{{ .required }}{{ end }}）'
+ErrBackupDiskSpaceCheck: '無法檢查備份路徑 {{ .path }} 的可用空間'
 ErrInvalidParams: '請求參數錯誤{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'MCP 自訂參數格式錯誤'
 ErrMcpGatewayArgsConflict: '參數 {{ .name }} 由 1Panel 管理，不能在自訂參數中設定'

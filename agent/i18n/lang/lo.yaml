@@ -1,3 +1,5 @@
+ErrBackupDiskSpace: 'ຢຸດຂຽນຂໍ້ມູນສຳຮອງແລ້ວ: ພື້ນທີ່ ຫຼື ໂຄຕາບໍ່ພຽງພໍທີ່ {{ .path }} (ວ່າງ: {{ .available }}, ຕ້ອງສະຫງວນ: {{ .reserve }}{{ if .required }}, ຂຽນ: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: 'ບໍ່ສາມາດກວດພື້ນທີ່ວ່າງສຳລັບສຳຮອງຂໍ້ມູນທີ່ {{ .path }}'
 ErrInvalidParams: 'ຄຳຮ້ອງຂໍບໍ່ຖືກຕ້ອງ{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'ຮູບແບບອາກິວເມັນ MCP ກຳນົດເອງບໍ່ຖືກຕ້ອງ'
 ErrMcpGatewayArgsConflict: 'ອາກິວເມັນ {{ .name }} ຖືກຈັດການໂດຍ 1Panel ແລະ ບໍ່ສາມາດຕັ້ງຄ່າໃນອາກິວເມັນກຳນົດເອງໄດ້'

@@ -1,4 +1,6 @@
 # base errors
+ErrBackupDiskSpace: 'Backup write stopped: insufficient disk space or quota at {{ .path }} (available: {{ .available }}, reserve: {{ .reserve }}{{ if .required }}, write: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: 'Cannot check available backup space at {{ .path }}'
 ErrInvalidParams: 'Bad request{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'Invalid MCP custom argument format'
 ErrMcpGatewayArgsConflict: 'Argument {{ .name }} is managed by 1Panel and cannot be set in custom arguments'

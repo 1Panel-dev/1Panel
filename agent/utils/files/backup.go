@@ -128,7 +128,7 @@ func preserveBackupMetadata(out, in *os.File, info os.FileInfo) error {
 
 // CopyBackupSnapshot copies a fixed prefix from an already verified log descriptor.
 func CopyBackupSnapshot(ctx context.Context, src *os.File, dst string, size int64) error {
-	if err := checkBackupSpace(filepath.Dir(dst), uint64(size)); err != nil {
+	if err := checkBackupInput(ctx, filepath.Dir(dst), uint64(size)); err != nil {
 		return err
 	}
 	out, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
@@ -136,11 +136,39 @@ func CopyBackupSnapshot(ctx context.Context, src *os.File, dst string, size int6
 		return err
 	}
 	_, err = io.CopyN(out, NewContextReader(ctx, src), size)
-	closeErr := out.Close()
-	if err != nil {
-		return err
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
 	}
-	return closeErr
+	return checkBackupOutput(ctx, filepath.Dir(dst), err)
+}
+
+type backupSpaceKey struct{}
+type spaceCheck func(string, uint64, error) error
+
+func WithBackupSpaceCheck(ctx context.Context, check func(string, uint64, error) error) context.Context {
+	return context.WithValue(ctx, backupSpaceKey{}, spaceCheck(check))
+}
+
+func checkBackupInput(ctx context.Context, dir string, required uint64) error {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if check, ok := ctx.Value(backupSpaceKey{}).(spaceCheck); ok {
+			return check(dir, required, nil)
+		}
+	}
+	return checkBackupSpace(dir, required)
+}
+
+// Check before removing partial output: cleanup can hide a full filesystem.
+func checkBackupOutput(ctx context.Context, dir string, err error) error {
+	if ctx != nil && ctx.Err() == nil {
+		if check, ok := ctx.Value(backupSpaceKey{}).(spaceCheck); ok {
+			return check(dir, 0, err)
+		}
+	}
+	return err
 }
 
 // Count known file sizes without walking entire trees before staging.

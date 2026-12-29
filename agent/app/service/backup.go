@@ -532,7 +532,7 @@ accounts:
 				}
 				err = ctxErr
 			} else if account != downloadAccount {
-				if i == retry {
+				if i == retry || task.IsNonRetryable(err) {
 					break
 				}
 				continue

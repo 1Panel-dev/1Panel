@@ -1,4 +1,6 @@
 # базовые ошибки
+ErrBackupDiskSpace: 'Запись резервной копии остановлена: недостаточно места или квоты на {{ .path }} (доступно: {{ .available }}, резерв: {{ .reserve }}{{ if .required }}, для записи: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: 'Не удалось проверить свободное место для резервной копии на {{ .path }}'
 ErrInvalidParams: 'Неверный запрос{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'Неверный формат пользовательских аргументов MCP'
 ErrMcpGatewayArgsConflict: 'Аргумент {{ .name }} управляется 1Panel и не может быть задан в пользовательских аргументах'

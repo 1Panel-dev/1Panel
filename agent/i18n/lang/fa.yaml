@@ -1,4 +1,6 @@
 # خطاهای پایه
+ErrBackupDiskSpace: 'نوشتن پشتیبان به دلیل کمبود فضا یا سهمیه در {{ .path }} متوقف شد (آزاد: {{ .available }}، ذخیره: {{ .reserve }}{{ if .required }}، نوشتن: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: 'بررسی فضای آزاد مسیر پشتیبان {{ .path }} ممکن نیست'
 ErrInvalidParams: 'درخواست نامعتبر{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'قالب آرگومان‌های سفارشی MCP نامعتبر است'
 ErrMcpGatewayArgsConflict: 'آرگومان {{ .name }} توسط 1Panel مدیریت می‌شود و نمی‌توان آن را در آرگومان‌های سفارشی تنظیم کرد'
