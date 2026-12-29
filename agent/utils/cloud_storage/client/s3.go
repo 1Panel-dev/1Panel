@@ -112,6 +112,10 @@ func (s *s3Client) Size(path string) (int64, error) {
 func (s s3Client) Delete(path string) (bool, error) {
 	ctx, cancel := s.ctx(s3DefaultTimeout)
 	defer cancel()
+	return s.DeleteWithContext(ctx, path)
+}
+
+func (s s3Client) DeleteWithContext(ctx context.Context, path string) (bool, error) {
 	if err := s.client.RemoveObject(ctx, s.bucket, path, minio.RemoveObjectOptions{}); err != nil {
 		return false, err
 	}

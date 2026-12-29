@@ -40,7 +40,7 @@ func (c *Client) reqWithContext(ctx context.Context, method, path string, body i
 		}
 
 		if rs, err = c.c.Do(r); err != nil {
-			err = fmt.Errorf("do request for resp with uri: %s, method: %s failed, err: %v", uri, method, err)
+			err = fmt.Errorf("do request for resp with uri: %s, method: %s failed, err: %w", uri, method, err)
 			return
 		}
 

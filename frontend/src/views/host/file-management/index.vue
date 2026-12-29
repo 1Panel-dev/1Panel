@@ -373,7 +373,7 @@
                                         {{ formatFileSize(hostMount[0]?.free) }}
                                     </el-button>
                                 </template>
-                                <template v-else>
+                                <template v-else-if="hostMount.length > 1">
                                     <el-dropdown>
                                         <el-button class="btn">
                                             {{ hostMount[0]?.path }} ({{ $t('file.root') }})
@@ -2396,7 +2396,7 @@ const isDecompressFile = (row: File.File) => {
 const getHostMount = async () => {
     try {
         const res = await searchHostMount();
-        hostMount.value = res.data;
+        hostMount.value = res.data ?? [];
     } catch (error) {
         console.error('Error fetching host mount:', error);
     }

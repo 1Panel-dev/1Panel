@@ -104,11 +104,15 @@ func (o ossClient) Size(path string) (int64, error) {
 }
 
 func (o ossClient) Delete(path string) (bool, error) {
+	return o.DeleteWithContext(context.Background(), path)
+}
+
+func (o ossClient) DeleteWithContext(ctx context.Context, path string) (bool, error) {
 	bucket, err := o.client.Bucket(o.bucketStr)
 	if err != nil {
 		return false, err
 	}
-	if err := bucket.DeleteObject(path); err != nil {
+	if err := bucket.DeleteObject(path, osssdk.WithContext(ctx)); err != nil {
 		return false, err
 	}
 	return true, nil

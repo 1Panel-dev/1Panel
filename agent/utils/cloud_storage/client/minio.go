@@ -82,6 +82,10 @@ func (m minIoClient) Size(path string) (int64, error) {
 func (m minIoClient) Delete(path string) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), s3DefaultTimeout)
 	defer cancel()
+	return m.DeleteWithContext(ctx, path)
+}
+
+func (m minIoClient) DeleteWithContext(ctx context.Context, path string) (bool, error) {
 	info, err := m.client.StatObject(ctx, m.bucket, path, minio.StatObjectOptions{})
 	if err != nil {
 		return false, err

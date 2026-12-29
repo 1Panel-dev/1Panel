@@ -235,7 +235,7 @@ ErrBackupMatch: 'Fail sandaran tidak sepadan dengan beberapa data tapak web sema
 ErrBackupExist: 'Bahagian sepadan data sumber dalam fail sandaran tidak wujud {{ .detail }}'
 ErrPHPResource: 'Persekitaran operasi tempatan tidak menyokong penukaran'
 ErrPathPermission: 'Folder dengan keizinan bukan 1000:1000 telah dikesan dalam direktori indeks, yang mungkin menyebabkan ralat dinafikan Akses pada tapak web. Sila klik butang Simpan di atas'
-ErrDomainIsUsed: 'Nama domain telah digunakan oleh tapak web [{{ .name }}]'
+ErrDomainIsUsed: 'Nama domain{{ if .address }} [{{ .address }}]{{ end }} telah digunakan oleh tapak web [{{ .name }}]'
 ErrDomainFormat: 'Format nama domain {{ .name }} tidak betul'
 ErrDefaultAlias: 'lalai ialah kod simpanan, sila gunakan kod lain'
 ErrParentWebsite: 'Anda perlu memadamkan subtapak {{ .name }} dahulu'

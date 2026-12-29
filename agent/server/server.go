@@ -114,16 +114,11 @@ func Start() {
 	hook.InitAlertTask()
 	kvm.Init()
 
-	rootRouter := router.Routers()
-
-	server := &http.Server{
-		Handler: rootRouter,
-	}
-
-	if global.CONF.Base.Mode != "stable" {
-		gin.SetMode(gin.DebugMode)
-	} else {
+	if global.CONF.Base.Mode == "stable" {
 		gin.SetMode(gin.ReleaseMode)
+	}
+	server := &http.Server{
+		Handler: router.Routers(),
 	}
 
 	if global.IsMaster {

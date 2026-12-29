@@ -22,6 +22,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/utils/cloud_storage"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/google/uuid"
@@ -59,7 +60,6 @@ func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, t
 					return err
 				} else {
 					task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-					cleanAccountMap(accountMap)
 					return nil
 				}
 			}
@@ -72,7 +72,6 @@ func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, t
 					return err
 				}
 				task.Log(i18n.GetMsgWithDetail("IgnoreUploadErr", err.Error()))
-				cleanAccountMap(accountMap)
 				return nil
 			}
 			record.FileDir = path.Dir(dst)
@@ -81,7 +80,6 @@ func (u *CronjobService) handleApp(cronjob model.Cronjob, startTime time.Time, t
 				return err
 			}
 			u.removeExpiredBackup(cronjob, accountMap, record)
-			cleanAccountMap(accountMap)
 			return nil
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
@@ -121,7 +119,6 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 					return err
 				} else {
 					task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-					cleanAccountMap(accountMap)
 					return nil
 				}
 			}
@@ -134,7 +131,6 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 					return err
 				}
 				task.Log(i18n.GetMsgWithDetail("IgnoreUploadErr", err.Error()))
-				cleanAccountMap(accountMap)
 				return nil
 			}
 			record.FileDir = path.Dir(dst)
@@ -143,7 +139,6 @@ func (u *CronjobService) handleWebsite(cronjob model.Cronjob, startTime time.Tim
 				return err
 			}
 			u.removeExpiredBackup(cronjob, accountMap, record)
-			cleanAccountMap(accountMap)
 			return nil
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
@@ -199,7 +194,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 						return err
 					} else {
 						task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-						cleanAccountMap(accountMap)
 						return nil
 					}
 				}
@@ -210,7 +204,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 						return err
 					} else {
 						task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-						cleanAccountMap(accountMap)
 						return nil
 					}
 				}
@@ -221,7 +214,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 						return err
 					} else {
 						task.Log(i18n.GetMsgWithDetail("IgnoreBackupErr", err.Error()))
-						cleanAccountMap(accountMap)
 						return nil
 					}
 				}
@@ -235,7 +227,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 					return err
 				}
 				task.Log(i18n.GetMsgWithDetail("IgnoreUploadErr", err.Error()))
-				cleanAccountMap(accountMap)
 				return nil
 			}
 			record.FileDir = path.Dir(dst)
@@ -244,7 +235,6 @@ func (u *CronjobService) handleDatabase(cronjob model.Cronjob, startTime time.Ti
 				return err
 			}
 			u.removeExpiredBackup(cronjob, accountMap, record)
-			cleanAccountMap(accountMap)
 			return nil
 		}, nil, int(cronjob.RetryTimes), time.Duration(cronjob.Timeout)*time.Second)
 	}
@@ -315,7 +305,9 @@ func (u *CronjobService) scheduleArchive(job model.Cronjob, t *task.Task, label,
 		if err != nil {
 			return err
 		}
-		u.removeExpiredBackup(job, clients, record)
+		if ctx.Err() == nil {
+			u.removeExpiredBackup(job, clients, record)
+		}
 		return nil
 	}, nil, int(job.RetryTimes), 0)
 	return nil
@@ -346,11 +338,11 @@ func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob
 		}
 		accounts[id] = account
 	}
-	err := uploadWithMapWithContext(ctx, *t, accounts, src, dst, job.SourceAccountIDs, job.DownloadAccountID, job.RetryTimes, false, false)
+	confirmed, err := uploadBackupAccounts(ctx, *t, accounts, src, dst, job.SourceAccountIDs, job.DownloadAccountID, job.RetryTimes, false, false)
 	var uploaded []string
-	for _, id := range strings.Split(job.SourceAccountIDs, ",") {
+	for _, id := range confirmed {
 		account := accounts[id]
-		if target, local := localTargets[id]; local && account.hasBackup {
+		if target, local := localTargets[id]; local {
 			if err != nil || ctx.Err() != nil {
 				continue
 			}
@@ -359,11 +351,7 @@ func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob
 				continue
 			}
 		}
-		if account.hasBackup {
-			uploaded = append(uploaded, id)
-		} else if id != "" {
-			t.Logf("Backup unavailable on account %s: %s", id, dst)
-		}
+		uploaded = append(uploaded, id)
 	}
 	if err == nil {
 		err = ctx.Err()
@@ -388,7 +376,9 @@ func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob
 				target = local
 				cleanupErr = os.Remove(target)
 			} else {
-				_, cleanupErr = account.client.Delete(target)
+				cleanupCtx, cancel := context.WithTimeout(context.Background(), cronjobCleanupTimeout)
+				_, cleanupErr = cloud_storage.DeleteWithContext(cleanupCtx, account.client, target)
+				cancel()
 			}
 			if cleanupErr != nil {
 				t.Logf("Failed to remove unrecorded backup %s on account %s: %v", target, id, cleanupErr)
@@ -671,11 +661,4 @@ func simplifiedFileName(name string) string {
 	name = strings.ReplaceAll(name, ">", "_")
 	name = strings.ReplaceAll(name, "|", "_")
 	return name
-}
-
-func cleanAccountMap(accountMap map[string]backupClientHelper) {
-	for key, val := range accountMap {
-		val.hasBackup = false
-		accountMap[key] = val
-	}
 }

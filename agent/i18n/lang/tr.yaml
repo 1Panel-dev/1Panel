@@ -235,7 +235,7 @@ ErrBackupMatch: 'Yedekleme dosyası mevcut web sitesi verilerinin bir kısmıyla
 ErrBackupExist: 'Yedekleme dosyasındaki kaynak verilerin karşılık gelen kısmı mevcut değil {{ .detail }}'
 ErrPHPResource: 'Yerel işletim ortamı değiştirmeyi desteklemiyor'
 ErrPathPermission: 'Dizin dizininde 1000:1000 olmayan izinlere sahip bir klasör tespit edildi, bu web sitesinde Erişim reddedildi hatasına neden olabilir. Lütfen yukarıdaki Kaydet düğmesine tıklayın'
-ErrDomainIsUsed: 'Alan adı zaten [{{ .name }}] web sitesi tarafından kullanılıyor'
+ErrDomainIsUsed: 'Alan adı{{ if .address }} [{{ .address }}]{{ end }} zaten [{{ .name }}] web sitesi tarafından kullanılıyor'
 ErrDomainFormat: '{{ .name }} alan adı formatı yanlış'
 ErrDefaultAlias: 'default ayrılmış bir kod, lütfen başka bir kod kullanın'
 ErrParentWebsite: 'Önce {{ .name }} alt sitesini silmeniz gerekiyor'

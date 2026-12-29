@@ -235,7 +235,7 @@ ErrBackupMatch: '백업 파일이 현재 웹사이트 데이터 중 일부 {{ .d
 ErrBackupExist: '백업 파일에 있는 소스 데이터의 해당 부분이 존재하지 않습니다 {{ .detail }}'
 ErrPHPResource: '로컬 운영 환경이 전환을 지원하지 않습니다'
 ErrPathPermission: '인덱스 디렉토리에서 1000:1000이 아닌 권한을 가진 폴더가 감지되었습니다. 이로 인해 웹사이트에서 액세스 거부 오류가 발생할 수 있습니다. 위의 저장 버튼을 클릭해주세요.'
-ErrDomainIsUsed: '[{{ .name }}] 웹사이트에서 이미 도메인 이름을 사용하고 있습니다.'
+ErrDomainIsUsed: '[{{ .name }}] 웹사이트에서 이미{{ if .address }} [{{ .address }}]{{ end }} 도메인 이름을 사용하고 있습니다.'
 ErrDomainFormat: '{{ .name }} 도메인 이름 형식이 올바르지 않습니다'
 ErrDefaultAlias: '기본값은 예약된 코드입니다. 다른 코드를 사용하세요'
 ErrParentWebsite: '먼저 하위 사이트 {{ .name }}을 삭제해야 합니다.'

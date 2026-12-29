@@ -50,15 +50,21 @@ func (g *googleDriveClient) Size(pathItem string) (int64, error) {
 }
 
 func (g *googleDriveClient) Delete(pathItem string) (bool, error) {
+	return g.DeleteWithContext(context.Background(), pathItem)
+}
+
+func (g *googleDriveClient) DeleteWithContext(ctx context.Context, pathItem string) (bool, error) {
 	pathItem = path.Join("root", pathItem)
-	fileInfo, err := g.loadFileWithName(pathItem)
+	fileInfo, err := g.loadFileWithNameContext(ctx, pathItem)
 	if err != nil {
 		return false, err
 	}
 	if len(fileInfo.ID) == 0 {
 		return false, fmt.Errorf("no such file %s", pathItem)
 	}
-	if _, err = g.googleRequest("https://www.googleapis.com/drive/v3/files/"+fileInfo.ID, http.MethodDelete, nil, nil); err != nil {
+	if _, err = g.googleRequest("https://www.googleapis.com/drive/v3/files/"+fileInfo.ID, http.MethodDelete, func(req *resty.Request) {
+		req.SetContext(ctx)
+	}, nil); err != nil {
 		return false, err
 	}
 	return true, nil
@@ -286,6 +292,10 @@ func (g *googleDriveClient) handleDownload(urlItem string, target string) error 
 }
 
 func (g *googleDriveClient) loadFileWithName(pathItem string) (googleFile, error) {
+	return g.loadFileWithNameContext(context.Background(), pathItem)
+}
+
+func (g *googleDriveClient) loadFileWithNameContext(ctx context.Context, pathItem string) (googleFile, error) {
 	pathItems := strings.Split(pathItem, "/")
 	var (
 		fileInfos []googleFile
@@ -296,7 +306,7 @@ func (g *googleDriveClient) loadFileWithName(pathItem string) (googleFile, error
 		if len(pathItems[i]) == 0 {
 			continue
 		}
-		fileInfos, err = g.loadFileWithParentID(parentID)
+		fileInfos, err = g.loadFileWithParentIDContext(ctx, parentID)
 		if err != nil {
 			return googleFile{}, err
 		}

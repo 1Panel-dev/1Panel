@@ -77,6 +77,15 @@ func (s upClient) Size(path string) (int64, error) {
 	return fileInfo.Size, nil
 }
 
+func (s upClient) DeleteWithContext(ctx context.Context, path string) (bool, error) {
+	client := *s.client
+	tr := &http.Transport{}
+	defer tr.CloseIdleConnections()
+	client.SetHTTPClient(&http.Client{Transport: deadlineTransport{ctx: ctx, base: tr}})
+	s.client = &client
+	return s.Delete(path)
+}
+
 func (s upClient) Delete(path string) (bool, error) {
 	if err := s.client.Delete(&upyun.DeleteObjectConfig{
 		Path: path,

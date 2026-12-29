@@ -254,7 +254,11 @@
                                 </el-table-column>
                                 <el-table-column :label="$t('commons.table.status')" prop="state" width="120">
                                     <template #default="{ row }">
-                                        <Status :key="row.state" :status="row.state"></Status>
+                                        <ContainerStatusMenu
+                                            :key="row.containerID"
+                                            :state="row.state"
+                                            @operate="onContainerOperate($event, row)"
+                                        />
                                     </template>
                                 </el-table-column>
                                 <el-table-column :label="$t('container.source')" show-overflow-tooltip prop="resource">
@@ -522,8 +526,9 @@
             </template>
         </LayoutContent>
 
+        <OpDialog ref="containerOpRef" @search="search('stats')" />
         <TaskLog ref="taskLogRef" width="70%" @close="!isOnCreate && search('stats')">
-            <template #task-footer>
+            <template v-if="isOnCreate" #task-footer>
                 <el-button @click="handleClose">{{ $t('commons.table.backToList') }}</el-button>
                 <el-button type="primary" @click="closeTask">{{ $t('commons.table.keepEdit') }}</el-button>
             </template>
@@ -578,6 +583,8 @@ import CodemirrorPro from '@/components/codemirror-pro/index.vue';
 import ContainerLog from '@/components/log/container/index.vue';
 import TaskLog from '@/components/log/task/index.vue';
 import FileList from '@/components/file-list/index.vue';
+import ContainerStatusMenu from '@/views/container/container/status-menu.vue';
+import { containerOperationDialog } from '@/views/container/container/operation';
 import ContainerInspectDialog from '@/views/container/container/inspect/index.vue';
 import TerminalDialog from '@/views/container/container/terminal/index.vue';
 import ContainerLogDialog from '@/components/log/container-drawer/index.vue';
@@ -620,6 +627,7 @@ const composeContainers = computed(() => currentCompose.value?.containers || [])
 const composeContent = ref('');
 
 const dialogDelRef = ref();
+const containerOpRef = ref();
 const containerInspectRef = ref();
 const terminalDialogRef = ref();
 const containerLogDialogRef = ref();
@@ -1069,6 +1077,12 @@ const operateLoading = ref(false);
 const pendingOperation = ref<'up' | 'stop' | 'restart' | 'rebuild'>('rebuild');
 const operateTarget = ref({ name: '', path: '' });
 const operateForcePull = ref(false);
+
+const onContainerOperate = (operation: string, row: Container.ComposeContainer) => {
+    containerOpRef.value.acceptParams(
+        containerOperationDialog(operation, [row.name], isAppStoreCompose.value, openTaskLog),
+    );
+};
 
 const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', row: any) => {
     if (operateLoading.value) return;

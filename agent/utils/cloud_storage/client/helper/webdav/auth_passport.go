@@ -1,6 +1,7 @@
 package webdav
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -16,12 +17,16 @@ type PassportAuth struct {
 }
 
 func NewPassportAuth(c *http.Client, user, pw, partnerURL string, header *http.Header) (Authenticator, error) {
+	return newPassportAuth(context.Background(), c, user, pw, partnerURL, header)
+}
+
+func newPassportAuth(ctx context.Context, c *http.Client, user, pw, partnerURL string, header *http.Header) (Authenticator, error) {
 	p := &PassportAuth{
 		user:            user,
 		pw:              pw,
 		inhibitRedirect: true,
 	}
-	err := p.genCookies(c, partnerURL, header)
+	err := p.genCookies(ctx, c, partnerURL, header)
 	return p, err
 }
 
@@ -42,7 +47,7 @@ func (p *PassportAuth) Verify(c *http.Client, rs *http.Response, path string) (r
 	case 301, 302, 307, 308:
 		redo = true
 		if rs.Header.Get("Www-Authenticate") != "" {
-			err = p.genCookies(c, rs.Request.URL.String(), &rs.Header)
+			err = p.genCookies(rs.Request.Context(), c, rs.Request.URL.String(), &rs.Header)
 		} else {
 			p.inhibitRedirect = false
 		}
@@ -72,7 +77,7 @@ func (p *PassportAuth) String() string {
 	return fmt.Sprintf("PassportAuth login: %s", p.user)
 }
 
-func (p *PassportAuth) genCookies(c *http.Client, partnerUrl string, header *http.Header) error {
+func (p *PassportAuth) genCookies(ctx context.Context, c *http.Client, partnerUrl string, header *http.Header) error {
 	baseAuthenticationServer := header.Get("Location")
 	baseAuthenticationServerURL, err := url.Parse(baseAuthenticationServer)
 	if err != nil {
@@ -95,7 +100,7 @@ func (p *PassportAuth) genCookies(c *http.Client, partnerUrl string, header *htt
 		},
 	}
 
-	rs, err := c.Do(&req)
+	rs, err := c.Do(req.WithContext(ctx))
 	if err != nil {
 		return err
 	}
@@ -133,7 +138,7 @@ func (p *PassportAuth) genCookies(c *http.Client, partnerUrl string, header *htt
 		},
 	}
 
-	rs, err = c.Do(&req)
+	rs, err = c.Do(req.WithContext(ctx))
 	if err != nil {
 		return err
 	}

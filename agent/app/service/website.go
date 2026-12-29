@@ -1231,54 +1231,7 @@ func (w WebsiteService) OpWebsiteHTTPS(ctx context.Context, req request.WebsiteH
 		website.Protocol = constant.ProtocolHTTP
 		website.WebsiteSSLID = 0
 
-		websiteDomains, _ := websiteDomainRepo.GetBy(websiteDomainRepo.WithWebsiteId(website.ID))
-
-		ports := make(map[int]struct{})
-		for _, domain := range websiteDomains {
-			ports[domain.Port] = struct{}{}
-		}
-		for port := range ports {
-			if err = removeSSLListen(website, []string{strconv.Itoa(port)}); err != nil {
-				return nil, err
-			}
-		}
-		nginxInstall, err := getAppInstallByKey(constant.AppOpenresty)
-		if err != nil {
-			return nil, err
-		}
-		if _, ok := ports[nginxInstall.HttpsPort]; !ok {
-			httpsPortStr := strconv.Itoa(nginxInstall.HttpsPort)
-			if err = deleteListenAndServerName(website, []string{httpsPortStr, "[::]:" + httpsPortStr}, []string{}); err != nil {
-				return nil, err
-			}
-		}
-		nginxParams := getNginxParamsFromStaticFile(dto.SSL, nil)
-		nginxParams = append(nginxParams,
-			dto.NginxParam{
-				Name:   "if",
-				Params: []string{"($scheme", "=", "http)"},
-			},
-			dto.NginxParam{
-				Name: "ssl_certificate",
-			},
-			dto.NginxParam{
-				Name: "ssl_certificate_key",
-			},
-			dto.NginxParam{
-				Name: "ssl_protocols",
-			},
-			dto.NginxParam{
-				Name: "ssl_ciphers",
-			},
-			dto.NginxParam{
-				Name: "http2",
-			},
-			dto.NginxParam{
-				Name:   "add_header",
-				Params: []string{"Strict-Transport-Security"},
-			},
-		)
-		if err = deleteNginxConfig(constant.NginxScopeServer, nginxParams, &website); err != nil {
+		if err = disableWebsiteSSL(website); err != nil {
 			return nil, err
 		}
 		if err = websiteRepo.Save(ctx, &website); err != nil {

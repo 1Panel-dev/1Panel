@@ -235,7 +235,7 @@ ErrBackupMatch: 'El archivo de respaldo no coincide con parte de los datos actua
 ErrBackupExist: 'Parte de los datos fuente del respaldo no existe {{ .detail }}'
 ErrPHPResource: 'El entorno local no soporta cambio'
 ErrPathPermission: 'Se detectó una carpeta con permisos distintos a 1000:1000 en el directorio index, lo cual puede causar errores de acceso denegado. Haga clic en Guardar arriba'
-ErrDomainIsUsed: 'El dominio ya está en uso por el sitio web [{{ .name }}]'
+ErrDomainIsUsed: 'El dominio{{ if .address }} [{{ .address }}]{{ end }} ya está en uso por el sitio web [{{ .name }}]'
 ErrDomainFormat: 'El formato del dominio {{ .name }} es incorrecto'
 ErrDefaultAlias: 'default es un código reservado, use otro'
 ErrParentWebsite: 'Primero debe eliminar el sub-sitio {{ .name }}'

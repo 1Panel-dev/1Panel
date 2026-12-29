@@ -952,26 +952,81 @@ func setListen(server *components.Server, port string, ipv6, http3, defaultServe
 	}
 }
 
-func removeSSLListen(website model.Website, binds []string) error {
+func disableWebsiteSSL(website model.Website) error {
 	nginxFull, err := getNginxFull(&website)
 	if err != nil {
-		return nil
-	}
-	nginxConfig := nginxFull.SiteConfig
-	config := nginxFull.SiteConfig.Config
-	server := config.FindServers()[0]
-	http3 := isHttp3(server)
-	for _, bind := range binds {
-		server.DeleteListen(bind)
-		if website.IPV6 {
-			server.DeleteListen("[::]:" + bind)
-		}
-		setListen(server, bind, website.IPV6, http3, website.DefaultServer, website.Protocol == constant.ProtocolHTTPS)
-	}
-	if err := nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {
 		return err
 	}
-	return nginxCheckAndReload(nginxConfig.OldContent, nginxConfig.FilePath, nginxFull.Install.ContainerName)
+	site := nginxFull.SiteConfig
+	servers := site.Config.FindServers()
+	if len(servers) == 0 {
+		return errors.New("nginx config is not valid")
+	}
+	server := servers[0]
+	// A reinstall can change both default ports without changing this site's listeners.
+	server.Listens = slices.DeleteFunc(server.Listens, func(l *components.ServerListen) bool {
+		return slices.Contains(l.Parameters, "ssl") || slices.Contains(l.Parameters, "quic") || slices.Contains(l.Parameters, "http3")
+	})
+	binds := make(map[string]bool)
+	for _, listen := range server.Listens {
+		bind := listen.Bind
+		// Don't widen an address-specific HTTP listener to a wildcard.
+		if host, port, err := net.SplitHostPort(bind); err == nil {
+			bind = port
+			if strings.Contains(host, ":") {
+				bind = "[::]:" + port
+			}
+		}
+		binds[bind] = true
+	}
+	addHTTP := func(bind string) {
+		if !binds[bind] {
+			server.AddListen(bind, website.DefaultServer)
+			binds[bind] = true
+		}
+	}
+	for _, domain := range website.Domains {
+		if domain.Port <= 0 {
+			continue
+		}
+		port := strconv.Itoa(domain.Port)
+		addHTTP(port)
+		if website.IPV6 {
+			addHTTP("[::]:" + port)
+		}
+	}
+	if len(server.Listens) == 0 {
+		return errors.New("no HTTP listener available for website")
+	}
+
+	wasStopped := server.HasStopPage()
+	server.RemoveHTTP2HTTPS()
+	for _, param := range getNginxParamsFromStaticFile(dto.SSL, nil) {
+		if strings.HasPrefix(param.Name, "ssl_") {
+			server.RemoveDirective(param.Name, nil)
+		}
+	}
+	server.RemoveDirective("ssl", nil)
+	server.RemoveDirective("http2", nil)
+	server.RemoveDirective("http3", nil)
+	server.RemoveDirective("add_header", []string{"Strict-Transport-Security"})
+	server.Directives = slices.DeleteFunc(server.Directives, func(dir components.IDirective) bool {
+		params := dir.GetParameters()
+		switch dir.GetName() {
+		case "proxy_set_header":
+			return slices.Equal(params, []string{"X-Forwarded-Proto", "https"})
+		case "add_header":
+			return len(params) >= 2 && params[0] == "Alt-Svc" && strings.HasPrefix(strings.Trim(params[1], "\"'"), "h3=")
+		}
+		return false
+	})
+	if wasStopped {
+		server.EnableStopPage()
+	}
+	if err := nginx.WriteConfig(site.Config, nginx.IndentedStyle); err != nil {
+		return err
+	}
+	return nginxCheckAndReload(site.OldContent, site.FilePath, nginxFull.Install.ContainerName)
 }
 
 func createPemFile(website model.Website, websiteSSL model.WebsiteSSL) error {
@@ -1616,7 +1671,7 @@ func getWebsiteDomains(domains []request.WebsiteDomain, defaultHTTPPort, default
 	for _, domain := range domainModels {
 		if exist, _ := websiteDomainRepo.GetFirst(websiteDomainRepo.WithDomain(domain.Domain), websiteDomainRepo.WithPort(domain.Port)); exist.ID > 0 {
 			website, _ := websiteRepo.GetFirst(repo.WithByID(exist.WebsiteID))
-			err = buserr.WithName("ErrDomainIsUsed", website.PrimaryDomain)
+			err = websiteDomainInUseError(domain.Domain, domain.Port, website.PrimaryDomain)
 			return
 		}
 	}

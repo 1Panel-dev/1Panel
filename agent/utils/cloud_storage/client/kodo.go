@@ -8,6 +8,8 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/qiniu/go-sdk/v7/auth"
 	"github.com/qiniu/go-sdk/v7/storage"
+	"github.com/qiniu/go-sdk/v7/storagev2/apis"
+	"github.com/qiniu/go-sdk/v7/storagev2/http_client"
 )
 
 type kodoClient struct {
@@ -61,6 +63,12 @@ func (k kodoClient) Size(path string) (int64, error) {
 		return 0, err
 	}
 	return file.Fsize, nil
+}
+
+func (k kodoClient) DeleteWithContext(ctx context.Context, path string) (bool, error) {
+	api := apis.NewStorage(&http_client.Options{Credentials: k.auth, UseInsecureProtocol: !k.client.Cfg.UseHTTPS})
+	_, err := api.DeleteObject(ctx, &apis.DeleteObjectRequest{Entry: k.bucket + ":" + path}, nil)
+	return err == nil, err
 }
 
 func (k kodoClient) Delete(path string) (bool, error) {

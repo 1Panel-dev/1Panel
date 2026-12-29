@@ -1116,6 +1116,20 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.A
 		}
 		install.Env = string(content)
 	}
+	isForgejo := install.App.Key == "forgejo" && !install.App.IsCustomApp()
+	if isForgejo {
+		image := "codeberg.org/forgejo/forgejo:" + strings.TrimPrefix(install.Version, "v")
+		if params["ROOTLESS"] == "true" {
+			image += "-rootless"
+		}
+		params["IMAGE"] = image
+		envs["IMAGE"] = image
+		content, err := json.Marshal(envs)
+		if err != nil {
+			return nil, err
+		}
+		install.Env = string(content)
+	}
 	if install.App.Key == constant.AppOpenresty {
 		for _, key := range []string{"CONTAINER_PACKAGE_URL", "RESTY_ADD_PACKAGE_BUILDDEPS", "RESTY_CONFIG_OPTIONS_MORE"} {
 			if value, ok := originalEnv[key]; ok {
@@ -1143,6 +1157,9 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.A
 	content, err := env.MarshalWithOrder(params, nil)
 	if err != nil {
 		return nil, err
+	}
+	if isForgejo {
+		content += "\n"
 	}
 	return []byte(content), nil
 }
