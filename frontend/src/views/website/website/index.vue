@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div ref="websitePage">
         <RouterButton
             :buttons="[
                 {
@@ -21,6 +21,7 @@
             </template>
             <template v-if="!openNginxConfig" #leftToolBar>
                 <template v-if="!sortMode">
+                    <TableViewSwitch v-if="compactToolbar" v-model="viewMode" storage-key="website" />
                     <el-button v-permission type="primary" @click="openCreate" :disabled="disabledConfig">
                         {{ $t('commons.button.create') }}
                     </el-button>
@@ -44,7 +45,7 @@
                 </template>
             </template>
             <template v-if="!openNginxConfig && !sortMode" #rightToolBar>
-                <TableViewSwitch v-model="viewMode" storage-key="website" />
+                <TableViewSwitch v-if="!compactToolbar" v-model="viewMode" storage-key="website" />
                 <el-cascader
                     class="p-w-200"
                     v-model="websiteTypeFilter"
@@ -380,6 +381,7 @@
 </template>
 
 <script lang="ts" setup>
+import { useElementSize } from '@vueuse/core';
 import { WarningFilled } from '@element-plus/icons-vue';
 import { useSearchState } from '@/utils/search-reset';
 import Backups from '@/components/backup/index.vue';
@@ -459,6 +461,9 @@ const websiteTypeOptions = computed(() => [
     })),
 ]);
 const loading = ref(false);
+const websitePage = ref<HTMLElement>();
+const { width: pageWidth } = useElementSize(websitePage);
+const compactToolbar = computed(() => pageWidth.value < 1280);
 const viewMode = ref<'table' | 'card'>('table');
 const maskShow = ref(false);
 const createRef = ref();
