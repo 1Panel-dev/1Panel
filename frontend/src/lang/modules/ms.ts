@@ -8476,12 +8476,21 @@ const message = {
             sshLogin: 'Amaran Log Masuk SSH Tidak Normal',
             panelIpLogin: 'Amaran IP Log Masuk Panel Tidak Normal',
             sshIpLogin: 'Amaran IP Log Masuk SSH Tidak Normal',
-            ipWhiteListHelper:
-                'IP dalam senarai putih tidak tertakluk kepada peraturan, dan tiada amaran akan dikeluarkan apabila log masuk berjaya',
+            sshLoginLocalHelper:
+                'Secara lalai, log masuk SSH yang berjaya daripada IP pelayan ini atau alamat gelung balik tidak mencetuskan amaran.',
             nodeExceptionRule: 'Amaran kerosakan nod, dihantar {0} kali sehari',
             licenseExceptionRule: 'Amaran kerosakan lesen, dihantar {0} kali sehari',
-            panelLoginRule: 'Amaran log masuk panel, dihantar {0} kali sehari',
-            sshLoginRule: 'Amaran log masuk SSH, dihantar {0} kali sehari',
+            loginRule:
+                '{1} log masuk gagal dalam {0} minit atau log masuk berjaya di luar senarai dibenarkan. Maksimum {2} amaran sehari bagi setiap peraturan.',
+            loginFailure: 'Amaran log masuk gagal',
+            loginSuccessHelper:
+                'Log masuk yang berjaya mencetuskan amaran jika IP sumber dan kawasan kedua-duanya tiada dalam senarai dibenarkan. Senarai ini tidak menjejaskan amaran log masuk gagal.',
+            loginRegionAllowlist: 'Kawasan dibenarkan',
+            loginRegionHelper:
+                'Masukkan satu negara atau negara/negeri setiap baris. Gunakan nama dalam bahasa Inggeris atau Cina atau kod negara. Jika lokasi tidak diketahui, hanya senarai IP yang dibenarkan akan disemak.',
+            loginRegionInvalid: 'Masukkan satu negara atau negara/negeri sahaja pada setiap baris.',
+            loginSendCountHelper:
+                'Had harian dikira secara berasingan bagi log masuk yang gagal dan log masuk yang berjaya di luar senarai yang dibenarkan.',
             userNameHelper: 'Nama pengguna kosong, alamat penghantar akan digunakan secara lalai',
             alertConfigHelper: 'Konfigurasikan saluran pemberitahuan amaran untuk menerima tolakan mesej panel',
             weComConfigHelper: 'Konfigurasi pemberitahuan amaran WeCom',

@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: 'Su Panel {{ .node }}{{ .ip }}, la contraseña del pane
 CommonAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .msg }}. Inicie sesión en el panel para ver los detalles.'
 NodeExceptionAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .num }} nodos son anómalos. Inicie sesión en el panel para ver los detalles.'
 LicenseExceptionAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .num }} licencias son anómalas. Inicie sesión en el panel para ver los detalles.'
-SSHAndPanelLoginAlert: 'Su Panel {{ .node }}{{ .ip }}, el inicio de sesión {{ .name }} desde {{ .loginIp }} es anómalo. Inicie sesión en el panel para ver los detalles.'
+SSHAndPanelLoginAlert: 'El nodo {{ .node }}{{ .ip }} detectó un inicio de sesión{{ if .name }} por {{ .name }}{{ end }} inusual. Revise el registro de inicios de sesión.'
+PanelLoginFailureAlert: 'El panel {{ .node }}{{ .ip }} registró {{ .count }} intentos de inicio de sesión fallidos en {{ .minutes }} min y alcanzó el umbral de alerta. Revise el registro de inicios de sesión.'
+PanelLoginIPAlert: 'Se inició sesión correctamente en el panel {{ .node }}{{ .ip }} desde {{ .sources }}, fuera de las listas de IP y regiones permitidas. Compruebe si fue usted.'
+SSHLoginFailureAlert: 'El nodo {{ .node }}{{ .ip }} registró {{ .count }} intentos fallidos de inicio de sesión por SSH en {{ .minutes }} min y alcanzó el umbral de alerta. Revise el registro de inicios de sesión por SSH.'
+SSHLoginIPAlert: 'Se inició sesión correctamente por SSH en el nodo {{ .node }}{{ .ip }} desde {{ .sources }}, fuera de las listas de IP y regiones permitidas. Compruebe si fue usted.'
 CronJobSuccessAlert: 'Panel {{ .node }}{{ .ip }}: la tarea programada {{ .name }} se completó correctamente. Inicie sesión para ver los detalles.'
 
 # disco

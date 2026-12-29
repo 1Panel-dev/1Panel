@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: "您的 {{ .node }}{{ .ip }} 面板，面板密码将�
 CommonAlert: "您的 {{ .node }}{{ .ip }} 面板，{{ .msg }}，请登录面板查看详情。"
 NodeExceptionAlert: "您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 个节点存在异常，请登录面板查看详情。"
 LicenseExceptionAlert: "您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 个许可证存在异常，请登录面板查看详情。"
-SSHAndPanelLoginAlert: "您的 {{ .node }}{{ .ip }} 面板，面板 {{ .name }} 登录 {{ .loginIp }} 异常，请登录面板查看详情。"
+SSHAndPanelLoginAlert: "节点 {{ .node }}{{ .ip }} 检测到{{ if .name }} {{ .name }} {{ end }}登录异常，请查看登录记录。"
+PanelLoginFailureAlert: "您的 {{ .node }}{{ .ip }} 面板在 {{ .minutes }} 分钟内登录失败 {{ .count }} 次，已达到告警阈值，请及时检查登录记录。"
+PanelLoginIPAlert: "您的 {{ .node }}{{ .ip }} 面板检测到白名单外的 IP 登录成功，来源 IP 为 {{ .sources }}，请确认是否为本人操作。"
+SSHLoginFailureAlert: "节点 {{ .node }}{{ .ip }} 在 {{ .minutes }} 分钟内 SSH 登录失败 {{ .count }} 次，已达到告警阈值，请及时检查 SSH 登录记录。"
+SSHLoginIPAlert: "节点 {{ .node }}{{ .ip }} 检测到白名单外的 IP 通过 SSH 登录成功，来源 IP 为 {{ .sources }}，请确认是否为本人操作。"
 CronJobSuccessAlert: "您的 {{ .node }}{{ .ip }} 面板，计划任务-{{ .name }}执行成功，请登录面板查看详情。"
 
 # 磁盘

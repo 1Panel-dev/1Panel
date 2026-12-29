@@ -307,7 +307,7 @@
                     </el-form-item>
 
                     <el-form-item
-                        :label="$t('xpack.alert.triggerCondition')"
+                        :label="$t('xpack.alert.loginFailure')"
                         v-if="ipTypes.includes(dialogData.rowData!.type)"
                         prop="count"
                     >
@@ -331,6 +331,18 @@
                         </div>
                     </el-form-item>
 
+                    <el-alert
+                        v-if="ipTypes.includes(dialogData.rowData!.type)"
+                        class="!mb-4"
+                        type="info"
+                        :closable="false"
+                        :title="
+                            dialogData.rowData!.type === 'sshLogin'
+                                ? $t('xpack.alert.sshIpLogin')
+                                : $t('xpack.alert.panelIpLogin')
+                        "
+                        :description="$t('xpack.alert.loginSuccessHelper')"
+                    />
                     <el-form-item
                         :label="$t('setting.ipWhiteList')"
                         prop="advancedParams"
@@ -342,7 +354,23 @@
                             :rows="4"
                             v-model="dialogData.rowData!.advancedParams"
                         />
-                        <span class="input-help">{{ $t('xpack.alert.ipWhiteListHelper') }}</span>
+                        <span v-if="dialogData.rowData!.type === 'sshLogin'" class="input-help">
+                            {{ $t('xpack.alert.sshLoginLocalHelper') }}
+                        </span>
+                    </el-form-item>
+
+                    <el-form-item
+                        v-if="ipTypes.includes(dialogData.rowData!.type)"
+                        :label="$t('xpack.alert.loginRegionAllowlist')"
+                        prop="loginRegions"
+                    >
+                        <el-input
+                            v-model="dialogData.rowData!.loginRegions"
+                            type="textarea"
+                            :placeholder="'CN/Zhejiang\nUS'"
+                            :rows="2"
+                        />
+                        <span class="input-help">{{ $t('xpack.alert.loginRegionHelper') }}</span>
                     </el-form-item>
 
                     <el-form-item
@@ -363,7 +391,10 @@
 
                     <el-form-item :label="$t('xpack.alert.sendCount')" prop="sendCount">
                         <el-input v-model.number="dialogData.rowData!.sendCount" />
-                        <span class="input-help">
+                        <span v-if="ipTypes.includes(dialogData.rowData!.type)" class="input-help">
+                            {{ $t('xpack.alert.loginSendCountHelper') }}
+                        </span>
+                        <span v-else class="input-help">
                             {{
                                 timeTypes.includes(dialogData.rowData!.type)
                                     ? $t('xpack.alert.sendCountRulesHelper')
@@ -621,7 +652,7 @@ const handleSendMethodChange = (values: string[]) => {
 
 interface DialogProps {
     title: string;
-    rowData?: Alert.AlertInfo;
+    rowData?: Alert.AlertInfo & { loginRegions?: string };
 }
 const dialogData = ref<DialogProps>({
     title: '',
@@ -663,6 +694,22 @@ const setSendMethods = (row: Alert.AlertInfo) => {
 const acceptParams = (params: DialogProps): void => {
     clusterEditor.value = undefined;
     dialogData.value = params;
+    const row = dialogData.value.rowData;
+    if (ipTypes.includes(row.type) && row.advancedParams?.trimStart().startsWith('{')) {
+        try {
+            const { ips = '', regions = [] } = JSON.parse(row.advancedParams);
+            if (
+                typeof ips === 'string' &&
+                Array.isArray(regions) &&
+                regions.every((item) => typeof item === 'string')
+            ) {
+                row.advancedParams = ips;
+                row.loginRegions = regions.join('\n');
+            }
+        } catch {
+            // Keep malformed input visible for the IP validator.
+        }
+    }
     setSendMethods(dialogData.value.rowData);
     if (cronjobTypes.includes(dialogData.value.rowData.type)) {
         dialogData.value.rowData.subType = dialogData.value.rowData.type;
@@ -734,6 +781,7 @@ const rules = reactive({
     sendCount: [Rules.requiredInput, Rules.integerNumber, { validator: checkSendCount, trigger: 'blur' }],
     sendMethod: [Rules.requiredSelect],
     advancedParams: [{ required: false, validator: checkIPs, trigger: 'blur' }],
+    loginRegions: [{ validator: checkLoginRegions, trigger: 'blur' }],
 });
 
 const allTaskOptions = [
@@ -822,6 +870,17 @@ function checkSendCount(rule: any, value: any, callback: any) {
     callback();
 }
 
+function checkLoginRegions(_rule: unknown, value: string | undefined, callback: (error?: Error) => void) {
+    for (const line of (value || '').split('\n')) {
+        if (!line.trim()) continue;
+        const parts = line.split('/');
+        if (parts.length > 2 || parts.some((part) => !part.trim() || /[*,，、;；／]/.test(part))) {
+            return callback(new Error(t('xpack.alert.loginRegionInvalid')));
+        }
+    }
+    callback();
+}
+
 function checkIPs(rule: any, value: any, callback: any) {
     if (!ipTypes.includes(dialogData.value.rowData.type)) return callback();
     if (typeof value === 'string' && value.trim() !== '') {
@@ -882,6 +941,8 @@ const isClusterAlertTask = (row?: Alert.AlertInfo) => row?.type === 'cronJob' &&
 const changeType = () => {
     const rowData = dialogData.value.rowData;
     if (!rowData) return;
+    rowData.advancedParams = '';
+    rowData.loginRegions = '';
     if (isClusterAlertTask(rowData)) {
         if (dialogData.value.title !== 'create' || !canUseClusterAlerts.value || clusterEditor.value) return;
         rowData.project = '';
@@ -1003,7 +1064,6 @@ const changeType = () => {
 
     if (type === 'appUpdate') {
         rowData.sendCount = 1;
-        rowData.advancedParams = '';
         formRef.value?.clearValidate();
         return;
     }
@@ -1155,11 +1215,19 @@ const onSubmit = async (formEl: FormInstance | undefined) => {
             }
             return;
         }
+        const { loginRegions, ...fields } = row;
         const payload = {
-            ...row,
+            ...fields,
             method: sendMethods.join(','),
             title: formatTitle(row),
         };
+        if (ipTypes.includes(payload.type) && loginRegions?.trim()) {
+            const regions = loginRegions
+                .split('\n')
+                .map((line) => line.trim())
+                .filter(Boolean);
+            payload.advancedParams = JSON.stringify({ ips: payload.advancedParams || '', regions });
+        }
         if (payload.type === 'cronJob') {
             payload.type = payload.subType;
             payload.advancedParams = setCronjobAlertMode(payload.advancedParams, payload.alertTriggerMode || 'failed');

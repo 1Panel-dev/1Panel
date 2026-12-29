@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: 'Paneliniz {{ .node }}{{ .ip }}, panel şifresi {{ .day
 CommonAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .msg }}. Detaylar için paneline giriş yapın.'
 NodeExceptionAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .num }} düğüm anormal durumda. Detaylar için paneline giriş yapın.'
 LicenseExceptionAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .num }} lisans anormal durumda. Detaylar için paneline giriş yapın.'
-SSHAndPanelLoginAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .loginIp }} adresinden {{ .name }} girişi anormal. Detaylar için paneline giriş yapın.'
+SSHAndPanelLoginAlert: '{{ .node }}{{ .ip }} düğümünde olağan dışı bir {{ if .name }}{{ .name }} {{ end }}oturumu tespit edildi. Lütfen oturum açma kayıtlarını kontrol edin.'
+PanelLoginFailureAlert: '{{ .node }}{{ .ip }} panelinde {{ .minutes }} dakika içinde {{ .count }} başarısız oturum açma girişimi kaydedildi ve uyarı eşiğine ulaşıldı. Lütfen oturum açma kayıtlarını kontrol edin.'
+PanelLoginIPAlert: '{{ .node }}{{ .ip }} panelinde izin listesinde olmayan {{ .sources }} IP adresinden başarıyla oturum açıldı. Lütfen bu işlemi sizin yapıp yapmadığınızı kontrol edin.'
+SSHLoginFailureAlert: '{{ .node }}{{ .ip }} düğümünde {{ .minutes }} dakika içinde {{ .count }} başarısız SSH oturumu açma girişimi kaydedildi ve uyarı eşiğine ulaşıldı. Lütfen SSH oturumu açma kayıtlarını kontrol edin.'
+SSHLoginIPAlert: '{{ .node }}{{ .ip }} düğümünde izin listesinde olmayan {{ .sources }} IP adresinden SSH ile başarıyla oturum açıldı. Lütfen bu işlemi sizin yapıp yapmadığınızı kontrol edin.'
 CronJobSuccessAlert: 'Panel {{ .node }}{{ .ip }}: zamanlanmış görev {{ .name }} başarıyla tamamlandı. Ayrıntıları görmek için giriş yapın.'
 
 # disk

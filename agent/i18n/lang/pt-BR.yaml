@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: 'Seu Painel {{ .node }}{{ .ip }}, a senha do painel exp
 CommonAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .msg }}. Faça login no painel para obter detalhes.'
 NodeExceptionAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .num }} nós estão anormais. Faça login no painel para obter detalhes.'
 LicenseExceptionAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .num }} licenças estão anormais. Faça login no painel para obter detalhes.'
-SSHAndPanelLoginAlert: 'Seu Painel {{ .node }}{{ .ip }}, o login {{ .name }} a partir de {{ .loginIp }} é anormal. Faça login no painel para obter detalhes.'
+SSHAndPanelLoginAlert: 'O nó {{ .node }}{{ .ip }} detectou um login incomum{{ if .name }} via {{ .name }}{{ end }}. Verifique o histórico de login.'
+PanelLoginFailureAlert: 'O painel {{ .node }}{{ .ip }} registrou {{ .count }} tentativas de login malsucedidas em {{ .minutes }} min e atingiu o limite de alerta. Verifique o histórico de login.'
+PanelLoginIPAlert: 'O painel {{ .node }}{{ .ip }} registrou um login bem-sucedido a partir de {{ .sources }}. A origem não está na lista de permissões. Confirme se foi você.'
+SSHLoginFailureAlert: 'O nó {{ .node }}{{ .ip }} registrou {{ .count }} tentativas de login via SSH sem sucesso em {{ .minutes }} min e atingiu o limite de alerta. Verifique o histórico de login via SSH.'
+SSHLoginIPAlert: 'O nó {{ .node }}{{ .ip }} registrou um login bem-sucedido via SSH a partir de {{ .sources }}. A origem não está na lista de permissões. Confirme se foi você.'
 CronJobSuccessAlert: 'Painel {{ .node }}{{ .ip }}: a tarefa agendada {{ .name }} foi concluída com sucesso. Faça login para ver os detalhes.'
 
 # disco

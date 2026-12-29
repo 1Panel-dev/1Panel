@@ -8340,12 +8340,21 @@ const message = {
             sshLogin: 'SSH Login Exception Alert',
             panelIpLogin: 'Panel Login IP Exception Alert',
             sshIpLogin: 'SSH Login IP Exception Alert',
-            ipWhiteListHelper:
-                'IPs in the whitelist are not restricted by rules, and there will be no alert upon successful login',
+            sshLoginLocalHelper:
+                'Successful SSH logins from this server’s own IPs or loopback addresses are excluded by default.',
             nodeExceptionRule: 'Node exception alert, sent {0} times per day',
             licenseExceptionRule: 'License exception alert, sent {0} times per day',
-            panelLoginRule: 'Panel login alert, sent {0} times per day',
-            sshLoginRule: 'SSH login alert, sent {0} times per day',
+            loginRule:
+                '{1} failed logins in {0} min or a successful login outside both allowlists. Up to {2} alerts per rule per day.',
+            loginFailure: 'Failed login alert',
+            loginSuccessHelper:
+                'A successful login triggers an alert if neither the source IP nor its region is allowlisted. Allowlists do not affect failed login alerts.',
+            loginRegionAllowlist: 'Region allowlist',
+            loginRegionHelper:
+                'Enter a country or country/province per line. Use English or Chinese names or a country code. For unknown locations, only the IP allowlist applies.',
+            loginRegionInvalid: 'Enter only a country or country/province on each line.',
+            loginSendCountHelper:
+                'The daily limit applies separately to failed logins and successful logins outside the allowlists.',
             userNameHelper: 'Username is empty, the sender address will be used by default',
             alertConfigHelper: 'Configure alert notification channels to receive panel message push',
             weComConfigHelper: 'WeCom alert notification configuration',
