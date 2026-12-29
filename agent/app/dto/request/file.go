@@ -122,6 +122,7 @@ type FilePathsCheck struct {
 }
 
 type FileWget struct {
+	files.DownloadAuth
 	Url               string `json:"url" validate:"required"`
 	Path              string `json:"path" validate:"required"`
 	Name              string `json:"name" validate:"required"`

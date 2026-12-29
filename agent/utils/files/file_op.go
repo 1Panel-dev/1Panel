@@ -392,6 +392,7 @@ type DownloadProxyConfig struct {
 }
 
 type DownloadOptions struct {
+	DownloadAuth
 	IgnoreCertificate bool
 	UseServerFilename bool
 	Proxy             *DownloadProxyConfig
@@ -502,6 +503,9 @@ func (f FileOp) DownloadFileWithProcess(rawURL, dst, key string, options Downloa
 	}
 	client, err := newDownloadHTTPClient(options)
 	if err != nil {
+		return err
+	}
+	if err := options.DownloadAuth.configure(client, request.URL); err != nil {
 		return err
 	}
 	parent, err := filepath.EvalSymlinks(filepath.Dir(dst))

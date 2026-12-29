@@ -1055,6 +1055,7 @@ func (f *FileService) Wget(w request.FileWget) (string, error) {
 	}
 	key := "file-wget-" + common.GetUuid()
 	options := files.DownloadOptions{
+		DownloadAuth:      w.DownloadAuth,
 		IgnoreCertificate: w.IgnoreCertificate,
 		UseServerFilename: w.UseServerFilename,
 		IsShare:           w.IsShare,
