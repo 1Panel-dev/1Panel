@@ -1,6 +1,7 @@
 package service
 
 import (
+	"errors"
 	"strings"
 	"sync"
 
@@ -40,10 +41,14 @@ func saveComposeRecord(name, composePath string, groupID uint) error {
 		if err := tx.Where("name = ?", name).Find(&record).Error; err != nil {
 			return err
 		}
-		if groupID == 0 {
+		inherited := groupID == 0 && record.GroupID != 0
+		if inherited {
 			groupID = record.GroupID
 		}
 		id, err := composeGroupID(tx, groupID)
+		if inherited && errors.Is(err, gorm.ErrRecordNotFound) {
+			id, err = composeGroupID(tx, 0)
+		}
 		if err != nil {
 			return err
 		}

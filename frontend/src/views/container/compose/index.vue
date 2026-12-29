@@ -891,11 +891,16 @@ const refresh = async () => {
 let groupRequestId = 0;
 const loadGroups = async () => {
     const id = ++groupRequestId;
-    const res = await getAgentGroupList('compose');
-    if (id !== groupRequestId) return;
-    groups.value = res.data || [];
-    if (!groupNames.value.has(groupID.value)) groupID.value = 0;
-    if (isOnCreate.value && !groupNames.value.has(form.groupID)) form.groupID = defaultGroup.value;
+    try {
+        const res = await getAgentGroupList('compose');
+        if (id !== groupRequestId) return;
+        groups.value = res.data || [];
+        if (!groupNames.value.has(groupID.value)) groupID.value = 0;
+        if (isOnCreate.value && !groupNames.value.has(form.groupID)) form.groupID = defaultGroup.value;
+    } catch {
+        if (id !== groupRequestId) return;
+        groupID.value = 0;
+    }
 };
 const reloadGroups = async () => {
     await loadGroups();
