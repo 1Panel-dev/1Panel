@@ -7,4 +7,6 @@ const (
 	CSRFHeaderName    = "X-CSRF-Token"
 
 	PasswordExpiredName = "expired"
+
+	CertificateAdminNodeKey = "certificateAdminNode"
 )

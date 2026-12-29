@@ -370,6 +370,13 @@ export namespace Website {
         nodes?: string;
     }
 
+    export interface SSLExecute {
+        updatedAt: string;
+        id: number;
+        pushDir: boolean;
+        execShell: boolean;
+    }
+
     export interface SSLPush {
         id: number;
         pushNode: boolean;

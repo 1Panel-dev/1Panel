@@ -116,6 +116,7 @@ func (b *BaseApi) ObtainWebsiteCA(c *gin.Context) {
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
 		return
 	}
+	req.DenyShell = !certificateShellAllowed(c)
 	res, err := websiteCAService.ObtainSSL(req)
 	if err != nil {
 		helper.InternalServer(c, err)
@@ -139,10 +140,11 @@ func (b *BaseApi) RenewWebsiteCA(c *gin.Context) {
 		return
 	}
 	if _, err := websiteCAService.ObtainSSL(request.WebsiteCAObtain{
-		SSLID: req.SSLID,
-		Renew: true,
-		Unit:  "year",
-		Time:  1,
+		DenyShell: !certificateShellAllowed(c),
+		SSLID:     req.SSLID,
+		Renew:     true,
+		Unit:      "year",
+		Time:      1,
 	}); err != nil {
 		helper.InternalServer(c, err)
 		return

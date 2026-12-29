@@ -5038,6 +5038,8 @@ const message = {
         selfSign: '簽發憑證',
         days: '有效期限',
         domainHelper: '一行一個網域名稱,支援*和IP位址',
+        reExecute: '重新執行',
+        reExecuteHelp: '使用目前的憑證執行所選操作，不會重新申請憑證。',
         pushDir: '推送憑證到本機目錄',
         dir: '目錄',
         pushDirHelper: '支援選擇多個目錄，也可每行填寫一個目錄。每個目錄下都會產生 fullchain.pem 和 privkey.pem。',

@@ -5414,6 +5414,8 @@ const message = {
         selfSign: '発行証明書',
         days: '有効期間',
         domainHelper: '1行ごとに1つのドメイン名、 *およびIPアドレスをサポートします',
+        reExecute: '再実行',
+        reExecuteHelp: '新しい証明書を申請せず、現在の証明書で選択した操作を実行します。',
         pushDir: '証明書をローカルディレクトリにプッシュします',
         dir: 'ディレクトリ',
         pushDirHelper:

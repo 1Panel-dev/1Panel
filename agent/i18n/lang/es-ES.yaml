@@ -284,6 +284,10 @@ http: 'HTTP'
 ApplySSLFailed: 'Solicitud de certificado para [{{ .domain }}] fallida, {{ .detail }}'
 ApplySSLSuccess: 'Solicitud de certificado para [{{ .domain }}] exitosa'
 DNSAccountName: 'Cuenta DNS [{{ .name }}] proveedor [{{ .type }}]'
+ErrSSLShellPermission: "Solo los superadministradores y administradores de nodos pueden gestionar o ejecutar scripts de certificados."
+ErrSSLConfigChanged: "La configuración cambió. Actualice y confirme de nuevo."
+ErrSSLDirectoryWrite: "No se pudo escribir el certificado. Revise el directorio, los enlaces simbólicos y los permisos."
+PushSSLDirectory: "Guardar certificado en el directorio local"
 PushDirLog: 'Certificado empujado al directorio [{{ .path }}] {{ .status }}'
 ErrDeleteCAWithSSL: 'La organización actual tiene un certificado emitido y no puede eliminarse.'
 ErrDeleteWithPanelSSL: 'La configuración SSL del panel utiliza este certificado y no puede eliminarse'

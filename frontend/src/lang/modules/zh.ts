@@ -5075,6 +5075,8 @@ const message = {
         selfSign: '签发证书',
         days: '有效期',
         domainHelper: '一行一个域名,支持*和IP地址',
+        reExecute: '重新执行',
+        reExecuteHelp: '使用当前证书执行所选操作，不会重新申请证书。',
         pushDir: '推送证书到本地目录',
         dir: '目录',
         pushDirHelper:

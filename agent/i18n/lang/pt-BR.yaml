@@ -284,6 +284,10 @@ http: 'HTTP'
 ApplySSLFailed: 'Falha na solicitação de certificado [{{ .domain }}], {{ .detail }}'
 ApplySSLSuccess: 'Solicitação de certificado [{{ .domain }}] realizada com sucesso'
 DNSAccountName: 'Conta DNS [{{ .name }}] fornecedor [{{ .type }}]'
+ErrSSLShellPermission: "Somente superadministradores e administradores de nós podem gerenciar ou executar scripts de certificados."
+ErrSSLConfigChanged: "As configurações do certificado mudaram. Atualize e confirme novamente."
+ErrSSLDirectoryWrite: "Não foi possível gravar o certificado. Verifique o diretório, os links simbólicos e as permissões."
+PushSSLDirectory: "Enviar o certificado para o diretório local"
 PushDirLog: 'Certificado enviado para o diretório [{{ .path }}] {{ .status }}'
 ErrDeleteCAWithSSL: 'A organização atual tem um certificado que foi emitido e não pode ser excluído.'
 ErrDeleteWithPanelSSL: 'A configuração SSL do painel usa este certificado e não pode ser excluída'

@@ -284,6 +284,10 @@ http: 'HTTP'
 ApplySSLFailed: 'Failed to request certificate for [{{ .domain }}]: {{ .detail }}'
 ApplySSLSuccess: 'Certificate issued for [{{ .domain }}]'
 DNSAccountName: 'DNS account [{{ .name }}], provider [{{ .type }}]'
+ErrSSLShellPermission: "Only super admins and node admins can manage or run certificate scripts."
+ErrSSLConfigChanged: "Certificate settings changed. Refresh and confirm again."
+ErrSSLDirectoryWrite: "Could not write the certificate. Check the directory, symbolic links and permissions."
+PushSSLDirectory: "Push the certificate to the local directory"
 PushDirLog: 'Certificate pushed to directory [{{ .path }}] {{ .status }}'
 ErrDeleteCAWithSSL: 'CA has issued certificates; cannot delete'
 ErrDeleteWithPanelSSL: 'Certificate is in use by Panel SSL settings'

@@ -1795,10 +1795,11 @@ func replaceSSLSyncFile(dir, name, content string) error {
 	return os.Rename(file.Name(), filepath.Join(dir, name))
 }
 
-func saveCertificateFile(websiteSSL *model.WebsiteSSL, logger *log.Logger) {
+func saveCertificateFile(websiteSSL *model.WebsiteSSL, logger *log.Logger) error {
 	if !websiteSSL.PushDir {
-		return
+		return nil
 	}
+	var firstErr error
 	fileOp := files.NewFileOp()
 	for _, dir := range certificateDirectories(websiteSSL.Dir) {
 		status := i18n.GetMsgByKey("Success")
@@ -1807,12 +1808,16 @@ func saveCertificateFile(websiteSSL *model.WebsiteSSL, logger *log.Logger) {
 			{"fullchain.pem", websiteSSL.Pem},
 		} {
 			if err := fileOp.SaveFile(path.Join(dir, file.name), file.content, constant.FilePerm); err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
 				status = i18n.GetMsgByKey("Failed")
 				logger.Printf("Push dir %s failed: %s", dir, err)
 			}
 		}
 		logger.Println(i18n.GetMsgWithMap("PushDirLog", map[string]interface{}{"path": dir, "status": status}))
 	}
+	return firstErr
 }
 
 func GetSystemSSL() (bool, uint) {

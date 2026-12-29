@@ -176,6 +176,10 @@ export const updateSSL = (req: Website.SSLUpdate) => {
     return http.post<any>(`/websites/ssl/update`, req);
 };
 
+export const executeSSL = (req: Website.SSLExecute) => {
+    return http.post<string>('/websites/ssl/execute', req);
+};
+
 export const pushSSLToNode = (req: Website.SSLPush, currentNode?: string) => {
     return http.post<any>(`/websites/ssl/push`, req, undefined, currentNode ? { CurrentNode: currentNode } : undefined);
 };

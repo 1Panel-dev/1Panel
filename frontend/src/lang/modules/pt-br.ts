@@ -5544,6 +5544,8 @@ const message = {
         selfSign: 'Emitir certificado',
         days: 'Período de validade',
         domainHelper: 'Um domínio por linha, suporta * e endereços IP',
+        reExecute: 'Executar novamente',
+        reExecuteHelp: 'As ações selecionadas usarão o certificado atual sem solicitar um novo.',
         pushDir: 'Enviar o certificado para o diretório local',
         dir: 'Diretório',
         pushDirHelper:

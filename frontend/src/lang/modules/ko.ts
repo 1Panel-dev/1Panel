@@ -5321,6 +5321,8 @@ const message = {
         selfSign: '인증서 발급',
         days: '유효 기간',
         domainHelper: '줄당 하나의 도메인 이름, * 및 IP 주소 지원',
+        reExecute: '다시 실행',
+        reExecuteHelp: '새 인증서를 요청하지 않고 현재 인증서로 선택한 작업을 실행합니다.',
         pushDir: '로컬 디렉토리로 인증서 푸시',
         dir: '디렉토리',
         pushDirHelper:

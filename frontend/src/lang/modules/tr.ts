@@ -5523,6 +5523,8 @@ const message = {
         selfSign: 'Sertifika ver',
         days: 'geçerlilik süresi',
         domainHelper: 'Her satırda bir alan adı, * ve IP adresini destekler',
+        reExecute: 'Yeniden çalıştır',
+        reExecuteHelp: 'Seçilen işlemler yeni bir sertifika istenmeden mevcut sertifikayla yürütülür.',
         pushDir: 'Sertifikayı yerel dizine aktar',
         dir: 'Dizin',
         pushDirHelper:

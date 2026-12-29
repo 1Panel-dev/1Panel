@@ -14,7 +14,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"math/big"
 	"net"
 	"os"
@@ -29,7 +28,6 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
-	"github.com/1Panel-dev/1Panel/agent/i18n"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/1Panel-dev/1Panel/agent/utils/ssl"
@@ -179,10 +177,21 @@ func (w WebsiteCAService) ObtainSSL(req request.WebsiteCAObtain) (*model.Website
 		err        error
 		ca         model.WebsiteCA
 	)
+	if req.DenyShell && req.ExecShell {
+		return nil, buserr.New("ErrSSLShellPermission")
+	}
 	if req.Renew {
+		unlock, err := lockSSLOperation(req.SSLID)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
 		websiteSSL, err = websiteSSLRepo.GetFirst(repo.WithByID(req.SSLID))
 		if err != nil {
 			return nil, err
+		}
+		if req.DenyShell && websiteSSL.ExecShell {
+			return nil, buserr.New("ErrSSLShellPermission")
 		}
 		ca, err = websiteCARepo.GetFirst(repo.WithByID(websiteSSL.CaID))
 		if err != nil {
@@ -348,30 +357,31 @@ func (w WebsiteCAService) ObtainSSL(req request.WebsiteCAObtain) (*model.Website
 			return nil, err
 		}
 	} else {
-		if err := websiteSSLRepo.Create(context.Background(), websiteSSL); err != nil {
+		// Reserve the new ID before the ready certificate becomes visible to manual execution.
+		var unlock func()
+		err = global.DB.Transaction(func(tx *gorm.DB) error {
+			ctx := context.WithValue(context.Background(), constant.DB, tx)
+			if err := websiteSSLRepo.Create(ctx, websiteSSL); err != nil {
+				return err
+			}
+			var lockErr error
+			unlock, lockErr = lockSSLOperation(websiteSSL.ID)
+			return lockErr
+		})
+		if unlock != nil {
+			defer unlock()
+		}
+		if err != nil {
 			return nil, err
 		}
 	}
 
-	logFile, _ := os.OpenFile(path.Join(global.Dir.SSLLogDir, fmt.Sprintf("%s-ssl-%d.log", websiteSSL.PrimaryDomain, websiteSSL.ID)), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, constant.FilePerm)
-	defer logFile.Close()
-	logger := log.New(logFile, "", log.LstdFlags)
-	logger.Println(i18n.GetMsgWithMap("ApplySSLSuccess", map[string]interface{}{"domain": strings.Join(domains, ",")}))
-	saveCertificateFile(websiteSSL, logger)
-	if websiteSSL.ExecShell {
-		workDir := global.Dir.DataDir
-		if websiteSSL.PushDir {
-			if dirs := certificateDirectories(websiteSSL.Dir); len(dirs) > 0 {
-				workDir = dirs[0]
-			}
-		}
-		logger.Println(i18n.GetMsgByKey("ExecShellStart"))
-		if err = runShellScriptFile(workDir, websiteSSL.Shell, logger); err != nil {
-			logger.Println(i18n.GetMsgWithMap("ErrExecShell", map[string]interface{}{"err": err.Error()}))
-		} else {
-			logger.Println(i18n.GetMsgByKey("ExecShellSuccess"))
-		}
+	logFile, logger := newWebsiteSSLLogger(websiteSSL, false)
+	if logFile != nil {
+		defer logFile.Close()
 	}
+	printSSLLog(logger, "ApplySSLSuccess", map[string]interface{}{"domain": strings.Join(domains, ",")})
+	deployIssuedCertificate(websiteSSL, logger)
 	reloadSystemSSL(websiteSSL, logger)
 	if websiteSSL.PushNode {
 		if err = pushSSLToNode(websiteSSL, logger); err != nil {

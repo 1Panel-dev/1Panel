@@ -151,6 +151,7 @@
                             <el-switch
                                 v-permission
                                 :disabled="
+                                    (row.execShell && !canRunShell) ||
                                     row.provider === 'dnsManual' ||
                                     row.provider === 'manual' ||
                                     row.provider === 'fromMaster'
@@ -221,6 +222,42 @@
                     </span>
                 </template>
             </DrawerPro>
+            <el-dialog
+                v-model="executeOpen"
+                @closed="executeTarget = undefined"
+                :title="$t('ssl.reExecute')"
+                width="500px"
+                class="max-w-full"
+                :close-on-click-modal="false"
+                :show-close="!executing"
+                :close-on-press-escape="!executing"
+            >
+                <template v-if="executeTarget">
+                    <p class="mb-2 break-all">{{ executeTarget.primaryDomain }}</p>
+                    <el-alert type="info" :closable="false" :title="$t('ssl.reExecuteHelp')" />
+                    <div v-if="executeTarget.pushDir" class="mt-2">
+                        <el-checkbox v-model="actions.pushDir" :label="$t('ssl.pushDir')" />
+                        <div class="whitespace-pre-line break-all text-xs">{{ executeTarget.dir }}</div>
+                    </div>
+                    <div v-if="executeTarget.execShell && canRunShell" class="mt-2">
+                        <el-checkbox v-model="actions.execShell" :label="$t('cronjob.library.executeScript')" />
+                    </div>
+                </template>
+                <template #footer>
+                    <el-button :disabled="executing" @click="executeOpen = false">
+                        {{ $t('commons.button.cancel') }}
+                    </el-button>
+                    <el-button
+                        v-permission="'website_cert_manage'"
+                        type="primary"
+                        :loading="executing"
+                        :disabled="!canExecute"
+                        @click="submitExecute"
+                    >
+                        {{ $t('commons.button.confirm') }}
+                    </el-button>
+                </template>
+            </el-dialog>
             <TaskLog ref="taskLogRef" @close="search()" />
         </LayoutContent>
     </div>
@@ -229,8 +266,8 @@
 <script lang="ts" setup>
 import { TABLE_TOOLTIP_OPTIONS } from '@/components/table/shared';
 import { useSearchState } from '@/utils/search-reset';
-import { toRef, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
-import { deleteSSL, downloadFile, pushSSLToNode, searchSSL, updateSSL } from '@/api/modules/website';
+import { computed, toRef, defineAsyncComponent, onMounted, reactive, ref } from 'vue';
+import { deleteSSL, downloadFile, executeSSL, pushSSLToNode, searchSSL, updateSSL } from '@/api/modules/website';
 import { routerToNameWithQuery } from '@/utils/router';
 import Create from './create/index.vue';
 import Detail from './detail/index.vue';
@@ -251,7 +288,8 @@ import { newUUID } from '@/utils/id';
 import { Rules } from '@/global/form-rules';
 import { FormInstance } from 'element-plus';
 
-const { currentNode, isMobile, isMaster, isXpackOrEE } = useGlobalStore();
+const { currentNode, isMobile, isMaster, isXpackOrEE, isEnterprise, isAdminOrNodeAdmin } = useGlobalStore();
+const canRunShell = computed(() => !isEnterprise.value || isAdminOrNodeAdmin.value);
 useOperateNodeContext(currentNode);
 
 const PushToNode = defineAsyncComponent(async () => {
@@ -330,7 +368,12 @@ const buttons = [
         label: i18n.global.t('ssl.apply'),
         permission: true,
         disabled: function (row: Website.SSLDTO) {
-            return row.status === 'applying' || row.provider === 'manual' || row.provider === 'fromMaster';
+            return (
+                (row.execShell && !canRunShell.value) ||
+                row.status === 'applying' ||
+                row.provider === 'manual' ||
+                row.provider === 'fromMaster'
+            );
         },
         click: function (row: Website.SSLDTO) {
             if (row.provider === 'dnsManual') {
@@ -357,13 +400,28 @@ const buttons = [
         label: i18n.global.t('commons.button.edit'),
         permission: true,
         disabled: function (row: Website.SSLDTO) {
-            return row.provider === 'fromMaster';
+            return row.provider === 'fromMaster' || (row.execShell && !canRunShell.value);
         },
         click: function (row: Website.SSLDTO) {
             onEdit(row);
         },
         show: function (row: Website.SSLDTO) {
             return row.provider != 'manual';
+        },
+    },
+    {
+        label: i18n.global.t('ssl.reExecute'),
+        permission: true,
+        show: (row: Website.SSLDTO) =>
+            row.provider !== 'manual' &&
+            row.provider !== 'fromMaster' &&
+            (row.pushDir || (row.execShell && canRunShell.value)),
+        disabled: (row: Website.SSLDTO) => row.status !== 'ready',
+        click: (row: Website.SSLDTO) => {
+            executeTarget.value = row;
+            actions.pushDir = row.pushDir;
+            actions.execShell = row.execShell && canRunShell.value;
+            executeOpen.value = true;
         },
     },
     {
@@ -465,6 +523,7 @@ const updateConfig = (row: Website.SSLDTO) => {
     updateSSL(row)
         .then(() => {
             MsgSuccess(i18n.global.t('commons.msg.updateSuccess'));
+            search();
         })
         .finally(() => {
             loading.value = false;
@@ -504,6 +563,29 @@ const parsePushNodes = (nodes: string) => {
               .map((item) => item.trim())
               .filter((item) => item !== '')
         : [];
+};
+
+const executeTarget = ref<Website.SSLDTO>();
+const executeOpen = ref(false);
+const executing = ref(false);
+const actions = reactive({ pushDir: false, execShell: false });
+
+const canExecute = computed(() => !executing.value && (actions.pushDir || actions.execShell));
+
+const submitExecute = async () => {
+    if (!executeTarget.value?.updatedAt || !canExecute.value) return;
+    executing.value = true;
+    try {
+        const { data: taskID } = await executeSSL({
+            id: executeTarget.value.id,
+            updatedAt: executeTarget.value.updatedAt,
+            ...actions,
+        });
+        executeOpen.value = false;
+        taskLogRef.value.openWithTaskID(taskID);
+    } finally {
+        executing.value = false;
+    }
 };
 
 const openPush = (row: Website.SSLDTO) => {

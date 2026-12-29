@@ -192,10 +192,14 @@
                         {{ $t('ssl.pushDirHelper') }}
                     </span>
                 </el-form-item>
-                <el-form-item :label="''" prop="execShell">
+                <el-form-item v-if="!isEnterprise || isAdminOrNodeAdmin" :label="''" prop="execShell">
                     <el-checkbox v-model="ssl.execShell" :label="$t('ssl.execShell')" />
                 </el-form-item>
-                <el-form-item :label="$t('ssl.shell')" prop="shell" v-if="ssl.execShell">
+                <el-form-item
+                    :label="$t('ssl.shell')"
+                    prop="shell"
+                    v-if="ssl.execShell && (!isEnterprise || isAdminOrNodeAdmin)"
+                >
                     <el-input type="textarea" :rows="4" v-model="ssl.shell" />
                     <span class="input-help">
                         {{ $t('ssl.shellHelper') }}
@@ -249,7 +253,7 @@ import { KeyTypes } from '@/global/mimetype';
 import { getDNSName, getAccountName } from '@/utils/ssl';
 import { defineAsyncComponent } from 'vue';
 import { useGlobalStore } from '@/composables/useGlobalStore';
-const { isMaster, isXpackOrEE } = useGlobalStore();
+const { isMaster, isXpackOrEE, isEnterprise, isAdminOrNodeAdmin } = useGlobalStore();
 
 const PushToNode = defineAsyncComponent(async () => {
     const modules = import.meta.glob('@/xpack/views/ssl/index.vue');

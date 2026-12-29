@@ -107,6 +107,7 @@ type IWebsiteSSLService interface {
 	Delete(ids []uint) error
 	Update(update request.WebsiteSSLUpdate) error
 	Upload(req request.WebsiteSSLUpload) error
+	Execute(req request.WebsiteSSLExecute) (string, error)
 	PushToNode(req request.WebsiteSSLPush) error
 	ObtainSSL(apply request.WebsiteSSLApply) error
 	AutoRenewSSL(id uint) error
@@ -426,16 +427,19 @@ func SyncSystemSSL() {
 }
 
 func (w WebsiteSSLService) ObtainSSL(apply request.WebsiteSSLApply) error {
-	return w.obtainSSL(apply.ID, false)
+	return w.obtainSSL(apply.ID, false, apply.DenyShell)
 }
 
 func (w WebsiteSSLService) AutoRenewSSL(id uint) error {
-	return w.obtainSSL(id, true)
+	return w.obtainSSL(id, true, false)
 }
 
-func (w WebsiteSSLService) obtainSSL(id uint, autoRenew bool) error {
+func (w WebsiteSSLService) obtainSSL(id uint, autoRenew, denyShell bool) error {
+	unlock, err := lockSSLOperation(id)
+	if err != nil {
+		return err
+	}
 	var (
-		err         error
 		websiteSSL  *model.WebsiteSSL
 		acmeAccount *model.WebsiteAcmeAccount
 		dnsAccount  *model.WebsiteDnsAccount
@@ -445,9 +449,22 @@ func (w WebsiteSSLService) obtainSSL(id uint, autoRenew bool) error {
 		httpRoot    string
 	)
 
+	handedOff := false
+	defer func() {
+		if !handedOff {
+			unlock()
+			if logFile != nil {
+				_ = logFile.Close()
+			}
+		}
+	}()
+
 	websiteSSL, err = websiteSSLRepo.GetFirst(repo.WithByID(id))
 	if err != nil {
 		return err
+	}
+	if denyShell && websiteSSL.ExecShell {
+		return buserr.New("ErrSSLShellPermission")
 	}
 	if websiteSSL.Status == constant.SSLApply {
 		return buserr.New("InExecuting")
@@ -493,22 +510,16 @@ func (w WebsiteSSLService) obtainSSL(id uint, autoRenew bool) error {
 	websiteSSL.Status = constant.SSLApply
 
 	logFile, logger = newWebsiteSSLLogger(websiteSSL, autoRenew)
-	logFileOwnedByGoroutine := false
-	if logFile != nil {
-		defer func() {
-			if !logFileOwnedByGoroutine {
-				_ = logFile.Close()
-			}
-		}()
-	}
+
 	startMsg := i18n.GetMsgWithMap("ApplySSLStart", map[string]interface{}{"domain": strings.Join(domains, ","), "type": i18n.GetMsgByKey(websiteSSL.Provider)})
 	if websiteSSL.Provider == constant.DNSAccount {
 		startMsg = startMsg + i18n.GetMsgWithMap("DNSAccountName", map[string]interface{}{"name": dnsAccount.Name, "type": dnsAccount.Type})
 	}
 	logger.Println(startMsg)
 
-	logFileOwnedByGoroutine = true
+	handedOff = true
 	go func(logFile *os.File, logger *log.Logger) {
+		defer unlock()
 		if logFile != nil {
 			defer func() {
 				_ = logFile.Close()
@@ -581,22 +592,7 @@ func (w WebsiteSSLService) obtainSSL(id uint, autoRenew bool) error {
 		}
 		websiteSSL.Status = constant.SSLReady
 		printSSLLog(logger, "ApplySSLSuccess", map[string]interface{}{"domain": strings.Join(domains, ",")})
-		saveCertificateFile(websiteSSL, logger)
-
-		if websiteSSL.ExecShell {
-			workDir := global.Dir.DataDir
-			if websiteSSL.PushDir {
-				if dirs := certificateDirectories(websiteSSL.Dir); len(dirs) > 0 {
-					workDir = dirs[0]
-				}
-			}
-			printSSLLog(logger, "ExecShellStart", nil)
-			if err = runShellScriptFile(workDir, websiteSSL.Shell, logger); err != nil {
-				printSSLLog(logger, "ErrExecShell", map[string]interface{}{"err": err.Error()})
-			} else {
-				printSSLLog(logger, "ExecShellSuccess", nil)
-			}
-		}
+		deployIssuedCertificate(websiteSSL, logger)
 
 		err = websiteSSLRepo.Save(websiteSSL)
 		if err != nil {
@@ -630,21 +626,28 @@ func (w WebsiteSSLService) obtainSSL(id uint, autoRenew bool) error {
 	return nil
 }
 
-func runShellScriptFile(workDir, shell string, logger *log.Logger) error {
+func runCertificateShell(cert *model.WebsiteSSL) error {
+	workDir := global.Dir.DataDir
+	if cert.PushDir {
+		if dirs := certificateDirectories(cert.Dir); len(dirs) > 0 {
+			workDir = dirs[0]
+		}
+	}
 	file, err := os.CreateTemp("", "1panel-shell-*.sh")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(file.Name()) }()
-	if _, err := file.WriteString(shell); err != nil {
+	if _, err := file.WriteString(cert.Shell); err != nil {
 		_ = file.Close()
 		return err
 	}
 	if err := file.Close(); err != nil {
 		return err
 	}
-	cmdMgr := cmd.NewCommandMgr(cmd.WithTimeout(30*time.Minute), cmd.WithLogger(logger), cmd.WithWorkDir(workDir))
-	return cmdMgr.Run("bash", file.Name())
+	cmdMgr := cmd.NewCommandMgr(cmd.WithTimeout(30*time.Minute), cmd.WithWorkDir(workDir))
+	// Never buffer script output in task errors or copy it to shared logs.
+	return cmdMgr.RunWithWriters(io.Discard, io.Discard, "bash", file.Name())
 }
 
 // Domain warnings are advisory and intentionally do not check validity dates or trust.
@@ -748,7 +751,22 @@ func (w WebsiteSSLService) Delete(ids []uint) error {
 		websiteSSLS []string
 		applySSLS   []string
 	)
+	// Reserve the whole batch before revoking or deleting any certificate.
+	seen := make(map[uint]bool, len(ids))
+	lockedIDs := make([]uint, 0, len(ids))
 	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		unlock, err := lockSSLOperation(id)
+		if err != nil {
+			return err
+		}
+		defer unlock()
+		seen[id] = true
+		lockedIDs = append(lockedIDs, id)
+	}
+	for _, id := range lockedIDs {
 		if websites, _ := websiteRepo.GetBy(websiteRepo.WithWebsiteSSLID(id)); len(websites) > 0 {
 			oldSSL, _ := websiteSSLRepo.GetFirst(repo.WithByID(id))
 			if oldSSL != nil && oldSSL.ID > 0 {
@@ -792,7 +810,9 @@ func (w WebsiteSSLService) Delete(ids []uint) error {
 				}
 			}()
 		}
-		_ = websiteSSLRepo.DeleteBy(repo.WithByID(id))
+		if err := websiteSSLRepo.DeleteBy(repo.WithByID(id)); err != nil {
+			return err
+		}
 	}
 	if len(websiteSSLS) > 0 {
 		return buserr.WithName("ErrSSLCannotDelete", strings.Join(websiteSSLS, ","))
@@ -804,9 +824,17 @@ func (w WebsiteSSLService) Delete(ids []uint) error {
 }
 
 func (w WebsiteSSLService) Update(update request.WebsiteSSLUpdate) error {
+	unlock, err := lockSSLOperation(update.ID)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	websiteSSL, err := websiteSSLRepo.GetFirst(repo.WithByID(update.ID))
 	if err != nil {
 		return err
+	}
+	if update.DenyShell && (update.ExecShell || websiteSSL.ExecShell) {
+		return buserr.New("ErrSSLShellPermission")
 	}
 	updateParams := make(map[string]interface{})
 	updateParams["primary_domain"] = update.PrimaryDomain

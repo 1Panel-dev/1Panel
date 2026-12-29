@@ -5432,6 +5432,8 @@ const message = {
         selfSign: 'Issue certificate',
         days: 'validity period',
         domainHelper: 'One domain name per line, supports * and IP address',
+        reExecute: 'Run again',
+        reExecuteHelp: 'Run the selected actions with the current certificate without requesting a new one.',
         pushDir: 'Push the certificate to the local directory',
         dir: 'Directory',
         pushDirHelper:
