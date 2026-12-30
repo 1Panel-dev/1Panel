@@ -1,6 +1,4 @@
 // Package dns manages DNS records at third-party DNS providers.
-// Clients use only the standard library (REST + request signing) so that no
-// extra SDK dependencies are required.
 package dns
 
 import (
@@ -8,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -22,6 +22,7 @@ type Zone struct {
 }
 
 type Record struct {
+	Revision        string `json:"revision,omitempty"`
 	ID              string `json:"id"`
 	Name            string `json:"name"` // host relative to the zone, "@" for the apex
 	Type            string `json:"type"`
@@ -47,32 +48,25 @@ type Client interface {
 	DeleteRecord(zone Zone, record Record) error
 }
 
-// SupportedTypes lists provider types that support record management.
-var SupportedTypes = []string{"CloudFlare", "AliYun", "AWSRoute53", "TencentCloud"}
-
-func IsSupported(dnsType string) bool {
-	for _, t := range SupportedTypes {
-		if t == dnsType {
-			return true
-		}
-	}
-	return false
+var providers = map[string]func(map[string]string) (Client, error){
+	"HuaweiCloud":  newHuaweiCloud,
+	"CloudFlare":   func(auth map[string]string) (Client, error) { return newCloudflare(auth), nil },
+	"AliYun":       func(auth map[string]string) (Client, error) { return newAliDNS(auth), nil },
+	"AWSRoute53":   func(auth map[string]string) (Client, error) { return newRoute53(auth), nil },
+	"TencentCloud": func(auth map[string]string) (Client, error) { return newTencent(auth), nil },
 }
 
-// NewClient builds a record client from the stored account authorization map.
+// SupportedTypes lists providers that support DNS record management.
+var SupportedTypes = slices.Sorted(maps.Keys(providers))
+
+func IsSupported(dnsType string) bool { return providers[dnsType] != nil }
+
 func NewClient(dnsType string, auth map[string]string) (Client, error) {
-	switch dnsType {
-	case "CloudFlare":
-		return newCloudflare(auth), nil
-	case "AliYun":
-		return newAliDNS(auth), nil
-	case "AWSRoute53":
-		return newRoute53(auth), nil
-	case "TencentCloud":
-		return newTencent(auth), nil
-	default:
+	create := providers[dnsType]
+	if create == nil {
 		return nil, buserr.New("ErrDnsRecordUnsupported")
 	}
+	return create(auth)
 }
 
 var httpClient = &http.Client{Timeout: 30 * time.Second}

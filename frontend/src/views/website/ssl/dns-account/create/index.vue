@@ -34,8 +34,14 @@
                 <el-form-item label="Access key" prop="authorization.accessKey">
                     <el-input v-model.trim="account.authorization['accessKey']"></el-input>
                 </el-form-item>
-                <el-form-item label="Secret key" prop="authorization.secretKey">
-                    <el-input v-model.trim="account.authorization['secretKey']"></el-input>
+                <el-form-item label="Secret key" :prop="keepSecret ? undefined : 'authorization.secretKey'">
+                    <el-input
+                        v-model.trim="account.authorization['secretKey']"
+                        type="password"
+                        show-password
+                        autocomplete="new-password"
+                    />
+                    <span v-if="keepSecret" class="input-help">{{ $t('setting.passwordEmptyTip') }}</span>
                 </el-form-item>
             </div>
             <el-form-item label="Region" prop="authorization.region" v-if="account.type === 'HuaweiCloud'">
@@ -231,7 +237,7 @@ import { Rules } from '@/global/form-rules';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
 import { FormInstance } from 'element-plus';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { DNSTypes } from '@/global/mimetype';
 
 interface AccountProps {
@@ -270,6 +276,12 @@ const account = ref({
     type: 'AliYun',
     authorization: {},
 });
+const keepSecret = computed(
+    () =>
+        account.value.type === 'HuaweiCloud' &&
+        accountData.value.mode === 'edit' &&
+        account.value.authorization['accessKey'] === accountData.value.form.authorization?.accessKey,
+);
 const em = defineEmits(['saved']);
 
 const handleClose = () => {
@@ -284,7 +296,7 @@ const resetForm = () => {
 
 const acceptParams = (props: AccountProps) => {
     resetForm();
-    accountData.value.mode = props.mode;
+    accountData.value = props;
     if (props.mode === 'edit') {
         account.value = { ...props.form, authorization: { ...props.form.authorization } };
     }

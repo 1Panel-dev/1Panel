@@ -44,8 +44,11 @@ func (w WebsiteDnsAccountRepo) Create(account model.WebsiteDnsAccount) error {
 
 func (w WebsiteDnsAccountRepo) Update(account model.WebsiteDnsAccount) error {
 	// Struct updates omit an empty Authorization, preserving the stored credentials.
-	result := getDb(WithByID(account.ID), WithByType(account.Type)).Model(&model.WebsiteDnsAccount{}).
-		Updates(model.WebsiteDnsAccount{Name: account.Name, Authorization: account.Authorization})
+	db := getDb(WithByID(account.ID), WithByType(account.Type)).Model(&model.WebsiteDnsAccount{})
+	if !account.UpdatedAt.IsZero() {
+		db = db.Where("updated_at = ?", account.UpdatedAt)
+	}
+	result := db.Updates(model.WebsiteDnsAccount{Name: account.Name, Authorization: account.Authorization})
 	if result.Error == nil && result.RowsAffected == 0 {
 		return gorm.ErrRecordNotFound
 	}

@@ -79,6 +79,11 @@ type WebsiteAcmeAccountUpdate struct {
 	UseProxy bool `json:"useProxy"`
 }
 
+type WebsiteDnsAccountSearch struct {
+	dto.PageInfo
+	SummaryOnly bool `json:"summaryOnly"`
+}
+
 type WebsiteDnsAccountCreate struct {
 	Name          string            `json:"name" validate:"required"`
 	Type          string            `json:"type" validate:"required"`

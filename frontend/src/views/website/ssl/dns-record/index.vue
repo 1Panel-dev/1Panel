@@ -17,11 +17,17 @@
                     filterable
                     :placeholder="$t('website.dnsRecordZone')"
                     :disabled="!accountId"
-                    @change="loadRecords"
+                    @change="
+                        paginationConfig.currentPage = 1;
+                        loadRecords();
+                    "
                 >
                     <el-option v-for="z in zones" :key="z.id" :label="z.name" :value="z.id" />
                 </el-select>
-                <el-button v-permission type="primary" :disabled="!zoneId" @click="openCreate">
+                <el-button :disabled="!zoneId || loading" @click="loadRecords">
+                    {{ $t('commons.button.refresh') }}
+                </el-button>
+                <el-button v-permission type="primary" :disabled="!zoneId || loading" @click="openRecord()">
                     {{ $t('website.dnsRecordCreate') }}
                 </el-button>
             </template>
@@ -53,12 +59,11 @@
                         min-width="140"
                         show-overflow-tooltip
                     />
-                    <el-table-column
-                        :label="$t('website.dnsRecordValue')"
-                        prop="value"
-                        min-width="240"
-                        show-overflow-tooltip
-                    />
+                    <el-table-column :label="$t('website.dnsRecordValue')" prop="value" min-width="240">
+                        <template #default="{ row }">
+                            <span class="whitespace-pre-line break-all">{{ row.value }}</span>
+                        </template>
+                    </el-table-column>
                     <el-table-column
                         v-if="records.some((r) => r.setIdentifier)"
                         :label="$t('website.dnsRecordSetId')"
@@ -84,7 +89,7 @@
                         <template #default="{ row }">{{ row.alias ? '-' : row.ttl }}</template>
                     </el-table-column>
                     <el-table-column
-                        v-if="accountType !== 'AWSRoute53'"
+                        v-if="!['AWSRoute53', 'HuaweiCloud'].includes(accountType)"
                         :label="$t('website.dnsRecordPriority')"
                         prop="priority"
                         width="100"
@@ -135,8 +140,8 @@ import { deleteDnsRecord, searchDnsAccount, searchDnsRecords, searchDnsZones } f
 import { computed, onMounted, reactive, ref } from 'vue';
 import i18n from '@/lang';
 
-// Providers that support DNS record management (keep in sync with agent/utils/dns).
-const SUPPORTED_TYPES = ['CloudFlare', 'AliYun', 'AWSRoute53', 'TencentCloud'];
+// Older agents do not return the recordManagement capability.
+const LEGACY_TYPES = ['CloudFlare', 'AliYun', 'AWSRoute53', 'TencentCloud'];
 
 const accounts = ref<Website.DnsAccount[]>([]);
 const zones = ref<Website.DnsZone[]>([]);
@@ -154,7 +159,7 @@ const paginationConfig = reactive({
 });
 
 const accountType = computed(() => accounts.value.find((a) => a.id === accountId.value)?.type || '');
-const hasRecordLine = computed(() => ['TencentCloud', 'AliYun'].includes(accountType.value));
+const hasRecordLine = computed(() => ['TencentCloud', 'AliYun', 'HuaweiCloud'].includes(accountType.value));
 const currentZone = computed(() => zones.value.find((z) => z.id === zoneId.value));
 
 const pagedRecords = computed(() => {
@@ -162,28 +167,55 @@ const pagedRecords = computed(() => {
     return records.value.slice(start, start + paginationConfig.pageSize);
 });
 
+const confirmDelete = (row: Website.DnsRecord) => {
+    if (!accountId.value || !currentZone.value) return;
+    const title = i18n.global.t('commons.button.delete');
+    const name = row.name === '@' ? currentZone.value.name : row.name + '.' + currentZone.value.name;
+    opRef.value.acceptParams({
+        title,
+        names: [
+            accountType.value === 'HuaweiCloud'
+                ? `${row.type} ${name} (${row.line || '-'}) ${row.value}`
+                : `${row.type} ${row.name}`,
+        ],
+        msg: i18n.global.t('commons.msg.operatorHelper', [i18n.global.t('website.dnsRecordManage'), title]),
+        api: deleteDnsRecord,
+        params: {
+            accountId: accountId.value,
+            zoneId: currentZone.value.id,
+            zoneName: currentZone.value.name,
+            id: row.id,
+            revision: row.revision,
+            name: row.name,
+            type: row.type,
+        },
+    });
+};
+
 const buttons = [
     {
         label: i18n.global.t('commons.button.edit'),
         permission: true,
         show: (row: Website.DnsRecord) => !row.readOnly,
-        click: function (row: Website.DnsRecord) {
-            openEdit(row);
-        },
+        click: (row: Website.DnsRecord) => openRecord(row),
     },
     {
         label: i18n.global.t('commons.button.delete'),
         permission: true,
         show: (row: Website.DnsRecord) => !row.readOnly && !row.deleteProtected,
-        click: function (row: Website.DnsRecord) {
-            deleteRecord(row);
-        },
+        click: confirmDelete,
     },
 ];
 
 const loadAccounts = async () => {
-    const res = await searchDnsAccount({ page: 1, pageSize: 500 });
-    accounts.value = (res.data.items || []).filter((a: Website.DnsAccount) => SUPPORTED_TYPES.includes(a.type));
+    const items: Website.DnsAccount[] = [];
+    for (let page = 1; ; page++) {
+        const { data } = await searchDnsAccount({ page, pageSize: 500, summaryOnly: true });
+        if (!data.items?.length) break;
+        items.push(...data.items);
+        if (items.length >= data.total) break;
+    }
+    accounts.value = items.filter((a) => a.recordManagement ?? LEGACY_TYPES.includes(a.type));
     loaded.value = true;
     if (accounts.value.length > 0) {
         accountId.value = accounts.value[0].id;
@@ -191,7 +223,11 @@ const loadAccounts = async () => {
     }
 };
 
+// An older request must not replace the current account or zone's rows.
+let requestId = 0;
 const loadZones = async () => {
+    const id = ++requestId;
+    paginationConfig.currentPage = 1;
     zones.value = [];
     records.value = [];
     zoneId.value = undefined;
@@ -200,17 +236,21 @@ const loadZones = async () => {
     loading.value = true;
     try {
         const res = await searchDnsZones({ accountId: accountId.value });
+        if (id !== requestId) return;
         zones.value = res.data || [];
         if (zones.value.length > 0) {
             zoneId.value = zones.value[0].id;
             await loadRecords();
         }
     } finally {
-        loading.value = false;
+        if (id === requestId) loading.value = false;
     }
 };
 
 const loadRecords = async () => {
+    const id = ++requestId;
+    records.value = [];
+    paginationConfig.total = 0;
     if (!accountId.value || !currentZone.value) return;
     loading.value = true;
     try {
@@ -219,6 +259,7 @@ const loadRecords = async () => {
             zoneId: currentZone.value.id,
             zoneName: currentZone.value.name,
         });
+        if (id !== requestId) return;
         records.value = res.data || [];
         paginationConfig.total = records.value.length;
         const lastPage = Math.max(1, Math.ceil(paginationConfig.total / paginationConfig.pageSize));
@@ -226,49 +267,18 @@ const loadRecords = async () => {
             paginationConfig.currentPage = lastPage;
         }
     } finally {
-        loading.value = false;
+        if (id === requestId) loading.value = false;
     }
 };
 
-const openCreate = () => {
+const openRecord = (row?: Website.DnsRecord) => {
     if (!accountId.value || !currentZone.value) return;
     createRef.value.acceptParams({
-        mode: 'create',
-        accountId: accountId.value,
-        accountType: accountType.value,
-        zone: currentZone.value,
-    });
-};
-
-const openEdit = (row: Website.DnsRecord) => {
-    if (!accountId.value || !currentZone.value) return;
-    createRef.value.acceptParams({
-        mode: 'edit',
+        mode: row ? 'edit' : 'create',
         accountId: accountId.value,
         accountType: accountType.value,
         zone: currentZone.value,
         form: row,
-    });
-};
-
-const deleteRecord = (row: Website.DnsRecord) => {
-    if (!accountId.value || !currentZone.value) return;
-    opRef.value.acceptParams({
-        title: i18n.global.t('commons.button.delete'),
-        names: [`${row.type} ${row.name}`],
-        msg: i18n.global.t('commons.msg.operatorHelper', [
-            i18n.global.t('website.dnsRecordManage'),
-            i18n.global.t('commons.button.delete'),
-        ]),
-        api: deleteDnsRecord,
-        params: {
-            accountId: accountId.value,
-            zoneId: currentZone.value.id,
-            zoneName: currentZone.value.name,
-            id: row.id,
-            name: row.name,
-            type: row.type,
-        },
     });
 };
 

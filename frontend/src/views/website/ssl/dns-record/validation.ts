@@ -2,7 +2,7 @@ export function commentLength(value = ''): number {
     return Array.from(value).length;
 }
 
-export function validRoute53MX(value = ''): boolean {
+export function validMultiValueMX(value = ''): boolean {
     const lines = value
         .trim()
         .split(/\n/)
