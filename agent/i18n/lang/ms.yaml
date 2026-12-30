@@ -707,6 +707,17 @@ AppUpdateAlert: "Kemas kini tersedia untuk {{ .num }} aplikasi pada nod {{ .node
 PanelPwdExpirationAlert: 'Panel {{ .node }}{{ .ip }} Anda, kata laluan panel akan tamat tempoh dalam {{ .day }} hari. Sila log masuk ke panel untuk butiran lanjut.'
 CommonAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .msg }}. Sila log masuk ke panel untuk butiran lanjut.'
 NodeExceptionAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .num }} nod tidak normal. Sila log masuk ke panel untuk butiran lanjut.'
+NodeExceptionAlertDetails: "Nod utama {{ .node }}{{ .ip }} mengesan masalah pada {{ .num }} nod.\n{{ .details }}\n{{ if .remaining }}Sebanyak {{ .remaining }} nod lagi mengalami masalah. Lihat log amaran dalam panel untuk maklumat lengkap.{{ else }}Sila semak status nod yang terjejas dengan segera.{{ end }}"
+NodeFailureResponse: "Respons Agent tidak sah"
+NodeFailureConfig: "Ralat konfigurasi sambungan SSH"
+NodeFailureTimeout: "Sambungan tamat masa"
+NodeFailureRefused: "Sambungan ditolak"
+NodeFailureUnreachable: "Rangkaian tidak dapat dicapai"
+NodeFailureDns: "Carian DNS gagal"
+NodeFailureAuth: "Pengesahan SSH gagal"
+NodeFailureHandshake: "Rundingan sambungan gagal"
+NodeFailureDisconnected: "Sambungan terputus"
+NodeFailureUnknown: "Pemeriksaan nod gagal atas sebab yang tidak diketahui"
 LicenseExceptionAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .num }} lesen tidak normal. Sila log masuk ke panel untuk butiran lanjut.'
 SSHAndPanelLoginAlert: 'Nod {{ .node }}{{ .ip }} mengesan log masuk{{ if .name }} melalui {{ .name }}{{ end }} yang luar biasa. Sila semak rekod log masuk.'
 PanelLoginFailureAlert: 'Panel {{ .node }}{{ .ip }} merekodkan {{ .count }} percubaan log masuk yang gagal dalam tempoh {{ .minutes }} minit dan mencapai ambang amaran. Sila semak rekod log masuk.'

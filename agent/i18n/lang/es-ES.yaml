@@ -707,6 +707,17 @@ AppUpdateAlert: "En el nodo {{ .node }}{{ .ip }}, hay actualizaciones para {{ .n
 PanelPwdExpirationAlert: 'Su Panel {{ .node }}{{ .ip }}, la contraseña del panel expirará en {{ .day }} días. Inicie sesión en el panel para ver los detalles.'
 CommonAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .msg }}. Inicie sesión en el panel para ver los detalles.'
 NodeExceptionAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .num }} nodos son anómalos. Inicie sesión en el panel para ver los detalles.'
+NodeExceptionAlertDetails: "El nodo principal {{ .node }}{{ .ip }} detectó problemas en {{ .num }} nodo{{ if ne (print .num) \"1\" }}s{{ end }}.\n{{ .details }}\n{{ if .remaining }}Consulte el registro de alertas para ver los detalles de {{ .remaining }} nodo{{ if ne .remaining 1 }}s{{ end }} más.{{ else }}Revise cuanto antes el estado de los nodos afectados.{{ end }}"
+NodeFailureResponse: "Respuesta del Agent no válida"
+NodeFailureConfig: "Error de configuración de la conexión SSH"
+NodeFailureTimeout: "Tiempo de conexión agotado"
+NodeFailureRefused: "Conexión rechazada"
+NodeFailureUnreachable: "Red inaccesible"
+NodeFailureDns: "Error de resolución DNS"
+NodeFailureAuth: "Error de autenticación SSH"
+NodeFailureHandshake: "Error de negociación de la conexión"
+NodeFailureDisconnected: "Conexión interrumpida"
+NodeFailureUnknown: "Error de comprobación del nodo por un motivo desconocido"
 LicenseExceptionAlert: 'Su Panel {{ .node }}{{ .ip }}, {{ .num }} licencias son anómalas. Inicie sesión en el panel para ver los detalles.'
 SSHAndPanelLoginAlert: 'El nodo {{ .node }}{{ .ip }} detectó un inicio de sesión{{ if .name }} por {{ .name }}{{ end }} inusual. Revise el registro de inicios de sesión.'
 PanelLoginFailureAlert: 'El panel {{ .node }}{{ .ip }} registró {{ .count }} intentos de inicio de sesión fallidos en {{ .minutes }} min y alcanzó el umbral de alerta. Revise el registro de inicios de sesión.'

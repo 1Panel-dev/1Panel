@@ -47,21 +47,22 @@ type AlertConfigPageReq struct {
 }
 
 type AlertDTO struct {
-	ID             uint      `json:"id"`
-	Type           string    `json:"type"`
-	Cycle          uint      `json:"cycle"`
-	Count          uint      `json:"count"`
-	Method         string    `json:"method"`
-	Title          string    `json:"title"`
-	Project        string    `json:"project"`
-	TaskName       string    `json:"taskName,omitempty"`
-	Status         string    `json:"status"`
-	SendCount      uint      `json:"sendCount"`
-	AdvancedParams string    `json:"advancedParams"`
-	CreateUser     string    `json:"createUser"`
-	UpdateUser     string    `json:"updateUser"`
-	CreatedAt      time.Time `json:"createdAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
+	ID             uint               `json:"id"`
+	Type           string             `json:"type"`
+	Cycle          uint               `json:"cycle"`
+	Count          uint               `json:"count"`
+	Method         string             `json:"method"`
+	Title          string             `json:"title"`
+	Project        string             `json:"project"`
+	TaskName       string             `json:"taskName,omitempty"`
+	Status         string             `json:"status"`
+	SendCount      uint               `json:"sendCount"`
+	AdvancedParams string             `json:"advancedParams"`
+	CreateUser     string             `json:"createUser"`
+	UpdateUser     string             `json:"updateUser"`
+	CreatedAt      time.Time          `json:"createdAt"`
+	UpdatedAt      time.Time          `json:"updatedAt"`
+	NodeFailures   []NodeAlertFailure `json:"nodeFailures,omitempty" gorm:"-"`
 }
 
 type AlertCreate struct {
@@ -119,6 +120,14 @@ type AlertLogSearch struct {
 	Status    string    `json:"status"`
 	StartTime time.Time `json:"startTime"`
 	EndTime   time.Time `json:"endTime"`
+
+	// Only the trusted Core-to-Agent request can supply node visibility.
+	NodeScope AlertLogNodeScope `json:"-" form:"-"`
+}
+
+type AlertLogNodeScope struct {
+	All     bool   `json:"all"`
+	NodeIDs []uint `json:"nodeIDs,omitempty"`
 }
 
 type AlertLogDTO struct {
@@ -175,17 +184,24 @@ type AlertTaskMetadata struct {
 }
 
 type AlertRule struct {
-	ID        uint      `json:"id"`
-	Type      string    `json:"type"`
-	Cycle     uint      `json:"cycle"`
-	Count     uint      `json:"count"`
-	Method    string    `json:"method"`
-	Title     string    `json:"title"`
-	Project   string    `json:"project"`
-	Status    string    `json:"status"`
-	SendCount uint      `json:"sendCount"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID           uint               `json:"id"`
+	Type         string             `json:"type"`
+	Cycle        uint               `json:"cycle"`
+	Count        uint               `json:"count"`
+	Method       string             `json:"method"`
+	Title        string             `json:"title"`
+	Project      string             `json:"project"`
+	Status       string             `json:"status"`
+	SendCount    uint               `json:"sendCount"`
+	CreatedAt    time.Time          `json:"createdAt"`
+	UpdatedAt    time.Time          `json:"updatedAt"`
+	NodeFailures []NodeAlertFailure `json:"nodeFailures,omitempty"`
+}
+
+type NodeAlertFailure struct {
+	NodeID uint   `json:"nodeID,omitempty"`
+	Name   string `json:"name"`
+	Reason string `json:"reason"`
 }
 
 type Param struct {

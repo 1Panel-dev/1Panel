@@ -707,31 +707,25 @@ func isIPInWhitelist(ip string, whitelist []string) bool {
 
 func loadNodeException(alert dto.AlertDTO) {
 	// only master alert
-	failCount, err := xpack.AlertProvider.GetNodeErrorAlert()
+	failures, err := xpack.AlertProvider.GetNodeErrorAlert()
 	if err != nil {
 		global.LOG.Errorf("error getting node, err: %s", err)
 		return
 	}
-	if failCount > 0 {
-		quotaType := "node-error"
-		params := []dto.Param{
-			{
-				Index: "1",
-				Key:   "cycle",
-				Value: strconv.Itoa(int(failCount)),
-			},
-		}
-		newDate, err := alertRepo.GetTaskLog(alert.Type, alert.ID)
-		if err != nil {
-			global.LOG.Errorf("record not found, err: %v", err)
-			return
-		}
-		if isAlertDue(newDate) {
-			sender := NewAlertSender(alert, quotaType)
-			sender.ResourceSend(strconv.Itoa(int(failCount)), params)
-		}
+	if len(failures) == 0 {
+		return
 	}
-
+	newDate, err := alertRepo.GetTaskLog(alert.Type, alert.ID)
+	if err != nil {
+		global.LOG.Errorf("record not found, err: %v", err)
+		return
+	}
+	if isAlertDue(newDate) {
+		alert.NodeFailures = failures
+		count := strconv.Itoa(len(failures))
+		sender := NewAlertSender(alert, "node-error")
+		sender.ResourceSend(count, []dto.Param{{Index: "1", Key: "cycle", Value: count}})
+	}
 }
 
 func loadLicenseException(alert dto.AlertDTO) {

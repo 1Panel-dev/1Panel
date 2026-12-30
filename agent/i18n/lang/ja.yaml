@@ -707,6 +707,17 @@ AppUpdateAlert: "ノード {{ .node }}{{ .ip }} で {{ .num }} 件のアプリ�
 PanelPwdExpirationAlert: 'あなたの {{ .node }}{{ .ip }} パネル、パネルパスワードは {{ .day }} 日後に期限切れになります。詳細はパネルにログインして'
 CommonAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .msg }}。詳細はパネルにログインして'
 NodeExceptionAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .num }} 個のノードに異常が発生しています。詳細はパネルにログインして'
+NodeExceptionAlertDetails: "プライマリノード {{ .node }}{{ .ip }} が {{ .num }} 個のノードで異常を検出しました。\n{{ .details }}\n{{ if .remaining }}ほかに {{ .remaining }} 個のノードで異常が発生しています。詳細はパネルのアラートログをご確認ください。{{ else }}該当するノードの状態を速やかに確認してください。{{ end }}"
+NodeFailureResponse: "Agent の応答が無効です"
+NodeFailureConfig: "SSH 接続設定エラー"
+NodeFailureTimeout: "接続タイムアウト"
+NodeFailureRefused: "接続が拒否されました"
+NodeFailureUnreachable: "ネットワークに到達できません"
+NodeFailureDns: "DNS 名前解決に失敗しました"
+NodeFailureAuth: "SSH 認証に失敗しました"
+NodeFailureHandshake: "ハンドシェイクに失敗しました"
+NodeFailureDisconnected: "接続が切断されました"
+NodeFailureUnknown: "不明な理由でノードの確認に失敗しました"
 LicenseExceptionAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .num }} 個のライセンスに異常が発生しています。詳細はパネルにログインして'
 SSHAndPanelLoginAlert: 'ノード {{ .node }}{{ .ip }} で通常とは異なる{{ if .name }} {{ .name }} {{ end }}ログインを検出しました。ログイン履歴を確認してください。'
 PanelLoginFailureAlert: 'パネル {{ .node }}{{ .ip }} で {{ .minutes }} 分間に {{ .count }} 回のログイン失敗があり、アラートのしきい値に達しました。ログイン履歴を確認してください。'

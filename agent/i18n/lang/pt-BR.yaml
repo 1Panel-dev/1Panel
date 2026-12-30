@@ -707,6 +707,17 @@ AppUpdateAlert: "No nó {{ .node }}{{ .ip }}, há atualizações para {{ .num }}
 PanelPwdExpirationAlert: 'Seu Painel {{ .node }}{{ .ip }}, a senha do painel expirará em {{ .day }} dias. Faça login no painel para obter detalhes.'
 CommonAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .msg }}. Faça login no painel para obter detalhes.'
 NodeExceptionAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .num }} nós estão anormais. Faça login no painel para obter detalhes.'
+NodeExceptionAlertDetails: "O nó principal {{ .node }}{{ .ip }} detectou problemas em {{ .num }} nó{{ if ne (print .num) \"1\" }}s{{ end }}.\n{{ .details }}\n{{ if .remaining }}Consulte o registro de alertas para ver os detalhes de mais {{ .remaining }} nó{{ if ne .remaining 1 }}s{{ end }}.{{ else }}Verifique o estado dos nós afetados assim que possível.{{ end }}"
+NodeFailureResponse: "Resposta inválida do Agent"
+NodeFailureConfig: "Erro na configuração da conexão SSH"
+NodeFailureTimeout: "Tempo de conexão esgotado"
+NodeFailureRefused: "Conexão recusada"
+NodeFailureUnreachable: "Rede inacessível"
+NodeFailureDns: "Falha na resolução DNS"
+NodeFailureAuth: "Falha na autenticação SSH"
+NodeFailureHandshake: "Falha na negociação da conexão"
+NodeFailureDisconnected: "Conexão interrompida"
+NodeFailureUnknown: "Falha na verificação do nó por motivo desconhecido"
 LicenseExceptionAlert: 'Seu Painel {{ .node }}{{ .ip }}, {{ .num }} licenças estão anormais. Faça login no painel para obter detalhes.'
 SSHAndPanelLoginAlert: 'O nó {{ .node }}{{ .ip }} detectou um login incomum{{ if .name }} via {{ .name }}{{ end }}. Verifique o histórico de login.'
 PanelLoginFailureAlert: 'O painel {{ .node }}{{ .ip }} registrou {{ .count }} tentativas de login malsucedidas em {{ .minutes }} min e atingiu o limite de alerta. Verifique o histórico de login.'

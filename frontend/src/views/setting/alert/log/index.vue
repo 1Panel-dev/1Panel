@@ -22,7 +22,7 @@
                 >
                     <el-table-column :label="$t('xpack.alert.alertMsg')" prop="message" show-overflow-tooltip>
                         <template #default="{ row }">
-                            {{ formatMessage(row.alertDetail) }}
+                            {{ formatMessage(row.alertDetail, row.alertRule?.nodeFailures) }}
                         </template>
                     </el-table-column>
 
@@ -217,7 +217,7 @@ const syncAlert = (row: Alert.AlertLog) => {
     });
 };
 
-const formatMessage = (row: Alert.AlertDetail) => {
+const formatMessage = (row: Alert.AlertDetail, nodeFailures: Alert.AlertLog['alertRule']['nodeFailures'] = []) => {
     const type = row.type === 'cronJob' ? row.subType : row.type;
     if (type === 'clusterBackup' || cronjobAlertTypes.includes(type)) {
         const result = getCronjobAlertResult(row.params);
@@ -247,7 +247,13 @@ const formatMessage = (row: Alert.AlertDetail) => {
             return row.project === 'all' ? t('xpack.alert.allDiskTitle') : t('xpack.alert.diskTitle', [row.project]);
         },
         clams: () => t('xpack.alert.clamsTitle', [row.project]),
-        nodeException: () => t('xpack.alert.nodeException'),
+        nodeException: () => {
+            const details = nodeFailures.map(({ name, reason }) => {
+                const key = `xpack.alert.nodeFailure.${reason}`;
+                return `${name} (${t(i18n.global.te(key) ? key : 'xpack.alert.nodeFailure.unknown')})`;
+            });
+            return [t('xpack.alert.nodeException'), ...details].join(' · ');
+        },
         licenseException: () => t('xpack.alert.licenseException'),
         panelLogin: () => t('xpack.alert.panelLogin'),
         sshLogin: () => t('xpack.alert.sshLogin'),

@@ -410,11 +410,27 @@ func (a AlertService) PageAlertLogsWithOptions(search dto.AlertLogSearch, opts .
 		return 0, nil, err
 	}
 
+	allNodes := !global.CONF.Base.IsEnterprise || search.NodeScope.All
+	visibleNodes := make(map[uint]struct{}, len(search.NodeScope.NodeIDs))
+	for _, id := range search.NodeScope.NodeIDs {
+		visibleNodes[id] = struct{}{}
+	}
 	for _, item := range alerts {
 		alertLogDTO, err := a.parseAlertLog(item)
 		if err != nil {
 			return 0, nil, err
 		}
+		failures := alertLogDTO.AlertRule.NodeFailures
+		visible := failures[:0]
+		for _, failure := range failures {
+			// Older snapshots have no ID. Names can be reused and cannot prove access.
+			if _, ok := visibleNodes[failure.NodeID]; !allNodes && (failure.NodeID == 0 || !ok) {
+				continue
+			}
+			failure.NodeID = 0
+			visible = append(visible, failure)
+		}
+		alertLogDTO.AlertRule.NodeFailures = visible
 		result = append(result, alertLogDTO)
 	}
 

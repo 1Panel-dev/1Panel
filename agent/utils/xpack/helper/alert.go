@@ -68,6 +68,6 @@ func (a *alertHelper) GetLicenseErrorAlert() (uint, error) {
 	return 0, nil
 }
 
-func (a *alertHelper) GetNodeErrorAlert() (uint, error) {
-	return 0, nil
+func (a *alertHelper) GetNodeErrorAlert() ([]dto.NodeAlertFailure, error) {
+	return nil, nil
 }

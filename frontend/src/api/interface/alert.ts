@@ -65,7 +65,7 @@ export namespace Alert {
     export interface AlertLog extends CommonModel {
         alertId: number;
         alertDetail: AlertDetail;
-        alertRule: AlertInfo;
+        alertRule: AlertInfo & { nodeFailures?: { name: string; reason: string }[] };
         count: number;
         message: string;
         status: string;
