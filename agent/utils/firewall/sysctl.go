@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -15,8 +16,9 @@ import (
 )
 
 const (
-	panelSysctlPath = "/etc/sysctl.d/98-onepanel.conf"
-	ipv6PingKey     = "net.ipv6.icmp.echo_ignore_all"
+	panelSysctlPath  = "/etc/sysctl.d/98-onepanel.conf"
+	legacySysctlPath = "/etc/sysctl.conf"
+	ipv6PingKey      = "net.ipv6.icmp.echo_ignore_all"
 )
 
 var sysctlMu sync.Mutex
@@ -29,7 +31,7 @@ type SysctlSystem interface {
 type LocalSysctl struct{}
 
 func (LocalSysctl) ReadFile(name string) ([]byte, error) {
-	if name == panelSysctlPath {
+	if name == panelSysctlPath || name == legacySysctlPath {
 		info, err := os.Lstat(name)
 		if err != nil {
 			return nil, err
@@ -42,7 +44,7 @@ func (LocalSysctl) ReadFile(name string) ([]byte, error) {
 }
 
 func (LocalSysctl) WriteFile(name string, data []byte, perm os.FileMode) error {
-	if name != panelSysctlPath {
+	if name != panelSysctlPath && name != legacySysctlPath {
 		return cmd.WriteFileWithOptionalSudo(name, data, perm)
 	}
 	dir := filepath.Dir(name)
@@ -54,10 +56,16 @@ func (LocalSysctl) WriteFile(name string, data []byte, perm os.FileMode) error {
 			return err
 		}
 	}
-	if info, err := os.Lstat(name); err == nil {
+	info, err := os.Lstat(name)
+	if err == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s is not a regular file", name)
+		}
 		perm = info.Mode().Perm()
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
+	} else if name == legacySysctlPath {
+		return nil
 	}
 	tmp := filepath.Join(dir, ".98-onepanel-"+rand.Text())
 	defer func() {
@@ -76,6 +84,11 @@ func (LocalSysctl) WriteFile(name string, data []byte, perm os.FileMode) error {
 		return mgr.RunWithOptionalSudo("mv", "-fT", tmp, name)
 	} else if err != nil {
 		return err
+	}
+	if info != nil {
+		if err := os.Chmod(tmp, perm); err != nil {
+			return err
+		}
 	}
 	return os.Rename(tmp, name)
 }
@@ -120,7 +133,40 @@ func updateSysctls(system SysctlSystem, value string, keys ...string) error {
 			return fmt.Errorf("write %s: %w", panelSysctlPath, err)
 		}
 	}
+	// sysctl --system reads the legacy file after the drop-ins.
+	return clearLegacySysctls(system, keys)
+}
+
+func clearLegacySysctls(system SysctlSystem, keys []string) error {
+	data, err := system.ReadFile(legacySysctlPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read %s: %w", legacySysctlPath, err)
+	}
+	content := string(data)
+	var out strings.Builder
+	for line := range strings.SplitAfterSeq(content, "\n") {
+		lhs, rhs, ok := strings.Cut(line, "=")
+		if !ok || !slices.Contains(keys, sysctlKey(lhs)) {
+			out.WriteString(line)
+			continue
+		}
+		if i := strings.IndexAny(rhs, "#;"); i >= 0 {
+			out.WriteString(rhs[i:])
+		}
+	}
+	if out.String() != content {
+		if err := system.WriteFile(legacySysctlPath, []byte(out.String()), constant.FilePerm); err != nil {
+			return fmt.Errorf("write %s: %w", legacySysctlPath, err)
+		}
+	}
 	return nil
+}
+
+func sysctlKey(lhs string) string {
+	return strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(lhs), "-"), "/", ".")
 }
 
 func setSysctl(content, key, value string, appendMissing bool) string {
@@ -132,8 +178,7 @@ func setSysctl(content, key, value string, appendMissing bool) string {
 	found := false
 	for line := range strings.SplitAfterSeq(content, "\n") {
 		lhs, rhs, ok := strings.Cut(line, "=")
-		name := strings.TrimSpace(lhs)
-		if !ok || strings.ReplaceAll(strings.TrimPrefix(name, "-"), "/", ".") != key {
+		if !ok || sysctlKey(lhs) != key {
 			out.WriteString(line)
 			continue
 		}
@@ -141,7 +186,7 @@ func setSysctl(content, key, value string, appendMissing bool) string {
 			out.WriteString(strings.TrimRight(rhs[i:], "\r\n") + eol)
 		}
 		if !found {
-			out.WriteString(name + " = " + value + eol)
+			out.WriteString(strings.TrimSpace(lhs) + " = " + value + eol)
 			found = true
 		}
 	}
