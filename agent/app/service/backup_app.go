@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -26,7 +27,6 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
-	"github.com/pkg/errors"
 )
 
 func (u *BackupService) AppBackup(req dto.CommonBackup) (*model.BackupRecord, error) {
@@ -207,34 +207,40 @@ func handleAppRecover(install *model.AppInstall, parentTask *task.Task, recoverF
 	if err != nil {
 		return err
 	}
+	restartOriginal := func(err error) error {
+		if parentTask == nil && !isRollback && startAfter {
+			if _, startErr := compose.UpWithoutBuild(install.GetComposePath()); startErr != nil {
+				return errors.Join(err, fmt.Errorf("restart original app: %w", startErr))
+			}
+		}
+		return err
+	}
 	if parentTask == nil && !isRollback {
 		if _, err := compose.Down(install.GetComposePath()); err != nil {
 			cleanup()
 			return err
 		}
 	}
-	var (
-		recoverTask  *task.Task
-		isOk         = false
-		rollbackFile string
-	)
-	recoverTask = parentTask
+	recoverTask := parentTask
 	if parentTask == nil {
 		recoverTask, err = task.NewTaskWithOps(install.Name, task.TaskRecover, task.TaskScopeBackup, taskID, install.ID)
 		if err != nil {
 			cleanup()
-			return err
+			return restartOriginal(err)
 		}
 	}
 
-	recoverApp := func(t *task.Task) error {
+	recoverApp := func(t *task.Task) (recoverErr error) {
 		defer cleanup()
 		fileOp := files.NewFileOp()
 		if !isRollback {
-			rollbackFile = path.Join(global.Dir.TmpDir, fmt.Sprintf("app/%s_%s.tar.gz", install.Name, time.Now().Format(constant.DateTimeSlimLayout)))
-			if err := handleAppBackup(install, recoverTask, 0, path.Dir(rollbackFile), path.Base(rollbackFile), "", "", taskID); err != nil {
-				t.Log(fmt.Sprintf("backup app %s for rollback before recover failed, err: %v", install.Name, err))
+			rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("app/%s_%s.tar.gz", install.Name, time.Now().Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(5)))
+			if err := handleAppBackup(install, t, 0, path.Dir(rollbackFile), path.Base(rollbackFile), "", "", taskID); err != nil {
+				return restartOriginal(fmt.Errorf("backup app %s for rollback before recover failed: %w", install.Name, err))
 			}
+			defer finishRecover(t, rollbackFile, &recoverErr, func() error {
+				return handleAppRecover(install, t, rollbackFile, true, "", "", startAfter)
+			})
 		}
 
 		tmpPath := preparedPath
@@ -247,17 +253,7 @@ func handleAppRecover(install *model.AppInstall, parentTask *task.Task, recoverF
 		if err := fileOp.TarGzExtractPro(tmpPath+"/app.tar.gz", tmpPath, ""); err != nil {
 			return err
 		}
-		defer func() {
-			defer os.RemoveAll(tmpPath)
-			if !startAfter {
-				return
-			}
-			if isRollback {
-				_, _ = compose.UpWithoutBuild(install.GetComposePath())
-			} else {
-				_, _ = compose.Up(install.GetComposePath())
-			}
-		}()
+		defer os.RemoveAll(tmpPath)
 
 		if !fileOp.Stat(tmpPath+"/app.json") || !fileOp.Stat(tmpPath+"/app.tar.gz") {
 			return errors.New(i18n.GetMsgByKey("AppBackupFileIncomplete"))
@@ -322,7 +318,7 @@ func handleAppRecover(install *model.AppInstall, parentTask *task.Task, recoverF
 					Name:       newDB.PostgresqlName,
 					DetailName: newDB.Name,
 					File:       fmt.Sprintf("%s/%s.sql.gz", tmpPath, install.Name),
-				}, parentTask, true); err != nil {
+				}, t, true); err != nil {
 					t.LogFailedWithErr(taskName, err)
 					return err
 				}
@@ -347,7 +343,7 @@ func handleAppRecover(install *model.AppInstall, parentTask *task.Task, recoverF
 					Name:       newDB.MysqlName,
 					DetailName: newDB.Name,
 					File:       fmt.Sprintf("%s/%s.sql.gz", tmpPath, install.Name),
-				}, parentTask, true); err != nil {
+				}, t, true); err != nil {
 					t.LogFailedWithErr(taskName, err)
 					return err
 				}
@@ -398,32 +394,19 @@ func handleAppRecover(install *model.AppInstall, parentTask *task.Task, recoverF
 			global.LOG.Errorf("save db app install failed, err: %v", err)
 			return err
 		}
-		isOk = true
-
-		return nil
+		if isRollback {
+			_, err = compose.UpWithoutBuild(install.GetComposePath())
+		} else {
+			_, err = compose.Up(install.GetComposePath())
+		}
+		return err
 	}
 
 	if parentTask != nil {
 		return recoverApp(parentTask)
 	}
 
-	rollBackApp := func(t *task.Task) {
-		if isRollback {
-			return
-		}
-		if !isOk {
-			t.Log(i18n.GetMsgByKey("RecoverFailedStartRollBack"))
-			if err := handleAppRecover(install, t, rollbackFile, true, "", ""); err != nil {
-				t.LogFailedWithErr(i18n.GetMsgByKey("Rollback"), err)
-				return
-			}
-			t.LogSuccess(i18n.GetMsgByKey("Rollback"))
-			_ = os.RemoveAll(rollbackFile)
-		} else {
-			_ = os.RemoveAll(rollbackFile)
-		}
-	}
-	recoverTask.AddSubTask(task.GetTaskName(install.Name, task.TaskRecover, task.TaskScopeBackup), recoverApp, rollBackApp)
+	recoverTask.AddSubTask(task.GetTaskName(install.Name, task.TaskRecover, task.TaskScopeBackup), recoverApp, nil)
 	go func() {
 		defer cleanup()
 		_ = recoverTask.Execute()
