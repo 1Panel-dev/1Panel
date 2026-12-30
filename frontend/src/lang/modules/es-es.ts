@@ -3209,7 +3209,8 @@ const message = {
         websiteTimeHint: 'Recordatorio: se ejecuta una vez al día',
         websiteTimeInvalid: 'Seleccione las horas de inicio y de parada; el inicio debe ser anterior a la parada',
         cutWebsiteLog: 'Rotación de logs del sitio',
-        disableBackupEncryption: 'Este formato no admite cifrado. Si continúas, se borrará la contraseña y, al guardar, las nuevas copias de seguridad se crearán sin cifrar. ¿Continuar?',
+        disableBackupEncryption:
+            'Este formato no admite cifrado. Si continúas, se borrará la contraseña y, al guardar, las nuevas copias de seguridad se crearán sin cifrar. ¿Continuar?',
         cutWebsiteLogHelper: 'Los archivos de log rotados se respaldarán en el directorio de respaldos de 1Panel.',
         syncIpGroup: 'Sincronizar grupos de IP de WAF',
         syncIpGroupHelper: 'Sincroniza grupos de IP remotos usados en las listas negras/blancas de WAF',

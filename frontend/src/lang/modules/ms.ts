@@ -3180,7 +3180,8 @@ const message = {
         websiteTimeHint: 'Peringatan: dijalankan sekali sehari',
         websiteTimeInvalid: 'Pilih masa mula dan masa henti; masa mula mesti lebih awal daripada masa henti',
         cutWebsiteLog: 'Putaran log laman web',
-        disableBackupEncryption: 'Format ini tidak menyokong penyulitan. Jika diteruskan, kata laluan akan dipadam dan sandaran baharu tidak akan disulitkan selepas anda menyimpan perubahan. Teruskan?',
+        disableBackupEncryption:
+            'Format ini tidak menyokong penyulitan. Jika diteruskan, kata laluan akan dipadam dan sandaran baharu tidak akan disulitkan selepas anda menyimpan perubahan. Teruskan?',
         cutWebsiteLogHelper: 'Fail log yang diputar akan disandarkan ke direktori sandaran 1Panel.',
         syncIpGroup: 'Segerakkan kumpulan IP WAF',
         syncIpGroupHelper: 'Segerakkan kumpulan IP jauh yang digunakan dalam senarai hitam/putih WAF',

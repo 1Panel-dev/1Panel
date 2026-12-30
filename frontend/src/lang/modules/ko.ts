@@ -3088,7 +3088,8 @@ const message = {
         websiteTimeHint: '안내: 매일 한 번 실행됩니다',
         websiteTimeInvalid: '시작 시간과 중지 시간을 선택하세요. 시작 시간은 중지 시간보다 빨라야 합니다',
         cutWebsiteLog: '웹사이트 로그 회전',
-        disableBackupEncryption: '이 형식은 암호화를 지원하지 않습니다. 계속하면 비밀번호가 삭제되며 저장 후 새 백업은 암호화되지 않습니다. 계속하시겠습니까?',
+        disableBackupEncryption:
+            '이 형식은 암호화를 지원하지 않습니다. 계속하면 비밀번호가 삭제되며 저장 후 새 백업은 암호화되지 않습니다. 계속하시겠습니까?',
         cutWebsiteLogHelper: '회전된 로그 파일은 1Panel 의 백업 디렉토리로 백업됩니다.',
         syncIpGroup: 'WAF IP 그룹 동기화',
         syncIpGroupHelper: 'WAF 블랙/화이트리스트에서 사용하는 원격 IP 그룹을 동기화합니다',
