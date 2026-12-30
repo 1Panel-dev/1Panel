@@ -1,7 +1,6 @@
 package service
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -103,71 +102,20 @@ func (w WebsiteService) OperateProxy(req request.WebsiteProxyConfig) (err error)
 			Status: req.Operate,
 		})
 	}
-	var (
-		website    model.Website
-		par        *parser.Parser
-		oldContent []byte
-	)
-
-	website, err = websiteRepo.GetFirst(repo.WithByID(req.ID))
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
+	website, err := websiteRepo.GetFirst(repo.WithByID(req.ID))
 	if err != nil {
 		return
 	}
-	fileOp := files.NewFileOp()
 	includeDir := GetSitePath(website, SiteProxyDir)
 	if !websiteProxyPathAllowed(includeDir, req.Name) {
 		return errors.New("invalid proxy path")
 	}
-	if !fileOp.Stat(includeDir) {
-		_ = fileOp.CreateDir(includeDir, constant.DirPerm)
+	change, config, err := prepareWebsiteInclude(path.Join(includeDir, req.Name+".conf"), req.Operate, string(nginx_conf.GetWebsiteFile("proxy.conf")))
+	if err != nil {
+		return err
 	}
-	fileName := fmt.Sprintf("%s.conf", req.Name)
-	includePath := path.Join(includeDir, fileName)
-	backName := fmt.Sprintf("%s.bak", req.Name)
-	backPath := path.Join(includeDir, backName)
-
-	if req.Operate == "create" && (fileOp.Stat(includePath) || fileOp.Stat(backPath)) {
-		err = buserr.New("ErrNameIsExist")
-		return
-	}
-
-	defer func() {
-		if err != nil {
-			switch req.Operate {
-			case "create":
-				_ = fileOp.DeleteFile(includePath)
-			case "edit":
-				_ = fileOp.WriteFile(includePath, bytes.NewReader(oldContent), constant.DirPerm)
-			}
-		}
-	}()
-
-	var config *components.Config
-
-	switch req.Operate {
-	case "create":
-		config, err = parser.NewStringParser(string(nginx_conf.GetWebsiteFile("proxy.conf"))).Parse()
-		if err != nil {
-			return
-		}
-	case "edit":
-		par, err = parser.NewParser(includePath)
-		if err != nil {
-			return
-		}
-		config, err = par.Parse()
-		if err != nil {
-			return
-		}
-		oldContent, err = fileOp.GetContent(includePath)
-		if err != nil {
-			return
-		}
-	default:
-		return errors.New("unknown operate")
-	}
-
-	config.FilePath = includePath
 	directives := config.Directives
 
 	var location *components.Location
@@ -193,9 +141,6 @@ func (w WebsiteService) OperateProxy(req request.WebsiteProxyConfig) (err error)
 	location.ChangePath(req.Modifier, req.Match)
 	// Server Cache Settings
 	if req.Cache {
-		if err = openProxyCache(website); err != nil {
-			return
-		}
 		location.AddServerCache(fmt.Sprintf("proxy_cache_zone_of_%s", website.Alias), req.ServerCacheTime, req.ServerCacheUnit)
 	} else {
 		location.RemoveServerCache(fmt.Sprintf("proxy_cache_zone_of_%s", website.Alias))
@@ -248,14 +193,14 @@ func (w WebsiteService) OperateProxy(req request.WebsiteProxyConfig) (err error)
 		location.RemoveDirective("add_header", []string{"Access-Control-Allow-Credentials"})
 		location.RemoveDirectiveByFullParams("if", []string{"(", "$request_method", "=", "'OPTIONS'", ")"})
 	}
-	if err = nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {
-		return buserr.WithErr("ErrUpdateBuWebsite", err)
-	}
+	change.after = []byte(nginx.DumpConfig(config, nginx.IndentedStyle))
 	nginxInclude := fmt.Sprintf("/www/sites/%s/proxy/*.conf", website.Alias)
-	return updateNginxConfig(constant.NginxScopeServer, []dto.NginxParam{{Name: "include", Params: []string{nginxInclude}}}, &website)
+	return applyWebsiteInclude(website, change, nginxInclude, req.Cache, nil)
 }
 
 func (w WebsiteService) UpdateProxyCache(req request.NginxProxyCacheUpdate) (err error) {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return
@@ -427,11 +372,9 @@ func (w WebsiteService) GetProxies(id uint) (res []request.WebsiteProxyConfig, e
 }
 
 func (w WebsiteService) UpdateProxyFile(req request.NginxProxyUpdate) (err error) {
-	var (
-		website           model.Website
-		oldRewriteContent []byte
-	)
-	website, err = websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
+	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return err
 	}
@@ -439,20 +382,11 @@ func (w WebsiteService) UpdateProxyFile(req request.NginxProxyUpdate) (err error
 		return errors.New("invalid proxy path")
 	}
 	absolutePath := fmt.Sprintf("%s/%s.conf", GetSitePath(website, SiteProxyDir), req.Name)
-	fileOp := files.NewFileOp()
-	oldRewriteContent, err = fileOp.GetContent(absolutePath)
+	before, err := readWebsiteInclude(absolutePath)
 	if err != nil {
 		return err
 	}
-	if err = fileOp.WriteFile(absolutePath, strings.NewReader(req.Content), constant.DirPerm); err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			_ = fileOp.WriteFile(absolutePath, bytes.NewReader(oldRewriteContent), constant.DirPerm)
-		}
-	}()
-	return updateNginxConfig(constant.NginxScopeServer, nil, &website)
+	return applyWebsiteInclude(website, websiteFileChange{absolutePath, before, []byte(req.Content)}, "", false, nil)
 }
 
 func (w WebsiteService) ClearProxyCache(req request.NginxCommonReq) error {
@@ -498,6 +432,8 @@ func reloadProxyCacheNginx() error {
 }
 
 func (w WebsiteService) DeleteProxy(req request.WebsiteProxyDel) (err error) {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.ID))
 	if err != nil {
 		return
@@ -506,21 +442,15 @@ func (w WebsiteService) DeleteProxy(req request.WebsiteProxyDel) (err error) {
 	if !websiteProxyPathAllowed(includeDir, req.Name) {
 		return errors.New("invalid proxy path")
 	}
-	fileOp := files.NewFileOp()
-	if !fileOp.Stat(includeDir) {
-		return
-	}
-	fileName := fmt.Sprintf("%s.conf", req.Name)
-	includePath := path.Join(includeDir, fileName)
-	backName := fmt.Sprintf("%s.bak", req.Name)
-	backPath := path.Join(includeDir, backName)
-
-	_ = fileOp.DeleteFile(includePath)
-	_ = fileOp.DeleteFile(backPath)
-	return updateNginxConfig(constant.NginxScopeServer, nil, &website)
+	return changeWebsiteInclude(website, path.Join(includeDir, req.Name), "delete")
 }
 
 func (w WebsiteService) UpdateProxyStatus(req request.WebsiteProxyStatusUpdate) (err error) {
+	if req.Status != "enable" && req.Status != "disable" {
+		return buserr.New("ErrInvalidParams")
+	}
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.ID))
 	if err != nil {
 		return
@@ -529,24 +459,7 @@ func (w WebsiteService) UpdateProxyStatus(req request.WebsiteProxyStatusUpdate) 
 	if !websiteProxyPathAllowed(includeDir, req.Name) {
 		return errors.New("invalid proxy path")
 	}
-	fileOp := files.NewFileOp()
-	if !fileOp.Stat(includeDir) {
-		return
-	}
-	fileName := fmt.Sprintf("%s.conf", req.Name)
-	includePath := path.Join(includeDir, fileName)
-	backName := fmt.Sprintf("%s.bak", req.Name)
-	backPath := path.Join(includeDir, backName)
-
-	switch req.Status {
-	case "disable":
-		_ = fileOp.Rename(includePath, backPath)
-		return updateNginxConfig(constant.NginxScopeServer, nil, &website)
-	case "enable":
-		_ = fileOp.Rename(backPath, includePath)
-		return updateNginxConfig(constant.NginxScopeServer, nil, &website)
-	}
-	return errors.New("unknown status")
+	return changeWebsiteInclude(website, path.Join(includeDir, req.Name), req.Status)
 }
 
 // checkProxyServices bounds the whole list check so unreachable targets do not

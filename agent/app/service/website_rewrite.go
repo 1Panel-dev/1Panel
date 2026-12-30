@@ -1,14 +1,12 @@
 package service
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"os"
 	"path"
 	"strings"
 
-	"github.com/1Panel-dev/1Panel/agent/app/dto"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/request"
 	"github.com/1Panel-dev/1Panel/agent/app/dto/response"
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
@@ -19,39 +17,22 @@ import (
 )
 
 func (w WebsiteService) UpdateRewriteConfig(req request.NginxRewriteUpdate) error {
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
 	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return err
 	}
 	includePath := fmt.Sprintf("/www/sites/%s/rewrite/%s.conf", website.Alias, website.Alias)
 	absolutePath := GetSitePath(website, SiteReWritePath)
-	fileOp := files.NewFileOp()
-	var oldRewriteContent []byte
-	if !fileOp.Stat(path.Dir(absolutePath)) {
-		if err := fileOp.CreateDir(path.Dir(absolutePath), constant.DirPerm); err != nil {
-			return err
-		}
-	}
-	if !fileOp.Stat(absolutePath) {
-		if err := fileOp.CreateFile(absolutePath); err != nil {
-			return err
-		}
-	} else {
-		oldRewriteContent, err = fileOp.GetContent(absolutePath)
-		if err != nil {
-			return err
-		}
-	}
-	if err := fileOp.WriteFile(absolutePath, strings.NewReader(req.Content), constant.DirPerm); err != nil {
-		return err
-	}
-
-	if err := updateNginxConfig(constant.NginxScopeServer, []dto.NginxParam{{Name: "include", Params: []string{includePath}}}, &website); err != nil {
-		_ = fileOp.WriteFile(absolutePath, bytes.NewReader(oldRewriteContent), constant.DirPerm)
+	before, err := readWebsiteInclude(absolutePath)
+	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	website.Rewrite = req.Name
-	return websiteRepo.Save(context.Background(), &website)
+	return applyWebsiteInclude(website, websiteFileChange{absolutePath, before, []byte(req.Content)}, includePath, false, func() error {
+		return websiteRepo.Save(context.Background(), &website)
+	})
 }
 
 func (w WebsiteService) GetRewriteConfig(req request.NginxRewriteReq) (*response.NginxRewriteRes, error) {

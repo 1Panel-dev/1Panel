@@ -1959,72 +1959,24 @@ func (w WebsiteService) GetAntiLeech(id uint) (*response.NginxAntiLeechRes, erro
 }
 
 func (w WebsiteService) OperateRedirect(req request.NginxRedirectReq) (err error) {
-	var (
-		website    model.Website
-		oldContent []byte
-	)
-
-	website, err = websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
+	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return err
 	}
 	includeDir := GetSitePath(website, SiteRedirectDir)
-	fileOp := files.NewFileOp()
-	if !fileOp.Stat(includeDir) {
-		_ = fileOp.CreateDir(includeDir, constant.DirPerm)
+	if !websiteProxyPathAllowed(includeDir, req.Name) {
+		return buserr.New("ErrInvalidParams")
 	}
-	fileName := fmt.Sprintf("%s.conf", req.Name)
-	includePath := path.Join(includeDir, fileName)
-	backName := fmt.Sprintf("%s.bak", req.Name)
-	backPath := path.Join(includeDir, backName)
-
-	if req.Operate == "create" && (fileOp.Stat(includePath) || fileOp.Stat(backPath)) {
-		err = buserr.New("ErrNameIsExist")
-		return
-	}
-
-	defer func() {
-		if err != nil {
-			switch req.Operate {
-			case "create":
-				_ = fileOp.DeleteFile(includePath)
-			case "edit":
-				_ = fileOp.WriteFile(includePath, bytes.NewReader(oldContent), constant.DirPerm)
-			}
-		}
-	}()
-
-	var (
-		config *components.Config
-		oldPar *parser.Parser
-	)
-
+	base := path.Join(includeDir, req.Name)
 	switch req.Operate {
-	case "create":
-		config = &components.Config{}
-	case "edit":
-		oldPar, err = parser.NewParser(includePath)
-		if err != nil {
-			return
-		}
-		config, err = oldPar.Parse()
-		if err != nil {
-			return
-		}
-		oldContent, err = fileOp.GetContent(includePath)
-		if err != nil {
-			return
-		}
-	case "delete":
-		_ = fileOp.DeleteFile(includePath)
-		_ = fileOp.DeleteFile(backPath)
-		return updateNginxConfig(constant.NginxScopeServer, nil, &website)
-	case "disable":
-		_ = fileOp.Rename(includePath, backPath)
-		return updateNginxConfig(constant.NginxScopeServer, nil, &website)
-	case "enable":
-		_ = fileOp.Rename(backPath, includePath)
-		return updateNginxConfig(constant.NginxScopeServer, nil, &website)
+	case "delete", "disable", "enable":
+		return changeWebsiteInclude(website, base, req.Operate)
+	}
+	change, config, err := prepareWebsiteInclude(base+".conf", req.Operate, "")
+	if err != nil {
+		return err
 	}
 
 	target := req.Target
@@ -2093,18 +2045,12 @@ func (w WebsiteService) OperateRedirect(req request.NginxRedirectReq) (err error
 			},
 		}
 	}
-	config.FilePath = includePath
+	if len(block.Directives) == 0 {
+		return buserr.New("ErrInvalidParams")
+	}
 	config.Block = block
-
-	if err = nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {
-		return buserr.WithErr("ErrUpdateBuWebsite", err)
-	}
-
-	nginxInclude := getWebsiteRedirectInclude(website)
-	if err = updateNginxConfig(constant.NginxScopeServer, []dto.NginxParam{{Name: "include", Params: []string{nginxInclude}}}, &website); err != nil {
-		return
-	}
-	return
+	change.after = []byte(nginx.DumpConfig(config, nginx.IndentedStyle))
+	return applyWebsiteInclude(website, change, getWebsiteRedirectInclude(website), false, nil)
 }
 
 func (w WebsiteService) GetRedirect(id uint) (res []response.NginxRedirectConfig, err error) {
@@ -2248,11 +2194,9 @@ func (w WebsiteService) GetRedirect(id uint) (res []response.NginxRedirectConfig
 }
 
 func (w WebsiteService) UpdateRedirectFile(req request.NginxRedirectUpdate) (err error) {
-	var (
-		website           model.Website
-		oldRewriteContent []byte
-	)
-	website, err = websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
+	websiteListenMutation.Lock()
+	defer websiteListenMutation.Unlock()
+	website, err := websiteRepo.GetFirst(repo.WithByID(req.WebsiteID))
 	if err != nil {
 		return err
 	}
@@ -2261,20 +2205,11 @@ func (w WebsiteService) UpdateRedirectFile(req request.NginxRedirectUpdate) (err
 		return buserr.New("ErrInvalidParams")
 	}
 	absolutePath := path.Join(GetSitePath(website, SiteRedirectDir), req.Name+".conf")
-	fileOp := files.NewFileOp()
-	oldRewriteContent, err = fileOp.GetContent(absolutePath)
+	before, err := readWebsiteInclude(absolutePath)
 	if err != nil {
 		return err
 	}
-	if err = fileOp.WriteFile(absolutePath, strings.NewReader(req.Content), constant.DirPerm); err != nil {
-		return err
-	}
-	defer func() {
-		if err != nil {
-			_ = fileOp.WriteFile(absolutePath, bytes.NewReader(oldRewriteContent), constant.DirPerm)
-		}
-	}()
-	return updateNginxConfig(constant.NginxScopeServer, nil, &website)
+	return applyWebsiteInclude(website, websiteFileChange{absolutePath, before, []byte(req.Content)}, "", false, nil)
 }
 
 func (w WebsiteService) LoadWebsiteDirConfig(req request.WebsiteCommonReq) (*response.WebsiteDirConfig, error) {
