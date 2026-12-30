@@ -13,6 +13,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/model"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 )
 
@@ -44,36 +45,22 @@ func handleRuntimeBackup(runtime *model.Runtime, backupDir, fileName string, exc
 	return nil
 }
 
-func handleRuntimeRecover(runtime *model.Runtime, recoverFile string, isRollback bool, secret string) error {
-	isOk := false
+func handleRuntimeRecover(runtime *model.Runtime, recoverFile string, isRollback bool, secret string) (recoverErr error) {
 	if !isRollback {
-		rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("runtime/%s_%s.tar.gz", runtime.Name, time.Now().Format(constant.DateTimeSlimLayout)))
+		rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("runtime/%s_%s.tar.gz", runtime.Name, time.Now().Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(5)))
 		if err := handleRuntimeBackup(runtime, path.Dir(rollbackFile), path.Base(rollbackFile), "", secret); err != nil {
 			return fmt.Errorf("backup runtime %s for rollback before recover failed, err: %v", runtime.Name, err)
 		}
-		defer func() {
-			if !isOk {
-				global.LOG.Info("recover failed, start to rollback now")
-				if err := handleRuntimeRecover(runtime, rollbackFile, true, ""); err != nil {
-					global.LOG.Errorf("rollback runtime %s from %s failed, err: %v", runtime.Name, rollbackFile, err)
-					return
-				}
-				global.LOG.Infof("rollback runtime %s from %s successful", runtime.Name, rollbackFile)
-				_ = os.RemoveAll(rollbackFile)
-			} else {
-				_ = os.RemoveAll(rollbackFile)
-			}
-		}()
+		defer finishRecover(nil, rollbackFile, &recoverErr, func() error {
+			return handleRuntimeRecover(runtime, rollbackFile, true, secret)
+		})
 	}
 	fileOp := files.NewFileOp()
 	if err := fileOp.TarGzExtractPro(recoverFile, path.Dir(recoverFile), secret); err != nil {
 		return err
 	}
 	tmpPath := strings.ReplaceAll(recoverFile, ".tar.gz", "")
-	defer func() {
-		go startRuntime(runtime)
-		_ = os.RemoveAll(strings.ReplaceAll(recoverFile, ".tar.gz", ""))
-	}()
+	defer os.RemoveAll(tmpPath)
 
 	if !fileOp.Stat(tmpPath+"/runtime.json") || !fileOp.Stat(tmpPath+"/runtime.tar.gz") {
 		return errors.New("the wrong recovery package does not have runtime.json or runtime.tar.gz files")
@@ -123,6 +110,6 @@ func handleRuntimeRecover(runtime *model.Runtime, recoverFile string, isRollback
 		global.LOG.Errorf("save db app install failed, err: %v", err)
 		return err
 	}
-	isOk = true
+	go startRuntime(runtime)
 	return nil
 }

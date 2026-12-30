@@ -68,36 +68,35 @@ func (u *BackupService) WebsiteRecover(req dto.CommonRecover) error {
 	}
 	if err := handleWebsiteRecover(&website, nil, req.File, false, req.Secret, req.TaskID); err != nil {
 		global.LOG.Errorf("recover website %s failed, err: %v", website.Alias, err)
+		return err
 	}
 	return nil
 }
 
 func handleWebsiteRecover(website *model.Website, parentTask *task.Task, recoverFile string, isRollback bool, secret, taskID string) error {
-	var (
-		err          error
-		recoverTask  *task.Task
-		isOk         = false
-		rollbackFile string
-	)
-	recoverTask = parentTask
+	recoverTask := parentTask
 	if parentTask == nil {
+		var err error
 		recoverTask, err = task.NewTaskWithOps(website.PrimaryDomain, task.TaskRecover, task.TaskScopeBackup, taskID, website.ID)
 		if err != nil {
 			return err
 		}
 	}
-	recoverWebsite := func(t *task.Task) error {
+	recoverWebsite := func(t *task.Task) (recoverErr error) {
 		if !isRollback {
-			rollbackFile = path.Join(global.Dir.TmpDir, fmt.Sprintf("website/%s_%s.tar.gz", website.Alias, time.Now().Format(constant.DateTimeSlimLayout)))
-			if err := handleWebsiteBackup(website, recoverTask, 0, path.Dir(rollbackFile), path.Base(rollbackFile), "", "", taskID); err != nil {
-				return fmt.Errorf("backup website %s for rollback before recover failed, err: %v", website.Alias, err)
+			rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("website/%s_%s.tar.gz", website.Alias, time.Now().Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(5)))
+			if err := handleWebsiteBackup(website, t, 0, path.Dir(rollbackFile), path.Base(rollbackFile), "", "", taskID); err != nil {
+				return fmt.Errorf("backup website %s for rollback before recover failed: %w", website.Alias, err)
 			}
+			defer finishRecover(t, rollbackFile, &recoverErr, func() error {
+				return handleWebsiteRecover(website, t, rollbackFile, true, "", "")
+			})
 		}
 
 		fileOp := files.NewFileOp()
 		tmpPath := strings.ReplaceAll(recoverFile, ".tar.gz", "")
 		t.Log(i18n.GetWithName("DeCompressFile", recoverFile))
-		if err = fileOp.TarGzExtractPro(recoverFile, path.Dir(recoverFile), secret); err != nil {
+		if err := fileOp.TarGzExtractPro(recoverFile, path.Dir(recoverFile), secret); err != nil {
 			return err
 		}
 		defer func() {
@@ -188,7 +187,6 @@ func handleWebsiteRecover(website *model.Website, parentTask *task.Task, recover
 		if err := websiteRepo.SaveWithoutCtx(&oldWebsite); err != nil {
 			return err
 		}
-		isOk = true
 		return nil
 	}
 
@@ -196,23 +194,7 @@ func handleWebsiteRecover(website *model.Website, parentTask *task.Task, recover
 		return recoverWebsite(parentTask)
 	}
 
-	rollBackWebsite := func(t *task.Task) {
-		if isRollback {
-			return
-		}
-		if !isOk {
-			t.Log(i18n.GetMsgByKey("RecoverFailedStartRollBack"))
-			if err := handleWebsiteRecover(website, t, rollbackFile, true, "", ""); err != nil {
-				t.LogFailedWithErr(i18n.GetMsgByKey("Rollback"), err)
-				return
-			}
-			t.LogSuccess(i18n.GetMsgByKey("Rollback"))
-			_ = os.RemoveAll(rollbackFile)
-		} else {
-			_ = os.RemoveAll(rollbackFile)
-		}
-	}
-	recoverTask.AddSubTask(task.GetTaskName(website.PrimaryDomain, task.TaskRecover, task.TaskScopeBackup), recoverWebsite, rollBackWebsite)
+	recoverTask.AddSubTask(task.GetTaskName(website.PrimaryDomain, task.TaskRecover, task.TaskScopeBackup), recoverWebsite, nil)
 	go func() {
 		_ = recoverTask.Execute()
 	}()

@@ -117,7 +117,7 @@ func handleMongodbRecover(req dto.CommonRecover, parentTask *task.Task, isRollba
 		}
 	}
 
-	recoverDatabase := func(t *task.Task) error {
+	recoverDatabase := func(t *task.Task) (recoverErr error) {
 		fileOp := files.NewFileOp()
 		if !fileOp.Stat(req.File) {
 			return buserr.WithName("ErrFileNotFound", req.File)
@@ -129,26 +129,17 @@ func handleMongodbRecover(req dto.CommonRecover, parentTask *task.Task, isRollba
 		}
 		defer cleanup()
 
-		isOk := false
 		if !isRollback {
 			rollbackFile := path.Join(
 				global.Dir.TmpDir,
-				fmt.Sprintf("database/%s/%s_%s.gz", req.Type, req.DetailName, time.Now().Format(constant.DateTimeSlimLayout)),
+				fmt.Sprintf("database/%s/%s_%s.gz", req.Type, req.DetailName, time.Now().Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(5)),
 			)
 			if err := doMongodbBackup(req.Name, req.Type, req.DetailName, path.Dir(rollbackFile), path.Base(rollbackFile), "", t); err != nil {
 				return fmt.Errorf("backup mongodb db %s for rollback before recover failed, err: %v", req.DetailName, err)
 			}
-			defer func() {
-				if !isOk {
-					global.LOG.Info("recover failed, start to rollback now")
-					if err := doMongodbRestore(req.Name, req.Type, req.DetailName, rollbackFile, t); err != nil {
-						global.LOG.Errorf("rollback mongodb db %s from %s failed, err: %v", req.DetailName, rollbackFile, err)
-					} else {
-						global.LOG.Infof("rollback mongodb db %s from %s successful", req.DetailName, rollbackFile)
-					}
-				}
-				_ = os.RemoveAll(rollbackFile)
-			}()
+			defer finishRecover(t, rollbackFile, &recoverErr, func() error {
+				return doMongodbRestore(req.Name, req.Type, req.DetailName, rollbackFile, t)
+			})
 		}
 
 		if req.DropAllCollections {
@@ -161,7 +152,6 @@ func handleMongodbRecover(req dto.CommonRecover, parentTask *task.Task, isRollba
 			global.LOG.Errorf("recover mongodb db %s from %s failed, err: %v", req.DetailName, restoreFile, err)
 			return err
 		}
-		isOk = true
 		return nil
 	}
 	if parentTask != nil {
