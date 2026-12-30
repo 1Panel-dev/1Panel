@@ -35,7 +35,6 @@ const loading = ref(false);
 const create = ref({
     websiteID: 0,
     domains: [initDomain()],
-    domainStr: '',
 });
 
 const em = defineEmits(['close']);
@@ -48,26 +47,24 @@ const handleClose = () => {
 const acceptParams = async (websiteId: number) => {
     create.value.websiteID = Number(websiteId);
     create.value.domains = [initDomain()];
-    create.value.domainStr = '';
     open.value = true;
 };
 
 const submit = async (formEl: FormInstance | undefined) => {
-    if (!formEl) return;
-    await formEl.validate((valid) => {
-        if (!valid) {
-            return;
-        }
-        loading.value = true;
-        createDomain(create.value)
-            .then(() => {
-                MsgSuccess(i18n.global.t('commons.msg.createSuccess'));
-                handleClose();
-            })
-            .finally(() => {
-                loading.value = false;
-            });
-    });
+    if (!formEl || loading.value) return;
+    loading.value = true;
+    try {
+        if (!(await formEl.validate())) return;
+        const domains = create.value.domains.map(({ domain, port, ssl }) => ({ domain, port, ssl }));
+        await createDomain({ websiteID: create.value.websiteID, domains });
+    } catch {
+        // Form validation and the HTTP interceptor already display errors.
+        return;
+    } finally {
+        loading.value = false;
+    }
+    MsgSuccess(i18n.global.t('commons.msg.createSuccess'));
+    handleClose();
 };
 
 defineExpose({

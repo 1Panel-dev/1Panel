@@ -5302,6 +5302,8 @@ const message = {
         batchInput: 'Entrada em Lote',
         domainNotFQDN: 'Este domínio pode não estar acessível na rede pública',
         domainInvalid: 'Formato de domínio inválido',
+        domainOptionsConflict:
+            'As entradas duplicadas de {0} têm configurações de SSL ou firewall diferentes. Iguale as configurações ou remova as duplicatas.',
         allowFirewall: 'Permitir no firewall',
         allowFirewallHelp: 'Abre esta porta TCP após criar o site para todos os domínios que a utilizam.',
         domainBatchHelper:

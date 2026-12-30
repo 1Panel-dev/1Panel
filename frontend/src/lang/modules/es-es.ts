@@ -5291,6 +5291,8 @@ const message = {
         batchInput: 'Entrada por Lotes',
         domainNotFQDN: 'Este dominio puede no ser accesible en la red pública',
         domainInvalid: 'Formato de dominio inválido',
+        domainOptionsConflict:
+            'Las entradas duplicadas de {0} tienen ajustes de SSL o cortafuegos distintos. Iguale los ajustes o elimine los duplicados.',
         allowFirewall: 'Permitir en el cortafuegos',
         allowFirewallHelp: 'Abre este puerto TCP al crear el sitio para todos los dominios que lo usan.',
         domainBatchHelper:

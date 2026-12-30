@@ -102,8 +102,9 @@
 import { checkAppInstalled } from '@/api/modules/app';
 import { Rules, checkNumberRange } from '@/global/form-rules';
 import { MsgError } from '@/utils/message';
+import { useFormItem } from 'element-plus';
 import { toASCII } from 'punycode';
-import { ref, onMounted, nextTick, toRaw } from 'vue';
+import { computed, ref, onMounted, nextTick, toRaw, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const i18n = useI18n();
@@ -211,18 +212,22 @@ const handleDomainBlur = (index: number) => {
     emit('domain-blur', index);
 };
 
-const validateSingleDomain = (_rule: any, value: string, callback: (error?: Error) => void) => {
+const validateSingleDomain = (rule: { field: string }, value: string, callback: (error?: Error) => void) => {
     if (!value) {
         return callback();
     }
 
     const cleanValue = value.replace(/^\[|\]$/g, '');
 
-    if (isIPv4(cleanValue) || isIPv6(cleanValue) || singleDomainRegex.test(value)) {
-        return callback();
+    if (!isIPv4(cleanValue) && !isIPv6(cleanValue) && !singleDomainRegex.test(value)) {
+        return callback(new Error(i18n.t('website.domainInvalid')));
     }
 
-    callback(new Error(i18n.t('website.domainInvalid')));
+    const conflict = conflicts.value[Number(rule.field.split('.')[1])];
+    if (conflict) {
+        return callback(new Error(i18n.t('website.domainOptionsConflict', [conflict])));
+    }
+    callback();
 };
 
 const rules = ref({
@@ -234,7 +239,7 @@ const rules = ref({
 });
 const defaultPort = ref(80);
 const batchDialogVisible = ref(false);
-const domainWarnings = ref<{ [key: number]: boolean }>({});
+const domainWarnings = ref<boolean[]>([]);
 
 const initDomain = () => ({
     domain: '',
@@ -253,6 +258,7 @@ const explicitPorts = new WeakSet<object>();
 const onPortInput = (row: ReturnType<typeof initDomain>) => {
     explicitPorts.add(toRaw(row));
     row.allowFirewall = false;
+    if (row.port === 80) row.ssl = false;
 };
 
 const domainToString = ({ domain, port }: { domain: string; port: number }): string => {
@@ -261,11 +267,44 @@ const domainToString = ({ domain, port }: { domain: string; port: number }): str
     return isIPv6(host) ? `[${host}]:${port}` : `${domain}:${port}`;
 };
 
-const stringToDomain = (line: string) => {
-    if (!line.trim()) return null;
+const bindingKey = (row: { domain: string; port: number }) => domainToString(row).toLowerCase();
 
-    let ssl = false;
-    let str = line.trim();
+// A null entry marks conflicting choices. Never pick one row's settings implicitly.
+const bindings = computed(() => {
+    const entries = new Map<string, ReturnType<typeof initDomain> | null>();
+    for (const row of create.value.domains) {
+        if (!row.domain || !row.port) continue;
+        const key = bindingKey(row);
+        const previous = entries.get(key);
+        if (previous === undefined) {
+            entries.set(key, row);
+        } else if (previous && (previous.ssl !== row.ssl || previous.allowFirewall !== row.allowFirewall)) {
+            entries.set(key, null);
+        }
+    }
+    return entries;
+});
+
+const { form } = useFormItem();
+const conflicts = computed(() =>
+    create.value.domains.map((row) => {
+        const key = bindingKey(row);
+        return bindings.value.get(key) === null ? key : undefined;
+    }),
+);
+
+// Changing one row can also resolve the error on its duplicate.
+watch(
+    conflicts,
+    (current, previous) => {
+        const fields = current.flatMap((key, index) => (key !== previous[index] ? [`domains.${index}.domain`] : []));
+        if (fields.length) form?.validateField(fields, () => {});
+    },
+    { flush: 'post' },
+);
+
+const stringToDomain = (line: string) => {
+    const str = line.trim();
     let domainRaw = '';
     let portStr = '';
 
@@ -278,6 +317,7 @@ const stringToDomain = (line: string) => {
         if (parts.length === 2) {
             domainRaw = parts[0];
             portStr = parts[1];
+            if (!portStr) return null;
         } else if (parts.length === 1) {
             domainRaw = parts[0];
         } else {
@@ -289,7 +329,7 @@ const stringToDomain = (line: string) => {
         }
     }
 
-    if (!domainRaw) return null;
+    if (!domainRaw || (portStr && !/^\d+$/.test(portStr))) return null;
 
     const cleanDomain = domainRaw.replace(/^\[|\]$/g, '');
     let domain: string;
@@ -305,13 +345,8 @@ const stringToDomain = (line: string) => {
 
     const port = portStr ? Number(portStr) : defaultPort.value;
 
-    if (port === 443) {
-        ssl = true;
-    } else if (port === 80) {
-        ssl = false;
-    }
-
-    return { domain, host, port, ssl, explicitPort: !!portStr };
+    if (port < 1 || port > 65535) return null;
+    return { domain, host, port, ssl: port === 443, explicitPort: !!portStr };
 };
 
 const openBatchDialog = () => {
@@ -326,6 +361,7 @@ const addDomain = () => {
 
 const removeDomain = (index: number) => {
     create.value.domains.splice(index, 1);
+    domainWarnings.value.splice(index, 1);
 };
 
 const saveBatchInput = () => {
@@ -334,49 +370,43 @@ const saveBatchInput = () => {
     }
     const lines = create.value.domainStr.split(/\r?\n/);
     const newDomains: ReturnType<typeof initDomain>[] = [];
-    const selected = new Set(create.value.domains.filter((row) => row.allowFirewall).map(domainToString));
     const seen = new Set<string>();
-    let hasError = false;
 
     const isFirstBatchInput = create.value.domains.length === 1 && !create.value.domains[0].domain;
 
-    lines.forEach((line, index) => {
+    for (const line of lines) {
+        if (!line.trim()) continue;
         const parsed = stringToDomain(line);
-        if (!parsed) return;
-
-        const { domain, host, port, ssl } = parsed;
-        const cleanDomain = domain.replace(/^\[|\]$/g, '');
-
-        if (!domain.trim() || (!isIPv4(cleanDomain) && !isIPv6(cleanDomain) && !singleDomainRegex.test(domain))) {
+        if (!parsed || (!isIPv4(parsed.domain) && !isIPv6(parsed.domain) && !singleDomainRegex.test(parsed.domain))) {
             MsgError(line + ' ' + i18n.t('website.domainInvalid'));
-            hasError = true;
-            return;
+            return false;
         }
 
-        const key = domainToString(parsed);
-        if (!seen.has(key)) {
-            seen.add(key);
-            const row = { domain, host, port, ssl, allowFirewall: selected.has(key) };
-            if (parsed.explicitPort) explicitPorts.add(row);
-            newDomains.push(row);
+        const key = bindingKey(parsed);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const previous = bindings.value.get(key);
+        if (previous === null) {
+            MsgError(i18n.t('website.domainOptionsConflict', [key]));
+            return false;
         }
-
-        if (isFirstBatchInput && index === 0) {
-            const alias = domain.split(':')[0].replace(/^\[|\]$/g, '');
-            if (props.form.alias !== undefined) {
-                props.form.alias = alias;
-            }
-        }
-    });
-
-    if (hasError) return false;
-
-    if (newDomains.length > 0) {
-        create.value.domains = newDomains;
-    } else {
-        create.value.domains = [initDomain()];
+        const { domain, host, port, ssl } = parsed;
+        const row = {
+            domain,
+            host,
+            port,
+            ssl: port !== 80 && (previous?.ssl ?? ssl),
+            allowFirewall: previous?.allowFirewall ?? false,
+        };
+        if (parsed.explicitPort) explicitPorts.add(row);
+        newDomains.push(row);
     }
 
+    if (isFirstBatchInput && props.form.alias !== undefined) {
+        props.form.alias = newDomains[0].domain.split(':')[0].replace(/^\[|\]$/g, '');
+    }
+    create.value.domains = newDomains;
+    domainWarnings.value = [];
     handleParams();
     nextTick(() => emit('gengerate'));
 
@@ -395,6 +425,7 @@ const loadDefaultPort = async () => {
         for (const row of create.value.domains) {
             if (!explicitPorts.has(toRaw(row)) && !row.allowFirewall) {
                 row.port = defaultPort.value;
+                if (row.port === 80) row.ssl = false;
             }
         }
     } catch {

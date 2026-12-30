@@ -5274,6 +5274,8 @@ const message = {
         batchInput: 'Input Kelompok',
         domainNotFQDN: 'Domain ini mungkin tidak boleh diakses di rangkaian awam',
         domainInvalid: 'Format domain tidak sah',
+        domainOptionsConflict:
+            'Entri pendua untuk {0} mempunyai tetapan SSL atau tembok api yang berbeza. Samakan tetapan atau buang entri pendua.',
         allowFirewall: 'Benarkan dalam tembok api',
         allowFirewallHelp: 'Buka port TCP ini selepas laman dicipta untuk semua domain yang menggunakannya.',
         domainBatchHelper:

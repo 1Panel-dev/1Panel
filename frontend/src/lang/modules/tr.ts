@@ -5281,6 +5281,8 @@ const message = {
         batchInput: 'Toplu Giriş',
         domainNotFQDN: 'Bu alan adı genel ağda erişilebilir olmayabilir',
         domainInvalid: 'Geçersiz alan adı biçimi',
+        domainOptionsConflict:
+            '{0} için yinelenen kayıtların SSL veya güvenlik duvarı ayarları farklı. Ayarları eşitleyin veya yinelenen kayıtları kaldırın.',
         allowFirewall: 'Güvenlik duvarında izin ver',
         allowFirewallHelp: 'Site oluşturulduktan sonra bu TCP bağlantı noktasını kullanan tüm alan adları için açar.',
         domainBatchHelper:
