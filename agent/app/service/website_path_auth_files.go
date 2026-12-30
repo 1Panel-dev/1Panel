@@ -13,7 +13,9 @@ import (
 
 // A nil image means that the file does not exist. Callers hold websiteListenMutation
 // from the initial reads until the files and running configuration are committed.
-type pathAuthFileChange struct {
+type pathAuthFileChange = websiteFileChange
+
+type websiteFileChange struct {
 	path          string
 	before, after []byte
 }
@@ -22,9 +24,13 @@ func applyPathAuthFiles(changes []pathAuthFileChange, operate func(string) error
 	return applyPathAuthFilesAndCommit(changes, operate, nil)
 }
 
-func applyPathAuthFilesAndCommit(changes []pathAuthFileChange, operate func(string) error, commit func() error) (err error) {
+func applyPathAuthFilesAndCommit(changes []pathAuthFileChange, operate func(string) error, commit func() error) error {
+	return applyWebsiteFiles(changes, operate, commit, "path authentication")
+}
+
+func applyWebsiteFiles(changes []websiteFileChange, operate func(string) error, commit func() error, scope string) (err error) {
 	type appliedFile struct {
-		change pathAuthFileChange
+		change websiteFileChange
 		info   os.FileInfo
 	}
 	var applied []appliedFile
@@ -89,11 +95,11 @@ func applyPathAuthFilesAndCommit(changes []pathAuthFileChange, operate func(stri
 	}
 	if len(applied) > 0 {
 		if err = operate(constant.NginxCheck); err != nil {
-			return fmt.Errorf("check path authentication configuration: %w", err)
+			return fmt.Errorf("check %s configuration: %w", scope, err)
 		}
 		reloadAttempted = true
 		if err = operate(constant.NginxReload); err != nil {
-			return fmt.Errorf("reload path authentication configuration: %w", err)
+			return fmt.Errorf("reload %s configuration: %w", scope, err)
 		}
 	}
 	if commit != nil {

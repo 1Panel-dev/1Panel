@@ -12,6 +12,7 @@ import (
 )
 
 type Parser struct {
+	strictBlocks      bool
 	lexer             *lexer
 	currentToken      flag.Flag
 	followingToken    flag.Flag
@@ -83,6 +84,18 @@ func (p *Parser) followingTokenIs(t flag.Type) bool {
 	return p.followingToken.Type == t
 }
 
+func ParseInclude(content string) (config *components.Config, err error) {
+	// The lexer can panic on malformed input even while priming the parser.
+	defer func() {
+		if cause := recover(); cause != nil {
+			err = fmt.Errorf("invalid nginx include: %v", cause)
+		}
+	}()
+	p := NewStringParser(content)
+	p.strictBlocks = true
+	return p.Parse()
+}
+
 func (p *Parser) Parse() (*components.Config, error) {
 	parsedBlock, err := p.parseBlock(false)
 	if err != nil {
@@ -111,6 +124,9 @@ parsingloop:
 			}
 			break parsingloop
 		case p.curTokenIs(flag.BlockEnd):
+			if p.strictBlocks && !inBlock {
+				return nil, errors.New("unexpected closing brace")
+			}
 			break parsingloop
 		case p.curTokenIs(flag.LuaCode):
 			context.IsLuaBlock = true
@@ -161,7 +177,7 @@ func (p *Parser) parseStatement() (components.IDirective, error) {
 			p.nextToken()
 			p.nextToken()
 		}
-		block, err := p.parseBlock(false)
+		block, err := p.parseBlock(p.strictBlocks)
 		if err != nil {
 			return nil, err
 		}
