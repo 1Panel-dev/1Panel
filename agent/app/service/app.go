@@ -665,7 +665,7 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 			}
 		}
 		if executeScript || req.UseLifecycleScripts {
-			if err = runScript(t, appInstall, "init"); err != nil {
+			if err = runInstallInit(t, appInstall); err != nil {
 				return err
 			}
 		}

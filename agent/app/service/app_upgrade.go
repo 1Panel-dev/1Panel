@@ -25,10 +25,10 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/compose"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
-	"github.com/1Panel-dev/1Panel/agent/utils/env"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/1Panel-dev/1Panel/agent/utils/xpack"
 	"github.com/compose-spec/compose-go/v2/types"
+	"github.com/distribution/reference"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
 	"github.com/joho/godotenv"
@@ -115,6 +115,9 @@ type appUpgradeContext struct {
 
 	detailDir        string
 	stageDir         string
+	hasUpgradeScript bool
+	deferredImages   map[string]bool
+	preparedImages   map[string]string
 	envContent       []byte
 	oldEnvContent    []byte
 	oldDockerCompose string
@@ -327,7 +330,7 @@ func (u *appUpgradeContext) stageUpgradeConfiguration(logger *logrus.Logger) (*t
 	}
 
 	var err error
-	u.oldEnvContent, err = fileOp.GetContent(u.original.GetEnvPath())
+	u.oldEnvContent, err = readAppEnv(u.original.GetEnvPath())
 	if err != nil {
 		return nil, err
 	}
@@ -337,11 +340,6 @@ func (u *appUpgradeContext) stageUpgradeConfiguration(logger *logrus.Logger) (*t
 	}
 	if err = fileOp.CopyDirWithNewName(u.detailDir, u.stageDir, "."); err != nil {
 		return nil, err
-	}
-	if !isVllm {
-		if err = copyUpgradeStageFile(u.original.GetPath(), u.stageDir, ".env"); err != nil {
-			return nil, err
-		}
 	}
 	if isVllm && vllm.IsGB10Version(u.original.Version) {
 		for _, directory := range []string{u.original.GetPath(), u.stageDir} {
@@ -397,17 +395,31 @@ func (u *appUpgradeContext) stageUpgradeConfiguration(logger *logrus.Logger) (*t
 		return nil, buserr.WithName("ErrFileNotFound", "docker-compose.yml")
 	}
 
-	u.envContent, err = renderUpgradeEnv(&u.candidate, u.oldEnvContent, u.detail, u.stageDir)
+	dynamic, keys, err := upgradeImageVariables(u.candidate.DockerCompose)
 	if err != nil {
 		return nil, err
 	}
-	if err = writeUpgradeFile(path.Join(u.stageDir, ".env"), u.envContent, constant.FilePerm); err != nil {
+	u.hasUpgradeScript, err = appScriptExists(u.stageDir, "upgrade.sh")
+	if err != nil {
+		return nil, err
+	}
+	if u.hasUpgradeScript && u.hooks == nil && !isVllm && u.original.App.Key != "openlist" {
+		u.deferredImages = dynamic
+	}
+	u.envContent, err = renderUpgradeEnv(&u.candidate, u.oldEnvContent, u.detail, u.stageDir, keys)
+	if err != nil {
+		return nil, err
+	}
+	if err = writeUpgradeFile(path.Join(u.stageDir, ".env"), u.envContent, 0600); err != nil {
 		return nil, err
 	}
 	if err = writeUpgradeFile(path.Join(u.stageDir, "docker-compose.yml"), []byte(u.candidate.DockerCompose), constant.FilePerm); err != nil {
 		return nil, err
 	}
 	project, err := docker.GetComposeProject(u.original.Name, u.stageDir, []byte(u.candidate.DockerCompose), u.envContent, false)
+	if err != nil && len(u.deferredImages) > 0 {
+		project, err = u.validatePendingImages()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -420,17 +432,32 @@ func (u *appUpgradeContext) stageUpgradeConfiguration(logger *logrus.Logger) (*t
 	return project, nil
 }
 
+func (u *appUpgradeContext) preflightImages(project *types.Project) ([]string, error) {
+	u.preparedImages = make(map[string]string, len(project.Services))
+	var images []string
+	for name, service := range project.Services {
+		if u.deferredImages[name] {
+			continue
+		}
+		if service.Image == "" && service.Build == nil {
+			return nil, fmt.Errorf("compose service %s has neither image nor build configuration", name)
+		}
+		u.preparedImages[name] = service.Image
+		if service.Image != "" {
+			images = append(images, service.Image)
+		}
+	}
+	return images, nil
+}
+
 func (u *appUpgradeContext) prepare(t *task.Task) error {
 	project, err := u.stageUpgradeConfiguration(t.Logger)
 	if err != nil {
 		return err
 	}
-	hasBuild := false
-	for _, service := range project.Services {
-		if service.Image == "" && service.Build == nil {
-			return fmt.Errorf("compose service %s has neither image nor build configuration", service.Name)
-		}
-		hasBuild = hasBuild || service.Build != nil
+	images, err := u.preflightImages(project)
+	if err != nil {
+		return err
 	}
 	if u.req.DeleteImage {
 		dockerClient, clientErr := docker.NewClient()
@@ -444,12 +471,6 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 		}
 	}
 
-	images := make([]string, 0, len(project.Services))
-	for _, service := range project.Services {
-		if service.Image != "" {
-			images = append(images, service.Image)
-		}
-	}
 	if err = prepareUpgradeImages(t, images, u.req.PullImage); err != nil {
 		return err
 	}
@@ -467,7 +488,7 @@ func (u *appUpgradeContext) prepare(t *task.Task) error {
 		if err = verifyUpgradeImages(images); err != nil {
 			return err
 		}
-	} else if hasBuild {
+	} else if len(project.ServicesWithBuild()) > 0 {
 		logStr := fmt.Sprintf("%s %s", i18n.GetMsgByKey("TaskBuild"), i18n.GetMsgByKey("Image"))
 		t.LogStart(logStr)
 		if err = compose.BuildWithTask(path.Join(u.stageDir, "docker-compose.yml"), project.Name, t); err != nil {
@@ -533,6 +554,9 @@ func (u *appUpgradeContext) prepareOpenresty(t *task.Task) error {
 }
 
 func (u *appUpgradeContext) cutover(t *task.Task) error {
+	if err := t.TaskCtx.Err(); err != nil {
+		return err
+	}
 	if err := resetLocalModelAccountVerification(u.original); err != nil {
 		return err
 	}
@@ -626,33 +650,35 @@ func (u *appUpgradeContext) cutover(t *task.Task) error {
 	}
 	u.phase = appUpgradeDown
 
-	if u.hooks != nil {
-		if err := t.TaskCtx.Err(); err != nil {
+	if err := t.TaskCtx.Err(); err != nil {
+		return err
+	}
+	if u.hooks != nil && u.hooks.BeforeMutation != nil {
+		if err := u.hooks.BeforeMutation(t.TaskCtx, u.target()); err != nil {
 			return err
-		}
-		if u.hooks.BeforeMutation != nil {
-			if err := u.hooks.BeforeMutation(t.TaskCtx, u.target()); err != nil {
-				return err
-			}
 		}
 	}
 	u.phase = appUpgradeMutated
 	if err = u.applyStagedFiles(); err != nil {
 		return err
 	}
-	if err = writeUpgradeFile(u.original.GetEnvPath(), u.envContent, constant.FilePerm); err != nil {
+	if err = writeUpgradeFile(u.original.GetEnvPath(), u.envContent, 0600); err != nil {
 		return err
 	}
-	if err = runScript(t, &u.candidate, "upgrade"); err != nil {
-		return err
+	if u.hasUpgradeScript {
+		images, err := u.runUpgradeScript(t)
+		if err != nil {
+			return err
+		}
+		if err = prepareUpgradeImages(t, images, u.req.PullImage && !u.localImageOnly); err != nil {
+			return err
+		}
 	}
 	if err = writeUpgradeFile(u.original.GetComposePath(), []byte(u.candidate.DockerCompose), constant.FilePerm); err != nil {
 		return err
 	}
-	if u.hooks != nil {
-		if err := t.TaskCtx.Err(); err != nil {
-			return err
-		}
+	if err := t.TaskCtx.Err(); err != nil {
+		return err
 	}
 
 	logStr := fmt.Sprintf("%s %s", i18n.GetMsgByKey("Run"), i18n.GetMsgByKey("App"))
@@ -978,12 +1004,15 @@ func (u *appUpgradeContext) cleanup() {
 }
 
 type upgradeImageClient interface {
-	PullImageWithProcess(*task.Task, string) error
+	PullImageWithProcessContext(context.Context, *task.Task, string) error
 	ImageExists(string) (bool, error)
 	Close()
 }
 
 func prepareUpgradeImages(t *task.Task, images []string, pull bool) error {
+	if len(images) == 0 {
+		return nil
+	}
 	dockerClient, err := docker.NewClient()
 	if err != nil {
 		return err
@@ -993,11 +1022,17 @@ func prepareUpgradeImages(t *task.Task, images []string, pull bool) error {
 
 func prepareUpgradeImagesWithClient(t *task.Task, dockerClient upgradeImageClient, images []string, pull bool) error {
 	defer dockerClient.Close()
+	ctx := context.Background()
+	if t != nil && t.TaskCtx != nil {
+		ctx = t.TaskCtx
+	}
 	seen := make(map[string]struct{}, len(images))
 	for _, image := range images {
-		image = strings.TrimSpace(image)
-		if image == "" {
-			continue
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if _, err := reference.ParseNormalizedNamed(image); err != nil {
+			return errors.New("invalid application image reference")
 		}
 		if _, ok := seen[image]; ok {
 			continue
@@ -1007,7 +1042,10 @@ func prepareUpgradeImagesWithClient(t *task.Task, dockerClient upgradeImageClien
 			if t != nil {
 				t.Log(i18n.GetWithName("PullImageStart", image))
 			}
-			if pullErr := dockerClient.PullImageWithProcess(t, image); pullErr != nil {
+			if pullErr := dockerClient.PullImageWithProcessContext(ctx, t, image); pullErr != nil {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
 				if exists, _ := dockerClient.ImageExists(image); exists {
 					if t != nil {
 						t.Log(i18n.GetMsgByKey("UseExistImage"))
@@ -1043,20 +1081,20 @@ func verifyUpgradeImages(images []string) error {
 	return nil
 }
 
-func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.AppDetail, targetDir string) ([]byte, error) {
+func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.AppDetail, targetDir string, imageKeys map[string]bool) ([]byte, error) {
 	originalEnv := make(map[string]string)
 	if len(original) > 0 {
 		var err error
 		originalEnv, err = godotenv.UnmarshalBytes(original)
 		if err != nil {
-			return nil, err
+			return nil, errors.New("invalid application .env")
 		}
 	}
 	params := make(map[string]string, len(originalEnv))
 	var targetImage string
 	if install.App.Key == vllmAppKeyForUpgrade {
-		defaults, err := godotenv.Read(path.Join(targetDir, ".env"))
-		if err != nil && !os.IsNotExist(err) {
+		defaults, err := readAppEnvDefaults(path.Join(targetDir, ".env"))
+		if err != nil {
 			return nil, err
 		}
 		targetImage, err = resolveVllmUpgradeImage([]byte(detail.DockerCompose), install.ServiceName, defaults, xpack.MultiNodeProvider.GetImagePrefix())
@@ -1076,16 +1114,19 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.A
 		return nil, err
 	}
 	MergeAppEnvironment(envs, params)
+	for key := range imageKeys {
+		if live, ok := originalEnv[key]; ok {
+			if _, saved := envs[key]; !saved || params[key] != live {
+				envs[key] = live
+			}
+			params[key] = live
+		}
+	}
 	if targetImage != "" {
 		for _, key := range []string{vllmImageEnvKey, vllmGB10ImageEnvKey} {
 			params[key] = targetImage
 			envs[key] = targetImage
 		}
-		content, err := json.Marshal(envs)
-		if err != nil {
-			return nil, err
-		}
-		install.Env = string(content)
 	} else if params["PANEL_REDIS_HOST"] != "" && params["PANEL_REDIS_HOST_NAME"] == "" {
 		// Keep explicit values from the live .env when upgrading an older installation.
 		redis := make(map[string]interface{})
@@ -1101,11 +1142,6 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.A
 		}
 		maps.Copy(envs, redis)
 		MergeAppEnvironment(redis, params)
-		content, err := json.Marshal(envs)
-		if err != nil {
-			return nil, err
-		}
-		install.Env = string(content)
 	}
 	if install.App.Key == "openlist" {
 		// The upgrade script updates this too late for the pre-pull phase.
@@ -1115,25 +1151,6 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.A
 		}
 		params["OPENLIST_IMAGE"] = image
 		envs["OPENLIST_IMAGE"] = image
-		content, err := json.Marshal(envs)
-		if err != nil {
-			return nil, err
-		}
-		install.Env = string(content)
-	}
-	isForgejo := install.App.Key == "forgejo" && !install.App.IsCustomApp()
-	if isForgejo {
-		image := "codeberg.org/forgejo/forgejo:" + strings.TrimPrefix(install.Version, "v")
-		if params["ROOTLESS"] == "true" {
-			image += "-rootless"
-		}
-		params["IMAGE"] = image
-		envs["IMAGE"] = image
-		content, err := json.Marshal(envs)
-		if err != nil {
-			return nil, err
-		}
-		install.Env = string(content)
 	}
 	if install.App.Key == constant.AppOpenresty {
 		for _, key := range []string{"CONTAINER_PACKAGE_URL", "RESTY_ADD_PACKAGE_BUILDDEPS", "RESTY_CONFIG_OPTIONS_MORE"} {
@@ -1153,20 +1170,13 @@ func renderUpgradeEnv(install *model.AppInstall, original []byte, detail model.A
 		}
 		params["WEBSITE_DIR"] = websiteDir
 		envs["WEBSITE_DIR"] = websiteDir
-		content, marshalErr := json.Marshal(envs)
-		if marshalErr != nil {
-			return nil, marshalErr
-		}
-		install.Env = string(content)
 	}
-	content, err := env.MarshalWithOrder(params, nil)
+	encoded, err := json.Marshal(envs)
 	if err != nil {
 		return nil, err
 	}
-	if isForgejo {
-		content += "\n"
-	}
-	return []byte(content), nil
+	install.Env = string(encoded)
+	return marshalAppEnv(params)
 }
 
 func renderUpgradeCompose(install *model.AppInstall, detail model.AppDetail, customCompose string) (string, error) {

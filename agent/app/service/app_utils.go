@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -1244,16 +1243,17 @@ func copyData(task *task.Task, app model.App, appDetail model.AppDetail, appInst
 		return
 	}
 	envPath := path.Join(appDir, ".env")
-	envParams := make(map[string]string)
-	if fileOp.Stat(envPath) {
-		envs, _ := gotenv.Read(envPath)
-		if envParams = maps.Clone(envs); envParams == nil {
-			envParams = make(map[string]string)
-		}
+	envParams, err := readAppEnvDefaults(envPath)
+	if err != nil {
+		return err
 	}
 	MergeAppEnvironment(req.Params, envParams)
-	if err = env.Write(envParams, envPath); err != nil {
-		return
+	content, err := marshalAppEnv(envParams)
+	if err != nil {
+		return err
+	}
+	if err = writeUpgradeFile(envPath, content, 0600); err != nil {
+		return err
 	}
 	if err := fileOp.WriteFile(appInstall.GetComposePath(), strings.NewReader(appInstall.DockerCompose), constant.DirPerm); err != nil {
 		return err
@@ -1263,26 +1263,25 @@ func copyData(task *task.Task, app model.App, appDetail model.AppDetail, appInst
 
 func runScript(task *task.Task, appInstall *model.AppInstall, operate string) error {
 	workDir := appInstall.GetPath()
-	scriptPath := ""
+	scriptPath := path.Join(workDir, "scripts", operate+".sh")
 	switch operate {
-	case "init":
-		scriptPath = path.Join(workDir, "scripts", "init.sh")
-	case "upgrade":
-		scriptPath = path.Join(workDir, "scripts", "upgrade.sh")
-	case "uninstall":
-		scriptPath = path.Join(workDir, "scripts", "uninstall.sh")
-	case "start":
-		scriptPath = path.Join(workDir, "scripts", "start.sh")
-	case "stop":
-		scriptPath = path.Join(workDir, "scripts", "stop.sh")
-	case "restart":
-		scriptPath = path.Join(workDir, "scripts", "restart.sh")
-	}
-	fileOp := files.NewFileOp()
-	if !fileOp.Stat(scriptPath) {
+	case "init", "upgrade":
+		ok, err := appScriptExists(workDir, operate+".sh")
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return buserr.WithName("ErrFileNotFound", scriptPath)
+		}
+	case "uninstall", "start", "stop", "restart":
+		fileOp := files.NewFileOp()
+		if !fileOp.Stat(scriptPath) {
+			return nil
+		}
+		_ = fileOp.ChmodR(scriptPath, constant.DirPerm, false)
+	default:
 		return nil
 	}
-	_ = fileOp.ChmodR(scriptPath, constant.DirPerm, false)
 	logStr := i18n.GetWithName("ExecShell", operate)
 	task.LogStart(logStr)
 
