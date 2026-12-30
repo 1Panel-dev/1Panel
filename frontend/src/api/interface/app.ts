@@ -339,6 +339,8 @@ export namespace App {
         isEdit?: boolean;
         currentTemplateUnavailable?: boolean;
         cpuQuota: number;
+        cpuShares?: number;
+        blkioWeight?: number;
         memoryLimit: number;
         memoryUnit: string;
         containerName: string;

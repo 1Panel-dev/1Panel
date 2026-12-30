@@ -878,12 +878,20 @@ func handleUpgradeCompose(install model.AppInstall, detail model.AppDetail, para
 	if !ok {
 		return nil, buserr.New("ErrFileParse")
 	}
+	if err := inheritAppWeights(install, serviceValue, oldServiceValue); err != nil {
+		return nil, err
+	}
 	if oldServiceValue["restart"] != nil {
 		serviceValue["restart"] = oldServiceValue["restart"]
 	}
 	if install.App.Key == vllmAppKeyForUpgrade {
 		if err := applyVllmUpgradeSettings(serviceValue, oldServiceValue, detail.Version, params); err != nil {
 			return nil, err
+		}
+		if vllmTools.IsGB10Version(detail.Version) {
+			if err := applyAppWeights(serviceValue, getAppCommonConfig(params), params); err != nil {
+				return nil, err
+			}
 		}
 		return composeMap, nil
 	}
@@ -2185,6 +2193,9 @@ func AddDockerComposeCommonParam(composeMap map[string]interface{}, serviceName 
 	params[constant.CPUS] = "0"
 	params[constant.MemoryLimit] = "0"
 	if req.Advanced {
+		if err := applyAppWeights(serviceValue, req, params); err != nil {
+			return err
+		}
 		if req.CpuQuota > 0 {
 			params[constant.CPUS] = req.CpuQuota
 		}
@@ -2223,7 +2234,10 @@ func parseAppInstallEnv(content string) (map[string]interface{}, error) {
 }
 
 func getAppCommonConfig(envs map[string]interface{}) request.AppContainerConfig {
-	config := request.AppContainerConfig{}
+	config := request.AppContainerConfig{
+		CPUShares:   appWeight(envs[constant.AppCPUShares], 2, 262144),
+		BlkioWeight: appWeight(envs[constant.AppBlkioWeight], 10, 1000),
+	}
 
 	if hostIp, ok := envs[constant.HostIP]; ok {
 		config.AllowPort = hostIp.(string) != "127.0.0.1"

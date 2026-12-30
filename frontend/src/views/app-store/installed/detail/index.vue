@@ -211,6 +211,10 @@
                             </span>
                         </el-form-item>
 
+                        <ResourceWeights
+                            v-model:cpu-shares="paramModel.cpuShares"
+                            v-model:blkio-weight="paramModel.blkioWeight"
+                        />
                         <el-form-item prop="editCompose">
                             <el-checkbox v-model="paramModel.editCompose" :label="$t('app.editCompose')" size="large" />
                             <span class="input-help">{{ $t('app.editComposeHelper') }}</span>
@@ -236,6 +240,7 @@
 </template>
 <script lang="ts" setup>
 import { expandInvalidFormSection } from '@/components/form-section';
+import ResourceWeights from '../../resource-weights.vue';
 import AccountAddress from '@/views/ai/components/account-address/index.vue';
 import GPUConfig from '@/views/ai/components/gpu-config/index.vue';
 import Diff from '@/views/app-store/installed/upgrade/diff/index.vue';
@@ -281,6 +286,8 @@ const paramModel = reactive<any>({
 const advancedFields = [
     'memoryLimit',
     'cpuQuota',
+    'cpuShares',
+    'blkioWeight',
     'memoryUnit',
     'allowPort',
     'specifyIP',
@@ -434,10 +441,12 @@ const get = async () => {
         }
         paramModel.memoryLimit = res.data.memoryLimit;
         paramModel.cpuQuota = res.data.cpuQuota;
+        paramModel.cpuShares = String(res.data.cpuShares || '');
+        paramModel.blkioWeight = String(res.data.blkioWeight || '');
         paramModel.memoryUnit = res.data.memoryUnit !== '' ? res.data.memoryUnit : 'MB';
         paramModel.allowPort = res.data.allowPort;
         paramModel.containerName = res.data.containerName;
-        paramModel.advanced = false;
+        paramModel.advanced = Boolean(res.data.cpuShares || res.data.blkioWeight);
         paramModel.editCompose = false;
         paramModel.dockerCompose = res.data.dockerCompose;
         paramModel.isHostMode = res.data.hostMode;
@@ -496,14 +505,18 @@ const submit = async (formEl: FormInstance) => {
                 submitModel.modelAccountBaseURLType = paramModel.modelAccountBaseURLType;
                 submitModel.modelAccountBaseURL = accountRef.value.baseURL;
             }
+            const advancedChanged =
+                paramModel.editCompose || advancedFields.some((key) => paramModel[key] !== initialAdvancedConfig[key]);
+            const hasWeights = initialAdvancedConfig.cpuShares || initialAdvancedConfig.blkioWeight;
             const updateAdvanced =
-                appKey.value === 'ollama'
-                    ? paramModel.editCompose ||
-                      advancedFields.some((key) => paramModel[key] !== initialAdvancedConfig[key])
-                    : paramModel.advanced;
+                appKey.value === 'ollama' ? advancedChanged : paramModel.advanced && (!hasWeights || advancedChanged);
             if (updateAdvanced) {
                 submitModel.advanced = true;
                 for (const key of advancedFields) {
+                    if (key === 'cpuShares' || key === 'blkioWeight') {
+                        if (paramModel[key] !== initialAdvancedConfig[key]) submitModel[key] = Number(paramModel[key]);
+                        continue;
+                    }
                     submitModel[key] = paramModel[key];
                 }
                 if (paramModel.editCompose) {

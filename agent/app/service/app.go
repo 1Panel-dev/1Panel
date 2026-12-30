@@ -522,6 +522,8 @@ func (a AppService) installWithHooks(req request.AppInstallCreate, executeScript
 			return
 		}
 	}
+	delete(req.Params, constant.AppCPUShares)
+	delete(req.Params, constant.AppBlkioWeight)
 	req.Params[constant.ContainerName] = containerName
 	appInstall.ContainerName = containerName
 

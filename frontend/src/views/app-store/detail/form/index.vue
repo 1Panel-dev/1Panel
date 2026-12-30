@@ -212,6 +212,11 @@
                         </span>
                     </el-form-item>
 
+                    <ResourceWeights
+                        v-if="showResourceWeights"
+                        v-model:cpu-shares="formData.cpuShares"
+                        v-model:blkio-weight="formData.blkioWeight"
+                    />
                     <el-form-item pro="gpuConfig" v-if="gpuSupport && !hideGpuConfig">
                         <el-checkbox v-model="formData.gpuConfig" :label="$t('app.gpuConfig')" size="large" />
                         <span class="input-help">{{ $t('app.gpuConfigHelper') }}</span>
@@ -253,6 +258,7 @@
 
 <script lang="ts" setup>
 import { expandInvalidFormSection } from '@/components/form-section';
+import ResourceWeights from '../../resource-weights.vue';
 import { App } from '@/api/interface/app';
 import { getAppByKey, getAppDetail, getAppInstalledByID } from '@/api/modules/app';
 import { getAppStoreConfig } from '@/api/modules/setting';
@@ -291,6 +297,7 @@ interface ClusterProps {
     restoreVersion?: string;
 }
 interface Props {
+    showResourceWeights?: boolean;
     loading?: boolean;
     modelValue?: any;
     batchInstallSupport?: boolean;
@@ -392,6 +399,7 @@ const initFormData = () => ({
     name: '',
     advanced: true,
     cpuQuota: 0,
+    ...(props.showResourceWeights ? { cpuShares: '', blkioWeight: '' } : {}),
     memoryLimit: 0,
     memoryUnit: 'M',
     containerName: '',
