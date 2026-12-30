@@ -14,6 +14,7 @@
                     <el-form-item :label="$t('app.containerName')" prop="containerName">
                         <el-input v-model.trim="containerConfig.containerName"></el-input>
                     </el-form-item>
+                    <ResourceLimits :limits="containerConfig" />
                     <el-tabs type="border-card">
                         <el-tab-pane :label="$t('commons.table.port')">
                             <PortConfig :exposedPorts="containerConfig.exposedPorts" />
@@ -40,6 +41,7 @@
 </template>
 
 <script lang="ts" setup>
+import ResourceLimits, { runtimeLimits } from '../../../components/resource-limits.vue';
 import PortConfig from '@/views/website/runtime/components/port/index.vue';
 import Environment from '@/views/website/runtime/components/environment/index.vue';
 import Volumes from '@/views/website/runtime/components/volume/index.vue';
@@ -59,6 +61,7 @@ const props = defineProps<{
 const loading = ref<boolean>(false);
 const runtimeForm = ref<FormInstance>();
 const containerConfig = ref<Runtime.PHPContainerConfig>({
+    ...runtimeLimits(),
     id: 0,
     containerName: '',
     exposedPorts: [],
@@ -73,6 +76,7 @@ const rules = {
 
 const getConfig = async () => {
     const res = await getPHPContainerConfig(props.id);
+    Object.assign(containerConfig.value, runtimeLimits(res.data));
     containerConfig.value.exposedPorts = res.data.exposedPorts || [];
     containerConfig.value.environments = res.data.environments || [];
     containerConfig.value.volumes = res.data.volumes || [];
@@ -103,6 +107,7 @@ const onSaveStart = async (formEl: FormInstance | undefined) => {
 const submit = async () => {
     try {
         await updatePHPContainerConfig({
+            ...runtimeLimits(containerConfig.value),
             id: props.id,
             containerName: containerConfig.value.containerName,
             exposedPorts: containerConfig.value.exposedPorts,

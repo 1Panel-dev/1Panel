@@ -615,7 +615,7 @@ func handleParams(create request.RuntimeCreate, projectDir string) (composeConte
 			siteDir.Value = path.Join(global.Dir.BaseDir, "1panel", "www")
 		}
 		create.Params["PANEL_WEBSITE_DIR"] = siteDir.Value
-		composeContent, err = handleEnvironments(composeContent, create, projectDir)
+		composeContent, err = handleEnvironments(env, composeContent, create, projectDir)
 		if err != nil {
 			return
 		}
@@ -664,6 +664,8 @@ func handleParams(create request.RuntimeCreate, projectDir string) (composeConte
 
 	newMap := make(map[string]string)
 	MergeAppEnvironment(create.Params, newMap)
+	delete(newMap, constant.CPUS)
+	delete(newMap, constant.MemoryLimit)
 	maps.Copy(env, newMap)
 
 	envStr, err := gotenv.Marshal(env)
@@ -677,7 +679,7 @@ func handleParams(create request.RuntimeCreate, projectDir string) (composeConte
 	return
 }
 
-func handleEnvironments(composeContent []byte, create request.RuntimeCreate, projectDir string) (composeByte []byte, err error) {
+func handleEnvironments(env gotenv.Env, composeContent []byte, create request.RuntimeCreate, projectDir string) (composeByte []byte, err error) {
 	composeMap := make(map[string]interface{})
 	if err = yaml.Unmarshal(composeContent, &composeMap); err != nil {
 		return
@@ -687,29 +689,24 @@ func handleEnvironments(composeContent []byte, create request.RuntimeCreate, pro
 		err = buserr.New("ErrFileParse")
 		return
 	}
-	serviceName := ""
-	serviceValue := make(map[string]interface{})
-	for name, service := range services {
-		serviceName = name
-		serviceValue = service.(map[string]interface{})
-		var environments []interface{}
-		for _, e := range create.Environments {
-			environments = append(environments, fmt.Sprintf("%s=%s", e.Key, e.Value))
-		}
-		delete(serviceValue, "environment")
-		if len(environments) > 0 {
-			serviceValue["environment"] = environments
-		}
-		break
+	serviceValue, err := runtimeComposeService(services, env, create)
+	if err != nil {
+		return nil, err
 	}
-	services[serviceName] = serviceValue
-	composeMap["services"] = services
+	var environments []interface{}
+	for _, e := range create.Environments {
+		environments = append(environments, fmt.Sprintf("%s=%s", e.Key, e.Value))
+	}
+	delete(serviceValue, "environment")
+	if len(environments) > 0 {
+		serviceValue["environment"] = environments
+	}
 	composeByte, err = yaml.Marshal(composeMap)
 	if err != nil {
 		return
 	}
 	fileOp := files.NewFileOp()
-	_ = fileOp.SaveFile(path.Join(projectDir, "docker-compose.yml"), string(composeByte), constant.DirPerm)
+	err = fileOp.SaveFile(path.Join(projectDir, "docker-compose.yml"), string(composeByte), constant.DirPerm)
 	return
 }
 
@@ -724,72 +721,69 @@ func handleCompose(env gotenv.Env, composeContent []byte, create request.Runtime
 		err = buserr.New("ErrFileParse")
 		return
 	}
-	serviceName := ""
-	serviceValue := make(map[string]interface{})
-	for name, service := range services {
-		serviceName = name
-		serviceValue = service.(map[string]interface{})
-		delete(serviceValue, "ports")
-		if len(create.ExposedPorts) > 0 {
-			var ports []interface{}
-			for i, port := range create.ExposedPorts {
-				containerPortStr, hostPortStr, hostIPStr, protocolStr := composePortEnvKeys(i)
-				existMap[containerPortStr] = struct{}{}
-				existMap[hostPortStr] = struct{}{}
-				existMap[hostIPStr] = struct{}{}
-				existMap[protocolStr] = struct{}{}
-				ports = append(ports, formatComposePortMapping(hostIPStr, hostPortStr, containerPortStr, port.Protocol))
-				create.Params[containerPortStr] = port.ContainerPort
-				create.Params[hostPortStr] = port.HostPort
-				create.Params[hostIPStr] = port.HostIP
-				create.Params[protocolStr] = normalizeComposeProtocol(port.Protocol)
-			}
-			if create.Type == constant.RuntimePHP {
-				ports = append(ports, "127.0.0.1:${PANEL_APP_PORT_HTTP}:9000")
-			}
-			serviceValue["ports"] = ports
-		} else {
-			if create.Type == constant.RuntimePHP {
-				serviceValue["ports"] = []interface{}{"127.0.0.1:${PANEL_APP_PORT_HTTP}:9000"}
-			}
-		}
-		var environments []interface{}
-		for _, e := range create.Environments {
-			environments = append(environments, fmt.Sprintf("%s=%s", e.Key, e.Value))
-		}
-		delete(serviceValue, "environment")
-		if len(environments) > 0 {
-			serviceValue["environment"] = environments
-		}
-		var volumes []interface{}
-		defaultVolumes := make(map[string]string)
-		switch create.Type {
-		case constant.RuntimeNode, constant.RuntimeJava, constant.RuntimePython, constant.RuntimeDotNet:
-			defaultVolumes = constant.RuntimeDefaultVolumes
-		case constant.RuntimeGo:
-			defaultVolumes = constant.GoDefaultVolumes
-		case constant.RuntimePHP:
-			defaultVolumes = constant.PHPDefaultVolumes
-		}
-		for k, v := range defaultVolumes {
-			volumes = append(volumes, fmt.Sprintf("%s:%s", k, v))
-		}
-		for _, volume := range create.Volumes {
-			volumes = append(volumes, formatComposeVolume(volume.Source, volume.Target, volume.Mode))
-		}
-
-		var extraHosts []interface{}
-		for _, host := range create.ExtraHosts {
-			extraHosts = append(extraHosts, fmt.Sprintf("%s:%s", host.Hostname, host.IP))
-		}
-		delete(serviceValue, "extra_hosts")
-		if len(extraHosts) > 0 {
-			serviceValue["extra_hosts"] = extraHosts
-		}
-
-		serviceValue["volumes"] = volumes
-		break
+	serviceValue, err := runtimeComposeService(services, env, create)
+	if err != nil {
+		return nil, err
 	}
+	delete(serviceValue, "ports")
+	if len(create.ExposedPorts) > 0 {
+		var ports []interface{}
+		for i, port := range create.ExposedPorts {
+			containerPortStr, hostPortStr, hostIPStr, protocolStr := composePortEnvKeys(i)
+			existMap[containerPortStr] = struct{}{}
+			existMap[hostPortStr] = struct{}{}
+			existMap[hostIPStr] = struct{}{}
+			existMap[protocolStr] = struct{}{}
+			ports = append(ports, formatComposePortMapping(hostIPStr, hostPortStr, containerPortStr, port.Protocol))
+			create.Params[containerPortStr] = port.ContainerPort
+			create.Params[hostPortStr] = port.HostPort
+			create.Params[hostIPStr] = port.HostIP
+			create.Params[protocolStr] = normalizeComposeProtocol(port.Protocol)
+		}
+		if create.Type == constant.RuntimePHP {
+			ports = append(ports, "127.0.0.1:${PANEL_APP_PORT_HTTP}:9000")
+		}
+		serviceValue["ports"] = ports
+	} else {
+		if create.Type == constant.RuntimePHP {
+			serviceValue["ports"] = []interface{}{"127.0.0.1:${PANEL_APP_PORT_HTTP}:9000"}
+		}
+	}
+	var environments []interface{}
+	for _, e := range create.Environments {
+		environments = append(environments, fmt.Sprintf("%s=%s", e.Key, e.Value))
+	}
+	delete(serviceValue, "environment")
+	if len(environments) > 0 {
+		serviceValue["environment"] = environments
+	}
+	var volumes []interface{}
+	defaultVolumes := make(map[string]string)
+	switch create.Type {
+	case constant.RuntimeNode, constant.RuntimeJava, constant.RuntimePython, constant.RuntimeDotNet:
+		defaultVolumes = constant.RuntimeDefaultVolumes
+	case constant.RuntimeGo:
+		defaultVolumes = constant.GoDefaultVolumes
+	case constant.RuntimePHP:
+		defaultVolumes = constant.PHPDefaultVolumes
+	}
+	for k, v := range defaultVolumes {
+		volumes = append(volumes, fmt.Sprintf("%s:%s", k, v))
+	}
+	for _, volume := range create.Volumes {
+		volumes = append(volumes, formatComposeVolume(volume.Source, volume.Target, volume.Mode))
+	}
+
+	var extraHosts []interface{}
+	for _, host := range create.ExtraHosts {
+		extraHosts = append(extraHosts, fmt.Sprintf("%s:%s", host.Hostname, host.IP))
+	}
+	delete(serviceValue, "extra_hosts")
+	if len(extraHosts) > 0 {
+		serviceValue["extra_hosts"] = extraHosts
+	}
+
+	serviceValue["volumes"] = volumes
 	for k := range env {
 		if isComposePortEnvKey(k) {
 			if _, ok := existMap[k]; !ok {
@@ -798,14 +792,12 @@ func handleCompose(env gotenv.Env, composeContent []byte, create request.Runtime
 		}
 	}
 
-	services[serviceName] = serviceValue
-	composeMap["services"] = services
 	composeByte, err = yaml.Marshal(composeMap)
 	if err != nil {
 		return
 	}
 	fileOp := files.NewFileOp()
-	_ = fileOp.SaveFile(path.Join(projectDir, "docker-compose.yml"), string(composeByte), constant.DirPerm)
+	err = fileOp.SaveFile(path.Join(projectDir, "docker-compose.yml"), string(composeByte), constant.DirPerm)
 	return
 }
 
@@ -1175,8 +1167,9 @@ func handleRuntimeDTO(res *response.RuntimeDTO, runtime model.Runtime) error {
 	if err != nil {
 		return err
 	}
+	res.RuntimeResourceLimits = runtimeLimitsForDisplay(runtime.Name, envs)
 	for k, v := range envs {
-		if isComposePortEnvKey(k) {
+		if isComposePortEnvKey(k) || k == constant.CPUS || k == constant.MemoryLimit {
 			continue
 		} else {
 			res.Params[k] = v

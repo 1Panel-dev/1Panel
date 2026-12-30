@@ -1,4 +1,5 @@
 <template>
+    <ResourceLimits :limits="runtime" />
     <el-tabs type="border-card">
         <el-tab-pane :label="$t('commons.table.port')">
             <PortConfig :exposedPorts="exposedPorts" />
@@ -16,6 +17,8 @@
 </template>
 
 <script lang="ts" setup>
+import ResourceLimits from './resource-limits.vue';
+import type { Runtime } from '@/api/interface/runtime';
 import PortConfig from '@/views/website/runtime/components/port/index.vue';
 import Environment from '@/views/website/runtime/components/environment/index.vue';
 import Volumes from '@/views/website/runtime/components/volume/index.vue';
@@ -32,13 +35,13 @@ interface RuntimeConfigFields {
 
 const props = defineProps({
     modelValue: {
-        type: Object as PropType<RuntimeConfigFields>,
+        type: Object as PropType<RuntimeConfigFields & Runtime.RuntimeResourceLimits>,
         required: true,
     },
 });
 
 const emit = defineEmits<{
-    'update:modelValue': [value: RuntimeConfigFields];
+    'update:modelValue': [value: RuntimeConfigFields & Runtime.RuntimeResourceLimits];
 }>();
 
 const runtime = useVModel(props, 'modelValue', emit);

@@ -121,6 +121,7 @@
                     <el-form-item :label="$t('app.containerName')" prop="params.CONTAINER_NAME">
                         <el-input v-model.trim="runtime.params['CONTAINER_NAME']"></el-input>
                     </el-form-item>
+                    <ResourceLimits :limits="runtime" />
                     <el-form-item :label="$t('php.extensions')">
                         <el-select v-model="extensions" @change="changePHPExtension()" clearable>
                             <el-option
@@ -205,6 +206,7 @@
 </template>
 
 <script lang="ts" setup>
+import ResourceLimits, { runtimeLimits } from '../../components/resource-limits.vue';
 import { App } from '@/api/interface/app';
 import { Runtime } from '@/api/interface/runtime';
 import { getAppByKey, getAppDetail, getCurrentNodeCustomAppConfig, searchApp } from '@/api/modules/app';
@@ -285,6 +287,7 @@ const phpSources = isIntl.value
       ];
 
 const initData = (type: string) => ({
+    ...runtimeLimits(),
     name: '',
     appDetailID: undefined,
     image: '',
@@ -328,6 +331,7 @@ const handleClose = () => {
 };
 
 const changeResource = (resource: string) => {
+    Object.assign(runtime, runtimeLimits({ resource }));
     if (resource === 'local') {
         runtime.appDetailID = undefined;
         runtime.version = '';
@@ -480,6 +484,7 @@ const getRuntime = async (id: number) => {
             params: data.params,
             type: data.type,
             resource: data.resource,
+            ...runtimeLimits(data),
             appID: data.appID,
             version: data.version,
             rebuild: true,
@@ -528,6 +533,7 @@ const acceptParams = async (props: OperateRrops) => {
         Object.assign(runtime, initData(props.type));
         if (isOffline.value) {
             runtime.resource = 'local';
+            Object.assign(runtime, runtimeLimits(runtime));
         } else {
             searchAppList(null);
         }

@@ -41,7 +41,13 @@ export namespace Runtime {
         script: string;
     }
 
-    export interface RuntimeDTO extends Runtime {
+    export interface RuntimeResourceLimits {
+        cpuQuota?: number;
+        memoryLimit?: number;
+        memoryUnit?: string;
+    }
+
+    export interface RuntimeDTO extends Runtime, RuntimeResourceLimits {
         appParams: App.InstallParams[];
         appID: number;
         source?: string;
@@ -53,7 +59,7 @@ export namespace Runtime {
         container: string;
     }
 
-    export interface RuntimeCreate {
+    export interface RuntimeCreate extends RuntimeResourceLimits {
         id?: number;
         name: string;
         appDetailID: number;
@@ -97,7 +103,7 @@ export namespace Runtime {
         ip: string;
     }
 
-    export interface RuntimeUpdate {
+    export interface RuntimeUpdate extends RuntimeResourceLimits {
         name: string;
         appDetailID?: number;
         image: string;
@@ -236,7 +242,7 @@ export namespace Runtime {
         environment: string;
     }
 
-    export interface PHPContainerConfig {
+    export interface PHPContainerConfig extends RuntimeResourceLimits {
         id: number;
         containerName: string;
         exposedPorts: ExposedPort[];
