@@ -5176,6 +5176,8 @@ const message = {
         batchInput: 'バッチ入力',
         domainNotFQDN: 'このドメインはパブリックネットワークからアクセスできない可能性があります',
         domainInvalid: 'ドメイン形式が正しくありません',
+        domainOptionsConflict:
+            '{0} の重複した項目で SSL またはファイアウォールの設定が異なります。設定を統一するか、重複を削除してください。',
         allowFirewall: 'ファイアウォールで許可',
         allowFirewallHelp: 'サイト作成後、この TCP ポートを使用するすべてのドメインに対してポートを開放します。',
         domainBatchHelper: '1行に1ドメイン、形式: domain:port@ssl\n例: example.com:443@ssl または example.com',
