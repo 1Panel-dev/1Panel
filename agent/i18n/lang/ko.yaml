@@ -705,6 +705,17 @@ AppUpdateAlert: "노드 {{ .node }}{{ .ip }}에서 앱 {{ .num }}개를 업데�
 PanelPwdExpirationAlert: '귀하의 {{ .node }}{{ .ip }} 패널, 패널 비밀번호가 {{ .day }}일 후에 만료됩니다. 자세한 내용은 패널에 로그인하십시오.'
 CommonAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .msg }}。자세한 내용은 패널에 로그인하십시오.'
 NodeExceptionAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .num }}개의 노드에 이상이 있습니다. 자세한 내용은 패널에 로그인하십시오.'
+NodeExceptionAlertDetails: "주 노드 {{ .node }}{{ .ip }}에서 노드 {{ .num }}개의 이상을 감지했습니다.\n{{ .details }}\n{{ if .remaining }}노드 {{ .remaining }}개에서 추가로 이상이 감지되었습니다. 전체 내용은 패널의 알림 로그에서 확인하세요.{{ else }}해당 노드의 상태를 신속히 확인해 주세요.{{ end }}"
+NodeFailureResponse: "잘못된 Agent 응답"
+NodeFailureConfig: "SSH 연결 설정 오류"
+NodeFailureTimeout: "연결 시간 초과"
+NodeFailureRefused: "연결 거부됨"
+NodeFailureUnreachable: "네트워크에 연결할 수 없음"
+NodeFailureDns: "DNS 조회 실패"
+NodeFailureAuth: "SSH 인증 실패"
+NodeFailureHandshake: "연결 핸드셰이크 실패"
+NodeFailureDisconnected: "연결 끊김"
+NodeFailureUnknown: "알 수 없는 이유로 노드 확인 실패"
 LicenseExceptionAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .num }}개의 라이센스에 이상이 있습니다. 자세한 내용은 패널에 로그인하십시오.'
 SSHAndPanelLoginAlert: '노드 {{ .node }}{{ .ip }}에서 비정상적인 {{ if .name }}{{ .name }} {{ end }}로그인이 감지되었습니다. 로그인 기록을 확인하세요.'
 PanelLoginFailureAlert: '패널 {{ .node }}{{ .ip }}에서 {{ .minutes }}분 동안 로그인이 {{ .count }}회 실패하여 경고 기준에 도달했습니다. 로그인 기록을 확인하세요.'

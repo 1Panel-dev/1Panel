@@ -95,6 +95,19 @@ func GetMsgByKeyAndLang(lang string, key string) string {
 	return content
 }
 
+// MatchesTranslation checks a stored, parameter-free message independently of the current locale.
+func MatchesTranslation(key, message string) bool {
+	if bundle == nil || message == "" {
+		return false
+	}
+	for lang := range langFiles {
+		if GetMsgByKeyAndLang(lang, key) == message {
+			return true
+		}
+	}
+	return false
+}
+
 func Get(key string) string {
 	content, _ := global.I18n.Localize(&i18n.LocalizeConfig{
 		MessageID: key,

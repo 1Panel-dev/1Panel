@@ -11,7 +11,7 @@ import (
 var ErrCustomWebhookUnsupported = errors.New("custom webhook sender is unavailable")
 
 type AlertProvider interface {
-	GetNodeErrorAlert() (uint, error)
+	GetNodeErrorAlert() ([]dto.NodeAlertFailure, error)
 	GetLicenseErrorAlert() (uint, error)
 
 	CreateTaskScanSMSAlertLog(alert dto.AlertDTO, alertType string, create dto.AlertLogCreate, pushAlert dto.PushAlert, config model.AlertConfig, method string) error

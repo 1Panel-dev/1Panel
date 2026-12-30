@@ -85,7 +85,7 @@ func CreateEmailAlertLog(create dto.AlertLogCreate, alert dto.AlertDTO, params [
 		msg := email.EmailMessage{
 			Subject: i18n.GetMsgByKey("PanelAlertTitle"),
 			Body:    content,
-			IsHTML:  GetCronJobType(alert.Type) != "cronJob",
+			IsHTML:  GetCronJobType(alert.Type) != "cronJob" && alert.Type != "nodeException",
 		}
 
 		if err = email.SendMail(smtpConfig, msg, transport); err != nil {
@@ -483,10 +483,10 @@ func GetAlertLogContent(create dto.AlertLogCreate, alert dto.AlertDTO, params []
 			detail.Params = params
 		}
 	}
-	return GetAlertDetailContent(detail, agentInfo)
+	return GetAlertDetailContent(detail, agentInfo, alert.NodeFailures...)
 }
 
-func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo) string {
+func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo, failures ...dto.NodeAlertFailure) string {
 	alertType := detail.SubType
 	if alertType == "" {
 		alertType = detail.Type
@@ -527,12 +527,50 @@ func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo) str
 	case "panelLogin", "panelIpLogin", "sshLogin", "sshIpLogin":
 		return loginAlertContent(alertType, params, agentInfo)
 	case "nodeException":
+		if len(failures) > 0 && detail.Method != constant.Bark && detail.Method != constant.SMS {
+			return nodeExceptionContent(i18n.GetLanguageFromDB(), failures, agentInfo)
+		}
 		return i18n.GetMsgWithMap("NodeExceptionAlert", map[string]interface{}{"num": getValueByIndex(params, "1"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
 	case "licenseException":
 		return i18n.GetMsgWithMap("LicenseExceptionAlert", map[string]interface{}{"num": getValueByIndex(params, "1"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
 	default:
 		return ""
 	}
+}
+
+var nodeFailureMessageKeys = map[string]string{
+	"response":     "NodeFailureResponse",
+	"config":       "NodeFailureConfig",
+	"timeout":      "NodeFailureTimeout",
+	"refused":      "NodeFailureRefused",
+	"unreachable":  "NodeFailureUnreachable",
+	"dns":          "NodeFailureDns",
+	"auth":         "NodeFailureAuth",
+	"handshake":    "NodeFailureHandshake",
+	"disconnected": "NodeFailureDisconnected",
+}
+
+const nodeFailurePushLimit = 10
+
+func nodeExceptionContent(lang string, failures []dto.NodeAlertFailure, agentInfo *dto.AgentInfo) string {
+	format := "- %s (%s)"
+	if lang == "zh" || lang == "zh-Hant" || lang == "ja" {
+		format = "- %s（%s）"
+	}
+	shown := min(len(failures), nodeFailurePushLimit)
+	lines := make([]string, 0, shown)
+	for _, failure := range failures[:shown] {
+		key := nodeFailureMessageKeys[failure.Reason]
+		if key == "" {
+			key = "NodeFailureUnknown"
+		}
+		name := strings.Join(strings.Fields(failure.Name), " ")
+		lines = append(lines, fmt.Sprintf(format, name, i18n.GetMsgByKeyAndLang(lang, key)))
+	}
+	return i18n.GetMsgWithMapAndLang(lang, "NodeExceptionAlertDetails", map[string]any{
+		"node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo),
+		"num": len(failures), "details": strings.Join(lines, "\n"), "remaining": len(failures) - shown,
+	})
 }
 
 func loginAlertContent(alertType string, params []dto.Param, agentInfo *dto.AgentInfo) string {

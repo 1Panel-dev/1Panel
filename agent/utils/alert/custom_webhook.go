@@ -34,7 +34,7 @@ func CreateCustomWebhookAlertLog(
 	create.Type = GetCronJobType(alertType)
 	create.AlertRule = ProcessAlertRule(info)
 	create.AlertDetail = ProcessAlertDetail(alertInfo, project, params, constant.Custom)
-	return deliverCustomWebhook(create, config, transport, agentInfo, customWebhookNow())
+	return deliverCustomWebhook(create, config, transport, agentInfo, customWebhookNow(), info.NodeFailures)
 }
 
 func CreateTaskScanCustomWebhookAlertLog(
@@ -52,7 +52,7 @@ func CreateTaskScanCustomWebhookAlertLog(
 	create.Type = GetCronJobType(alertType)
 	create.AlertRule = ProcessAlertRule(info)
 	create.AlertDetail = ProcessAlertDetail(alertInfo, pushAlert.TaskName, params, constant.Custom)
-	return deliverCustomWebhook(create, config, transport, agentInfo, customWebhookNow())
+	return deliverCustomWebhook(create, config, transport, agentInfo, customWebhookNow(), info.NodeFailures)
 }
 
 func deliverCustomWebhook(
@@ -61,9 +61,10 @@ func deliverCustomWebhook(
 	transport *http.Transport,
 	agentInfo *dto.AgentInfo,
 	occurredAt time.Time,
+	failures []dto.NodeAlertFailure,
 ) error {
 	var alertLog model.AlertLog
-	templateData, err := customWebhookTemplateData(create.AlertDetail, agentInfo, occurredAt)
+	templateData, err := customWebhookTemplateData(create.AlertDetail, agentInfo, occurredAt, failures...)
 	if err != nil {
 		return saveCustomWebhookDeliveryError(create, &alertLog, err)
 	}
@@ -87,7 +88,7 @@ func saveCustomWebhookDeliveryError(create dto.AlertLogCreate, alertLog *model.A
 	return deliveryErr
 }
 
-func customWebhookTemplateData(rawDetail string, agentInfo *dto.AgentInfo, occurredAt time.Time) (webhook_sender.TemplateData, error) {
+func customWebhookTemplateData(rawDetail string, agentInfo *dto.AgentInfo, occurredAt time.Time, failures ...dto.NodeAlertFailure) (webhook_sender.TemplateData, error) {
 	var detail dto.AlertDetail
 	if err := json.Unmarshal([]byte(rawDetail), &detail); err != nil {
 		return webhook_sender.TemplateData{}, errors.New("resolve custom webhook alert detail failed")
@@ -99,7 +100,7 @@ func customWebhookTemplateData(rawDetail string, agentInfo *dto.AgentInfo, occur
 	if businessType == "" {
 		return webhook_sender.TemplateData{}, errors.New("resolve custom webhook alert detail failed")
 	}
-	content := GetAlertDetailContent(detail, agentInfo)
+	content := GetAlertDetailContent(detail, agentInfo, failures...)
 	if content == "" {
 		content = i18n.GetMsgWithMap("CommonAlert", map[string]interface{}{"msg": detail.Title})
 	}

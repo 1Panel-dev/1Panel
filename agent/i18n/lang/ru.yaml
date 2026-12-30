@@ -705,6 +705,17 @@ AppUpdateAlert: "На узле {{ .node }}{{ .ip }} доступны обнов�
 PanelPwdExpirationAlert: 'Ваш панель {{ .node }}{{ .ip }}, пароль панели истечет через {{ .day }} дней. Войдите в панель для получения деталей.'
 CommonAlert: 'Ваш панель {{ .node }}{{ .ip }}, {{ .msg }}. Войдите в панель для получения деталей.'
 NodeExceptionAlert: 'Ваш панель {{ .node }}{{ .ip }}, {{ .num }} узлов работают с ошибками. Войдите в панель для получения деталей.'
+NodeExceptionAlertDetails: "Главный узел {{ .node }}{{ .ip }} обнаружил сбой. Число затронутых узлов — {{ .num }}.\n{{ .details }}\n{{ if .remaining }}Другие затронутые узлы — {{ .remaining }}. Подробности см. в журнале оповещений панели.{{ else }}Как можно скорее проверьте состояние этих узлов.{{ end }}"
+NodeFailureResponse: "Некорректный ответ Agent"
+NodeFailureConfig: "Ошибка настройки подключения SSH"
+NodeFailureTimeout: "Время ожидания соединения истекло"
+NodeFailureRefused: "В подключении отказано"
+NodeFailureUnreachable: "Сеть недоступна"
+NodeFailureDns: "Ошибка разрешения имени DNS"
+NodeFailureAuth: "Ошибка аутентификации SSH"
+NodeFailureHandshake: "Ошибка согласования соединения"
+NodeFailureDisconnected: "Соединение прервано"
+NodeFailureUnknown: "Проверка узла завершилась ошибкой по неизвестной причине"
 LicenseExceptionAlert: 'Ваш панель {{ .node }}{{ .ip }}, {{ .num }} лицензий имеют ошибки. Войдите в панель для получения деталей.'
 SSHAndPanelLoginAlert: 'На узле {{ .node }}{{ .ip }} обнаружен необычный вход{{ if .name }} по {{ .name }}{{ end }}. Проверьте журнал входов.'
 PanelLoginFailureAlert: 'За {{ .minutes }} мин. число неудачных попыток входа в панель {{ .node }}{{ .ip }} достигло {{ .count }}. Сработало оповещение. Проверьте журнал входов.'

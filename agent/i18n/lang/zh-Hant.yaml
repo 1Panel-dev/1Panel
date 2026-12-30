@@ -705,6 +705,17 @@ AppUpdateAlert: "節點 {{ .node }}{{ .ip }} 上有 {{ .num }} 個應用程式�
 PanelPwdExpirationAlert: '您的 {{ .node }}{{ .ip }} 面板，面板密碼將於 {{ .day }} 天後到期，詳情請登入面板檢視。'
 CommonAlert: '您的 {{ .node }}{{ .ip }} 面板，{{ .msg }}，詳情請登入面板檢視。'
 NodeExceptionAlert: '您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 個節點出現異常，詳情請登入面板檢視。'
+NodeExceptionAlertDetails: "主節點 {{ .node }}{{ .ip }} 偵測到 {{ .num }} 個節點異常。\n{{ .details }}\n{{ if .remaining }}另有 {{ .remaining }} 個節點異常，請在面板的告警日誌中查看完整明細。{{ else }}請儘快檢查節點狀態。{{ end }}"
+NodeFailureResponse: "Agent 回應異常"
+NodeFailureConfig: "SSH 連線設定異常"
+NodeFailureTimeout: "連線逾時"
+NodeFailureRefused: "連線遭拒"
+NodeFailureUnreachable: "無法連上網路"
+NodeFailureDns: "網域名稱解析失敗"
+NodeFailureAuth: "SSH 驗證失敗"
+NodeFailureHandshake: "連線交握失敗"
+NodeFailureDisconnected: "連線中斷"
+NodeFailureUnknown: "節點檢測失敗，原因不明"
 LicenseExceptionAlert: '您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 個授權出現異常，詳情請登入面板檢視。'
 SSHAndPanelLoginAlert: '節點 {{ .node }}{{ .ip }} 偵測到{{ if .name }} {{ .name }} {{ end }}登入異常，請查看登入記錄。'
 PanelLoginFailureAlert: '您的 {{ .node }}{{ .ip }} 面板在 {{ .minutes }} 分鐘內登入失敗 {{ .count }} 次，已達告警門檻，請儘速檢查登入記錄。'

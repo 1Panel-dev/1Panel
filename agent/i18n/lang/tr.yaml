@@ -705,6 +705,17 @@ AppUpdateAlert: "{{ .node }}{{ .ip }} düğümünde {{ .num }} uygulama için g�
 PanelPwdExpirationAlert: 'Paneliniz {{ .node }}{{ .ip }}, panel şifresi {{ .day }} gün içinde süresi dolacak. Detaylar için paneline giriş yapın.'
 CommonAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .msg }}. Detaylar için paneline giriş yapın.'
 NodeExceptionAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .num }} düğüm anormal durumda. Detaylar için paneline giriş yapın.'
+NodeExceptionAlertDetails: "Ana düğüm {{ .node }}{{ .ip }}, {{ .num }} düğümde sorun tespit etti.\n{{ .details }}\n{{ if .remaining }}{{ .remaining }} düğümde daha sorun tespit edildi. Tüm ayrıntılar için paneldeki uyarı günlüklerine bakın.{{ else }}Lütfen etkilenen düğümlerin durumunu en kısa sürede kontrol edin.{{ end }}"
+NodeFailureResponse: "Geçersiz Agent yanıtı"
+NodeFailureConfig: "SSH bağlantı yapılandırma hatası"
+NodeFailureTimeout: "Bağlantı zaman aşımına uğradı"
+NodeFailureRefused: "Bağlantı reddedildi"
+NodeFailureUnreachable: "Ağa ulaşılamıyor"
+NodeFailureDns: "DNS çözümlemesi başarısız"
+NodeFailureAuth: "SSH kimlik doğrulaması başarısız"
+NodeFailureHandshake: "Bağlantı el sıkışması başarısız"
+NodeFailureDisconnected: "Bağlantı kesildi"
+NodeFailureUnknown: "Düğüm denetimi bilinmeyen bir nedenle başarısız oldu"
 LicenseExceptionAlert: 'Paneliniz {{ .node }}{{ .ip }}, {{ .num }} lisans anormal durumda. Detaylar için paneline giriş yapın.'
 SSHAndPanelLoginAlert: '{{ .node }}{{ .ip }} düğümünde olağan dışı bir {{ if .name }}{{ .name }} {{ end }}oturumu tespit edildi. Lütfen oturum açma kayıtlarını kontrol edin.'
 PanelLoginFailureAlert: '{{ .node }}{{ .ip }} panelinde {{ .minutes }} dakika içinde {{ .count }} başarısız oturum açma girişimi kaydedildi ve uyarı eşiğine ulaşıldı. Lütfen oturum açma kayıtlarını kontrol edin.'
