@@ -34,40 +34,56 @@
 
 ------------------------------
 
-1Panel adalah panel kontrol berbasis web yang modern dan open-source untuk manajemen server Linux.
+## Apa itu 1Panel?
 
-- **Manajemen Efisien**: Melalui antarmuka grafis web yang ramah pengguna, 1Panel memungkinkan pengguna mengelola server Linux mereka dengan mudah. Fitur utamanya mencakup pemantauan host, manajemen file, administrasi database, dan manajemen kontainer.
-- **Penyebaran Situs Web Cepat**: Dengan integrasi mendalam perangkat lunak pembuatan situs web open-source populer WordPress, 1Panel menyederhanakan proses pengikatan domain dan konfigurasi sertifikat SSL, semuanya dapat dicapai hanya dengan satu klik.
-- **Toko Aplikasi**: 1Panel menyediakan berbagai macam alat dan aplikasi open-source berkualitas tinggi, memudahkan instalasi dan pembaruan bagi penggunanya.
-- **Keamanan dan Keandalan**: Dengan memanfaatkan teknologi kontainerisasi dan praktik penyebaran aplikasi aman, 1Panel meminimalkan paparan kerentanan. Keamanan lebih ditingkatkan melalui manajemen firewall terintegrasi dan kemampuan audit log.
-- **Cadangan & Pulih Satu Klik**: Perlindungan data menjadi sederhana dengan fungsi cadangan dan pulih satu klik dari 1Panel, mendukung berbagai solusi penyimpanan cloud untuk memastikan integritas dan ketersediaan data.
+1Panel adalah panel manajemen server Linux modern dan open source, sekaligus platform ringan untuk mengelola AI. Antarmuka web-nya menyatukan tugas utama administrasi server. 1Panel disukai oleh komunitas global yang terdiri dari lebih dari 2,5 juta pengguna yang menghosting layanan mereka sendiri.
 
-## Panduan Cepat Memulai
+- **Manajemen AI**: Platform terpadu dari perangkat keras hingga agen AI, dilengkapi AI Gateway dan Skills Hub serta pengelolaan agen dan model secara terpusat.
+- **Operasi visual yang efisien**: Kelola pemantauan, berkas, basis data, dan kontainer server Linux melalui GUI web.
+- **Penerapan situs web cepat**: Integrasikan WordPress dan Halo serta konfigurasi domain dan sertifikat SSL dengan mudah.
+- **Toko aplikasi pilihan**: 211+ aplikasi open source dapat dipasang dan diperbarui dengan satu klik.
+- **Keamanan tingkat perusahaan**: Penerapan berbasis kontainer mengurangi permukaan paparan kerentanan; WAF dan log audit membantu melindungi server.
+- **Cadangan satu klik**: Cadangkan dan pulihkan data serta hubungkan berbagai penyimpanan cloud.
 
-Jalankan skrip di bawah ini dan ikuti petunjuk untuk menginstal 1Panel:
+## Mengapa 1Panel?
+
+| | 1Panel | cPanel / Plesk | aaPanel | Webmin |
+|--|--------|----------------|---------|--------|
+| Gratis dan open source | ✅ | ❌ | Sebagian | ✅ |
+| Manajemen AI | ✅ | ❌ | ❌ | ❌ |
+| Toko aplikasi satu klik | ✅ 211+ aplikasi | ❌ | ✅ | ❌ |
+| UI modern (setelah 2020) | ✅ | ❌ | Sebagian | ❌ |
+| Manajemen Docker / kontainer | ✅ | ❌ | ❌ | ❌ |
+| Pengembangan aktif | ✅ | ✅ | ✅ | Lambat |
+
+## Mulai Cepat
+
+Siapkan server Linux, lalu jalankan skrip berikut:
 
 ```bash
-curl -sSL https://resource.1panel.pro/quick_start.sh -o quick_start.sh && bash quick_start.sh
+bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"
 ```
 
-Silakan merujuk ke [dokumentasi](https://docs.1panel.pro/quick_start/) kami untuk informasi lebih lanjut.
+Setelah instalasi, buka `http://<IP-server>:<port>/<jalur-keamanan>` di browser. Jalankan `1pctl user-info` melalui SSH untuk melihat informasi akses.
 
 ## Tangkapan Layar
 
-![UI Display](https://resource.1panel.pro/img/1panel.png)
+![Antarmuka 1Panel](https://resource.1panel.pro/img/overview_en_v2.png)
 
 ## Star History
 
 [![Star History Chart](https://api.star-history.com/svg?repos=1Panel-dev/1Panel&type=Date)](https://star-history.com/#1Panel-dev/1Panel&Date)
 
-## Informasi Keamanan
+## Komunitas dan Dukungan
 
-Jika Anda menemukan masalah keamanan apa pun, silakan hubungi kami melalui: wanghe@fit2cloud.com.
+- **Discord** — [Bergabung dengan komunitas](https://discord.gg/bUpUqWqdRr) untuk meminta bantuan, mengusulkan fitur, dan berdiskusi
+- **Dokumentasi** — [Dokumentasi 1Panel](https://1panel.pro/docs/v2/)
+- **Issues** — [GitHub Issues](https://github.com/1Panel-dev/1Panel/issues) untuk laporan bug
 
-## License
+## Keamanan
 
-Dilindungi di bawah Lisensi GNU General Public License versi 3 (GPLv3) (selanjutnya disebut “Lisensi”); Anda tidak diperbolehkan menggunakan file ini kecuali sesuai dengan ketentuan Lisensi. Anda dapat memperoleh salinan Lisensi di
+Menemukan kerentanan? Baca [SECURITY.md](/SECURITY.md) sebelum melaporkannya.
 
-https://www.gnu.org/licenses/gpl-3.0.html
+## Lisensi
 
-Kecuali diwajibkan oleh hukum yang berlaku atau disetujui secara tertulis, perangkat lunak yang didistribusikan berdasarkan Lisensi ini disediakan “APA ADANYA” TANPA JAMINAN APAPUN, baik tersurat maupun tersirat. Lihat Lisensi untuk informasi lebih lanjut mengenai hak dan batasan dalam Lisensi ini.
+Dilisensikan berdasarkan [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
