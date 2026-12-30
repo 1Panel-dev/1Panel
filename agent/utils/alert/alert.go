@@ -524,14 +524,8 @@ func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo) str
 		return i18n.GetMsgWithMap(messageKey, map[string]interface{}{"name": name, "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
 	case "clams":
 		return i18n.GetMsgWithMap("ClamAlert", map[string]interface{}{"num": getValueByIndex(params, "1"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
-	case "panelLogin":
-		return i18n.GetMsgWithMap("SSHAndPanelLoginAlert", map[string]interface{}{"name": getValueByIndex(params, "1"), "loginIp": getValueByIndex(params, "2"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
-	case "sshLogin":
-		return i18n.GetMsgWithMap("SSHAndPanelLoginAlert", map[string]interface{}{"name": getValueByIndex(params, "1"), "loginIp": getValueByIndex(params, "2"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
-	case "panelIpLogin":
-		return i18n.GetMsgWithMap("SSHAndPanelLoginAlert", map[string]interface{}{"name": getValueByIndex(params, "1"), "loginIp": getValueByIndex(params, "2"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
-	case "sshIpLogin":
-		return i18n.GetMsgWithMap("SSHAndPanelLoginAlert", map[string]interface{}{"name": getValueByIndex(params, "1"), "loginIp": getValueByIndex(params, "2"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
+	case "panelLogin", "panelIpLogin", "sshLogin", "sshIpLogin":
+		return loginAlertContent(alertType, params, agentInfo)
 	case "nodeException":
 		return i18n.GetMsgWithMap("NodeExceptionAlert", map[string]interface{}{"num": getValueByIndex(params, "1"), "node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo)})
 	case "licenseException":
@@ -539,6 +533,37 @@ func GetAlertDetailContent(detail dto.AlertDetail, agentInfo *dto.AgentInfo) str
 	default:
 		return ""
 	}
+}
+
+func loginAlertContent(alertType string, params []dto.Param, agentInfo *dto.AgentInfo) string {
+	prefix, name := "Panel", ""
+	if alertType == "sshLogin" || alertType == "sshIpLogin" {
+		prefix, name = "SSH", "SSH"
+	}
+	// Older queued notifications used the same slots for literal "SSH" and "IP" labels.
+	var minutes, count, sources string
+	for _, p := range params {
+		switch p.Key {
+		case "cycle":
+			minutes = p.Value
+		case "count":
+			count = p.Value
+		case "sources":
+			sources = p.Value
+		}
+	}
+	key := "SSHAndPanelLoginAlert"
+	data := map[string]any{"node": getNodeName(agentInfo), "ip": getNodeIp(agentInfo), "name": name}
+	if alertType == "sshIpLogin" || alertType == "panelIpLogin" {
+		if sources != "" {
+			key = prefix + "LoginIPAlert"
+			data["sources"] = sources
+		}
+	} else if minutes != "" && count != "" {
+		key = prefix + "LoginFailureAlert"
+		data["minutes"], data["count"] = minutes, count
+	}
+	return i18n.GetMsgWithMapAndLang(i18n.GetLanguageFromDB(), key, data)
 }
 
 func getValueByIndex(params []dto.Param, index string) string {

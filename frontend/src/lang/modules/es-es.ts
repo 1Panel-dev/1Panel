@@ -8518,11 +8518,21 @@ const message = {
             sshLogin: 'Alerta de login SSH',
             panelIpLogin: 'Alerta de login en panel por IP',
             sshIpLogin: 'Alerta de login SSH por IP',
-            ipWhiteListHelper: 'Las IPs en whitelist no tienen restricciones ni generan alerta en login exitoso',
+            sshLoginLocalHelper:
+                'Por defecto, no se avisa de inicios de sesión SSH correctos desde las IP del servidor o direcciones de bucle local.',
             nodeExceptionRule: 'Alerta de nodo anómalo, {0} envíos/día',
             licenseExceptionRule: 'Alerta de licencia anómala, {0} envíos/día',
-            panelLoginRule: 'Alerta de login en panel, {0} envíos/día',
-            sshLoginRule: 'Alerta de login SSH, {0} envíos/día',
+            loginRule:
+                '{1} inicios fallidos en {0} min o un acceso correcto fuera de ambas listas. Máximo de {2} alertas al día por regla.',
+            loginFailure: 'Alerta de inicio de sesión fallido',
+            loginSuccessHelper:
+                'Se alerta de un acceso correcto si ni la IP de origen ni su región están en las listas permitidas. Estas listas no afectan a las alertas por intentos fallidos.',
+            loginRegionAllowlist: 'Regiones permitidas',
+            loginRegionHelper:
+                'Escriba un país o país/provincia por línea. Use nombres en inglés o chino, o el código del país. Si se desconoce la ubicación, solo se aplica la lista de IP permitidas.',
+            loginRegionInvalid: 'Escriba solo un país o país/provincia por línea.',
+            loginSendCountHelper:
+                'El límite diario se aplica por separado a los accesos fallidos y a los accesos correctos fuera de las listas permitidas.',
             userNameHelper: 'El nombre de usuario está vacío, se usará la dirección del remitente por defecto',
             alertConfigHelper: 'Configurar canales de notificación de alerta para recibir mensajes push del panel',
             weComConfigHelper: 'Configuración de notificación de alerta WeCom',

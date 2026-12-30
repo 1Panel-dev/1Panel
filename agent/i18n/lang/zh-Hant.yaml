@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: '您的 {{ .node }}{{ .ip }} 面板，面板密碼將�
 CommonAlert: '您的 {{ .node }}{{ .ip }} 面板，{{ .msg }}，詳情請登入面板檢視。'
 NodeExceptionAlert: '您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 個節點出現異常，詳情請登入面板檢視。'
 LicenseExceptionAlert: '您的 {{ .node }}{{ .ip }} 面板，{{ .num }} 個授權出現異常，詳情請登入面板檢視。'
-SSHAndPanelLoginAlert: '您的 {{ .node }}{{ .ip }} 面板，來自 {{ .loginIp }} 的 {{ .name }} 登入出現異常，詳情請登入面板檢視。'
+SSHAndPanelLoginAlert: '節點 {{ .node }}{{ .ip }} 偵測到{{ if .name }} {{ .name }} {{ end }}登入異常，請查看登入記錄。'
+PanelLoginFailureAlert: '您的 {{ .node }}{{ .ip }} 面板在 {{ .minutes }} 分鐘內登入失敗 {{ .count }} 次，已達告警門檻，請儘速檢查登入記錄。'
+PanelLoginIPAlert: '您的 {{ .node }}{{ .ip }} 面板偵測到白名單外的 IP 登入成功，來源 IP 為 {{ .sources }}，請確認是否為本人操作。'
+SSHLoginFailureAlert: '節點 {{ .node }}{{ .ip }} 在 {{ .minutes }} 分鐘內 SSH 登入失敗 {{ .count }} 次，已達告警門檻，請儘速檢查 SSH 登入記錄。'
+SSHLoginIPAlert: '節點 {{ .node }}{{ .ip }} 偵測到白名單外的 IP 透過 SSH 登入成功，來源 IP 為 {{ .sources }}，請確認是否為本人操作。'
 CronJobSuccessAlert: '您的 {{ .node }}{{ .ip }} 面板，排程任務 {{ .name }} 執行成功，詳情請登入面板檢視。'
 
 # 磁碟

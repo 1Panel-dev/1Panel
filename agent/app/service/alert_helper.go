@@ -18,8 +18,10 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/app/repo"
 	"github.com/1Panel-dev/1Panel/agent/constant"
 	"github.com/1Panel-dev/1Panel/agent/global"
+	"github.com/1Panel-dev/1Panel/agent/i18n"
 	alertUtil "github.com/1Panel-dev/1Panel/agent/utils/alert"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
+	"github.com/1Panel-dev/1Panel/agent/utils/geo"
 	"github.com/1Panel-dev/1Panel/agent/utils/psutil"
 	versionUtil "github.com/1Panel-dev/1Panel/agent/utils/version"
 	"github.com/1Panel-dev/1Panel/agent/utils/xpack"
@@ -480,29 +482,54 @@ func loadDiskUsage(alert dto.AlertDTO) {
 	}
 }
 
+func loginAllowlist(raw string) (string, []geo.RegionRule, bool) {
+	// IP-only rules use the original newline-separated format.
+	raw = strings.TrimSpace(raw)
+	if !strings.HasPrefix(raw, "{") {
+		return raw, nil, true
+	}
+	var params struct {
+		IPs     string   `json:"ips"`
+		Regions []string `json:"regions"`
+	}
+	if json.Unmarshal([]byte(raw), &params) != nil {
+		return "", nil, false
+	}
+	// Reject invalid entries on save, but retain valid entries when reading existing rules.
+	valid := true
+	regions := make([]geo.RegionRule, 0, len(params.Regions))
+	for _, entry := range params.Regions {
+		rule, ok := geo.ParseRegionRule(entry)
+		if !ok {
+			valid = false
+			continue
+		}
+		regions = append(regions, rule)
+	}
+	return strings.TrimSpace(params.IPs), regions, valid
+}
+
+func sendLoginFailureAlert(alert dto.AlertDTO, count int) {
+	failures := strconv.Itoa(count)
+	params := []dto.Param{
+		{Index: "1", Key: "cycle", Value: strconv.Itoa(int(alert.Cycle))},
+		{Index: "2", Key: "count", Value: failures},
+	}
+	sendAlerts(alert, alert.Type, failures, alert.Type, params)
+}
+
 func loadPanelLogin(alert dto.AlertDTO) {
 	count, isAlert, err := alertUtil.CountRecentFailedLoginLogs(alert.Cycle, alert.Count)
 	if err != nil {
 		global.LOG.Errorf("Failed to count recent failed login logs: %v", err)
 	}
 	if isAlert {
-		params := []dto.Param{
-			{
-				Index: "1",
-				Key:   "cycle",
-				Value: "",
-			},
-			{
-				Index: "2",
-				Key:   "project",
-				Value: "",
-			},
-		}
-		sendAlerts(alert, "panelLogin", strconv.Itoa(count), "panelLogin", params)
+		sendLoginFailureAlert(alert, count)
 	}
 
 	now := time.Now()
-	whitelist := strings.Split(strings.TrimSpace(alert.AdvancedParams), "\n")
+	configured, regions, _ := loginAllowlist(alert.AdvancedParams)
+	whitelist := strings.Split(configured, "\n")
 	records, err := alertUtil.FindRecentSuccessLoginsNotInWhitelist(ResourceAlertInterval, whitelist)
 	if err != nil {
 		global.LOG.Errorf("Failed to load successful panel logins: %v", err)
@@ -523,14 +550,64 @@ func loadPanelLogin(alert dto.AlertDTO) {
 		}
 		ips = append(ips, record.IP)
 	}
-	if len(ips) == 0 {
+	dispatchLoginIPAlert(alert, "panelIpLogin", ips, regions)
+}
+
+func dispatchLoginIPAlert(alert dto.AlertDTO, alertType string, records []string, regions []geo.RegionRule) {
+	unlisted, sources := loginSources(records, regions)
+	if len(unlisted) == 0 {
 		return
 	}
-	params := []dto.Param{
-		{Index: "1", Key: "cycle", Value: ""},
-		{Index: "2", Key: "project", Value: " IP "},
+	params := []dto.Param{{Index: "1", Key: "sources", Value: sources}}
+	dispatchAlerts(alert, alertType, strings.Join(unlisted, "\n"), alertType, params)
+}
+
+func loginSources(records []string, regions []geo.RegionRule) ([]string, string) {
+	if len(records) == 0 {
+		return nil, ""
 	}
-	dispatchAlerts(alert, "panelIpLogin", strings.Join(ips, "\n"), "panelIpLogin", params)
+	reader, err := geo.NewGeo()
+	if err == nil {
+		defer reader.Close()
+	} else if len(regions) > 0 {
+		global.LOG.Warnf("Unable to load login GeoIP database, applying only the IP allowlist: %v", err)
+	}
+
+	// Keep the full task quota, but display a bounded list of distinct sources in notifications.
+	const maxSources = 5
+	lang := i18n.GetLanguageFromDB()
+	allowed := make(map[string]bool)
+	var unlisted, sources []string
+	for _, record := range records {
+		// SSH quotas store "IP-timestamp", while panel quotas contain only the IP.
+		ip, _, _ := strings.Cut(record, "-")
+		if matched, ok := allowed[ip]; ok {
+			if !matched {
+				unlisted = append(unlisted, record)
+			}
+			continue
+		}
+		addr := net.ParseIP(strings.TrimSpace(ip))
+		loc := geo.LookupPublicIP(reader, addr)
+		allowed[ip] = slices.ContainsFunc(regions, func(rule geo.RegionRule) bool { return rule.Matches(loc) })
+		if allowed[ip] {
+			continue
+		}
+		unlisted = append(unlisted, record)
+		if addr == nil || len(sources) > maxSources {
+			continue
+		}
+		if len(sources) == maxSources {
+			sources = append(sources, "…")
+			continue
+		}
+		source := addr.String()
+		if place := loc.Name(lang); place != "" {
+			source += " (" + place + ")"
+		}
+		sources = append(sources, source)
+	}
+	return unlisted, strings.Join(sources, ", ")
 }
 
 func loginIPCooldownEnd(alertType string, alertID uint, now time.Time) (time.Time, error) {
@@ -572,44 +649,17 @@ func loadSSHLogin(alert dto.AlertDTO) {
 	if err != nil {
 		global.LOG.Warnf("Failed to load local IP addresses for ssh login alert: %v", err)
 	}
+	configured, regions, _ := loginAllowlist(alert.AdvancedParams)
 	count, records := summarizeSSHLoginHistories(
 		histories,
 		now,
 		failedWindow,
-		sshSuccessLoginWhitelist(alert.AdvancedParams, interfaceAddrs),
+		sshSuccessLoginWhitelist(configured, interfaceAddrs),
 	)
-	isAlert := count >= int(alert.Count)
-	if isAlert {
-		params := []dto.Param{
-			{
-				Index: "1",
-				Key:   "cycle",
-				Value: " SSH ",
-			},
-			{
-				Index: "2",
-				Key:   "project",
-				Value: "",
-			},
-		}
-		sendAlerts(alert, "sshLogin", strconv.Itoa(count), "sshLogin", params)
+	if count >= int(alert.Count) {
+		sendLoginFailureAlert(alert, count)
 	}
-	if len(records) > 0 {
-		quota := strings.Join(records, "\n")
-		params := []dto.Param{
-			{
-				Index: "1",
-				Key:   "cycle",
-				Value: " SSH ",
-			},
-			{
-				Index: "2",
-				Key:   "project",
-				Value: " IP ",
-			},
-		}
-		dispatchAlerts(alert, "sshIpLogin", quota, "sshIpLogin", params)
-	}
+	dispatchLoginIPAlert(alert, "sshIpLogin", records, regions)
 }
 
 func sshSuccessLoginWhitelist(configured string, interfaceAddrs []net.Addr) []string {
@@ -779,6 +829,18 @@ func doSendAlert(alert dto.AlertDTO, alertType, quota, quotaType string, params 
 			AlertId: alert.ID,
 			Count:   todayCount + 1,
 			Method:  methodStr,
+		}
+		// The SMS provider expects the original two login template slots.
+		switch alertType {
+		case "panelLogin", "panelIpLogin", "sshLogin", "sshIpLogin":
+			var name, project string
+			if alertType == "sshLogin" || alertType == "sshIpLogin" {
+				name = " SSH "
+			}
+			if alertType == "panelIpLogin" || alertType == "sshIpLogin" {
+				project = " IP "
+			}
+			params = []dto.Param{{Index: "1", Key: "cycle", Value: name}, {Index: "2", Key: "project", Value: project}}
 		}
 		alertErr := xpack.AlertProvider.CreateSMSAlertLog(alertType, alert, create, quotaType, params, config, methodStr)
 		if alertErr != nil {

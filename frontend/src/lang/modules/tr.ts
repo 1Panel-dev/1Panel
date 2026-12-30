@@ -8499,12 +8499,21 @@ const message = {
             sshLogin: 'SSH Girişi Hatası Uyarısı',
             panelIpLogin: 'Panel Girişi IP Hatası Uyarısı',
             sshIpLogin: 'SSH Girişi IP Hatası Uyarısı',
-            ipWhiteListHelper:
-                'Beyaz listedeki IP’ler kurallara tabi değildir ve başarılı girişlerde uyarı oluşturulmaz',
+            sshLoginLocalHelper:
+                'Varsayılan olarak sunucunun kendi IP adreslerinden veya geri döngü adreslerinden yapılan başarılı SSH girişlerinde uyarı gönderilmez.',
             nodeExceptionRule: 'Düğüm hatası uyarısı, günde {0} kez gönderilir',
             licenseExceptionRule: 'Lisans hatası uyarısı, günde {0} kez gönderilir',
-            panelLoginRule: 'Panel girişi uyarısı, günde {0} kez gönderilir',
-            sshLoginRule: 'SSH girişi uyarısı, günde {0} kez gönderilir',
+            loginRule:
+                '{0} dakika içinde {1} başarısız giriş veya izin listeleri dışından başarılı giriş. Kural başına günde en fazla {2} uyarı.',
+            loginFailure: 'Başarısız giriş uyarısı',
+            loginSuccessHelper:
+                'Başarılı girişte kaynak IP ve bölge izin listelerinde yoksa uyarı gönderilir. İzin listeleri başarısız giriş uyarılarını etkilemez.',
+            loginRegionAllowlist: 'İzin verilen bölgeler',
+            loginRegionHelper:
+                'Her satıra bir ülke veya ülke/il girin. İngilizce veya Çince adlar ya da ülke kodu kullanın. Konum bilinmiyorsa yalnızca izin verilen IP listesi kontrol edilir.',
+            loginRegionInvalid: 'Her satıra yalnızca bir ülke veya ülke/il girin.',
+            loginSendCountHelper:
+                'Günlük sınır, başarısız girişlere ve izin listeleri dışındaki başarılı girişlere ayrı ayrı uygulanır.',
             userNameHelper: 'Kullanıcı adı boşsa, varsayılan olarak gönderici adresi kullanılacaktır',
             alertConfigHelper: 'Panel mesaj gönderimini almak için uyarı bildirim kanallarını yapılandırın',
             weComConfigHelper: 'WeCom uyarı bildirim yapılandırması',

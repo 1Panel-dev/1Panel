@@ -3,6 +3,7 @@ package geo
 import (
 	"net"
 	"path"
+	"strings"
 
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/oschwald/maxminddb-golang"
@@ -29,6 +30,52 @@ type LocationRes struct {
 func NewGeo() (*maxminddb.Reader, error) {
 	geoPath := path.Join(global.Dir.DataDir, "geo", "GeoIP.mmdb")
 	return maxminddb.Open(geoPath)
+}
+
+// LookupPublicIP leaves unmapped and non-public addresses outside regional allowlists.
+func LookupPublicIP(reader *maxminddb.Reader, addr net.IP) LocationRes {
+	if reader == nil || !addr.IsGlobalUnicast() || addr.IsPrivate() || carrierNATNet.Contains(addr) {
+		return LocationRes{}
+	}
+	var location LocationRes
+	if err := reader.Lookup(addr, &location); err != nil {
+		return LocationRes{}
+	}
+	return location
+}
+
+type RegionRule struct {
+	country  string
+	province string
+}
+
+func ParseRegionRule(raw string) (RegionRule, bool) {
+	country, province, hasProvince := strings.Cut(raw, "/")
+	rule := RegionRule{country: strings.TrimSpace(country), province: strings.TrimSpace(province)}
+	// Never turn an unsupported city rule into a province-wide exception.
+	if rule.country == "" || (hasProvince && rule.province == "") ||
+		strings.Contains(province, "/") || strings.ContainsAny(raw, "*,，、;；／\r\n") {
+		return RegionRule{}, false
+	}
+	return rule, true
+}
+
+func (r RegionRule) Matches(loc LocationRes) bool {
+	if r.country == "" || (!strings.EqualFold(r.country, loc.Iso) && !loc.Country.matches(r.country)) {
+		return false
+	}
+	return r.province == "" || loc.Province.matches(r.province)
+}
+
+func (loc Location) matches(name string) bool {
+	return name == loc.Zh || strings.EqualFold(name, loc.En)
+}
+
+func (loc LocationRes) Name(lang string) string {
+	if strings.HasPrefix(lang, "zh") && loc.Country.Zh != "" {
+		return strings.TrimSpace(loc.Country.Zh + " " + loc.Province.Zh)
+	}
+	return strings.TrimSpace(loc.Country.En + " " + loc.Province.En)
 }
 
 // GetIPLocation resolves known address ranges without a database. A nil reader

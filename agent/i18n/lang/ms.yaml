@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: 'Panel {{ .node }}{{ .ip }} Anda, kata laluan panel aka
 CommonAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .msg }}. Sila log masuk ke panel untuk butiran lanjut.'
 NodeExceptionAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .num }} nod tidak normal. Sila log masuk ke panel untuk butiran lanjut.'
 LicenseExceptionAlert: 'Panel {{ .node }}{{ .ip }} Anda, {{ .num }} lesen tidak normal. Sila log masuk ke panel untuk butiran lanjut.'
-SSHAndPanelLoginAlert: 'Panel {{ .node }}{{ .ip }} Anda, log masuk {{ .name }} dari {{ .loginIp }} tidak normal. Sila log masuk ke panel untuk butiran lanjut.'
+SSHAndPanelLoginAlert: 'Nod {{ .node }}{{ .ip }} mengesan log masuk{{ if .name }} melalui {{ .name }}{{ end }} yang luar biasa. Sila semak rekod log masuk.'
+PanelLoginFailureAlert: 'Panel {{ .node }}{{ .ip }} merekodkan {{ .count }} percubaan log masuk yang gagal dalam tempoh {{ .minutes }} minit dan mencapai ambang amaran. Sila semak rekod log masuk.'
+PanelLoginIPAlert: 'Log masuk ke panel {{ .node }}{{ .ip }} berjaya dari alamat IP {{ .sources }} yang tiada dalam senarai dibenarkan. Sila pastikan sama ada anda yang log masuk.'
+SSHLoginFailureAlert: 'Nod {{ .node }}{{ .ip }} merekodkan {{ .count }} percubaan log masuk SSH yang gagal dalam tempoh {{ .minutes }} minit dan mencapai ambang amaran. Sila semak rekod log masuk SSH.'
+SSHLoginIPAlert: 'Log masuk SSH ke nod {{ .node }}{{ .ip }} berjaya dari alamat IP {{ .sources }} yang tiada dalam senarai dibenarkan. Sila pastikan sama ada anda yang log masuk.'
 CronJobSuccessAlert: 'Panel {{ .node }}{{ .ip }}: tugas berjadual {{ .name }} berjaya diselesaikan. Log masuk untuk melihat butiran.'
 
 # cakera

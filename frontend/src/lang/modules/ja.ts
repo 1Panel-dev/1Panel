@@ -8344,12 +8344,20 @@ const message = {
             sshLogin: 'SSHログイン異常アラート',
             panelIpLogin: 'パネルログインIP異常アラート',
             sshIpLogin: 'SSHログインIP異常アラート',
-            ipWhiteListHelper:
-                'ホワイトリストに登録されたIPはルールの制限を受けず、ログインが成功してもアラートは発生しません',
+            sshLoginLocalHelper:
+                'サーバー自身の IP またはループバックアドレスからの SSH ログイン成功は、デフォルトで通知の対象外です。',
             nodeExceptionRule: 'ノード異常アラートは、1日あたり{0}回送信',
             licenseExceptionRule: 'ライセンス異常アラートは、1日あたり{0}回送信',
-            panelLoginRule: 'パネルログインアラートは、1日あたり{0}回送信',
-            sshLoginRule: 'SSHログインアラートは、1日あたり{0}回送信',
+            loginRule:
+                '{0} 分間に {1} 回のログイン失敗、または許可リスト外からのログイン成功。各ルールで 1 日最大 {2} 回通知',
+            loginFailure: 'ログイン失敗アラート',
+            loginSuccessHelper:
+                'ログイン成功時、送信元 IP と地域がどちらも許可リストにない場合に通知します。ログイン失敗の通知には影響しません。',
+            loginRegionAllowlist: '地域の許可リスト',
+            loginRegionHelper:
+                '国名または国名/都道府県名を1行に1件ずつ入力してください。中国語・英語の地名や国コードを使用できます。所在地が不明な場合は IP 許可リストのみで判定します。',
+            loginRegionInvalid: '各行には国名または国名/都道府県名のみを入力してください。',
+            loginSendCountHelper: '1日の上限は、ログイン失敗と許可リスト外からのログイン成功で別々に適用されます。',
             userNameHelper: 'ユーザー名が空の場合、送信者のアドレスがデフォルトで使用されます',
             alertConfigHelper: 'パネルメッセージプッシュを受信するためのアラート通知チャネルを設定',
             weComConfigHelper: 'WeComアラート通知設定',

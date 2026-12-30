@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: 'あなたの {{ .node }}{{ .ip }} パネル、パネ�
 CommonAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .msg }}。詳細はパネルにログインして'
 NodeExceptionAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .num }} 個のノードに異常が発生しています。詳細はパネルにログインして'
 LicenseExceptionAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .num }} 個のライセンスに異常が発生しています。詳細はパネルにログインして'
-SSHAndPanelLoginAlert: 'あなたの {{ .node }}{{ .ip }} パネル、{{ .loginIp }} からの {{ .name }} ログインに異常があります。詳細はパネルにログインして'
+SSHAndPanelLoginAlert: 'ノード {{ .node }}{{ .ip }} で通常とは異なる{{ if .name }} {{ .name }} {{ end }}ログインを検出しました。ログイン履歴を確認してください。'
+PanelLoginFailureAlert: 'パネル {{ .node }}{{ .ip }} で {{ .minutes }} 分間に {{ .count }} 回のログイン失敗があり、アラートのしきい値に達しました。ログイン履歴を確認してください。'
+PanelLoginIPAlert: 'パネル {{ .node }}{{ .ip }} で、許可リストにない IP アドレス {{ .sources }} からのログインが成功しました。ご自身の操作かどうか確認してください。'
+SSHLoginFailureAlert: 'ノード {{ .node }}{{ .ip }} で {{ .minutes }} 分間に SSH ログインが {{ .count }} 回失敗し、アラートのしきい値に達しました。SSH ログイン履歴を確認してください。'
+SSHLoginIPAlert: 'ノード {{ .node }}{{ .ip }} で、許可リストにない IP アドレス {{ .sources }} からの SSH ログインが成功しました。ご自身の操作かどうか確認してください。'
 CronJobSuccessAlert: 'パネル {{ .node }}{{ .ip }}: スケジュールタスク {{ .name }} が正常に完了しました。詳細はパネルにログインして確認してください。'
 
 # ディスク

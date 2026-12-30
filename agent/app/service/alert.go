@@ -194,7 +194,19 @@ func (a AlertService) GetAlerts() ([]dto.AlertDTO, error) {
 	return result, err
 }
 
+func validateLoginAllowlist(alertType, raw string) error {
+	if alertType == "panelLogin" || alertType == "sshLogin" {
+		if _, _, valid := loginAllowlist(raw); !valid {
+			return buserr.New("ErrInvalidParams")
+		}
+	}
+	return nil
+}
+
 func (a AlertService) CreateAlert(create dto.AlertCreate, operator string) error {
+	if err := validateLoginAllowlist(create.Type, create.AdvancedParams); err != nil {
+		return err
+	}
 	if err := a.validateCommunityAlertMethod(create.Method); err != nil {
 		return err
 	}
@@ -246,6 +258,9 @@ func (a AlertService) CreateAlert(create dto.AlertCreate, operator string) error
 }
 
 func (a AlertService) UpdateAlert(req dto.AlertUpdate, operator string) error {
+	if err := validateLoginAllowlist(req.Type, req.AdvancedParams); err != nil {
+		return err
+	}
 	if alertUtil.GetCronJobType(req.Type) == "cronJob" {
 		previous, err := alertRepo.Get(repo.WithByID(req.ID))
 		if err != nil {

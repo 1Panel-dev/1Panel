@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: '귀하의 {{ .node }}{{ .ip }} 패널, 패널 비밀�
 CommonAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .msg }}。자세한 내용은 패널에 로그인하십시오.'
 NodeExceptionAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .num }}개의 노드에 이상이 있습니다. 자세한 내용은 패널에 로그인하십시오.'
 LicenseExceptionAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .num }}개의 라이센스에 이상이 있습니다. 자세한 내용은 패널에 로그인하십시오.'
-SSHAndPanelLoginAlert: '귀하의 {{ .node }}{{ .ip }} 패널, {{ .loginIp }}에서의 {{ .name }} 로그인에 이상이 있습니다. 자세한 내용은 패널에 로그인하십시오.'
+SSHAndPanelLoginAlert: '노드 {{ .node }}{{ .ip }}에서 비정상적인 {{ if .name }}{{ .name }} {{ end }}로그인이 감지되었습니다. 로그인 기록을 확인하세요.'
+PanelLoginFailureAlert: '패널 {{ .node }}{{ .ip }}에서 {{ .minutes }}분 동안 로그인이 {{ .count }}회 실패하여 경고 기준에 도달했습니다. 로그인 기록을 확인하세요.'
+PanelLoginIPAlert: '허용 목록에 없는 IP 주소 {{ .sources }}에서 패널 {{ .node }}{{ .ip }}에 로그인했습니다. 본인이 로그인했는지 확인하세요.'
+SSHLoginFailureAlert: '노드 {{ .node }}{{ .ip }}에서 {{ .minutes }}분 동안 SSH 로그인이 {{ .count }}회 실패하여 경고 기준에 도달했습니다. SSH 로그인 기록을 확인하세요.'
+SSHLoginIPAlert: '허용 목록에 없는 IP 주소 {{ .sources }}에서 노드 {{ .node }}{{ .ip }}에 SSH로 로그인했습니다. 본인이 로그인했는지 확인하세요.'
 CronJobSuccessAlert: '패널 {{ .node }}{{ .ip }}: 예약 작업 {{ .name }}이(가) 성공적으로 완료되었습니다. 로그인하여 자세한 내용을 확인하십시오.'
 
 # 디스크

@@ -8178,12 +8178,19 @@ const message = {
             sshLogin: 'SSH 로그인 이상 알림',
             panelIpLogin: '패널 로그인 IP 이상 알림',
             sshIpLogin: 'SSH 로그인 IP 이상 알림',
-            ipWhiteListHelper:
-                '화이트리스트에 있는 IP는 규칙의 제한을 받지 않으며, 로그인에 성공해도 알림이 발생하지 않습니다',
+            sshLoginLocalHelper:
+                '서버 자체 IP 또는 루프백 주소에서 SSH 로그인에 성공하면 기본적으로 알림이 전송되지 않습니다.',
             nodeExceptionRule: '노드 이상 알림은 하루 {0}회 전송',
             licenseExceptionRule: '라이선스 이상 알림은 하루 {0}회 전송',
-            panelLoginRule: '패널 로그인 알림은 하루 {0}회 전송',
-            sshLoginRule: 'SSH 로그인 알림은 하루 {0}회 전송',
+            loginRule: '{0}분 내 로그인 {1}회 실패 또는 허용 목록 외 로그인 성공 시 규칙별로 하루 최대 {2}회 알림',
+            loginFailure: '로그인 실패 알림',
+            loginSuccessHelper:
+                '로그인 성공 시 접속 IP와 지역이 모두 허용 목록에 없으면 알림을 보냅니다. 허용 목록은 로그인 실패 알림에 영향을 주지 않습니다.',
+            loginRegionAllowlist: '허용 지역 목록',
+            loginRegionHelper:
+                '한 줄에 국가 또는 국가/시도를 하나씩 입력하세요. 영어 또는 중국어 지명이나 국가 코드를 사용할 수 있습니다. 위치를 알 수 없으면 IP 허용 목록만 확인합니다.',
+            loginRegionInvalid: '한 줄에 국가 또는 국가/시도만 하나씩 입력하세요.',
+            loginSendCountHelper: '로그인 실패와 허용 목록 외부에서의 로그인 성공에 일일 알림 한도가 각각 적용됩니다.',
             userNameHelper: '사용자 이름이 비어 있으면 기본적으로 발신자 주소가 사용됩니다',
             alertConfigHelper: '패널 메시지 푸시를 수신하기 위한 알림 채널 구성',
             weComConfigHelper: 'WeCom 알림 구성',

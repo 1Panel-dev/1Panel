@@ -706,7 +706,11 @@ PanelPwdExpirationAlert: "Panel {{ .node }}{{ .ip }}: panel password expires in 
 CommonAlert: "Panel {{ .node }}{{ .ip }}: {{ .msg }}. Log in to view details."
 NodeExceptionAlert: "Panel {{ .node }}{{ .ip }}: {{ .num }} nodes are abnormal. Log in to view details."
 LicenseExceptionAlert: "Panel {{ .node }}{{ .ip }}: {{ .num }} licenses are abnormal. Log in to view details."
-SSHAndPanelLoginAlert: "Panel {{ .node }}{{ .ip }}: abnormal {{ .name }} login from {{ .loginIp }}. Log in to view details."
+SSHAndPanelLoginAlert: "Node {{ .node }}{{ .ip }} detected an unusual {{ if .name }}{{ .name }} {{ end }}login. Review the login log."
+PanelLoginFailureAlert: "The number of failed login attempts on panel {{ .node }}{{ .ip }} reached {{ .count }} within {{ .minutes }} min, triggering an alert. Review the login log."
+PanelLoginIPAlert: "Panel {{ .node }}{{ .ip }} recorded a successful login from {{ .sources }}, outside the IP and region allowlists. Check whether you recognize this activity."
+SSHLoginFailureAlert: "The number of failed SSH login attempts on node {{ .node }}{{ .ip }} reached {{ .count }} within {{ .minutes }} min, triggering an alert. Review the SSH login log."
+SSHLoginIPAlert: "Node {{ .node }}{{ .ip }} recorded a successful SSH login from {{ .sources }}, outside the IP and region allowlists. Check whether you recognize this activity."
 CronJobSuccessAlert: "Panel {{ .node }}{{ .ip }}: scheduled task {{ .name }} completed successfully. Log in to view details."
 
 # disk

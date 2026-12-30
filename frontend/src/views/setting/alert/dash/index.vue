@@ -289,6 +289,9 @@ const formatRule = (row: AlertRow) => {
             row.sendCount,
         ]);
     }
+    if (row.type === 'panelLogin' || row.type === 'sshLogin') {
+        return t('xpack.alert.loginRule', [row.cycle, row.count, row.sendCount]);
+    }
     const ruleTemplates = {
         ssl: () => t('xpack.alert.timeRule', [row.cycle, row.sendCount]),
         siteEndTime: () => t('xpack.alert.timeRule', [row.cycle, row.sendCount]),
@@ -306,8 +309,6 @@ const formatRule = (row: AlertRow) => {
         clams: () => t('xpack.alert.clamsRule', [row.sendCount]),
         nodeException: () => t('xpack.alert.nodeExceptionRule', [row.sendCount]),
         licenseException: () => t('xpack.alert.licenseExceptionRule', [row.sendCount]),
-        panelLogin: () => t('xpack.alert.panelLoginRule', [row.sendCount]),
-        sshLogin: () => t('xpack.alert.sshLoginRule', [row.sendCount]),
     };
 
     return ruleTemplates[row.type] ? ruleTemplates[row.type]() : '';

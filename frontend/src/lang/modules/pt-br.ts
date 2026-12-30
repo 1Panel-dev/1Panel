@@ -8541,12 +8541,21 @@ const message = {
             sshLogin: 'Alerta de Exceção de Login SSH',
             panelIpLogin: 'Alerta de Exceção de IP de Login no Painel',
             sshIpLogin: 'Alerta de Exceção de IP de Login SSH',
-            ipWhiteListHelper:
-                'Os IPs na lista de permissões não são restringidos pelas regras e não haverá alerta em caso de login bem-sucedido',
+            sshLoginLocalHelper:
+                'Por padrão, logins SSH bem-sucedidos a partir dos IPs do próprio servidor ou de endereços de loopback não geram alertas.',
             nodeExceptionRule: 'Alerta de exceção de nó, enviado {0} vezes por dia',
             licenseExceptionRule: 'Alerta de exceção de licença, enviado {0} vezes por dia',
-            panelLoginRule: 'Alerta de login no painel, enviado {0} vezes por dia',
-            sshLoginRule: 'Alerta de login SSH, enviado {0} vezes por dia',
+            loginRule:
+                '{1} falhas de login em {0} min ou login bem-sucedido fora das listas. Até {2} alertas por regra por dia.',
+            loginFailure: 'Alerta de falha de login',
+            loginSuccessHelper:
+                'Um login bem-sucedido gera um alerta se nem o IP de origem nem a região estiverem nas listas de permissões. As listas não afetam os alertas de falha de login.',
+            loginRegionAllowlist: 'Regiões permitidas',
+            loginRegionHelper:
+                'Informe um país ou país/estado por linha. Use nomes em inglês ou chinês ou um código de país. Se a localização for desconhecida, apenas a lista de IPs permitidos será verificada.',
+            loginRegionInvalid: 'Informe apenas um país ou país/estado por linha.',
+            loginSendCountHelper:
+                'O limite diário se aplica separadamente às falhas de login e aos logins bem-sucedidos fora das listas de permissão.',
             userNameHelper: 'O nome de usuário está vazio, o endereço do remetente será usado por padrão',
             alertConfigHelper: 'Configurar canais de notificação de alerta para receber push de mensagens do painel',
             weComConfigHelper: 'Configuração de notificação de alerta WeCom',
