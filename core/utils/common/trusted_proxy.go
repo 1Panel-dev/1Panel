@@ -11,20 +11,37 @@ import (
 // ResolveClientIP returns the TCP peer address unless that peer is trusted.
 // Forwarded client address headers are never used for untrusted peers.
 func ResolveClientIP(c *gin.Context, trustedProxies string) string {
+	proxies, _ := parseTrustedProxies(trustedProxies)
+	return resolveClientIP(c, proxies, false)
+}
+
+type PanelProxyPolicy struct {
+	value    string
+	networks []*net.IPNet
+}
+
+func NewPanelProxyPolicy(value string) *PanelProxyPolicy {
+	networks, _ := parseTrustedProxies(value)
+	return &PanelProxyPolicy{value: value, networks: networks}
+}
+
+func (p *PanelProxyPolicy) Value() string { return p.value }
+
+func (p *PanelProxyPolicy) ClientIP(c *gin.Context) string {
+	return resolveClientIP(c, p.networks, true)
+}
+
+func resolveClientIP(c *gin.Context, proxies []*net.IPNet, panel bool) string {
 	remoteAddr := GetRealClientIP(c)
 	remoteIP := net.ParseIP(remoteAddr)
-	if remoteIP == nil {
+	if remoteIP == nil || !isIPInNetworks(remoteIP, proxies) {
 		return remoteAddr
 	}
 
-	proxies, err := parseTrustedProxies(trustedProxies)
-	if err != nil || !isIPInNetworks(remoteIP, proxies) {
-		return remoteAddr
-	}
-
-	forwardedFor := strings.Join(c.Request.Header.Values("X-Forwarded-For"), ",")
-	if strings.TrimSpace(forwardedFor) != "" {
-		clientIP, ok := clientIPFromForwardedFor(forwardedFor, proxies)
+	values := c.Request.Header.Values("X-Forwarded-For")
+	forwardedFor := strings.Join(values, ",")
+	if strings.TrimSpace(forwardedFor) != "" || (panel && len(values) > 0) {
+		clientIP, ok := clientIPFromForwardedFor(forwardedFor, proxies, panel)
 		if !ok {
 			return remoteAddr
 		}
@@ -33,13 +50,21 @@ func ResolveClientIP(c *gin.Context, trustedProxies string) string {
 
 	realIPValue := strings.Join(c.Request.Header.Values("X-Real-IP"), ",")
 	realIP := net.ParseIP(strings.TrimSpace(realIPValue))
-	if realIP == nil {
+	if realIP == nil || (panel && isIPInNetworks(realIP, proxies)) {
 		return remoteAddr
 	}
 	return realIP.String()
 }
 
 func NormalizeTrustedProxies(value string) (string, error) {
+	return normalizeTrustedProxies(value, false)
+}
+
+func NormalizePanelProxies(value string) (string, error) {
+	return normalizeTrustedProxies(strings.ReplaceAll(value, ",", "\n"), true)
+}
+
+func normalizeTrustedProxies(value string, panel bool) (string, error) {
 	lines := strings.Split(value, "\n")
 	normalized := make([]string, 0, len(lines))
 	for _, line := range lines {
@@ -48,6 +73,9 @@ func NormalizeTrustedProxies(value string) (string, error) {
 			continue
 		}
 		if ip := net.ParseIP(item); ip != nil {
+			if panel && ip.IsUnspecified() {
+				return "", fmt.Errorf("invalid trusted proxy address %q", item)
+			}
 			normalized = append(normalized, ip.String())
 			continue
 		}
@@ -55,8 +83,8 @@ func NormalizeTrustedProxies(value string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("invalid trusted proxy entry %q: %w", item, err)
 		}
-		ones, _ := ipNet.Mask.Size()
-		if ones == 0 {
+		ones, bits := ipNet.Mask.Size()
+		if ones == 0 || (panel && bits == 128 && ones == 96 && ipNet.IP.To4() != nil) {
 			return "", fmt.Errorf("invalid trusted proxy entry %q: unrestricted CIDR is not allowed", item)
 		}
 		normalized = append(normalized, ipNet.String())
@@ -94,7 +122,7 @@ func parseTrustedProxies(value string) ([]*net.IPNet, error) {
 	return proxies, nil
 }
 
-func clientIPFromForwardedFor(value string, trustedProxies []*net.IPNet) (string, bool) {
+func clientIPFromForwardedFor(value string, trustedProxies []*net.IPNet, panel bool) (string, bool) {
 	items := strings.Split(value, ",")
 	ips := make([]net.IP, len(items))
 	for i, item := range items {
@@ -105,7 +133,7 @@ func clientIPFromForwardedFor(value string, trustedProxies []*net.IPNet) (string
 		ips[i] = ip
 	}
 	for i := len(ips) - 1; i >= 0; i-- {
-		if i == 0 || !isIPInNetworks(ips[i], trustedProxies) {
+		if (!panel && i == 0) || !isIPInNetworks(ips[i], trustedProxies) {
 			return ips[i].String(), true
 		}
 	}

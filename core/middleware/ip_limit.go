@@ -48,17 +48,18 @@ func WhiteAllow(policies ...SourcePolicy) gin.HandlerFunc {
 		}
 
 		settingRepo := repo.NewISettingRepo()
-		trustedProxies, err := settingRepo.GetValueByKey("AllowIPTrustedProxies")
-		if err != nil {
-			helper.InternalServer(c, err)
+		value, _ := c.Get(panelProxyKey)
+		snapshot, _ := value.(panelProxySnapshot)
+		if snapshot.err != nil {
+			helper.InternalServer(c, snapshot.err)
 			return
 		}
-		clientIP := ""
+		clientIP := common.PanelClientIP(c)
 		for _, policy := range policies {
 			if policy.Resolve == nil {
 				continue
 			}
-			resolved, allowed := policy.Resolve(c, trustedProxies)
+			resolved, allowed := policy.Resolve(c, snapshot.value)
 			if c.IsAborted() {
 				return
 			}
@@ -70,28 +71,15 @@ func WhiteAllow(policies ...SourcePolicy) gin.HandlerFunc {
 				return
 			}
 		}
-		if clientIP == "" {
-			clientIP = common.ResolveClientIP(c, trustedProxies)
-		}
-
 		allowIPs, err := settingRepo.GetValueByKey("AllowIPs")
 		if err != nil {
 			helper.InternalServer(c, err)
 			return
 		}
 
-		if len(allowIPs) == 0 {
+		if security.PanelIPAllowed(allowIPs, clientIP) {
 			c.Next()
 			return
-		}
-		for _, ip := range strings.Split(allowIPs, ",") {
-			if len(ip) == 0 {
-				continue
-			}
-			if ip == clientIP || (strings.Contains(ip, "/") && common.CheckIpInCidr(ip, clientIP)) {
-				c.Next()
-				return
-			}
 		}
 		code := security.LoadErrCode()
 		helper.ErrWithHtml(c, code, "err_ip_limit")

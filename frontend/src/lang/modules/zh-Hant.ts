@@ -4097,6 +4097,10 @@ const message = {
         passkeyHelper: '用於快速登入，最多可綁定 5 個通行金鑰',
         passkeyRequireSSL: '需設定網域綁定並透過 HTTPS 存取後才能使用通行金鑰',
         passkeyTrustedProxies: '可信代理',
+        panelProxiesHelper:
+            '透過反向代理或 CDN 存取時，使用用戶端 IP 驗證登入、檢查存取權限並記錄日誌。留空則使用直連 IP。',
+        panelProxiesWarning:
+            '僅填寫實際使用且正確設定轉送標頭的反向代理或 CDN 的 IP 或 CIDR，以逗號或換行分隔。範圍過大可能導致 IP 遭偽造。請確認新 IP 已獲允許。',
         passkeyTrustedProxiesHelper:
             '僅當請求來源命中以下 IP/CIDR 時，才會信任 Forwarded 與 X-Forwarded-Proto 判斷 HTTPS',
         passkeyNotSupported: '目前瀏覽器或環境不支援通行金鑰，請確認網域與 HTTPS',

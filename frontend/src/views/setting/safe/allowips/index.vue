@@ -6,15 +6,6 @@
                 <span class="input-help">{{ $t('setting.allowIPsHelper1') }}</span>
                 <span class="input-help">{{ $t('setting.allowIPsPrivateHelper') }}</span>
             </el-form-item>
-            <el-form-item :label="$t('setting.passkeyTrustedProxies')" prop="allowIPTrustedProxies">
-                <el-input
-                    type="textarea"
-                    :placeholder="$t('setting.apiTrustedProxiesEgs')"
-                    :rows="3"
-                    v-model="form.allowIPTrustedProxies"
-                />
-                <span class="input-help">{{ $t('setting.apiTrustedProxiesHelper') }}</span>
-            </el-form-item>
         </el-form>
         <template #footer>
             <el-button @click="drawerVisible = false">{{ $t('commons.button.cancel') }}</el-button>
@@ -35,11 +26,9 @@ const emit = defineEmits<{ (e: 'search'): void }>();
 
 const form = reactive({
     allowIPs: '',
-    allowIPTrustedProxies: '',
 });
 const rules = reactive({
     allowIPs: [{ validator: checkIPs, trigger: 'blur' }],
-    allowIPTrustedProxies: [{ validator: checkIPs, trigger: 'blur' }],
 });
 function checkIPs(rule: any, value: any, callback: any) {
     if (typeof value === 'string' && value.trim() !== '') {
@@ -70,7 +59,6 @@ const formRef = ref<FormInstance>();
 
 interface DialogProps {
     allowIPs: string;
-    allowIPTrustedProxies: string;
 }
 
 const drawerVisible = ref();
@@ -78,7 +66,6 @@ const loading = ref();
 
 const acceptParams = (params: DialogProps): void => {
     form.allowIPs = params.allowIPs;
-    form.allowIPTrustedProxies = params.allowIPTrustedProxies;
     drawerVisible.value = true;
 };
 
@@ -103,10 +90,7 @@ const onSave = async (formEl: FormInstance | undefined) => {
                     ips.push(item);
                 }
             }
-            await Promise.all([
-                updateSetting({ key: 'AllowIPs', value: ips.join(',') }),
-                updateSetting({ key: 'AllowIPTrustedProxies', value: form.allowIPTrustedProxies }),
-            ])
+            await updateSetting({ key: 'AllowIPs', value: ips.join(',') })
                 .then(() => {
                     loading.value = false;
                     MsgSuccess(i18n.global.t('commons.msg.operationSuccess'));

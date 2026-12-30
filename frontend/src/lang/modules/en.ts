@@ -4317,6 +4317,10 @@ const message = {
         passkeyHelper: 'For quick login, up to 5 passkeys can be bound',
         passkeyRequireSSL: 'Passkeys require a bound domain name and HTTPS access',
         passkeyTrustedProxies: 'Trusted proxies',
+        panelProxiesHelper:
+            'Use the client IP for sign-in, access checks and logs behind a reverse proxy or CDN. Leave blank to use the direct peer IP.',
+        panelProxiesWarning:
+            'Enter only IPs or CIDRs of proxies or CDNs you use that set forwarding headers correctly. Separate entries with commas or new lines. Broad ranges allow IP spoofing. Check your allowlist before saving.',
         passkeyTrustedProxiesHelper:
             'Only requests from these IP/CIDR sources will trust Forwarded and X-Forwarded-Proto when determining HTTPS',
         passkeyNotSupported: 'Current browser or environment does not support passkeys',

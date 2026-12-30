@@ -4265,6 +4265,10 @@ const message = {
         passkeyHelper: '素早くログインするため、最大 5 個のパスキーを登録できます',
         passkeyRequireSSL: 'Passkey はドメインをバインドして HTTPS でアクセスする必要があります',
         passkeyTrustedProxies: '信頼済みプロキシ',
+        panelProxiesHelper:
+            'ログイン、アクセス制御、ログにクライアント IP を使用します。空欄の場合は直接接続元の IP を使用します。',
+        panelProxiesWarning:
+            '転送ヘッダーを正しく設定する、使用中のリバースプロキシまたは CDN の IP・CIDR のみをカンマまたは改行で区切って入力してください。範囲が広すぎると IP を偽装されるおそれがあります。許可リストも確認してください。',
         passkeyTrustedProxiesHelper:
             '以下の IP/CIDR からのリクエストのみが Forwarded/X-Forwarded-Proto を HTTPS 判定に使います',
         passkeyNotSupported: 'ブラウザまたは環境がパスキー非対応です。ドメインと HTTPS を確認してください',

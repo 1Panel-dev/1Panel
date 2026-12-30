@@ -4186,6 +4186,10 @@ const message = {
         passkeyHelper: 'ສຳລັບການເຂົ້າລະບົບດ່ວນ, ສາມາດຜູກ Passkey ໄດ້ສູງສຸດ 5 ອັນ',
         passkeyRequireSSL: 'Passkeys ຕ້ອງການໂດເມນທີ່ຜູກໄວ້ ແລະ ການເຂົ້າເຖິງຜ່ານ HTTPS',
         passkeyTrustedProxies: 'ພຣັອກຊີທີ່ເຊື່ອຖື',
+        panelProxiesHelper:
+            'ໃຊ້ IP ຂອງລູກຂ່າຍເພື່ອເຂົ້າລະບົບ, ກວດສິດ ແລະ ບັນທຶກ. ປ່ອຍຫວ່າງເພື່ອໃຊ້ IP ທີ່ເຊື່ອມຕໍ່ໂດຍກົງ.',
+        panelProxiesWarning:
+            'ໃສ່ສະເພາະ IP ຫຼື CIDR ຂອງພຣັອກຊີຍ້ອນກັບ ຫຼື CDN ທີ່ໃຊ້ຈິງ ແລະ ຕັ້ງຄ່າຫົວຂໍ້ການສົ່ງຕໍ່ຖືກຕ້ອງ. ແຍກດ້ວຍຈຸດຈ້ຳ ຫຼື ຂຶ້ນແຖວໃໝ່. ຊ່ວງກວ້າງອາດຖືກປອມ IP. ກວດລາຍຊື່ທີ່ອະນຸຍາດ.',
         passkeyTrustedProxiesHelper:
             'ສະເພາະການຮ້ອງຂໍຈາກ IP/CIDR ເຫຼົ່ານີ້ເທົ່ານັ້ນທີ່ຈະເຊື່ອຖືຄ່າ Forwarded ແລະ X-Forwarded-Proto ເມື່ອກວດສອບ HTTPS',
         passkeyNotSupported: 'ບຣາວເຊີ ຫຼື ສະພາບແວດລ້ອມປັດຈຸບັນບໍ່ຮອງຮັບ Passkey',

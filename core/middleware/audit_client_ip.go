@@ -1,23 +1,44 @@
 package middleware
 
 import (
+	"sync/atomic"
+
 	"github.com/1Panel-dev/1Panel/core/app/repo"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
 	"github.com/gin-gonic/gin"
 )
 
-// AuditClientIP snapshots the global audit policy before any route middleware.
-// Read it for every request so updates take effect without mutating Gin's engine
-// proxy configuration while requests are running. Missing/invalid policy fails
-// back to the TCP peer through the existing resolver.
+const panelProxyKey = "1panel.panel_proxy_policy"
+
+type panelProxySnapshot struct {
+	value string
+	err   error
+}
+
 func AuditClientIP() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		clientIP := common.GetRealClientIP(c)
-		settingRepo := repo.NewISettingRepo()
-		if setting, err := settingRepo.Get(repo.WithByKey("AllowIPTrustedProxies")); err == nil {
-			clientIP = common.ResolveClientIP(c, setting.Value)
+	settingRepo := repo.NewISettingRepo()
+	var cached atomic.Pointer[common.PanelProxyPolicy]
+	load := func() (*common.PanelProxyPolicy, error) {
+		setting, err := settingRepo.Get(repo.WithByKey("AllowIPTrustedProxies"))
+		if err != nil {
+			return nil, err
 		}
-		c.Set(common.AuditClientIPContextKey, clientIP)
+		// Concurrent requests can finish out of order; only reuse an exact match.
+		p := cached.Load()
+		if p == nil || p.Value() != setting.Value {
+			p = common.NewPanelProxyPolicy(setting.Value)
+			cached.Store(p)
+		}
+		return p, nil
+	}
+	_, _ = load()
+	return func(c *gin.Context) {
+		p, err := load()
+		if err != nil {
+			p = common.NewPanelProxyPolicy("")
+		}
+		c.Set(panelProxyKey, panelProxySnapshot{value: p.Value(), err: err})
+		c.Set(common.AuditClientIPContextKey, p.ClientIP(c))
 		c.Next()
 	}
 }

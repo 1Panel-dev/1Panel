@@ -2,6 +2,7 @@ package v2
 
 import (
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"os"
 	"path"
@@ -12,11 +13,13 @@ import (
 	"github.com/1Panel-dev/1Panel/core/app/api/v2/helper"
 	appauth "github.com/1Panel-dev/1Panel/core/app/auth"
 	"github.com/1Panel-dev/1Panel/core/app/dto"
+	"github.com/1Panel-dev/1Panel/core/app/repo"
 	"github.com/1Panel-dev/1Panel/core/buserr"
 	"github.com/1Panel-dev/1Panel/core/constant"
 	"github.com/1Panel-dev/1Panel/core/global"
 	"github.com/1Panel-dev/1Panel/core/init/session/psession"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
+	"github.com/1Panel-dev/1Panel/core/utils/security"
 	"github.com/gin-gonic/gin"
 )
 
@@ -165,9 +168,18 @@ func (b *BaseApi) UpdateSetting(c *gin.Context) {
 		req.Value = value
 	}
 	if req.Key == "AllowIPTrustedProxies" {
-		value, err := common.NormalizeTrustedProxies(req.Value)
+		value, err := common.NormalizePanelProxies(req.Value)
 		if err != nil {
 			helper.BadRequest(c, err)
+			return
+		}
+		allow, err := repo.NewISettingRepo().Get(repo.WithByKey("AllowIPs"))
+		if err != nil {
+			helper.InternalServer(c, err)
+			return
+		}
+		if !security.PanelIPAllowed(allow.Value, common.NewPanelProxyPolicy(value).ClientIP(c)) {
+			helper.BadRequest(c, errors.New("client IP not in AllowIPs after proxy change"))
 			return
 		}
 		req.Value = value

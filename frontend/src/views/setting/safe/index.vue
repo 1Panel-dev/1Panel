@@ -85,6 +85,23 @@
                                 <span class="input-help">{{ $t('setting.allowIPsHelper') }}</span>
                             </el-form-item>
 
+                            <el-form-item :label="$t('setting.passkeyTrustedProxies')">
+                                <el-input
+                                    disabled
+                                    :model-value="form.allowIPTrustedProxies.replaceAll('\n', ', ') || unset"
+                                >
+                                    <template #append>
+                                        <el-button
+                                            @click="proxyRef.acceptParams(form.allowIPTrustedProxies)"
+                                            icon="Setting"
+                                        >
+                                            {{ $t('commons.button.set') }}
+                                        </el-button>
+                                    </template>
+                                </el-input>
+                                <span class="input-help">{{ $t('setting.panelProxiesHelper') }}</span>
+                            </el-form-item>
+
                             <el-form-item :label="$t('setting.bindDomain')">
                                 <el-input disabled v-if="form.bindDomain" v-model="form.bindDomain">
                                     <template #append>
@@ -162,6 +179,7 @@
         <EntranceSetting ref="entranceRef" @search="search" />
         <DomainSetting ref="domainRef" @search="search" />
         <AllowIPsSetting ref="allowIPsRef" @search="search" />
+        <TrustedProxies ref="proxyRef" @search="search" />
         <ExpirationSetting ref="expirationRef" @search="search" />
         <ResponseSetting ref="responseRef" @search="search()" />
     </div>
@@ -178,6 +196,7 @@ import ExpirationSetting from '@/views/setting/safe/expiration/index.vue';
 import EntranceSetting from '@/views/setting/safe/entrance/index.vue';
 import DomainSetting from '@/views/setting/safe/domain/index.vue';
 import AllowIPsSetting from '@/views/setting/safe/allowips/index.vue';
+import TrustedProxies from './trusted-proxies/index.vue';
 import { updateSetting, getSettingInfo, getSystemAvailable, updateSSL, loadSSLInfo } from '@/api/modules/setting';
 import i18n from '@/lang';
 import { MsgSuccess } from '@/utils/message';
@@ -198,6 +217,7 @@ const lastSSL = ref('Disable');
 const sslInfo = ref<Setting.SSLInfo>();
 const domainRef = ref();
 const allowIPsRef = ref();
+const proxyRef = ref<InstanceType<typeof TrustedProxies>>();
 
 const form = reactive({
     serverPort: 9999,
@@ -279,7 +299,6 @@ const onChangeBindDomain = () => {
 const onChangeAllowIPs = () => {
     allowIPsRef.value.acceptParams({
         allowIPs: form.allowIPs,
-        allowIPTrustedProxies: form.allowIPTrustedProxies,
     });
 };
 const onChangeExpirationDays = async () => {

@@ -20,7 +20,7 @@ func resolveMCPWebsiteClientIP(c *gin.Context, trustedProxies string) (string, e
 	c.Request.Header.Del(contract.WebsiteProxyKeyHeader)
 	c.Request.Header.Del(contract.WebsiteProxyPeerHeader)
 	if c.Request.URL.Path != "/mcp" || len(keys) == 0 && len(peers) == 0 {
-		return common.ResolveClientIP(c, trustedProxies), nil
+		return common.PanelClientIP(c), nil
 	}
 	if len(keys) != 1 || len(peers) != 1 || !isLocalMCPWebsitePeer(common.GetRealClientIP(c)) {
 		return "", contract.Forbidden()

@@ -4209,6 +4209,10 @@ const message = {
         passkeyHelper: '빠른 로그인을 위해 최대 5개의 패스키를 등록할 수 있습니다',
         passkeyRequireSSL: '패스키는 도메인 바인딩과 HTTPS 접속이 필요합니다',
         passkeyTrustedProxies: '신뢰할 수 있는 프록시',
+        panelProxiesHelper:
+            '로그인, 접근 제어 및 로그에 클라이언트 IP를 사용합니다. 비워 두면 직접 연결된 IP를 사용합니다.',
+        panelProxiesWarning:
+            '전달 헤더를 올바르게 설정하는 사용 중인 리버스 프록시 또는 CDN의 IP나 CIDR만 쉼표 또는 줄바꿈으로 구분해 입력하세요. 범위가 넓으면 IP 위조가 가능합니다. 허용 목록을 확인하세요.',
         passkeyTrustedProxiesHelper:
             '이 IP/CIDR 출처의 요청만 Forwarded와 X-Forwarded-Proto 헤더를 HTTPS 판단에 사용합니다',
         passkeyNotSupported: '브라우저/환경이 패스키를 지원하지 않습니다. 도메인과 HTTPS를 확인하세요',
