@@ -76,6 +76,9 @@ func (u *GroupService) Delete(id uint) error {
 	if group.IsDefault {
 		return buserr.New("ErrGroupIsDefault")
 	}
+	if group.Type == "compose" {
+		return deleteComposeGroup(id)
+	}
 	if group.Type == "website" {
 		var jobs []model.Cronjob
 		if err := global.DB.Where("type IN ?", []string{"website", "cutWebsiteLog", "websiteStartStop"}).Find(&jobs).Error; err != nil {
@@ -114,8 +117,11 @@ func (u *GroupService) Update(req dto.GroupUpdate) error {
 			return buserr.New("ErrRecordExist")
 		}
 	}
+	if current.Type == "compose" {
+		return updateComposeGroup(req)
+	}
 	if req.IsDefault {
-		if err := groupRepo.CancelDefault(req.Type); err != nil {
+		if err := groupRepo.CancelDefault(current.Type); err != nil {
 			return err
 		}
 	}

@@ -214,6 +214,7 @@ const message = {
             serialNumber: 'No.',
             setGroup: 'Set Group',
             manageGroup: 'Manage Groups',
+            allGroups: 'All groups',
             backToList: 'Back to List',
             keepEdit: 'Continue Editing',
             pin: 'Pin to top',
@@ -2769,6 +2770,8 @@ const message = {
         newName: 'New name',
         workingDir: 'Working Dir',
         composeFileMissing: 'Compose file not detected',
+        deleteComposeGroup:
+            'Delete group “{0}”? Its Compose projects will move to the default group without affecting running containers.',
         source: 'Resource usage',
         cpuUsage: 'CPU usage',
         cpuTotal: 'CPU total',

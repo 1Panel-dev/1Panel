@@ -478,6 +478,9 @@ func restartCompose(composePath string, itemHelper *snapRecoverHelper) error {
 	}
 
 	for _, compose := range composes {
+		if compose.Path == "" {
+			continue
+		}
 		pathItem := path.Join(composePath, compose.Name, "docker-compose.yml")
 		if _, err := os.Stat(pathItem); err != nil {
 			continue

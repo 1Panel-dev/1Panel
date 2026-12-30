@@ -208,6 +208,7 @@ const message = {
             serialNumber: '일련 번호',
             setGroup: '그룹 설정',
             manageGroup: '그룹 관리',
+            allGroups: '모든 그룹',
             backToList: '목록으로 돌아가기',
             keepEdit: '계속 편집',
             pin: '상단 고정',
@@ -2962,6 +2963,8 @@ const message = {
         finishTime: '마지막 중지 시간',
         workingDir: '작업 디렉토리',
         composeFileMissing: 'Compose 파일이 감지되지 않았습니다',
+        deleteComposeGroup:
+            '“{0}” 그룹을 삭제하시겠습니까? 실행 중인 컨테이너에 영향을 주지 않고 Compose 프로젝트가 기본 그룹으로 이동합니다.',
         resource: '리소스',
         macAddr: 'MAC 주소',
         exportHelper: '선택한 이미지를 하나의 tar 파일로 내보냅니다.',

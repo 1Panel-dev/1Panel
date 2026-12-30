@@ -907,6 +907,26 @@ func (b *BaseApi) ComposeUpdate(c *gin.Context) {
 }
 
 // @Tags Container Compose
+// @Summary Set compose group
+// @Accept json
+// @Param request body dto.ComposeGroup true "request"
+// @Success 200
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /containers/compose/group [post]
+func (b *BaseApi) ComposeGroup(c *gin.Context) {
+	var req dto.ComposeGroup
+	if err := helper.CheckBindAndValidate(&req, c); err != nil {
+		return
+	}
+	if err := containerService.ComposeGroup(req); err != nil {
+		helper.InternalServer(c, err)
+		return
+	}
+	helper.Success(c)
+}
+
+// @Tags Container Compose
 // @Summary Pin compose
 // @Accept json
 // @Param request body dto.ComposePin true "request"

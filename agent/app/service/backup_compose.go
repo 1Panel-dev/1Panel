@@ -725,11 +725,7 @@ func stepSaveComposeRecord(recoverCtx *composeRecoverContext) error {
 		recoverCtx.composePath = path.Join(recoverCtx.targetDir, "docker-compose.yml")
 	}
 	recordName := strings.ToLower(recoverCtx.composeName)
-	record, _ := composeRepo.GetRecord(repo.WithByName(recordName))
-	if record.ID == 0 {
-		return composeRepo.CreateRecord(&model.Compose{Name: recordName, Path: recoverCtx.composePath})
-	}
-	return composeRepo.UpdateRecord(recordName, map[string]interface{}{"path": recoverCtx.composePath})
+	return saveComposeRecord(recordName, recoverCtx.composePath, 0)
 }
 
 func sanitizeComposeFileName(in string) string {

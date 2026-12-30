@@ -342,6 +342,7 @@ export namespace Container {
     }
 
     export interface ComposeInfo {
+        groupID: number;
         name: string;
         createdAt: string;
         createdBy: string;
@@ -363,6 +364,7 @@ export namespace Container {
         state: string;
     }
     export interface ComposeCreate {
+        groupID?: number;
         taskID: string;
         name: string;
         dirName: string;

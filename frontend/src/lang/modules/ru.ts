@@ -210,6 +210,7 @@ const message = {
             serialNumber: 'Серийный номер',
             setGroup: 'Назначить группу',
             manageGroup: 'Управление группами',
+            allGroups: 'Все группы',
             backToList: 'Вернуться к списку',
             keepEdit: 'Продолжить редактирование',
             pin: 'Закрепить сверху',
@@ -3051,6 +3052,8 @@ const message = {
         finishTime: 'Время последней остановки',
         workingDir: 'Рабочий каталог',
         composeFileMissing: 'Файл Compose не обнаружен',
+        deleteComposeGroup:
+            'Удалить группу «{0}»? Проекты Compose будут перемещены в группу по умолчанию. Работа контейнеров не прервётся.',
         resource: 'Ресурс',
         macAddr: 'MAC-адрес',
         exportHelper: 'Экспортировать выбранные образы в один tar-файл.',

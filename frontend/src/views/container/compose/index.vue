@@ -15,8 +15,15 @@
                 <el-button v-permission type="primary" plain @click="onImportCompose()">
                     {{ $t('commons.button.import') }}
                 </el-button>
+                <el-button v-permission type="primary" plain @click="groupDialog.acceptParams({ type: 'compose' })">
+                    {{ $t('commons.table.manageGroup') }}
+                </el-button>
             </template>
             <template #rightToolBar>
+                <el-select v-model="groupID" class="!w-36" :aria-label="$t('commons.table.group')" @change="search()">
+                    <el-option :value="0" :label="$t('commons.table.allGroups')" />
+                    <el-option v-for="group in groups" :key="group.id" :label="group.name" :value="group.id" />
+                </el-select>
                 <TableSearch @search="searchByKeyword" v-model:searchName="searchName" />
                 <el-select
                     v-model="composeSort"
@@ -90,6 +97,40 @@
                                                         <svg-icon iconName="p-pushpin" className="compose-pin-icon" />
                                                     </el-button>
                                                 </el-tooltip>
+                                                <div class="ml-auto" @click.stop>
+                                                    <el-dropdown
+                                                        v-if="canManage"
+                                                        trigger="click"
+                                                        :disabled="changingGroups.has(row.name)"
+                                                        @command="changeGroup(row, $event)"
+                                                    >
+                                                        <el-button
+                                                            link
+                                                            size="small"
+                                                            :loading="changingGroups.has(row.name)"
+                                                        >
+                                                            <span class="max-w-24 truncate">
+                                                                {{ groupNames.get(row.groupID) }}
+                                                            </span>
+                                                            <el-icon class="ml-1"><ArrowDown /></el-icon>
+                                                        </el-button>
+                                                        <template #dropdown>
+                                                            <el-dropdown-menu>
+                                                                <el-dropdown-item
+                                                                    v-for="group in groups"
+                                                                    :key="group.id"
+                                                                    :command="group.id"
+                                                                    :disabled="group.id === row.groupID"
+                                                                >
+                                                                    {{ group.name }}
+                                                                </el-dropdown-item>
+                                                            </el-dropdown-menu>
+                                                        </template>
+                                                    </el-dropdown>
+                                                    <el-text v-else size="small" truncated>
+                                                        {{ groupNames.get(row.groupID) }}
+                                                    </el-text>
+                                                </div>
                                             </div>
                                             <div class="mb-1">
                                                 <el-text class="w-12" link size="small" type="info">
@@ -448,6 +489,16 @@
                                 :rules="rules"
                                 v-loading="detailLoading"
                             >
+                                <el-form-item :label="$t('commons.table.group')" prop="groupID">
+                                    <el-select v-model="form.groupID" filterable>
+                                        <el-option
+                                            v-for="group in groups"
+                                            :key="group.id"
+                                            :label="group.name"
+                                            :value="group.id"
+                                        />
+                                    </el-select>
+                                </el-form-item>
                                 <el-form-item :label="$t('app.source')">
                                     <el-radio-group v-model="form.from" @change="onEdit('form')">
                                         <el-radio value="edit">{{ $t('commons.button.edit') }}</el-radio>
@@ -563,6 +614,7 @@
             </template>
         </DialogPro>
         <FileList ref="fileRef" @choose="loadDir" />
+        <GroupDialog ref="groupDialog" @search="reloadGroups" />
         <DeleteDialog @search="search()" ref="dialogDelRef" />
         <ContainerInspectDialog ref="containerInspectRef" />
         <TerminalDialog ref="terminalDialogRef" />
@@ -588,11 +640,16 @@ import { containerOperationDialog } from '@/views/container/container/operation'
 import ContainerInspectDialog from '@/views/container/container/inspect/index.vue';
 import TerminalDialog from '@/views/container/container/terminal/index.vue';
 import ContainerLogDialog from '@/components/log/container-drawer/index.vue';
+import GroupDialog from '@/components/agent-group/index.vue';
+import { getAgentGroupList } from '@/api/modules/group';
+import type { Group } from '@/api/interface/group';
+import { hasManagePermissionAccess } from '@/utils/permission';
 import DeleteDialog from '@/views/container/compose/delete/index.vue';
 import Backups from '@/components/backup/index.vue';
 import Uploads from '@/components/upload/index.vue';
 import {
     composeOperate,
+    composeGroup,
     composePin,
     composeUpdate,
     containerItemStats,
@@ -637,7 +694,14 @@ const uploadRef = ref();
 const route = useRoute();
 const router = useRouter();
 const searchName = ref('');
-useSearchState('container/compose/index', { search: searchName }, { onRevisit: () => searchOnEntry('list') });
+const groupDialog = ref();
+const groupID = ref(0);
+const groups = ref<Group.GroupInfo[]>([]);
+const groupNames = computed(() => new Map(groups.value.map((item) => [item.id, item.name])));
+const defaultGroup = computed(() => groups.value.find((item) => item.isDefault)?.id);
+const changingGroups = reactive(new Set<string>());
+const canManage = computed(() => hasManagePermissionAccess());
+useSearchState('container/compose/index', { search: searchName, groupID }, { onRevisit: () => searchOnEntry('list') });
 const composeSort = ref('');
 const composeSortFields = {
     name: 'commons.table.name',
@@ -671,6 +735,7 @@ const fileRef = ref();
 type FormInstance = InstanceType<typeof ElForm>;
 const formRef = ref<FormInstance>();
 const form = reactive({
+    groupID: undefined as number | undefined,
     taskID: '',
     name: '',
     dirName: '',
@@ -692,6 +757,7 @@ const optionalComposeNameRule = {
     trigger: 'blur',
 };
 const rules = computed(() => ({
+    groupID: [Rules.requiredSelect],
     name: [optionalComposeNameRule],
     dirName: [Rules.requiredInput, Rules.composeName],
     path: [Rules.requiredInput],
@@ -756,6 +822,7 @@ const composeSearchParams = () => {
     const [orderBy = '', order = ''] = composeSort.value.split(':');
     return {
         info: searchName.value,
+        groupID: groupID.value,
         page: 1,
         pageSize: 100,
         excludeAppStore: !includeAppStore.value,
@@ -821,8 +888,45 @@ const refresh = async () => {
     }
 };
 
-const searchOnEntry = (mode: RefreshMode) => {
+let groupRequestId = 0;
+const loadGroups = async () => {
+    const id = ++groupRequestId;
+    try {
+        const res = await getAgentGroupList('compose');
+        if (id !== groupRequestId) return;
+        groups.value = res.data || [];
+        if (!groupNames.value.has(groupID.value)) groupID.value = 0;
+        if (isOnCreate.value && !groupNames.value.has(form.groupID)) form.groupID = defaultGroup.value;
+    } catch {
+        if (id !== groupRequestId) return;
+        groupID.value = 0;
+    }
+};
+const reloadGroups = async () => {
+    await loadGroups();
+    await search();
+};
+watch(currentNode, () => {
+    groupID.value = 0;
+    groups.value = [];
+    reloadGroups();
+});
+const changeGroup = async (row: Container.ComposeInfo, id: number) => {
+    if (!canManage.value || changingGroups.has(row.name) || id === row.groupID) return;
+    changingGroups.add(row.name);
+    try {
+        await composeGroup({ names: [row.name], groupID: id });
+        await search();
+    } catch {
+        return;
+    } finally {
+        changingGroups.delete(row.name);
+    }
+};
+const searchOnEntry = async (mode: RefreshMode) => {
+    await loadGroups();
     const name = route.query.name;
+    if (name) groupID.value = 0;
     if (typeof name === 'string' && name && !isOnCreate.value) searchName.value = name;
     return search(mode);
 };
@@ -923,6 +1027,7 @@ const loadContainerStats = async (force = true) => {
 };
 
 const onOpenDialog = async () => {
+    form.groupID = groupID.value || defaultGroup.value;
     detailVersion++;
     detailLoading.value = false;
     isOnCreate.value = true;

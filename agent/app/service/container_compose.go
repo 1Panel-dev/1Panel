@@ -37,10 +37,10 @@ const composeConfigLabel = "com.docker.compose.project.config_files"
 const composeWorkdirLabel = "com.docker.compose.project.working_dir"
 const composeCreatedBy = "createdBy"
 
-func (u *ContainerService) PageCompose(req dto.PageCompose) (int64, interface{}, error) {
+func listComposeContainers() ([]container.Summary, error) {
 	client, err := docker.NewDockerClient()
 	if err != nil {
-		return 0, nil, err
+		return nil, err
 	}
 	defer client.Close()
 
@@ -48,16 +48,35 @@ func (u *ContainerService) PageCompose(req dto.PageCompose) (int64, interface{},
 	options.Filters = filters.NewArgs()
 	options.Filters.Add("label", composeProjectLabel)
 
-	list, err := client.ContainerList(context.Background(), options)
+	return client.ContainerList(context.Background(), options)
+}
+
+func (u *ContainerService) PageCompose(req dto.PageCompose) (int64, interface{}, error) {
+	list, err := listComposeContainers()
 	if err != nil {
 		return 0, nil, err
 	}
 
-	composeRecords, _ := composeRepo.ListRecord()
-	pinnedByName := make(map[string]bool, len(composeRecords))
+	composeRecords, err := composeRepo.ListRecord()
+	if err != nil {
+		return 0, nil, err
+	}
+	groups, err := groupRepo.GetList(repo.WithByType("compose"))
+	if err != nil {
+		return 0, nil, err
+	}
+	var defaultID uint
+	valid := make(map[uint]bool, len(groups))
+	for _, g := range groups {
+		valid[g.ID] = true
+		if g.IsDefault {
+			defaultID = g.ID
+		}
+	}
+	metadata := make(map[string]model.Compose, len(composeRecords))
 	composeCreatedByLocal := make([]model.Compose, 0, len(composeRecords))
 	for _, record := range composeRecords {
-		pinnedByName[record.Name] = record.IsPinned
+		metadata[record.Name] = record
 		if len(record.Path) != 0 {
 			composeCreatedByLocal = append(composeCreatedByLocal, record)
 		}
@@ -142,7 +161,11 @@ func (u *ContainerService) PageCompose(req dto.PageCompose) (int64, interface{},
 		composeFiles, err := resolveComposeFiles(value.Workdir, value.ConfigFile)
 		value.Path = strings.Join(composeFiles, ",")
 		value.ComposeFileExists = err == nil && composeFileExists(composeFiles)
-		value.IsPinned = pinnedByName[key]
+		value.IsPinned = metadata[key].IsPinned
+		value.GroupID = metadata[key].GroupID
+		if !valid[value.GroupID] {
+			value.GroupID = defaultID
+		}
 		records = append(records, value)
 	}
 	total, page := pageComposeRecords(records, req)
@@ -150,28 +173,11 @@ func (u *ContainerService) PageCompose(req dto.PageCompose) (int64, interface{},
 }
 
 func pageComposeRecords(records []dto.ComposeInfo, req dto.PageCompose) (int64, []dto.ComposeInfo) {
-	if len(req.Info) != 0 {
-		length, count := len(records), 0
-		for count < length {
-			if !strings.Contains(records[count].Name, req.Info) {
-				records = append(records[:count], records[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
-		}
-	}
-	if req.ExcludeAppStore {
-		length, count := len(records), 0
-		for count < length {
-			if records[count].CreatedBy == "Apps" {
-				records = append(records[:count], records[(count+1):]...)
-				length--
-			} else {
-				count++
-			}
-		}
-	}
+	records = slices.DeleteFunc(records, func(item dto.ComposeInfo) bool {
+		return (req.Info != "" && !strings.Contains(item.Name, req.Info)) ||
+			(req.GroupID != 0 && item.GroupID != req.GroupID) ||
+			(req.ExcludeAppStore && item.CreatedBy == "Apps")
+	})
 	orderBy := req.OrderBy
 	if req.Order != constant.OrderAsc && req.Order != constant.OrderDesc {
 		orderBy = ""
@@ -239,6 +245,11 @@ func (u *ContainerService) TestCompose(req dto.ComposeCreate) (bool, error) {
 }
 
 func (u *ContainerService) CreateCompose(req dto.ComposeCreate) error {
+	if req.GroupID != 0 {
+		if _, err := composeGroupID(global.DB, req.GroupID); err != nil {
+			return err
+		}
+	}
 	if err := validateComposeCreateName(req); err != nil {
 		return err
 	}
@@ -260,7 +271,7 @@ func (u *ContainerService) CreateCompose(req dto.ComposeCreate) error {
 	}
 	req.Name = projectName
 	recordName := strings.ToLower(req.Name)
-	if err := saveComposeRecord(recordName, req.Path); err != nil {
+	if err := saveComposeRecord(recordName, req.Path, req.GroupID); err != nil {
 		return fmt.Errorf("save compose record failed, err: %v", err)
 	}
 	taskItem, err := task.NewTaskWithOps(req.Name, task.TaskCreate, task.TaskScopeCompose, req.TaskID, 1)
@@ -277,17 +288,6 @@ func (u *ContainerService) CreateCompose(req dto.ComposeCreate) error {
 	}()
 
 	return nil
-}
-
-func saveComposeRecord(name, composePath string) error {
-	record, err := composeRepo.GetRecord(repo.WithByName(name))
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		return err
-	}
-	if record.ID == 0 {
-		return composeRepo.CreateRecord(&model.Compose{Name: name, Path: composePath})
-	}
-	return composeRepo.UpdateRecord(name, map[string]interface{}{"path": composePath})
 }
 
 func checkComposeRecordName(name string) error {
@@ -590,7 +590,9 @@ func (u *ContainerService) ComposeOperation(req dto.ComposeOperation) error {
 				}
 			}
 		}
-		return composeRepo.DeleteRecord(repo.WithByName(req.Name))
+		return composeTransaction(func(tx *gorm.DB) error {
+			return tx.Where("name = ?", req.Name).Delete(&model.Compose{}).Error
+		})
 	}
 	if req.Operation == "up" {
 		if stdout, err := compose.Up(req.Path, req.Name); err != nil {
@@ -654,20 +656,6 @@ func (u *ContainerService) ComposeUpdate(req dto.ComposeUpdate) error {
 	}()
 
 	return nil
-}
-
-func (u *ContainerService) ComposePin(req dto.ComposePin) error {
-	record, _ := composeRepo.GetRecord(repo.WithByName(req.Name))
-	if record.ID == 0 {
-		if !req.IsPinned {
-			return nil
-		}
-		return composeRepo.CreateRecord(&model.Compose{Name: req.Name, IsPinned: true})
-	}
-	if !req.IsPinned && len(record.Path) == 0 {
-		return composeRepo.DeleteRecord(repo.WithByName(req.Name))
-	}
-	return composeRepo.UpdateRecord(req.Name, map[string]interface{}{"is_pinned": req.IsPinned})
 }
 
 func (u *ContainerService) ComposeLogClean(req dto.ComposeLogClean) error {

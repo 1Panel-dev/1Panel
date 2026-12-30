@@ -247,7 +247,7 @@ export const updateComposeTemplate = (params: Container.TemplateUpdate) => {
 };
 
 // compose
-export const searchCompose = (params: SearchWithPage) => {
+export const searchCompose = (params: SearchWithPage & { groupID?: number }) => {
     return http.post<ResPage<Container.ComposeInfo>>(`/containers/compose/search`, params);
 };
 export const upCompose = (params: Container.ComposeCreate) => {
@@ -261,6 +261,9 @@ export const composeOperate = (params: Container.ComposeOperation) => {
 };
 export const composeUpdate = (params: Container.ComposeUpdate) => {
     return http.post(`/containers/compose/update`, params, TimeoutEnum.T_10M);
+};
+export const composeGroup = (params: { names: string[]; groupID: number }) => {
+    return http.post(`/containers/compose/group`, params);
 };
 export const composePin = (params: Container.ComposePin) => {
     return http.post(`/containers/compose/pin`, params);

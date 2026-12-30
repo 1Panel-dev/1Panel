@@ -210,6 +210,7 @@ const message = {
             serialNumber: 'ລຳດັບ',
             setGroup: 'ກຳນົດກຸ່ມ',
             manageGroup: 'ຈັດການກຸ່ມ',
+            allGroups: 'ທຸກກຸ່ມ',
             backToList: 'ກັບຄືນໄປລາຍການ',
             keepEdit: 'ແກ້ໄຂຕໍ່',
             pin: 'ປັກໝຸດໄວ້ເທິງ',
@@ -2688,6 +2689,8 @@ const message = {
         newName: 'ຊື່ໃໝ່',
         workingDir: 'ໂຟນເດີເຮັດວຽກ',
         composeFileMissing: 'ກວດບໍ່ພົບໄຟລ໌ Compose',
+        deleteComposeGroup:
+            'ລຶບກຸ່ມ “{0}” ບໍ? ໂຄງການ Compose ຈະຖືກຍ້າຍໄປກຸ່ມເລີ່ມຕົ້ນ ໂດຍບໍ່ກະທົບຕໍ່ຄອນເທນເນີທີ່ກຳລັງເຮັດວຽກ.',
         source: 'ການໃຊ້ຊັບພະຍາກອນ',
         cpuUsage: 'ການໃຊ້ CPU',
         cpuTotal: 'CPU ທັງໝົດ',

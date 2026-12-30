@@ -315,11 +315,13 @@ type BatchDelete struct {
 
 type PageCompose struct {
 	SearchWithPage
+	GroupID uint   `json:"groupID"`
 	OrderBy string `json:"orderBy"`
 	Order   string `json:"order"`
 }
 
 type ComposeInfo struct {
+	GroupID           uint               `json:"groupID"`
 	Name              string             `json:"name"`
 	CreatedAt         string             `json:"createdAt"`
 	CreatedBy         string             `json:"createdBy"`
@@ -341,6 +343,7 @@ type ComposeContainer struct {
 	Ports       []string `json:"ports"`
 }
 type ComposeCreate struct {
+	GroupID   uint   `json:"groupID"`
 	TaskID    string `json:"taskID"`
 	Name      string `json:"name"`
 	DirName   string `json:"dirName"`
@@ -368,6 +371,10 @@ type ComposeUpdate struct {
 	Content    string `json:"content" validate:"required"`
 	Env        string `json:"env"`
 	ForcePull  bool   `json:"forcePull"`
+}
+type ComposeGroup struct {
+	Names   []string `json:"names" validate:"required,min=1,dive,required"`
+	GroupID uint     `json:"groupID" validate:"required"`
 }
 type ComposePin struct {
 	Name     string `json:"name" validate:"required"`

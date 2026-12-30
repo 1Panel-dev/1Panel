@@ -208,6 +208,7 @@ const message = {
             serialNumber: 'シリアル番号',
             setGroup: 'グループを設定',
             manageGroup: 'グループ管理',
+            allGroups: 'すべてのグループ',
             backToList: 'リストに戻る',
             keepEdit: '編集を続ける',
             pin: '上部に固定',
@@ -2996,6 +2997,8 @@ const message = {
         finishTime: '前回の停止時間',
         workingDir: '作業ディレクトリ',
         composeFileMissing: 'Compose ファイルが検出されませんでした',
+        deleteComposeGroup:
+            'グループ「{0}」を削除しますか？Compose プロジェクトはデフォルトグループに移動します。実行中のコンテナには影響しません。',
         resource: 'リソース',
         macAddr: 'MACアドレス',
         exportHelper: '選択したイメージを1つのtarにエクスポートします。',
