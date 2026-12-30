@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -37,7 +38,6 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/env"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"github.com/1Panel-dev/1Panel/agent/utils/re"
-	"github.com/pkg/errors"
 	"github.com/subosito/gotenv"
 )
 
@@ -814,9 +814,60 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 				return
 			}
 			reCreateRuntime(runtime)
+			if runtime.Status == constant.StatusRunning && oldRuntime.Env != runtime.Env {
+				if err := syncRuntimeUpstreams(oldRuntime, req.ExposedPorts); err != nil {
+					global.LOG.Errorf("sync websites for runtime [%s]: %v", runtime.Name, err)
+				}
+			}
 		}()
 	}
 	return nil
+}
+
+func syncRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) error {
+	env, err := gotenv.Unmarshal(old.Env)
+	if err != nil {
+		return err
+	}
+	previous, err := loadComposeExposedPortsFromEnv(env, "", true)
+	if err != nil {
+		return err
+	}
+	// Runtime.Port is an unordered list; only follow unambiguous TCP bindings.
+	bindings := func(list []request.ExposedPort) map[int]int {
+		out := map[int]int{}
+		for _, p := range list {
+			if normalizeComposeProtocol(p.Protocol) != "tcp" || (p.HostIP != "" && p.HostIP != "0.0.0.0" && p.HostIP != "127.0.0.1") {
+				continue
+			}
+			if _, seen := out[p.ContainerPort]; seen {
+				out[p.ContainerPort] = 0
+			} else {
+				out[p.ContainerPort] = p.HostPort
+			}
+		}
+		return out
+	}
+	current := bindings(ports)
+	changes := map[string]string{}
+	for container, from := range bindings(previous) {
+		if to := current[container]; from > 0 && to > 0 && from != to {
+			changes[fmt.Sprintf("127.0.0.1:%d", from)] = fmt.Sprintf("127.0.0.1:%d", to)
+		}
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	sites, err := websiteRepo.GetBy(websiteRepo.WithRuntimeID(old.ID), websiteRepo.WithType(constant.Runtime))
+	if err != nil {
+		return err
+	}
+	for _, site := range sites {
+		if next, ok := changes[site.Proxy]; ok {
+			err = errors.Join(err, syncWebsiteUpstream(site, next))
+		}
+	}
+	return err
 }
 
 func (r *RuntimeService) GetNodePackageRunScript(req request.NodePackageReq) ([]response.PackageScripts, error) {

@@ -154,14 +154,14 @@ func planWebsitePathAuthMigration(site model.Website) ([]pathAuthFileChange, err
 
 // prepareWebsitePathAuth edits the in-memory server only after all active
 // snippets and their credential associations have been recognized.
-func prepareWebsitePathAuth(site model.Website, server *components.Server) ([]pathAuthFileChange, bool, error) {
+func prepareWebsitePathAuth(site model.Website, server *components.Server, previous ...*components.Server) ([]pathAuthFileChange, bool, error) {
 	if !hasPathAuthInclude(server, site.Alias) {
 		return nil, false, nil
 	}
 	php := findServerPHPLocation(server)
 	// The site's existing PHP directive is authoritative. Migration does
 	// not select a new backend from the model.
-	configs, old, err := collectSyncedPathAuthConfigs(files.NewFileOp(), GetSitePath(site, SitePathAuthBasicDir), php != nil, "", server)
+	configs, old, err := collectSyncedPathAuthConfigs(files.NewFileOp(), GetSitePath(site, SitePathAuthBasicDir), php != nil, "", server, previous...)
 	if err != nil {
 		return nil, false, err
 	}

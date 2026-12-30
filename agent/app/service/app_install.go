@@ -29,7 +29,6 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
 	"github.com/1Panel-dev/1Panel/agent/utils/env"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
-	"github.com/1Panel-dev/1Panel/agent/utils/nginx"
 	"github.com/docker/docker/api/types/container"
 	"github.com/google/uuid"
 	"github.com/joho/godotenv"
@@ -514,7 +513,7 @@ func completeTrackedClusterStartup(t *task.Task, install *model.AppInstall) erro
 	return appInstallRepo.UpdateStatus(install, false)
 }
 
-func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, onFailure func(error)) error {
+func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, onFinish func(error)) error {
 	var taskType string
 	switch req.Operate {
 	case constant.Start:
@@ -597,11 +596,11 @@ func operateAppTask(install model.AppInstall, req request.AppInstalledOperate, o
 	)
 	go func() {
 		taskErr := operationTask.Execute()
-		if taskErr == nil {
+		if onFinish != nil {
+			onFinish(taskErr)
 			return
 		}
-		if onFailure != nil {
-			onFailure(taskErr)
+		if taskErr == nil {
 			return
 		}
 		install.Status = constant.StatusUpErr
@@ -817,58 +816,30 @@ func (a *AppInstallService) UpdateWithBeforeRestart(req request.AppInstalledUpda
 			return err
 		}
 	}
+	finish := func(taskErr error) {
+		if taskErr != nil {
+			restoreConfig(taskErr)
+			return
+		}
+		if hasAppInstallProxyPassChanged(&oldInstalled, &installed) {
+			if err := syncAppUpstreams(installed); err != nil {
+				global.LOG.Errorf("sync websites for app [%s]: %v", installed.Name, err)
+			}
+		}
+	}
 	if req.UseLifecycleScripts {
 		err = operateAppTask(installed, request.AppInstalledOperate{
 			InstallId:           installed.ID,
 			Operate:             constant.Restart,
 			TaskID:              req.TaskID,
 			UseLifecycleScripts: true,
-		}, restoreConfig)
+		}, finish)
 	} else {
-		err = rebuildApp(installed, req.TaskID, restoreConfig, nil)
+		err = rebuildApp(installed, req.TaskID, finish, nil)
 	}
 	if err != nil {
 		restoreConfig(err)
 		return err
-	}
-
-	proxyChanged := hasAppInstallProxyPassChanged(&oldInstalled, &installed)
-	currentProxy, currentProxyErr := getAppInstallProxyPass(&installed)
-	website, _ := websiteRepo.GetFirst(websiteRepo.WithAppInstallId(installed.ID))
-	if proxyChanged && website.ID != 0 && currentProxyErr == nil {
-		website.Proxy = currentProxy
-		if err := websiteRepo.SaveWithoutCtx(&website); err != nil {
-			global.LOG.Error(buserr.WithErr("ErrUpdateBuWebsite", err).Error())
-		}
-	}
-	if proxyChanged && website.ID != 0 && website.Status == constant.StatusRunning && currentProxyErr == nil {
-		go func(website model.Website, proxy string) {
-			nginxInstall, err := getNginxFull(&website)
-			if err != nil {
-				global.LOG.Error(buserr.WithErr("ErrUpdateBuWebsite", err).Error())
-				return
-			}
-			config := nginxInstall.SiteConfig.Config
-			servers := config.FindServers()
-			if len(servers) == 0 {
-				global.LOG.Error(buserr.WithErr("ErrUpdateBuWebsite", errors.New("nginx config is not valid")).Error())
-				return
-			}
-			server := servers[0]
-			server.UpdateRootProxy([]string{proxy})
-
-			if err := nginx.WriteConfig(config, nginx.IndentedStyle); err != nil {
-				global.LOG.Error(buserr.WithErr("ErrUpdateBuWebsite", err).Error())
-				return
-			}
-			if err := nginxCheckAndReload(nginxInstall.SiteConfig.OldContent, config.FilePath, nginxInstall.Install.ContainerName); err != nil {
-				global.LOG.Error(buserr.WithErr("ErrUpdateBuWebsite", err).Error())
-				return
-			}
-		}(website, currentProxy)
-	}
-	if proxyChanged && website.ID != 0 && currentProxyErr != nil {
-		global.LOG.Error(buserr.WithErr("ErrUpdateBuWebsite", currentProxyErr).Error())
 	}
 	return nil
 }
