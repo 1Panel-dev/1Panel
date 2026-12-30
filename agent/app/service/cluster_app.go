@@ -180,13 +180,9 @@ func clusterInstallDiagnosticRedactor(installEnv string, containerEnv []string) 
 		if value == "" {
 			return
 		}
-		key = strings.ToUpper(key)
-		for _, marker := range []string{"PASSWORD", "PASSWD", "_PWD", "SECRET", "TOKEN", "API_KEY", "PRIVATE_KEY", "_AUTH", "COOKIE"} {
-			if strings.Contains(key, marker) {
-				encoded, _ := json.Marshal(value)
-				secrets = append(secrets, value, url.QueryEscape(value), url.PathEscape(value), string(encoded[1:len(encoded)-1]))
-				return
-			}
+		if isSensitiveAppEnvKey(key) {
+			encoded, _ := json.Marshal(value)
+			secrets = append(secrets, value, url.QueryEscape(value), url.PathEscape(value), string(encoded[1:len(encoded)-1]))
 		}
 	}
 	var params map[string]any
