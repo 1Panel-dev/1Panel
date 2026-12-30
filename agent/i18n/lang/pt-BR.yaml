@@ -1,4 +1,6 @@
 # erros básicos
+ErrBackupDiskSpace: 'Gravação do backup interrompida por falta de espaço ou cota em {{ .path }} (disponível: {{ .available }}, reserva: {{ .reserve }}{{ if .required }}, gravação: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: 'Não foi possível verificar o espaço disponível para o backup em {{ .path }}'
 ErrInvalidParams: 'Requisição inválida{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'Formato inválido dos argumentos personalizados do MCP'
 ErrMcpGatewayArgsConflict: 'O argumento {{ .name }} é gerenciado pelo 1Panel e não pode ser definido nos argumentos personalizados'

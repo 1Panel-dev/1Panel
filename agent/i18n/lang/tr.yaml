@@ -1,4 +1,6 @@
 # temel hatalar
+ErrBackupDiskSpace: 'Yedek yazımı durduruldu: {{ .path }} için alan veya kota yetersiz (boş: {{ .available }}, ayrılacak: {{ .reserve }}{{ if .required }}, yazılacak: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: '{{ .path }} için kullanılabilir yedekleme alanı denetlenemedi'
 ErrInvalidParams: 'İstek geçersiz{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'MCP özel bağımsız değişken biçimi geçersiz'
 ErrMcpGatewayArgsConflict: '{{ .name }} bağımsız değişkeni 1Panel tarafından yönetilir ve özel bağımsız değişkenlerde ayarlanamaz'

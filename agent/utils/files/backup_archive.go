@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -155,7 +156,11 @@ func backupSources(ctx context.Context, paths []string, dst string, excludes []s
 			}
 		}
 		if info.Mode().IsRegular() {
-			inputs.fileBytes += uint64(info.Size())
+			if size := uint64(info.Size()); size > math.MaxUint64-inputs.fileBytes {
+				inputs.fileBytes = math.MaxUint64
+			} else {
+				inputs.fileBytes += size
+			}
 		}
 		dir := filepath.Dir(src)
 		if firstDir == "" {
@@ -267,7 +272,7 @@ func BackupArchive(ctx context.Context, sources []string, dst, secret, exclusion
 			return compressEntries(ctx, kind, sources, dst, true)
 		}
 		if len(excludes) == 0 {
-			if err := checkBackupSpace(dir, inputs.fileBytes); err != nil {
+			if err := checkBackupInput(ctx, dir, inputs.fileBytes); err != nil {
 				return err
 			}
 		}
@@ -290,7 +295,7 @@ func compressStagedEntries(ctx context.Context, kind CompressType, dst string, a
 		cmd.PipeCommand{Name: "tar", Args: append([]string{"-cf", "-"}, args...), IgnoreExit1: true},
 		cmd.PipeCommand{Name: "tar", Args: []string{"-xf", "-", "-C", stage}},
 	)
-	if err != nil {
+	if err = checkBackupOutput(ctx, stage, err); err != nil {
 		return err
 	}
 	entries, err := os.ReadDir(stage)
@@ -314,7 +319,7 @@ func atomicArchive(ctx context.Context, kind CompressType, dst string, write fun
 	}
 	defer os.RemoveAll(temp)
 	output := filepath.Join(temp, "archive."+string(kind))
-	if err = write(output); err != nil {
+	if err = checkBackupOutput(ctx, temp, write(output)); err != nil {
 		return err
 	}
 	if ctx != nil && ctx.Err() != nil {

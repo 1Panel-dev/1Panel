@@ -1,4 +1,6 @@
 # 基础错误
+ErrBackupDiskSpace: '磁盘空间或配额不足，已停止写入备份（路径：{{ .path }}，可用：{{ .available }}，需保留：{{ .reserve }}{{ if .required }}，待写入：{{ .required }}{{ end }}）'
+ErrBackupDiskSpaceCheck: '无法检查备份路径 {{ .path }} 的可用空间'
 ErrInvalidParams: "参数错误{{ if .detail }}: {{ .detail }}{{ end }}"
 ErrMcpGatewayArgsParse: "MCP 自定义参数格式错误"
 ErrMcpGatewayArgsConflict: "参数 {{ .name }} 由 1Panel 管理，不能在自定义参数中设置"

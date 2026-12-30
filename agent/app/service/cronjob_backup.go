@@ -289,19 +289,25 @@ func (u *CronjobService) scheduleArchive(job model.Cronjob, t *task.Task, label,
 			defer cancel()
 		}
 		base := path.Join(global.Dir.LocalBackupDir, "tmp", job.Type)
-		if err := os.MkdirAll(base, 0700); err != nil {
-			return err
-		}
-		tmp, err := os.MkdirTemp(base, ".archive-")
+		var tmp string
+		err := watchBackupSpace(ctx, base, 0, func(ctx context.Context) error {
+			if err := os.MkdirAll(base, 0700); err != nil {
+				return err
+			}
+			var err error
+			tmp, err = os.MkdirTemp(base, ".archive-")
+			if err != nil {
+				return err
+			}
+			return write(ctx, path.Join(tmp, path.Base(dst)))
+		})
 		if err != nil {
+			if tmp != "" {
+				removeArchiveTemp(tmp)
+			}
 			return err
 		}
-		defer os.RemoveAll(tmp)
-		src := path.Join(tmp, path.Base(dst))
-		if err := write(ctx, src); err != nil {
-			return err
-		}
-		record, err := uploadScheduledArchive(ctx, attempt, job, maps.Clone(clients), src, dst)
+		record, err := uploadScheduledArchive(ctx, attempt, job, maps.Clone(clients), tmp, dst)
 		if err != nil {
 			return err
 		}
@@ -313,45 +319,51 @@ func (u *CronjobService) scheduleArchive(job model.Cronjob, t *task.Task, label,
 	return nil
 }
 
+func removeArchiveTemp(dir string) {
+	if err := os.RemoveAll(dir); err != nil {
+		global.LOG.Errorf("Failed to remove backup staging directory %s: %v", dir, err)
+	}
+}
+
 // Each execution owns a UUID-qualified object name. Roll back only uploads
 // acknowledged by this attempt, never every account configured on the job.
-func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob, accounts map[string]backupClientHelper, src, dst string) (model.BackupRecord, error) {
+func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob, accounts map[string]backupClientHelper, tmp, dst string) (model.BackupRecord, error) {
 	var record model.BackupRecord
+	src := path.Join(tmp, path.Base(dst))
 	// Publish local copies from a private directory on the destination
 	// filesystem. A canceled cp must not leave a partial file for the retry.
-	localTargets := make(map[string]string)
+	localTargets := make(map[string]*scheduledLocal)
 	for id, account := range accounts {
 		if !account.isOk || account.accountType != constant.Local {
 			continue
 		}
-		target := path.Join(account.backupPath, dst)
-		if err := os.MkdirAll(path.Dir(target), 0700); err != nil {
-			account.isOk, account.message = false, err.Error()
-		} else if _, err := os.Lstat(target); !os.IsNotExist(err) {
-			account.isOk, account.message = false, fmt.Sprintf("backup destination unavailable: %s", target)
-		} else if temp, err := os.MkdirTemp(path.Dir(target), ".upload-"); err != nil {
-			account.isOk, account.message = false, err.Error()
-		} else {
-			defer os.RemoveAll(temp)
-			localTargets[id] = target
-			account.backupPath = temp
-		}
+		localTargets[id] = &scheduledLocal{CloudStorageClient: account.client}
+		account.client = localTargets[id]
 		accounts[id] = account
 	}
 	confirmed, err := uploadBackupAccounts(ctx, *t, accounts, src, dst, job.SourceAccountIDs, job.DownloadAccountID, job.RetryTimes, false, false)
+	removeArchiveTemp(tmp)
 	var uploaded []string
 	for _, id := range confirmed {
 		account := accounts[id]
-		if target, local := localTargets[id]; local {
+		if local := localTargets[id]; local != nil {
 			if err != nil || ctx.Err() != nil {
 				continue
 			}
-			if publishErr := os.Rename(path.Join(account.backupPath, dst), target); publishErr != nil {
+			target := path.Join(account.backupPath, dst)
+			if publishErr := os.Rename(path.Join(local.temp, path.Base(dst)), target); publishErr != nil {
+				publishErr = checkArchiveSpace(path.Dir(target), 0, publishErr)
 				t.Logf("Failed to publish backup %s: %v", target, publishErr)
+				if id == fmt.Sprint(job.DownloadAccountID) {
+					err = publishErr
+				}
 				continue
 			}
 		}
 		uploaded = append(uploaded, id)
+	}
+	for _, local := range localTargets {
+		local.cleanup()
 	}
 	if err == nil {
 		err = ctx.Err()
@@ -368,18 +380,24 @@ func uploadScheduledArchive(ctx context.Context, t *task.Task, job model.Cronjob
 		err = backupRepo.CreateRecord(&record)
 	}
 	if err != nil {
+		// Remote DELETE can block for the entire cleanup timeout.
 		for _, id := range uploaded {
+			if localTargets[id] != nil {
+				target := path.Join(accounts[id].backupPath, dst)
+				if cleanupErr := os.Remove(target); cleanupErr != nil {
+					t.Logf("Failed to remove unrecorded backup %s: %v", target, cleanupErr)
+				}
+			}
+		}
+		for _, id := range uploaded {
+			if localTargets[id] != nil {
+				continue
+			}
 			account := accounts[id]
 			target := path.Join(account.backupPath, dst)
-			var cleanupErr error
-			if local, ok := localTargets[id]; ok {
-				target = local
-				cleanupErr = os.Remove(target)
-			} else {
-				cleanupCtx, cancel := context.WithTimeout(context.Background(), cronjobCleanupTimeout)
-				_, cleanupErr = cloud_storage.DeleteWithContext(cleanupCtx, account.client, target)
-				cancel()
-			}
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), cronjobCleanupTimeout)
+			_, cleanupErr := cloud_storage.DeleteWithContext(cleanupCtx, account.client, target)
+			cancel()
 			if cleanupErr != nil {
 				t.Logf("Failed to remove unrecorded backup %s on account %s: %v", target, id, cleanupErr)
 			}
@@ -511,7 +529,7 @@ func handleBackupLogs(ctx context.Context, taskItem *task.Task, targetDir, fileN
 	if err := os.Mkdir(targetDir, 0700); err != nil {
 		return err
 	}
-	defer os.RemoveAll(targetDir)
+	defer removeArchiveTemp(targetDir)
 	websites, err := websiteRepo.List()
 	if err != nil {
 		return err

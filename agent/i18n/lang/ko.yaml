@@ -1,4 +1,6 @@
 # 기본 오류
+ErrBackupDiskSpace: '공간 또는 할당량 부족으로 백업 쓰기를 중단했습니다 ({{ .path }}, 사용 가능: {{ .available }}, 확보할 공간: {{ .reserve }}{{ if .required }}, 쓰기: {{ .required }}{{ end }})'
+ErrBackupDiskSpaceCheck: '백업 경로 {{ .path }}의 여유 공간을 확인할 수 없습니다'
 ErrInvalidParams: '잘못된 요청{{ if .detail }}: {{ .detail }}{{ end }}'
 ErrMcpGatewayArgsParse: 'MCP 사용자 지정 인수 형식이 잘못되었습니다'
 ErrMcpGatewayArgsConflict: '{{ .name }} 인수는 1Panel에서 관리하므로 사용자 지정 인수에 설정할 수 없습니다'
