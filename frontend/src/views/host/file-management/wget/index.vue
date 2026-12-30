@@ -13,14 +13,24 @@
             </el-form-item>
             <el-form-item :label="$t('file.wgetDownloadMethod')">
                 <el-select
-                    :model-value="addForm.isShare"
+                    :model-value="downloadMethod"
                     class="w-full"
                     :disabled="preferenceSaving || loading"
-                    @change="handleShareChange"
+                    @change="handleMethodChange"
                 >
-                    <el-option :label="$t('file.wgetDirectLink')" :value="false" />
-                    <el-option :label="$t('file.wgetShareLink')" :value="true" />
+                    <el-option :label="$t('file.wgetDirectLink')" value="direct" />
+                    <el-option :label="$t('file.wgetShareLink')" value="share" />
+                    <el-option label="Basic Auth" value="basic" />
+                    <el-option label="Bearer Token" value="bearer" />
                 </el-select>
+                <el-text
+                    v-if="addForm.authType && (downloadUrl?.protocol === 'http:' || addForm.ignoreCertificate)"
+                    class="w-full"
+                    type="warning"
+                    size="small"
+                >
+                    {{ $t('file.wgetAuthInsecure') }}
+                </el-text>
             </el-form-item>
             <el-form-item v-if="addForm.isShare" :label="$t('file.wgetSharePassword')">
                 <el-input
@@ -30,6 +40,17 @@
                     autocomplete="new-password"
                     :placeholder="$t('file.wgetSharePasswordPlaceholder')"
                 />
+            </el-form-item>
+            <template v-else-if="addForm.authType === 'basic'">
+                <el-form-item :label="$t('commons.login.username')" prop="username">
+                    <el-input v-model="addForm.username" autocomplete="off" />
+                </el-form-item>
+                <el-form-item :label="$t('commons.login.password')" prop="password">
+                    <el-input v-model="addForm.password" type="password" show-password autocomplete="new-password" />
+                </el-form-item>
+            </template>
+            <el-form-item v-else-if="addForm.authType === 'bearer'" label="Token" prop="token">
+                <el-input v-model="addForm.token" type="password" show-password autocomplete="new-password" />
             </el-form-item>
             <el-form-item :label="$t('file.path')" prop="path">
                 <el-input v-model="addForm.path">
@@ -90,11 +111,13 @@
 </template>
 
 <script lang="ts" setup>
+import type { File } from '@/api/interface/file';
 import { getFileDownloadPreference, updateFileDownloadPreference, wgetFile } from '@/api/modules/files';
+import { useGlobalStore } from '@/composables/useGlobalStore';
 import { Rules } from '@/global/form-rules';
 import i18n from '@/lang';
 import { FormInstance, FormRules } from 'element-plus';
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import FileList from '@/components/file-list/index.vue';
 import { MsgSuccess } from '@/utils/message';
 import { getFilenameFromUrl, getFileSharePasswordFromHash, removeFileSharePasswordFromHash } from '@/utils/file';
@@ -103,6 +126,8 @@ interface WgetProps {
     path: string;
     isAppendOnly?: boolean;
 }
+
+type DownloadMethod = 'direct' | 'share' | NonNullable<File.FileWget['authType']>;
 
 const fileForm = ref<FormInstance>();
 const loading = ref(false);
@@ -116,6 +141,7 @@ const isAppendOnly = ref(false);
 let open = ref(false);
 let submitData = ref(false);
 const fileRef = ref();
+const { currentNode } = useGlobalStore();
 
 const shareDownloadPath = '/api/v2/files/share/download';
 const sharePagePath = /^\/s\/[a-zA-Z0-9]{10,16}\/?$/;
@@ -138,6 +164,9 @@ const validateWgetUrl = (_rule: unknown, value: string, callback: (e?: Error) =>
     const url = parseDownloadUrl(value);
     if (!url) return callback(new Error(i18n.global.t('file.wgetUrlInvalid')));
     if (addForm.isShare && !isValidShareLink(url)) return callback(new Error(i18n.global.t('file.shareInvalid')));
+    if (addForm.authType && (url.username || url.password)) {
+        return callback(new Error(i18n.global.t('file.wgetAuthUrlConflict')));
+    }
     callback();
 };
 
@@ -145,12 +174,30 @@ const rules = reactive<FormRules>({
     name: [Rules.requiredInput],
     path: [Rules.requiredInput],
     url: [Rules.requiredInput, { validator: validateWgetUrl, trigger: 'blur' }],
+    username: [
+        Rules.requiredInput,
+        { pattern: /^(?!\s*$)[^:]+$/, message: i18n.global.t('file.wgetUsernameInvalid'), trigger: 'blur' },
+    ],
+    password: [Rules.requiredInput],
+    token: [
+        {
+            required: true,
+            transform: (value: string) => value.trim(),
+            pattern: /^[!-~]+$/,
+            message: i18n.global.t('file.wgetTokenInvalid'),
+            trigger: 'blur',
+        },
+    ],
 });
 
 const addForm = reactive({
     url: '',
     path: '',
     name: '',
+    authType: undefined as File.FileWget['authType'],
+    username: '',
+    password: '',
+    token: '',
     ignoreCertificate: false,
     useProxy: false,
     useServerFilename: false,
@@ -160,13 +207,26 @@ const addForm = reactive({
 
 const em = defineEmits(['close']);
 
+const downloadMethod = computed<DownloadMethod>(() => (addForm.isShare ? 'share' : (addForm.authType ?? 'direct')));
+const downloadUrl = computed(() => parseDownloadUrl(addForm.url));
+
+const clearCredentials = () => {
+    addForm.sharePassword = undefined;
+    addForm.username = '';
+    addForm.password = '';
+    addForm.token = '';
+};
+
+watch([() => addForm.authType, () => downloadUrl.value?.origin, currentNode], clearCredentials, { flush: 'sync' });
+
 const handleClose = () => {
     preferenceToken++;
     addForm.isShare = false;
-    addForm.sharePassword = undefined;
     if (fileForm.value) {
         fileForm.value.resetFields();
     }
+    clearCredentials();
+    addForm.authType = undefined;
     open.value = false;
     em('close', submitData.value);
 };
@@ -182,10 +242,21 @@ const submit = async (formEl: FormInstance | undefined) => {
             return;
         }
         loading.value = true;
+        const { authType, username, password, token, ...download } = addForm;
+        const params: File.FileWget = download;
         // The API still requires a fallback name when the server supplies the filename.
-        const needsFallback = addForm.useServerFilename && (addForm.isShare || !addForm.name.trim());
-        const params = needsFallback ? { ...addForm, name: 'download' } : addForm;
-        wgetFile(params)
+        if (params.useServerFilename && (params.isShare || !params.name.trim())) {
+            params.name = 'download';
+        }
+        if (authType === 'basic') {
+            params.authType = authType;
+            params.username = username;
+            params.password = password;
+        } else if (authType === 'bearer') {
+            params.authType = authType;
+            params.token = token.trim();
+        }
+        wgetFile(params, currentNode.value)
             .then(() => {
                 MsgSuccess(i18n.global.t('file.downloadStart'));
                 submitData.value = true;
@@ -231,9 +302,13 @@ const handleUrlInput = (url: string) => {
     }
 };
 
-const handleShareChange = (isShare: boolean) => {
-    manualShareMode = isShare;
-    handleUrlInput(addForm.url);
+const handleMethodChange = (method: DownloadMethod) => {
+    manualShareMode = method === 'share';
+    addForm.authType = method === 'basic' || method === 'bearer' ? method : undefined;
+    if (manualShareMode !== addForm.isShare) {
+        handleUrlInput(addForm.url);
+    }
+    fileForm.value?.clearValidate('url');
 };
 
 const saveServerFilenamePreference = async () => {
@@ -256,6 +331,8 @@ const saveServerFilenamePreference = async () => {
 
 const acceptParams = async (props: WgetProps) => {
     const token = ++preferenceToken;
+    clearCredentials();
+    addForm.authType = undefined;
     addForm.path = props.path;
     addForm.name = '';
     isAppendOnly.value = Boolean(props.isAppendOnly);
@@ -265,7 +342,6 @@ const acceptParams = async (props: WgetProps) => {
     addForm.useProxy = false;
     manualShareMode = undefined;
     addForm.isShare = false;
-    addForm.sharePassword = undefined;
     addForm.useServerFilename = false;
     savedServerFilename = false;
     preferenceReady.value = false;

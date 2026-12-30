@@ -216,6 +216,10 @@ export namespace File {
         path: string;
         name: string;
         url: string;
+        authType?: 'basic' | 'bearer';
+        username?: string;
+        password?: string;
+        token?: string;
         ignoreCertificate?: boolean;
         useProxy?: boolean;
         useServerFilename?: boolean;

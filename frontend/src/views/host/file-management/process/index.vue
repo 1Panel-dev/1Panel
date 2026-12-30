@@ -16,7 +16,9 @@
                             <div class="text-gray-500">
                                 {{ getStatusText(value) }}
                             </div>
-                            <div v-if="value.error" class="text-red-500 break-all">{{ value.error }}</div>
+                            <div v-if="value.error" class="text-red-500 break-all">
+                                {{ getDownloadError(value.error) }}
+                            </div>
                         </div>
                     </div>
 
@@ -134,6 +136,18 @@ const onOpenProcess = () => {
     sendProgressRequest();
     sendMsg();
 };
+const getDownloadError = (error: string) => {
+    switch (error) {
+        case 'remote download returned HTTP 401':
+            return i18n.global.t('file.downloadAuthFailed');
+        case 'remote download returned HTTP 403':
+            return i18n.global.t('file.downloadForbidden');
+        case 'remote download returned HTTP 404':
+            return i18n.global.t('file.downloadNotFound');
+        default:
+            return error;
+    }
+};
 const onMessage = async (message: any) => {
     const token = initProcessToken;
     let processes: DownloadProcess[];
@@ -156,10 +170,10 @@ const onMessage = async (message: any) => {
             failures.forEach((value) => reportedFailures.add(value.key));
             MsgError(
                 failures
-                    .map((value) =>
-                        i18n.global.t(value.error ? 'file.downloadFailureDetail' : 'file.downloadFailed', {
-                            error: value.error,
-                        }),
+                    .map(({ error }) =>
+                        error
+                            ? i18n.global.t('file.downloadFailureDetail', { error: getDownloadError(error) })
+                            : i18n.global.t('file.downloadFailed'),
                     )
                     .join('\n'),
             );

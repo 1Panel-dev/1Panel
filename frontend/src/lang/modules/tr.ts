@@ -3183,7 +3183,8 @@ const message = {
         websiteTimeInvalid:
             'Başlatma ve durdurma zamanlarını seçin; başlatma zamanı durdurma zamanından önce olmalıdır',
         cutWebsiteLog: 'Website log döndürme',
-        disableBackupEncryption: 'Bu biçim şifrelemeyi desteklemiyor. Devam ederseniz parola silinecek ve kaydettikten sonra yeni yedekler şifrelenmeyecek. Devam edilsin mi?',
+        disableBackupEncryption:
+            'Bu biçim şifrelemeyi desteklemiyor. Devam ederseniz parola silinecek ve kaydettikten sonra yeni yedekler şifrelenmeyecek. Devam edilsin mi?',
         cutWebsiteLogHelper: 'Döndürülen log dosyaları 1Panel yedek dizinine yedeklenecektir.',
         syncIpGroup: 'WAF IP gruplarını senkronize et',
         syncIpGroupHelper: 'WAF kara/beyaz listelerinde kullanılan uzak IP gruplarını senkronize eder',
@@ -3824,6 +3825,9 @@ const message = {
         downloadSuccess: 'Başarıyla indirildi',
         downloadFailed: 'İndirme başarısız',
         downloadFailureDetail: 'İndirme başarısız: {error}',
+        downloadAuthFailed: 'Kimlik doğrulama başarısız oldu. Kimlik bilgilerinizi kontrol edin.',
+        downloadForbidden: 'Bu kaynağa erişim izniniz yok.',
+        downloadNotFound: 'Uzak dosya bulunamadı.',
         theme: 'Tema',
         language: 'Dil',
         eol: 'Satır sonu',
@@ -3949,6 +3953,10 @@ const message = {
         ignoreCertificate: 'Güvensiz sunucu bağlantılarına izin ver',
         ignoreCertificateHelper:
             'Güvensiz sunucu bağlantılarına izin vermek, veri sızıntısına veya değiştirilmesine yol açabilir. Bu seçeneği yalnızca indirme kaynağına güvendiğinizde kullanın.',
+        wgetAuthUrlConflict: 'Kullanıcı adını ve parolayı indirme adresinden kaldırın.',
+        wgetUsernameInvalid: 'İki nokta üst üste içermeyen bir kullanıcı adı girin.',
+        wgetTokenInvalid: 'Boşluk içermeyen, görünür ASCII karakterlerinden oluşan bir belirteç girin.',
+        wgetAuthInsecure: 'Kimlik bilgilerinizi korumak için HTTPS kullanın ve sunucu sertifikasını doğrulayın.',
         useProxy: 'Proxy ile indir',
         useProxyHelper: 'Uzak indirme URL’sine erişmek için panel ayarlarındaki proxy sunucusunu kullanır',
         uploadOverLimit: 'Dosya sayısı 1000’i aşıyor! Lütfen sıkıştırıp yükleyin',
