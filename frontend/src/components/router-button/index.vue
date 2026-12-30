@@ -210,8 +210,11 @@ function loadExpiresAlert() {
 }
 
 function goXpack() {
-    if (isIntl.value && !isEnterprise.value) {
-        window.open('https://1panel.hk/pricing', '_blank', 'noopener,noreferrer');
+    if (isIntl.value) {
+        const url = isEnterprise.value
+            ? 'https://1panel.pro/enterprise-edition'
+            : 'https://1panel.pro/pro-edition';
+        window.open(url, '_blank', 'noopener,noreferrer');
         return;
     }
     const url = isEnterprise.value ? 'https://1panel.cn/enterprise.html' : 'https://www.lxware.cn/1panel';
