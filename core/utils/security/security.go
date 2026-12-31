@@ -216,6 +216,9 @@ func checkSession(c *gin.Context) bool {
 }
 
 func CloseDirectly(c *gin.Context) {
+	if c.Request.ProtoMajor >= 2 {
+		panic(http.ErrAbortHandler)
+	}
 	hijacker, ok := c.Writer.(http.Hijacker)
 	if !ok {
 		c.AbortWithStatus(http.StatusForbidden)

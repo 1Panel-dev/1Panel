@@ -95,6 +95,7 @@ func Routers() *gin.Engine {
 
 	Router.Use(middleware.FrontendFallback())
 	Router.Use(middleware.WebSocketOriginGuard())
+	Router.Use(middleware.LoginEntranceGuard)
 	Router.Use(middleware.GlobalLoading())
 	Router.Use(xpack.AuthProvider.CoreAPIAuthMiddleware())
 	Router.Use(middleware.LimitLanguageBody)

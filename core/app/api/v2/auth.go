@@ -1,7 +1,6 @@
 package v2
 
 import (
-	"encoding/base64"
 	"net/http"
 
 	"github.com/1Panel-dev/1Panel/core/app/api/v2/helper"
@@ -15,6 +14,7 @@ import (
 	initauth "github.com/1Panel-dev/1Panel/core/init/auth"
 	"github.com/1Panel-dev/1Panel/core/utils/captcha"
 	"github.com/1Panel-dev/1Panel/core/utils/common"
+	"github.com/1Panel-dev/1Panel/core/utils/security"
 	"github.com/1Panel-dev/1Panel/core/utils/xpack"
 	"github.com/gin-gonic/gin"
 )
@@ -24,7 +24,7 @@ type BaseApi struct{}
 // @Tags Auth
 // @Summary User login
 // @Accept json
-// @Param EntranceCode header string true "安全入口 base64 加密串"
+// @Param EntranceCode header string false "安全入口 Base64 编码，未提供时读取 SecurityEntrance Cookie"
 // @Param request body dto.Login true "request"
 // @Success 200 {object} dto.UserLoginInfo
 // @Router /core/auth/login [post]
@@ -47,23 +47,15 @@ func (b *BaseApi) Login(c *gin.Context) {
 		}
 	}
 
-	entranceItem := c.Request.Header.Get("EntranceCode")
-	var entrance []byte
-	if len(entranceItem) != 0 {
-		entrance, _ = base64.StdEncoding.DecodeString(entranceItem)
-	}
-	if len(entrance) == 0 {
-		cookieValue, err := c.Cookie("SecurityEntrance")
-		if err == nil {
-			entrance, _ = base64.StdEncoding.DecodeString(cookieValue)
-		}
-	}
-
-	user, msgKey, err := xpack.AuthProvider.Login(c, req, string(entrance))
+	user, msgKey, err := xpack.AuthProvider.Login(c, req, appauth.EntranceFromRequest(c))
 	if user == nil || user.MfaStatus != constant.StatusEnable {
 		go saveLoginLogs(snapshotLoginLog(c, req.Name, wrapLoginErr(msgKey, err)))
 	}
-	if msgKey == "ErrAuth" || msgKey == "ErrEntrance" || msgKey == "ErrNoneNode" {
+	if msgKey == "ErrEntrance" {
+		security.HandleNotSecurity(c, "")
+		return
+	}
+	if msgKey == "ErrAuth" || msgKey == "ErrNoneNode" {
 		if msgKey == "ErrAuth" {
 			global.IPTracker.RecordFailure(ip)
 			global.IPTracker.SetNeedCaptcha(ip)
@@ -86,10 +78,10 @@ func (b *BaseApi) Login(c *gin.Context) {
 // @Tags Auth
 // @Summary User login with mfa
 // @Accept json
+// @Param EntranceCode header string false "安全入口 Base64 编码，未提供时读取 SecurityEntrance Cookie"
 // @Param request body dto.MFALogin true "request"
 // @Success 200 {object} dto.UserLoginInfo
 // @Router /core/auth/mfalogin [post]
-// @Header 200 {string} EntranceCode "安全入口"
 func (b *BaseApi) MFALogin(c *gin.Context) {
 	var req dto.MFALogin
 	if err := helper.CheckBindAndValidate(&req, c); err != nil {
@@ -101,14 +93,12 @@ func (b *BaseApi) MFALogin(c *gin.Context) {
 		return
 	}
 
-	entranceItem := c.Request.Header.Get("EntranceCode")
-	var entrance []byte
-	if len(entranceItem) != 0 {
-		entrance, _ = base64.StdEncoding.DecodeString(entranceItem)
-	}
-
-	user, msgKey, err := xpack.AuthProvider.MFALogin(c, req, string(entrance))
+	user, msgKey, err := xpack.AuthProvider.MFALogin(c, req, appauth.EntranceFromRequest(c))
 	go saveLoginLogs(snapshotLoginLog(c, loginLogUserName(user, req.SessionID), wrapLoginErr(msgKey, err)))
+	if msgKey == "ErrEntrance" {
+		security.HandleNotSecurity(c, "")
+		return
+	}
 	if msgKey == "ErrNoneNode" {
 		helper.BadAuth(c, msgKey, err)
 		return
@@ -138,7 +128,7 @@ func (b *BaseApi) MFALogin(c *gin.Context) {
 // @Success 200 {object} dto.PasskeyBeginResponse
 // @Router /core/auth/passkey/begin [post]
 func (b *BaseApi) PasskeyBeginLogin(c *gin.Context) {
-	entrance := loadEntranceFromRequest(c)
+	entrance := appauth.EntranceFromRequest(c)
 	res, msgKey, err := xpack.AuthProvider.PasskeyBeginLogin(c, entrance)
 	if msgKey != "" {
 		if msgKey == "ErrEntrance" {
@@ -165,7 +155,7 @@ func (b *BaseApi) PasskeyBeginLogin(c *gin.Context) {
 // @Router /core/auth/passkey/finish [post]
 func (b *BaseApi) PasskeyFinishLogin(c *gin.Context) {
 	sessionID := c.GetHeader("Passkey-Session")
-	entrance := loadEntranceFromRequest(c)
+	entrance := appauth.EntranceFromRequest(c)
 	user, msgKey, err := xpack.AuthProvider.PasskeyFinishLogin(c, sessionID, entrance)
 	go saveLoginLogs(snapshotLoginLog(c, loginLogUserName(user, ""), wrapLoginErr(msgKey, err)))
 	if msgKey == "ErrAuth" || msgKey == "ErrEntrance" || msgKey == "ErrNoneNode" {
@@ -212,6 +202,7 @@ func (b *BaseApi) LogOut(c *gin.Context) {
 
 // @Tags Auth
 // @Summary Load captcha
+// @Param EntranceCode header string false "安全入口 Base64 编码，未提供时读取 SecurityEntrance Cookie"
 // @Success 200 {object} dto.CaptchaResponse
 // @Router /core/auth/captcha [get]
 func (b *BaseApi) Captcha(c *gin.Context) {
@@ -568,19 +559,4 @@ func wrapLoginErr(msgKey string, err error) error {
 		return buserr.New(msgKey)
 	}
 	return nil
-}
-
-func loadEntranceFromRequest(c *gin.Context) string {
-	entranceItem := c.Request.Header.Get("EntranceCode")
-	var entrance []byte
-	if len(entranceItem) != 0 {
-		entrance, _ = base64.StdEncoding.DecodeString(entranceItem)
-	}
-	if len(entrance) == 0 {
-		cookieValue, err := c.Cookie("SecurityEntrance")
-		if err == nil {
-			entrance, _ = base64.StdEncoding.DecodeString(cookieValue)
-		}
-	}
-	return string(entrance)
 }

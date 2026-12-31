@@ -69,7 +69,7 @@ func Login(c *gin.Context, info dto.Login, entrance string) (*dto.UserLoginInfo,
 
 func MFALogin(c *gin.Context, info dto.MFALogin, entrance string) (*dto.UserLoginInfo, string, error) {
 	name, errCode, err := VerifyMFALogin(c, info.SessionID, info.Code, entrance)
-	if errCode != "" {
+	if errCode != "" || err != nil {
 		return nil, errCode, err
 	}
 
@@ -138,7 +138,7 @@ func VerifyMFALogin(c *gin.Context, sessionID, code, entrance string) (string, s
 		return "", "ErrMFA", nil
 	}
 	if session.Entrance != entrance {
-		return "", "", buserr.New("ErrEntrance")
+		return "", "ErrEntrance", buserr.New("ErrEntrance")
 	}
 	mfaSecret, err := settingRepo.GetValueByKey("MFASecret")
 	if err != nil {
@@ -189,6 +189,18 @@ func SetSecurityEntranceCookie(c *gin.Context, entrance string) {
 		sslEnabled = setting.Value == constant.StatusEnable
 	}
 	c.SetCookie("SecurityEntrance", entranceValue, 0, "/", "", sslEnabled, true)
+}
+
+func EntranceFromRequest(c *gin.Context) string {
+	value := c.GetHeader("EntranceCode")
+	if value == "" {
+		value, _ = c.Cookie("SecurityEntrance")
+	}
+	entrance, err := base64.StdEncoding.DecodeString(value)
+	if err != nil {
+		return ""
+	}
+	return string(entrance)
 }
 
 func CheckEntrance(entrance string) error {

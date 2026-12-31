@@ -4,13 +4,25 @@ import (
 	"strconv"
 
 	"github.com/1Panel-dev/1Panel/core/app/api/v2/helper"
+	"github.com/1Panel-dev/1Panel/core/app/auth"
 	baseRepo "github.com/1Panel-dev/1Panel/core/app/repo"
 	"github.com/1Panel-dev/1Panel/core/buserr"
 	"github.com/1Panel-dev/1Panel/core/constant"
 	"github.com/1Panel-dev/1Panel/core/global"
 	psessionUtils "github.com/1Panel-dev/1Panel/core/init/session/psession"
+	"github.com/1Panel-dev/1Panel/core/utils/security"
 	"github.com/gin-gonic/gin"
 )
+
+func LoginEntranceGuard(c *gin.Context) {
+	switch c.FullPath() {
+	case "/api/v2/core/auth/login", "/api/v2/core/auth/mfalogin", "/api/v2/core/auth/captcha":
+		if err := auth.CheckEntrance(auth.EntranceFromRequest(c)); err != nil {
+			c.Abort()
+			security.HandleNotSecurity(c, "")
+		}
+	}
+}
 
 func SessionAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {

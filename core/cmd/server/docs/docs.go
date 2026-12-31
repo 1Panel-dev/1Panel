@@ -10738,6 +10738,14 @@ const docTemplate = `{
 		},
 		"/core/auth/captcha": {
 			"get": {
+				"parameters": [
+					{
+						"description": "安全入口 Base64 编码，未提供时读取 SecurityEntrance Cookie",
+						"in": "header",
+						"name": "EntranceCode",
+						"type": "string"
+					}
+				],
 				"responses": {
 					"200": {
 						"description": "OK",
@@ -10860,10 +10868,9 @@ const docTemplate = `{
 				],
 				"parameters": [
 					{
-						"description": "安全入口 base64 加密串",
+						"description": "安全入口 Base64 编码，未提供时读取 SecurityEntrance Cookie",
 						"in": "header",
 						"name": "EntranceCode",
-						"required": true,
 						"type": "string"
 					},
 					{
@@ -11029,6 +11036,12 @@ const docTemplate = `{
 				],
 				"parameters": [
 					{
+						"description": "安全入口 Base64 编码，未提供时读取 SecurityEntrance Cookie",
+						"in": "header",
+						"name": "EntranceCode",
+						"type": "string"
+					},
+					{
 						"description": "request",
 						"in": "body",
 						"name": "request",
@@ -11041,12 +11054,6 @@ const docTemplate = `{
 				"responses": {
 					"200": {
 						"description": "OK",
-						"headers": {
-							"EntranceCode": {
-								"description": "安全入口",
-								"type": "string"
-							}
-						},
 						"schema": {
 							"$ref": "#/definitions/dto.UserLoginInfo"
 						}
