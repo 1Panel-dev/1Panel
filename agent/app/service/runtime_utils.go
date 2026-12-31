@@ -145,6 +145,25 @@ func startRuntimeWithResult(runtime *model.Runtime) error {
 	return nil
 }
 
+func recreateRuntimeWithResult(runtime *model.Runtime) error {
+	err := runComposeCmdWithLog("up", runtime.GetComposePath(), runtime.GetLogPath(), "--force-recreate")
+	if err == nil {
+		err = SyncRuntimeContainerStatus(runtime)
+	}
+	if err != nil {
+		runtime.Status = constant.StatusError
+		runtime.Message = err.Error()
+		if saveErr := runtimeRepo.Save(runtime); saveErr != nil {
+			return fmt.Errorf("%w; save runtime status: %w", err, saveErr)
+		}
+		return err
+	}
+	if runtime.Status != constant.StatusRunning {
+		return fmt.Errorf("runtime %s did not reach running status: %s: %s", runtime.Name, runtime.Status, runtime.Message)
+	}
+	return nil
+}
+
 func reCreateRuntime(runtime *model.Runtime) {
 	var err error
 	defer func() {
@@ -191,8 +210,9 @@ func getComposeCmdWithEnv(composePath, operate, envFile string, projectName ...s
 	return cmd
 }
 
-func runComposeCmdWithLog(operate string, composePath string, logPath string) error {
+func runComposeCmdWithLog(operate string, composePath string, logPath string, extraArgs ...string) error {
 	cmd := getComposeCmd(composePath, operate)
+	cmd.Args = append(cmd.Args, extraArgs...)
 	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, constant.FilePerm)
 	if err != nil {
 		global.LOG.Errorf("Failed to open log file: %v", err)
