@@ -2,21 +2,16 @@ package postgresql
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
-	"net"
-	"net/url"
 	"time"
 
 	"github.com/1Panel-dev/1Panel/agent/buserr"
 	"github.com/1Panel-dev/1Panel/agent/utils/postgresql/client"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 type PostgresqlClient interface {
-	ExecSQL(command string, timeout uint) error
-	ExecSQLForRows(command string, timeout uint) ([]string, error)
+	client.UserClient
 	Create(info client.CreateInfo) error
 	CreateUser(info client.CreateInfo, withDeleteDB bool) error
 	Delete(info client.DeleteInfo) error
@@ -37,20 +32,20 @@ func NewPostgresqlClient(conn client.DBInfo) (PostgresqlClient, error) {
 	if len(conn.InitialDB) == 0 {
 		conn.InitialDB = conn.Username
 	}
-	connection := url.URL{Scheme: "postgres", User: url.UserPassword(conn.Username, conn.Password), Host: net.JoinHostPort(conn.Address, fmt.Sprint(conn.Port)), Path: "/" + conn.InitialDB, RawQuery: "sslmode=disable"}
-	db, err := sql.Open("pgx", connection.String())
+	db, err := client.OpenDatabase(conn.Address, conn.Port, conn.Username, conn.Password, conn.InitialDB)
 	if err != nil {
 		return nil, err
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(conn.Timeout)*time.Second)
 	defer cancel()
-	if err := db.PingContext(ctx); err != nil {
+	err = db.PingContext(ctx)
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		err = buserr.New("ErrExecTimeOut")
+	}
+	if err != nil {
 		_ = db.Close()
 		return nil, err
-	}
-	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return nil, buserr.New("ErrExecTimeOut")
 	}
 
 	return client.NewRemote(client.Remote{

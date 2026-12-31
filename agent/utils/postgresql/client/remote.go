@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
+	"net"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -333,6 +335,59 @@ func (r *Remote) SyncDB() ([]SyncDBInfo, error) {
 
 func (r *Remote) Close() {
 	_ = r.Client.Close()
+}
+
+func OpenDatabase(address string, port uint, user, password, database string) (*sql.DB, error) {
+	// pgx strips leading slashes from the URL path.
+	u := url.URL{
+		Scheme: "postgres", User: url.UserPassword(user, password),
+		Host:     net.JoinHostPort(address, fmt.Sprint(port)),
+		RawQuery: url.Values{"database": {database}, "sslmode": {"disable"}}.Encode(),
+	}
+	return sql.Open("pgx", u.String())
+}
+
+func (r *Remote) withDatabase(database string, timeout uint, run func(context.Context, *sql.Conn) error) error {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
+	defer cancel()
+	db, err := OpenDatabase(r.Address, r.Port, r.User, r.Password, database)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(0)
+	conn, err := db.Conn(ctx)
+	if err == nil {
+		defer conn.Close()
+		if err = conn.PingContext(ctx); err == nil {
+			err = run(ctx, conn)
+		}
+	}
+	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return buserr.New("ErrExecTimeOut")
+	}
+	return err
+}
+
+func (r *Remote) ExecSQLInDatabase(database, command string, timeout uint) error {
+	return r.withDatabase(database, timeout, func(ctx context.Context, conn *sql.Conn) error {
+		_, err := conn.ExecContext(ctx, command)
+		return err
+	})
+}
+
+func (r *Remote) ExecSQLForRowsInDatabase(database, command string, timeout uint) ([]string, error) {
+	var result []string
+	err := r.withDatabase(database, timeout, func(ctx context.Context, conn *sql.Conn) error {
+		rows, err := conn.QueryContext(ctx, command)
+		if err != nil {
+			return err
+		}
+		result, err = scanRows(rows)
+		return err
+	})
+	return result, err
 }
 
 func (r *Remote) ExecSQL(command string, timeout uint) error {
