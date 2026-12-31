@@ -47,6 +47,7 @@ class RequestHttp {
                     config.headers.CurrentNode = encodeURIComponent(String(config.headers.CurrentNode));
                 }
                 if (
+                    config.url === '/core/auth/captcha' ||
                     config.url === '/core/auth/login' ||
                     config.url === '/core/auth/mfalogin' ||
                     config.url === '/core/auth/passkey/begin' ||

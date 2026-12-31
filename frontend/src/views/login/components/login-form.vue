@@ -233,11 +233,20 @@
                             <el-col :span="12" v-if="!ignoreCaptcha">
                                 <img
                                     class="w-full h-10"
-                                    v-if="captcha.imagePath"
+                                    v-if="captcha"
                                     :src="captcha.imagePath"
                                     :alt="$t('commons.login.captchaHelper')"
                                     @click="loginVerify()"
                                 />
+                                <el-button
+                                    v-else
+                                    class="w-full"
+                                    :loading="captchaLoading || loading"
+                                    @keydown.enter.stop
+                                    @click="loginVerify()"
+                                >
+                                    {{ $t('commons.button.retry') }}
+                                </el-button>
                             </el-col>
                             <el-col :span="24" class="h-0.5">
                                 <span v-show="errCaptcha" class="input-error">
@@ -256,7 +265,7 @@
                                 class="w-full login-button"
                                 type="primary"
                                 size="default"
-                                :disabled="loginSettingsLoading"
+                                :disabled="loginDisabled"
                             >
                                 {{ $t('commons.button.login') }}
                             </el-button>
@@ -360,6 +369,7 @@
 <script setup lang="ts">
 import { applyPanelCacheSettings } from '@/utils/panel-cache';
 import { ref, reactive, onMounted, onBeforeUnmount, computed, nextTick } from 'vue';
+import type { AxiosError } from 'axios';
 import type { ElForm } from 'element-plus';
 import {
     loginApi,
@@ -456,7 +466,6 @@ const loginForm = reactive({
     name: '',
     password: '',
     captcha: '',
-    captchaID: '',
     authMethod: 'session',
     agreeLicense: false,
     language: 'zh',
@@ -499,11 +508,11 @@ const mfaLoginForm = reactive({
     authMethod: 'session',
 });
 
-const captcha = reactive({
-    captchaID: '',
-    imagePath: '',
-    captchaLength: 0,
-});
+const captcha = ref<LoginModel.ResCaptcha>();
+const captchaLoading = ref(false);
+const loginDisabled = computed(
+    () => loginSettingsLoading.value || (!ignoreCaptcha.value && (captchaLoading.value || !captcha.value)),
+);
 
 const loading = ref<boolean>(false);
 const mfaShow = ref<boolean>(false);
@@ -631,8 +640,19 @@ const handleLoginResult = async (result: LoginModel.ResLogin) => {
     await completeLogin(result);
 };
 
+const handleLoginRequestError = (error: AxiosError) => {
+    const status = error?.response?.status;
+    if (
+        [400, 401, 404, 408, 416, 503, 504].includes(status) ||
+        (error?.code === 'ERR_NETWORK' && window.navigator.onLine)
+    ) {
+        MsgError(i18n.t('commons.res.commonError'));
+    }
+    return null;
+};
+
 const login = (formEl: FormInstance | undefined) => {
-    if (!formEl || isLoggingIn || loginSettingsLoading.value) return;
+    if (!formEl || isLoggingIn || loginDisabled.value) return;
     errAuthInfo.value = false;
     errCaptcha.value = false;
     formEl.validate(async (valid) => {
@@ -647,11 +667,11 @@ const login = (formEl: FormInstance | undefined) => {
             }
             return;
         }
-        let requestLoginForm = {
+        const requestLoginForm = {
             name: loginForm.name,
             password: encryptPassword(loginForm.password),
             captcha: loginForm.captcha,
-            captchaID: captcha.captchaID,
+            captchaID: captcha.value?.captchaID || '',
             authMethod: 'session',
             authSource: loginSource.value,
             language: loginForm.language,
@@ -663,29 +683,40 @@ const login = (formEl: FormInstance | undefined) => {
         try {
             isLoggingIn = true;
             loading.value = true;
+            captcha.value = undefined;
+            loginForm.captcha = '';
             const res = await loginApi(requestLoginForm);
+            if (!res?.data) {
+                MsgError(i18n.t('commons.res.commonError'));
+                return;
+            }
             ignoreCaptcha.value = true;
             await handleLoginResult(res.data);
         } catch (res) {
-            if (res.code === 401) {
-                if (res.message === 'ErrCaptchaCode') {
-                    ignoreCaptcha.value = false;
-                    loginForm.captcha = '';
-                    errCaptcha.value = true;
-                    errAuthInfo.value = false;
+            if (typeof res?.code !== 'number') {
+                handleLoginRequestError(res);
+                if (
+                    requestLoginForm.captchaID &&
+                    (res?.code === 'ECONNABORTED' ||
+                        res?.code === 'ETIMEDOUT' ||
+                        [502, 503, 504, 524].includes(res?.response?.status))
+                ) {
                     loginVerify();
-                    return;
                 }
-                if (res.message === 'ErrAuth') {
-                    ignoreCaptcha.value = false;
-                    errCaptcha.value = false;
-                    errAuthInfo.value = true;
-                    loginVerify();
-                    return;
-                }
-                MsgError(res.message);
+                return;
             }
-            loginVerify();
+            if (res.code === 401) {
+                if (res.message === 'ErrCaptchaCode' || res.message === 'ErrAuth') {
+                    ignoreCaptcha.value = false;
+                    errCaptcha.value = res.message === 'ErrCaptchaCode';
+                    errAuthInfo.value = res.message === 'ErrAuth';
+                } else {
+                    MsgError(res.message);
+                }
+            }
+            if (!ignoreCaptcha.value) {
+                loginVerify();
+            }
         } finally {
             isLoggingIn = false;
             loading.value = false;
@@ -700,9 +731,15 @@ const mfaLogin = async (auto: boolean) => {
         try {
             errMfaInfo.value = false;
             const res = await mfaLoginApi(mfaLoginForm);
+            if (!res?.data) {
+                MsgError(i18n.t('commons.res.commonError'));
+                return;
+            }
             await completeLogin(res.data);
         } catch (res) {
-            if (res.code === 401) {
+            if (typeof res?.code !== 'number') {
+                handleLoginRequestError(res);
+            } else if (res.code === 401) {
                 if (res.message === 'ErrCaptchaCode') {
                     ignoreCaptcha.value = false;
                     mfaLoginForm.code = '';
@@ -716,10 +753,7 @@ const mfaLogin = async (auto: boolean) => {
                 } else if (res.message) {
                     MsgError(res.message);
                 }
-                isLoggingIn = false;
-                return;
             }
-            loginVerify();
         } finally {
             isLoggingIn = false;
         }
@@ -906,10 +940,17 @@ const buildPasskeyAssertion = (credential: PublicKeyCredential) => {
 };
 
 const loginVerify = async () => {
-    const res = await getCaptcha();
-    captcha.imagePath = res.data.imagePath ? res.data.imagePath : '';
-    captcha.captchaID = res.data.captchaID ? res.data.captchaID : '';
-    captcha.captchaLength = res.data.captchaLength ? res.data.captchaLength : 0;
+    if (captchaLoading.value) return;
+    captchaLoading.value = true;
+    const res = await getCaptcha().catch(handleLoginRequestError);
+    captchaLoading.value = false;
+    if (!res) return;
+    if (!res.data?.imagePath || !res.data.captchaID) {
+        MsgError(i18n.t('commons.login.imageLoadError'));
+        return;
+    }
+    captcha.value = res.data;
+    loginForm.captcha = '';
 };
 
 const getSetting = async () => {
@@ -1011,9 +1052,6 @@ onMounted(async () => {
         ...(!isLogin.value && !mfaShow.value ? [loadLDAPStatus(), loadOIDCStatus(), loadSAML2Status()] : []),
     ]);
     if (!loginViewActive) return;
-    if (!ignoreCaptcha.value) {
-        loginVerify();
-    }
     document.title = themeConfig.value.panelName;
     nextTick(() => {
         userNameRef.value?.focus();
