@@ -81,7 +81,12 @@ func validateManagedPathAuthConfig(cfg *components.Config, alias, name string, s
 	}
 	passFile := path.Join("/www/sites", alias, "path_auth/pass", name+".pass")
 	realm, credentials := 0, 0
+	var proxy []components.IDirective
 	for _, d := range loc.Directives {
+		if pathAuthProxyDirective(d) {
+			proxy = append(proxy, d)
+			continue
+		}
 		params := d.GetParameters()
 		switch d.GetName() {
 		case "":
@@ -104,6 +109,9 @@ func validateManagedPathAuthConfig(cfg *components.Config, alias, name string, s
 			}
 		}
 		return nil, fmt.Errorf("unrecognized %s directive at line %d", d.GetName(), d.GetLine())
+	}
+	if !managedPathAuthProxy(proxy, server) {
+		return nil, fmt.Errorf("unrecognized path authentication proxy directives")
 	}
 	if realm != 1 || credentials != 1 {
 		return nil, fmt.Errorf("expected one managed authentication realm and its matching password file")

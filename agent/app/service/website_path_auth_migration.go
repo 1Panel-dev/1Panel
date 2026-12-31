@@ -138,7 +138,7 @@ func planWebsitePathAuthMigration(site model.Website) ([]pathAuthFileChange, err
 		return nil, nil
 	}
 	oldDirectives := slices.Clone(server.Directives)
-	changes, changed, err := prepareWebsitePathAuth(site, server)
+	changes, changed, err := prepareWebsitePathAuthBackfill(site, server)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
@@ -154,21 +154,37 @@ func planWebsitePathAuthMigration(site model.Website) ([]pathAuthFileChange, err
 
 // prepareWebsitePathAuth edits the in-memory server only after all active
 // snippets and their credential associations have been recognized.
-func prepareWebsitePathAuth(site model.Website, server *components.Server) ([]pathAuthFileChange, bool, error) {
+func prepareWebsitePathAuth(site model.Website, server *components.Server, previous ...*components.Server) ([]pathAuthFileChange, bool, error) {
+	owner := server
+	if len(previous) > 0 {
+		owner = previous[0]
+	}
+	return prepareWebsitePathAuthMode(site, server, owner, false)
+}
+
+func prepareWebsitePathAuthBackfill(site model.Website, server *components.Server) ([]pathAuthFileChange, bool, error) {
+	return prepareWebsitePathAuthMode(site, server, server, true)
+}
+
+func prepareWebsitePathAuthMode(site model.Website, server, owner *components.Server, backfillOnly bool) ([]pathAuthFileChange, bool, error) {
 	if !hasPathAuthInclude(server, site.Alias) {
 		return nil, false, nil
 	}
 	php := findServerPHPLocation(server)
 	// The site's existing PHP directive is authoritative. Migration does
 	// not select a new backend from the model.
-	configs, old, err := collectSyncedPathAuthConfigs(files.NewFileOp(), GetSitePath(site, SitePathAuthBasicDir), php != nil, "", server)
+	configs, old, locations, err := collectPathAuthConfigs(files.NewFileOp(), GetSitePath(site, SitePathAuthBasicDir), php != nil, "", server, owner, backfillOnly)
 	if err != nil {
 		return nil, false, err
 	}
 	if len(old) == 0 {
 		return nil, false, nil
 	}
-	changed, err := ensurePathAuthInclude(server, site.Alias)
+	authLocations := make([]*components.Location, 0, len(locations))
+	for _, loc := range locations {
+		authLocations = append(authLocations, loc)
+	}
+	changed, err := ensurePathAuthInclude(server, site.Alias, authLocations...)
 	if err != nil {
 		return nil, false, err
 	}

@@ -1337,10 +1337,61 @@ func (w WebsiteService) UpdateNginxConfigFile(req request.WebsiteNginxUpdate) er
 	}
 
 	filePath := nginxFull.SiteConfig.FilePath
+	for _, old := range nginxFull.SiteConfig.Config.FindServers() {
+		if !hasPathAuthInclude(old, website.Alias) || (rootProxyBlock(old) == nil && !strings.Contains(req.Content, "proxy_pass")) {
+			continue
+		}
+		hasRules, err := hasPathAuthRules(GetSitePath(website, SitePathAuthBasicDir))
+		if err != nil {
+			return pathAuthConfigError(err)
+		}
+		if !hasRules {
+			break
+		}
+		owner, err := singlePathAuthServer(nginxFull.SiteConfig.Config)
+		if err != nil {
+			return pathAuthConfigError(err)
+		}
+		cfg, err := parsePathAuthConfig([]byte(req.Content))
+		if err != nil {
+			return pathAuthConfigError(err)
+		}
+		server, err := singlePathAuthServer(cfg)
+		if err != nil {
+			return pathAuthConfigError(err)
+		}
+		if !hasPathAuthInclude(server, website.Alias) {
+			return pathAuthConfigError(errors.New("missing managed path authentication include"))
+		}
+		return applyWebsiteUpstream(website, nginxFull, owner, server, []byte(req.Content), nil)
+	}
 	if err = files.NewFileOp().WriteFile(filePath, strings.NewReader(req.Content), constant.DirPerm); err != nil {
 		return err
 	}
 	return nginxCheckAndReload(nginxFull.SiteConfig.OldContent, filePath, nginxFull.Install.ContainerName)
+}
+
+func hasPathAuthRules(dir string) (bool, error) {
+	info, err := os.Lstat(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !info.IsDir() {
+		return false, fmt.Errorf("expected regular path auth directory: %s", dir)
+	}
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return slices.ContainsFunc(entries, func(entry os.DirEntry) bool {
+		return !entry.IsDir() && strings.HasSuffix(entry.Name(), ".conf")
+	}), nil
 }
 
 func (w WebsiteService) GetWebsiteLog(req request.WebsiteLogSearchReq) (*response.WebsiteLog, error) {
@@ -1501,6 +1552,8 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		return err
 	}
 	wasPHP := website.Type == constant.Runtime
+	oldProxy := website.Proxy
+	wasProxy := website.Type == constant.Deployment
 	if website.Type == constant.Runtime {
 		oldRuntime, err := runtimeRepo.GetFirst(context.Background(), repo.WithByID(website.RuntimeID))
 		if err != nil {
@@ -1509,6 +1562,7 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		if oldRuntime.Resource == constant.ResourceLocal {
 			return buserr.New("ErrPHPResource")
 		}
+		wasProxy = oldRuntime.Type != constant.RuntimePHP
 	}
 
 	if req.RuntimeID > 0 {
@@ -1567,6 +1621,18 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 			return fmt.Errorf("%s: %w", configPath, err)
 		}
 		before := nginx.DumpConfig(config, nginx.IndentedStyle)
+		owner := server
+		if i == 0 && wasProxy && (site.Status != constant.WebStopped || server.HasStopPage()) {
+			root := rootProxyBlock(server)
+			if root == nil || !slices.EqualFunc(root.GetDirectives(), getRootProxyDirectives(oldProxy), samePathAuthDirective) {
+				return pathAuthConfigError(errors.New("cannot replace custom root proxy"))
+			}
+			previous := *server
+			previous.Directives = slices.Clone(server.Directives)
+			owner = &previous
+			server.RemoveDirective("location", []string{"/"})
+			server.UpdateRoot(path.Join("/www/sites", site.Alias, "index", site.SiteDir))
+		}
 		if i == 0 || wasPHP != (req.RuntimeID > 0) {
 			if req.RuntimeID > 0 {
 				server.UpdateDirective("index", []string{"index.php index.html index.htm default.php default.htm default.html"})
@@ -1575,13 +1641,15 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 			}
 		}
 		phpEnabled := req.RuntimeID > 0 && (site.Status != constant.WebStopped || server.HasStopPage())
-		hasAuthRules := false
+		var authLocations []*components.Location
 		if hasPathAuthInclude(server, site.Alias) {
-			authConfigs, originals, err := collectSyncedPathAuthConfigs(fileOp, GetSitePath(*site, SitePathAuthBasicDir), phpEnabled, site.Proxy, server)
+			authConfigs, originals, locations, err := collectPathAuthConfigs(fileOp, GetSitePath(*site, SitePathAuthBasicDir), phpEnabled, site.Proxy, server, owner, false)
 			if err != nil {
 				return pathAuthConfigError(err)
 			}
-			hasAuthRules = len(originals) > 0
+			for _, loc := range locations {
+				authLocations = append(authLocations, loc)
+			}
 			for _, c := range authConfigs {
 				changes = append(changes, pathAuthFileChange{path: c.FilePath, before: originals[c.FilePath], after: []byte(nginx.DumpConfig(c, nginx.IndentedStyle))})
 			}
@@ -1595,8 +1663,8 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		} else {
 			server.RemoveDirective("location", []string{"~", "[^/]\\.php(/|$)"})
 		}
-		if hasAuthRules {
-			if _, err := ensurePathAuthInclude(server, site.Alias); err != nil {
+		if len(authLocations) > 0 {
+			if _, err := ensurePathAuthInclude(server, site.Alias, authLocations...); err != nil {
 				return pathAuthConfigError(err)
 			}
 		}

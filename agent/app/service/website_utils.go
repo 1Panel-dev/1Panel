@@ -1441,23 +1441,23 @@ func opWebsiteContext(ctx context.Context, website *model.Website, operate strin
 			siteServer.DisableStopPage()
 		}
 		// Older agents stopped sites by replacing the root and deleting routes.
+		legacy := false
 		for _, directive := range server.Directives {
 			if directive.GetName() == "root" && slices.Equal(directive.GetParameters(), []string{components.StopPageRoot}) {
-				if hasPathAuthInclude(server, website.Alias) {
-					if _, err := singlePathAuthServer(config); err != nil {
-						return pathAuthConfigError(fmt.Errorf("%s: %w", config.FilePath, err))
-					}
-				}
 				if err := restoreLegacyWebsiteRoutes(server, website); err != nil {
 					return err
 				}
-				// The legacy stop page removed the PHP handler. Its directory rules
-				// can only be synchronized once the original handler is available.
-				authChanges, _, err = prepareWebsitePathAuth(*website, server)
-				if err != nil {
-					return pathAuthConfigError(err)
-				}
+				legacy = true
 				break
+			}
+		}
+		if legacy || (rootProxyBlock(server) != nil && hasPathAuthInclude(server, website.Alias)) {
+			if _, err := singlePathAuthServer(config); err != nil {
+				return pathAuthConfigError(err)
+			}
+			authChanges, _, err = prepareWebsitePathAuthBackfill(*website, server)
+			if err != nil {
+				return pathAuthConfigError(err)
 			}
 		}
 		website.Status = constant.WebRunning

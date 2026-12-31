@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -335,7 +336,7 @@ func (w WebsiteService) UpdatePathAuthBasic(req request.NginxPathAuthUpdate) err
 	}
 	php := findServerPHPLocation(server)
 	// All rules share one include. Bring the sibling rules up to date before moving it.
-	configs, originals, err := collectSyncedPathAuthConfigs(files.NewFileOp(), authDir, php != nil, "", server)
+	configs, originals, siblingLocations, err := collectPathAuthConfigs(files.NewFileOp(), authDir, php != nil, "", server, server, false)
 	if err != nil {
 		return pathAuthConfigError(err)
 	}
@@ -374,13 +375,17 @@ func (w WebsiteService) UpdatePathAuthBasic(req request.NginxPathAuthUpdate) err
 			applyPathAuthLocationMatch(location, req.Path)
 		}
 	}
-	if err := syncPathAuthSensitiveDeny(location, server); err != nil {
+	if err := syncPathAuthHandlers(location, server, php != nil, ""); err != nil {
 		return pathAuthConfigError(err)
 	}
-	if err := syncPathAuthLocationPHP(location, php != nil, "", php); err != nil {
-		return pathAuthConfigError(err)
+	authLocations := make([]*components.Location, 0, len(siblingLocations)+1)
+	for filePath, loc := range siblingLocations {
+		if filePath != confPath {
+			authLocations = append(authLocations, loc)
+		}
 	}
-	changed, err := ensurePathAuthInclude(server, website.Alias)
+	authLocations = append(authLocations, location)
+	changed, err := ensurePathAuthInclude(server, website.Alias, authLocations...)
 	if err != nil {
 		return pathAuthConfigError(err)
 	}
@@ -490,14 +495,14 @@ func hasPathAuthInclude(server *components.Server, alias string) bool {
 
 // Keep the managed include between the server's deny locations and its PHP
 // handler. Removing just this include leaves all other directives in order.
-func ensurePathAuthInclude(server *components.Server, alias string) (bool, error) {
+func ensurePathAuthInclude(server *components.Server, alias string, authLocs ...*components.Location) (bool, error) {
 	include := path.Join("/www/sites", alias, "path_auth/*.conf")
 	directives := make([]components.IDirective, 0, len(server.Directives)+1)
 	firstInclude, includeCount, lastDeny, php := -1, 0, -1, -1
 	var existing components.IDirective
 	for _, dir := range server.Directives {
 		params := dir.GetParameters()
-		if dir.GetName() == "satisfy" && len(params) == 1 && params[0] == "any" {
+		if dir.GetName() == "satisfy" && len(params) == 1 && strings.EqualFold(strings.Trim(params[0], `"'`), "any") {
 			return false, fmt.Errorf("cannot guarantee path authentication with satisfy any at line %d", dir.GetLine())
 		}
 		if isPathAuthInclude(dir, alias) {
@@ -541,7 +546,7 @@ func ensurePathAuthInclude(server *components.Server, alias string) (bool, error
 			if len(params) != 1 {
 				return false, fmt.Errorf("unrecognized include at line %d", dir.GetLine())
 			}
-			if err := checkPathAuthSiteInclude(alias, strings.Trim(params[0], "\"'")); err != nil {
+			if err := checkPathAuthSiteInclude(alias, strings.Trim(params[0], "\"'"), authLocs); err != nil {
 				return false, fmt.Errorf("include at line %d: %w", dir.GetLine(), err)
 			}
 		case "location":
@@ -555,15 +560,14 @@ func ensurePathAuthInclude(server *components.Server, alias string) (bool, error
 			if len(block.FindDirectives("fastcgi_pass")) != 0 {
 				return false, fmt.Errorf("unrecognized PHP handler at line %d", dir.GetLine())
 			}
-			// Exact and priority-prefix locations are selected independently of
-			// source order. A nested location can also win earlier than server regexes.
-			if !isSimplePathAuthLocation(dir) && params[0] != "~" && params[0] != "~*" {
-				return false, fmt.Errorf("unrecognized priority or nested location at line %d", dir.GetLine())
+			if isSimplePathAuthLocation(dir) && strings.Trim(params[0], `"'`) == "/" {
+				continue
 			}
-			if i < max(place, firstInclude) && (params[0] == "~" || params[0] == "~*") {
-				if deniesAll, _ := classifyPathAuthDeny(dir); !deniesAll {
-					return false, fmt.Errorf("unrecognized regex location at line %d", dir.GetLine())
-				}
+			if deniesAll, _ := classifyPathAuthDeny(dir); deniesAll {
+				continue
+			}
+			if pathAuthLocationConflicts(dir, authLocs, i < max(place, firstInclude), false) {
+				return false, fmt.Errorf("competing location at line %d", dir.GetLine())
 			}
 		}
 	}
@@ -595,9 +599,122 @@ func isSimplePathAuthLocation(dir components.IDirective) bool {
 	return len(dir.GetBlock().FindDirectives("location")) == 0 && len(dir.GetBlock().FindDirectives("include")) == 0
 }
 
+func pathAuthPrefixOverlap(a, b string) bool {
+	return strings.HasPrefix(a, b) || strings.HasPrefix(b, a)
+}
+
+func staticAuthRegexPrefix(pattern string) string {
+	rest, ok := strings.CutPrefix(pattern, "^")
+	if !ok || !strings.HasPrefix(rest, "/") || strings.Contains(rest, "|") {
+		return ""
+	}
+	if i := strings.IndexAny(rest, `\.+*?()[]{}^$`); i >= 0 {
+		if i > 0 && (rest[i] == '*' || rest[i] == '?' || rest[i] == '{') {
+			i--
+		}
+		rest = rest[:i]
+	}
+	if !strings.HasPrefix(rest, "/") {
+		return ""
+	}
+	return rest
+}
+
+func pathAuthLocationConflicts(other components.IDirective, authLocs []*components.Location, beforeInclude, inAuxiliaryInclude bool) bool {
+	block := other.GetBlock()
+	params := other.GetParameters()
+	if block == nil || len(params) == 0 {
+		return true
+	}
+	if len(block.FindDirectives("location")) > 0 || len(block.FindDirectives("include")) > 0 || len(block.FindDirectives("fastcgi_pass")) > 0 {
+		return true
+	}
+	var mod, match string
+	switch len(params) {
+	case 1:
+		match = strings.Trim(params[0], "\"'")
+		if strings.HasPrefix(match, "@") {
+			return false
+		}
+		if !strings.HasPrefix(match, "/") {
+			return true
+		}
+	case 2:
+		mod, match = params[0], strings.Trim(params[1], "\"'")
+		if mod != "=" && mod != "^~" && mod != "~" && mod != "~*" {
+			return true
+		}
+		if (mod == "=" || mod == "^~") && !strings.HasPrefix(match, "/") {
+			return true
+		}
+	default:
+		return true
+	}
+	for _, auth := range authLocs {
+		if auth == nil {
+			continue
+		}
+		switch auth.Modifier {
+		case "^~":
+			switch mod {
+			case "=":
+				if strings.HasPrefix(match, auth.Match) {
+					return true
+				}
+			case "", "^~":
+				if pathAuthPrefixOverlap(match, auth.Match) {
+					return true
+				}
+			}
+		case "~", "~*":
+			caseInsensitive := auth.Modifier == "~*"
+			staticPrefix := staticAuthRegexPrefix(auth.Match)
+			switch mod {
+			case "=":
+				expr := auth.Match
+				if caseInsensitive {
+					expr = "(?i)" + expr
+				}
+				re, err := regexp.Compile(expr)
+				if err != nil || re.MatchString(match) {
+					return true
+				}
+			case "", "^~":
+				if staticPrefix == "" {
+					return true
+				}
+				left, right := match, staticPrefix
+				if caseInsensitive {
+					left, right = strings.ToLower(left), strings.ToLower(right)
+				}
+				if pathAuthPrefixOverlap(left, right) {
+					return true
+				}
+			case "~", "~*":
+				if beforeInclude || inAuxiliaryInclude {
+					otherPrefix := staticAuthRegexPrefix(match)
+					if staticPrefix == "" || otherPrefix == "" {
+						return true
+					}
+					left, right := otherPrefix, staticPrefix
+					if caseInsensitive || mod == "~*" {
+						left, right = strings.ToLower(left), strings.ToLower(right)
+					}
+					if pathAuthPrefixOverlap(left, right) {
+						return true
+					}
+				}
+			}
+		default:
+			return true
+		}
+	}
+	return false
+}
+
 // The panel's auxiliary includes may contain user edits. Look at the current
 // files for locations that could take precedence over path authentication.
-func checkPathAuthSiteInclude(alias, include string) error {
+func checkPathAuthSiteInclude(alias, include string, authLocs []*components.Location) error {
 	prefix := path.Join("/www/sites", alias) + "/"
 	relative, ok := strings.CutPrefix(include, prefix)
 	if !ok || !slices.Contains([]string{"rewrite/" + alias + ".conf", "redirect/*.conf", "proxy/*.conf", "cors/cors.conf"}, relative) {
@@ -627,10 +744,8 @@ func checkPathAuthSiteInclude(alias, include string) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		// Named locations (e.g. the panel's 404 redirect) and ordinary
-		// non-nested prefix locations do not compete with a regex by order.
 		for _, loc := range cfg.Block.FindDirectives("location") {
-			if !isSimplePathAuthLocation(loc) {
+			if pathAuthLocationConflicts(loc, authLocs, false, true) {
 				return fmt.Errorf("site include %s contains a competing location at line %d", name, loc.GetLine())
 			}
 		}
@@ -817,21 +932,39 @@ func collectSyncedPathAuthConfigs(
 	enablePHP bool,
 	proxy string,
 	server *components.Server,
+	previous ...*components.Server,
 ) ([]*components.Config, map[string][]byte, error) {
+	owner := server
+	if len(previous) > 0 {
+		owner = previous[0]
+	}
+	configs, oldContents, _, err := collectPathAuthConfigs(fileOp, authDir, enablePHP, proxy, server, owner, false)
+	return configs, oldContents, err
+}
+
+func collectPathAuthConfigs(
+	fileOp files.FileOp,
+	authDir string,
+	enablePHP bool,
+	proxy string,
+	server *components.Server,
+	owner *components.Server,
+	backfillOnly bool,
+) ([]*components.Config, map[string][]byte, map[string]*components.Location, error) {
 	alias := filepath.Base(filepath.Dir(authDir))
 	if err := checkPathAuthDirs(authDir); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	entries, err := os.ReadDir(authDir)
 	if os.IsNotExist(err) {
-		return nil, nil, nil
+		return nil, nil, nil, nil
 	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	serverPHPLoc := findServerPHPLocation(server)
 	var syncedConfigs []*components.Config
 	oldContents := make(map[string][]byte)
+	locations := make(map[string]*components.Location)
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".conf") {
 			continue
@@ -841,39 +974,48 @@ func collectSyncedPathAuthConfigs(
 		for _, file := range []string{confPath, passFile} {
 			info, err := os.Lstat(file)
 			if file == passFile && os.IsNotExist(err) {
-				return nil, nil, fmt.Errorf("%s: missing paired credential file %s: %w", confPath, passFile, os.ErrNotExist)
+				return nil, nil, nil, fmt.Errorf("%s: missing paired credential file %s: %w", confPath, passFile, os.ErrNotExist)
 			}
 			if err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 			if !info.Mode().IsRegular() {
-				return nil, nil, fmt.Errorf("expected regular path auth file: %s", file)
+				return nil, nil, nil, fmt.Errorf("expected regular path auth file: %s", file)
 			}
 		}
 		content, err := fileOp.GetContent(confPath)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		config, err := parsePathAuthConfig(content)
 		if err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", confPath, err)
+			return nil, nil, nil, fmt.Errorf("%s: %w", confPath, err)
 		}
-		location, err := validateManagedPathAuthConfig(config, alias, strings.TrimSuffix(entry.Name(), ".conf"), server)
+		if backfillOnly {
+			loc, err := managedPathAuthLocation(config)
+			if err != nil {
+				return nil, nil, nil, fmt.Errorf("%s: %w", confPath, err)
+			}
+			if len(loc.FindDirectives("proxy_pass")) > 0 {
+				oldContents[confPath] = content
+				locations[confPath] = loc
+				continue
+			}
+		}
+		location, err := validateManagedPathAuthConfig(config, alias, strings.TrimSuffix(entry.Name(), ".conf"), owner)
 		if err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", confPath, err)
+			return nil, nil, nil, fmt.Errorf("%s: %w", confPath, err)
 		}
 		oldContents[confPath] = content
 		before := nginx.DumpConfig(config, nginx.IndentedStyle)
-		if err = syncPathAuthSensitiveDeny(location, server); err != nil {
-			return nil, nil, err
+		if err = syncPathAuthHandlers(location, server, enablePHP, proxy); err != nil {
+			return nil, nil, nil, err
 		}
-		if err = syncPathAuthLocationPHP(location, enablePHP, proxy, serverPHPLoc); err != nil {
-			return nil, nil, err
-		}
+		locations[confPath] = location
 		if before != nginx.DumpConfig(config, nginx.IndentedStyle) {
 			config.FilePath = confPath
 			syncedConfigs = append(syncedConfigs, config)
 		}
 	}
-	return syncedConfigs, oldContents, nil
+	return syncedConfigs, oldContents, locations, nil
 }
