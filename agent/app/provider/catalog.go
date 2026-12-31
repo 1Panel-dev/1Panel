@@ -619,6 +619,21 @@ var catalog = map[string]Meta{
 			},
 		},
 	},
+	"gmi": {
+		Key:            "gmi",
+		DisplayName:    "GMI Cloud",
+		Sort:           260,
+		DefaultAPIType: "openai-completions",
+		EnvKey:         "GMI_API_KEY",
+		AccountTypes: []AccountTypePreset{
+			{
+				Key: "default",
+				APIConfigs: []APIConfig{
+					{APIType: "openai-completions", Purpose: "text", BaseURL: "https://api.gmi-serving.com/v1", Route: "/v1", Discovery: "DiscoveryOpenAIModels", DiscoveryRoute: "/v1", DiscoveryAuthMode: "bearer", DiscoverModels: true, DefaultAuthMode: "bearer", AuthModes: []string{"bearer"}},
+				},
+			},
+		},
+	},
 }
 
 func Get(key string) (Meta, bool) {
