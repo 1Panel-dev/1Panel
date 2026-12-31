@@ -15,6 +15,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/global"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
+	"github.com/subosito/gotenv"
 )
 
 func handleRuntimeBackup(runtime *model.Runtime, backupDir, fileName string, excludes string, secret string) error {
@@ -45,83 +46,208 @@ func handleRuntimeBackup(runtime *model.Runtime, backupDir, fileName string, exc
 	return nil
 }
 
-func handleRuntimeRecover(runtime *model.Runtime, recoverFile string, isRollback bool, secret string) (recoverErr error) {
-	if !isRollback {
-		rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("runtime/%s_%s.tar.gz", runtime.Name, time.Now().Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(5)))
-		if err := handleRuntimeBackup(runtime, path.Dir(rollbackFile), path.Base(rollbackFile), "", secret); err != nil {
-			return fmt.Errorf("backup runtime %s for rollback before recover failed, err: %v", runtime.Name, err)
-		}
-		defer finishRecover(nil, rollbackFile, &recoverErr, func() error {
-			return handleRuntimeRecover(runtime, rollbackFile, true, secret)
-		})
-	}
-	fileOp := files.NewFileOp()
-	if err := fileOp.TarGzExtractPro(recoverFile, path.Dir(recoverFile), secret); err != nil {
-		return err
-	}
-	tmpPath := strings.ReplaceAll(recoverFile, ".tar.gz", "")
-	defer os.RemoveAll(tmpPath)
-
-	if !fileOp.Stat(tmpPath+"/runtime.json") || !fileOp.Stat(tmpPath+"/runtime.tar.gz") {
-		return errors.New("the wrong recovery package does not have runtime.json or runtime.tar.gz files")
-	}
-	var oldRuntime model.Runtime
-	runtimeJson, err := os.ReadFile(tmpPath + "/runtime.json")
+func checkRuntimeBackupEntry(name string, dir bool) error {
+	info, err := os.Lstat(name)
 	if err != nil {
 		return err
 	}
-	if err := json.Unmarshal(runtimeJson, &oldRuntime); err != nil {
-		return fmt.Errorf("unmarshal runtime.json failed, err: %v", err)
+	if (dir && !info.IsDir()) || (!dir && !info.Mode().IsRegular()) {
+		return fmt.Errorf("invalid runtime backup entry: %s", name)
 	}
-	if oldRuntime.Type != runtime.Type || oldRuntime.Name != runtime.Name {
-		return errors.New("the current backup file does not match the application")
-	}
+	return nil
+}
 
+func prepareRuntimeRecover(runtime *model.Runtime, recoverFile, secret string, oldRuntime *model.Runtime) (string, error) {
+	extractRoot, err := os.MkdirTemp(path.Dir(recoverFile), ".recover-pkg-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(extractRoot)
+	fileOp := files.NewFileOp()
+	if err := fileOp.TarGzExtractPro(recoverFile, extractRoot, secret); err != nil {
+		return "", err
+	}
+	entries, err := os.ReadDir(extractRoot)
+	if err != nil {
+		return "", err
+	}
+	var root string
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		dir := path.Join(extractRoot, entry.Name())
+		if err := checkRuntimeBackupEntry(dir, true); err != nil {
+			return "", err
+		}
+		if checkRuntimeBackupEntry(path.Join(dir, "runtime.json"), false) != nil || checkRuntimeBackupEntry(path.Join(dir, "runtime.tar.gz"), false) != nil {
+			continue
+		}
+		if root != "" {
+			return "", errors.New("multiple runtime backup directories")
+		}
+		root = dir
+	}
+	if root == "" {
+		return "", errors.New("invalid runtime backup: expected runtime.json and runtime.tar.gz")
+	}
+	data, err := os.ReadFile(path.Join(root, "runtime.json"))
+	if err != nil {
+		return "", err
+	}
+	if err := json.Unmarshal(data, oldRuntime); err != nil {
+		return "", fmt.Errorf("unmarshal runtime.json failed: %w", err)
+	}
+	if oldRuntime.Type != runtime.Type || oldRuntime.Name != runtime.Name ||
+		(oldRuntime.Resource == constant.ResourceLocal) != (runtime.Resource == constant.ResourceLocal) {
+		return "", errors.New("the current backup file does not match the runtime")
+	}
+	parent := path.Dir(runtime.GetPath())
+	if err := os.MkdirAll(parent, constant.DirPerm); err != nil {
+		return "", err
+	}
+	stageParent, err := os.MkdirTemp(parent, ".recover-"+runtime.Name+"-*")
+	if err != nil {
+		return "", err
+	}
+	stageDir := path.Join(stageParent, runtime.Name)
+	if err := fileOp.TarGzExtractPro(path.Join(root, "runtime.tar.gz"), stageParent, secret); err != nil {
+		_ = os.RemoveAll(stageParent)
+		return "", err
+	}
+	if err := loadRuntimeBackupConfig(stageDir, oldRuntime); err != nil {
+		_ = os.RemoveAll(stageParent)
+		return "", err
+	}
+	return stageDir, nil
+}
+
+func loadRuntimeBackupConfig(dir string, runtime *model.Runtime) error {
+	if err := checkRuntimeBackupEntry(dir, true); err != nil {
+		return err
+	}
+	if runtime.Resource == constant.ResourceLocal {
+		return nil
+	}
+	for name, dest := range map[string]*string{".env": &runtime.Env, "docker-compose.yml": &runtime.DockerCompose} {
+		file := path.Join(dir, name)
+		if err := checkRuntimeBackupEntry(file, false); err != nil {
+			return err
+		}
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		*dest = string(data)
+	}
+	env, err := gotenv.Unmarshal(runtime.Env)
+	if err != nil {
+		return err
+	}
+	name := env["CONTAINER_NAME"]
+	if strings.TrimSpace(name) == "" || (runtime.ContainerName != "" && runtime.ContainerName != name) {
+		return errors.New("missing or inconsistent CONTAINER_NAME in runtime backup")
+	}
+	runtime.ContainerName = name
+	return nil
+}
+
+func handleRuntimeRecover(runtime *model.Runtime, recoverFile string, isRollback bool, secret string) (recoverErr error) {
+	var oldRuntime model.Runtime
+	stageDir, err := prepareRuntimeRecover(runtime, recoverFile, secret, &oldRuntime)
+	if err != nil {
+		return err
+	}
+	stageParent := path.Dir(stageDir)
+	var skipArchiveRollback, stageInstalled bool
+	if !isRollback {
+		rollbackFile := path.Join(global.Dir.TmpDir, fmt.Sprintf("runtime/%s_%s.tar.gz", runtime.Name, time.Now().Format(constant.DateTimeSlimLayout)+common.RandStrAndNum(5)))
+		if err := os.MkdirAll(path.Dir(rollbackFile), 0700); err != nil {
+			_ = os.RemoveAll(stageParent)
+			return err
+		}
+		if err := handleRuntimeBackup(runtime, path.Dir(rollbackFile), path.Base(rollbackFile), "", secret); err != nil {
+			_ = os.RemoveAll(stageParent)
+			return fmt.Errorf("backup runtime %s for rollback before recover failed: %w", runtime.Name, err)
+		}
+		defer finishRecover(nil, rollbackFile, &recoverErr, func() error {
+			if skipArchiveRollback {
+				return nil
+			}
+			if !stageInstalled {
+				return errors.New("refusing to overwrite an unrecognized runtime directory")
+			}
+			return handleRuntimeRecover(runtime, rollbackFile, true, secret)
+		})
+	}
+	defer os.RemoveAll(stageParent)
+
+	originalRuntime := *runtime
+	fileOp := files.NewFileOp()
 	runtimeDir := runtime.GetPath()
-	backPath := fmt.Sprintf("%s_bak", runtimeDir)
+	backPath := fmt.Sprintf("%s_bak_%s", runtimeDir, common.RandStrAndNum(6))
 	renameErr := fileOp.Rename(runtimeDir, backPath)
 	if renameErr != nil && !errors.Is(renameErr, os.ErrNotExist) {
+		skipArchiveRollback = true
 		return renameErr
 	}
+	originalMoved := renameErr == nil
+	var savedDB, startAttempted bool
 	restore := func(cause error) error {
-		if err := fileOp.DeleteDir(runtimeDir); err != nil {
-			return errors.Join(cause, err)
+		var restoreErr error
+		failedPath := runtimeDir + "_failed_" + common.RandStrAndNum(6)
+		if stageInstalled {
+			restoreErr = fileOp.Rename(runtimeDir, failedPath)
 		}
-		if renameErr == nil {
-			return errors.Join(cause, fileOp.Rename(backPath, runtimeDir))
+		if originalMoved {
+			if restoreErr == nil {
+				restoreErr = fileOp.Rename(backPath, runtimeDir)
+			}
+			if restoreErr != nil {
+				restoreErr = fmt.Errorf("original runtime retained at %s: %w", backPath, restoreErr)
+			}
 		}
-		return cause
+		var cleanupErr error
+		if stageInstalled && restoreErr == nil {
+			cleanupErr = fileOp.DeleteDir(failedPath)
+		}
+		original := originalRuntime
+		if savedDB {
+			restoreErr = errors.Join(restoreErr, runtimeRepo.Save(&original))
+		}
+		if restoreErr == nil && startAttempted && original.Resource != constant.ResourceLocal && original.Status == constant.StatusRunning {
+			restoreErr = recreateRuntimeWithResult(&original)
+		}
+		if restoreErr == nil && cleanupErr == nil {
+			skipArchiveRollback = true
+			return cause
+		}
+		return errors.Join(cause, restoreErr, cleanupErr)
 	}
-	if err := fileOp.CreateDir(runtimeDir, constant.DirPerm); err != nil {
+	if err := fileOp.Rename(stageDir, runtimeDir); err != nil {
 		return restore(err)
 	}
-
-	if err := fileOp.TarGzExtractPro(tmpPath+"/runtime.tar.gz", fmt.Sprintf("%s/%s", global.Dir.RuntimeDir, runtime.Type), secret); err != nil {
-		global.LOG.Errorf("handle recover from runtime.tar.gz failed, err: %v", err)
-		return restore(err)
-	}
-
-	if oldRuntime.Resource != constant.ResourceLocal {
-		env, err := os.ReadFile(oldRuntime.GetEnvPath())
-		if err != nil {
-			return restore(err)
-		}
-		compose, err := os.ReadFile(oldRuntime.GetComposePath())
-		if err != nil {
-			return restore(err)
-		}
-		oldRuntime.Env, oldRuntime.DockerCompose = string(env), string(compose)
-	}
-
+	stageInstalled = true
 	oldRuntime.ID = runtime.ID
-	oldRuntime.Status = constant.StatusStarting
+	oldRuntime.CreatedAt = runtime.CreatedAt
+	oldRuntime.Message = ""
+	if oldRuntime.Resource != constant.ResourceLocal {
+		oldRuntime.Status = constant.StatusStarting
+	}
 	if err := runtimeRepo.Save(&oldRuntime); err != nil {
-		global.LOG.Errorf("save db app install failed, err: %v", err)
 		return restore(err)
 	}
-	if renameErr == nil {
-		_ = fileOp.DeleteDir(backPath)
+	savedDB = true
+	if oldRuntime.Resource != constant.ResourceLocal {
+		startAttempted = true
+		if err := recreateRuntimeWithResult(&oldRuntime); err != nil {
+			return restore(err)
+		}
 	}
-	go startRuntime(&oldRuntime)
+	if originalMoved {
+		if err := fileOp.DeleteDir(backPath); err != nil {
+			global.LOG.Warnf("remove runtime backup directory %s: %v", backPath, err)
+		}
+	}
 	return nil
 }
