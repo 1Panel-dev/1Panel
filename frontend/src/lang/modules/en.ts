@@ -4953,6 +4953,10 @@ const message = {
         dnsRecordUseIP: 'Use IP',
         dnsRecordUseIPMismatch: 'System address "{0}" is not a valid IP for this record type.',
         dnsRecordUseIPEmpty: 'Server IP is not set. Set it in Panel Settings first.',
+        dnsRecordUseIPTip:
+            'Uses the host address shown in "System information" on the homepage; it may differ from the actual IP.',
+        dnsRecordUseIPPrivate:
+            'The address "{0}" is a private or reserved address and cannot be reached from the public internet. Check the System address in Panel Settings.',
         dnsRecordValueHelper: 'For {0}, put multiple values on separate lines',
         dnsRecordLine: 'DNS line',
         dnsRecordSetId: 'Set identifier',

@@ -94,6 +94,9 @@ export const getAgentSettingInfo = (currentNode?: string) => {
         currentNode ? { CurrentNode: currentNode } : undefined,
     );
 };
+export const getDetectedSystemIP = () => {
+    return http.get<string>(`/settings/systemip/detected`);
+};
 export const getAgentTerminalAIInfo = () => {
     return http.post<Setting.TerminalAIInfo>(`/settings/terminal/ai/search`);
 };

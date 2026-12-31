@@ -5027,6 +5027,10 @@ const message = {
         dnsRecordUseIP: 'Guna IP',
         dnsRecordUseIPMismatch: 'Alamat sistem "{0}" bukan IP yang sah untuk jenis rekod ini.',
         dnsRecordUseIPEmpty: 'IP pelayan belum ditetapkan. Tetapkan dahulu dalam Tetapan Panel.',
+        dnsRecordUseIPTip:
+            'Menggunakan alamat hos yang dipaparkan dalam "Maklumat sistem" di halaman utama; mungkin berbeza daripada IP sebenar.',
+        dnsRecordUseIPPrivate:
+            'Alamat "{0}" ialah alamat persendirian atau simpanan dan tidak boleh dicapai dari internet. Semak Alamat akses lalai dalam Tetapan Panel.',
         dnsRecordValueHelper: 'Untuk {0}, letakkan berbilang nilai pada baris berasingan',
         dnsRecordLine: 'Laluan DNS',
         dnsRecordSetId: 'Pengecam set rekod',

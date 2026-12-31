@@ -16,6 +16,19 @@
                     <el-button v-if="['A', 'AAAA'].includes(record.type)" :loading="ipLoading" @click="useServerIP">
                         {{ $t('website.dnsRecordUseIP') }}
                     </el-button>
+                    <el-tooltip
+                        v-if="['A', 'AAAA'].includes(record.type)"
+                        :content="$t('website.dnsRecordUseIPTip')"
+                        placement="top"
+                    >
+                        <el-icon
+                            class="cursor-pointer self-center"
+                            tabindex="0"
+                            :aria-label="$t('website.dnsRecordUseIPTip')"
+                        >
+                            <QuestionFilled />
+                        </el-icon>
+                    </el-tooltip>
                 </div>
                 <span class="input-help" v-if="multiValue">
                     {{
@@ -69,12 +82,14 @@ import { createDnsRecord, updateDnsRecord } from '@/api/modules/website';
 import { Website } from '@/api/interface/website';
 import { Rules } from '@/global/form-rules';
 import i18n from '@/lang';
-import { MsgError, MsgSuccess } from '@/utils/message';
-import { getAgentSettingInfo } from '@/api/modules/setting';
+import { MsgError, MsgSuccess, MsgWarning } from '@/utils/message';
+import { getAgentSettingInfo, getDetectedSystemIP } from '@/api/modules/setting';
+import { checkIp, checkIpV6 } from '@/utils/validate';
 import { useGlobalStore } from '@/composables/useGlobalStore';
+import { QuestionFilled } from '@element-plus/icons-vue';
 import { FormInstance, FormRules } from 'element-plus';
 import { computed, ref } from 'vue';
-import { commentLength, validMultiValueMX } from '../validation';
+import { commentLength, isPrivateIPAddress, validMultiValueMX } from '../validation';
 
 interface RecordProps {
     mode: string;
@@ -145,20 +160,37 @@ const em = defineEmits(['saved']);
 const { currentNodeAddr } = useGlobalStore();
 const ipLoading = ref(false);
 
+const isLoopbackAddr = (addr: string): boolean => {
+    const value = addr
+        .trim()
+        .toLowerCase()
+        .replace(/^\[(.*)\]$/, '$1');
+    return value === 'localhost' || value === '::1' || (!checkIp(value) && value.startsWith('127.'));
+};
+
 const useServerIP = async () => {
     ipLoading.value = true;
     try {
         const res = await getAgentSettingInfo();
-        const ip = res.data.systemIP || currentNodeAddr.value || '';
+        let ip = res.data.systemIP;
+        if (!ip && currentNodeAddr.value && !isLoopbackAddr(currentNodeAddr.value)) {
+            ip = currentNodeAddr.value;
+        }
+        if (!ip) {
+            ip = (await getDetectedSystemIP()).data || '';
+        }
         if (!ip) {
             MsgError(i18n.global.t('website.dnsRecordUseIPEmpty'));
             return;
         }
-        const isV4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(ip);
-        const isV6 = ip.includes(':');
+        const isV4 = !checkIp(ip);
+        const isV6 = !checkIpV6(ip);
         if ((record.value.type === 'A' && !isV4) || (record.value.type === 'AAAA' && !isV6)) {
             MsgError(i18n.global.t('website.dnsRecordUseIPMismatch', [ip]));
             return;
+        }
+        if (isPrivateIPAddress(ip)) {
+            MsgWarning(i18n.global.t('website.dnsRecordUseIPPrivate', [ip]));
         }
         if (accountType.value === 'HuaweiCloud' && record.value.value) {
             record.value.value = [...new Set([...record.value.value.split('\n'), ip])].join('\n');

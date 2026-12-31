@@ -4627,6 +4627,8 @@ const message = {
         dnsRecordUseIP: '使用 IP',
         dnsRecordUseIPMismatch: '系统地址“{0}”不是该记录类型的有效 IP。',
         dnsRecordUseIPEmpty: '未设置服务器 IP，请先在面板设置中设置。',
+        dnsRecordUseIPTip: '使用首页“系统信息”中显示的主机地址，可能和真实 IP 有差异。',
+        dnsRecordUseIPPrivate: '地址“{0}”是内网或保留地址，公网无法访问，请检查面板设置中的「默认访问地址」。',
         dnsRecordValueHelper: '{0} 的多个值请分行填写',
         dnsRecordLine: '解析线路',
         dnsRecordSetId: '记录集标识',

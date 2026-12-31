@@ -32,6 +32,7 @@ type ISettingService interface {
 	GetFileManageAIInfo() (*dto.FileManageAIInfo, error)
 	GetFileHistorySettingInfo() (*response.FileHistorySettingInfo, error)
 	GetWebsiteDir() string
+	GetDetectedSystemIP() string
 	Update(key, value string) error
 	UpdateTerminalAI(req dto.TerminalAIInfo) error
 	UpdateFileManageAI(req dto.FileManageAIInfo) error
@@ -76,6 +77,10 @@ func (u *SettingService) GetSettingInfo() (*dto.SettingInfo, error) {
 
 	info.LocalTime = time.Now().Format("2006-01-02 15:04:05 MST -0700")
 	return &info, err
+}
+
+func (u *SettingService) GetDetectedSystemIP() string {
+	return loadOutboundAddress()
 }
 
 func (u *SettingService) GetTerminalAIInfo() (*dto.TerminalAIInfo, error) {
