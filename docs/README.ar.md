@@ -1,3 +1,5 @@
+<div dir="rtl">
+
 <p align="center"><a href="https://1panel.pro"><img src="https://resource.1panel.pro/img/1panel-logo.png" alt="1Panel" width="300" /></a></p>
 <p align="center"><b>أفضل أداة إدارة خوادم لينكس عبر الويب بتقييم عالٍ</b></p>
 <p align="center">
@@ -85,3 +87,5 @@ bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"
 ## الترخيص
 
 مرخّص بموجب [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).
+
+</div>
