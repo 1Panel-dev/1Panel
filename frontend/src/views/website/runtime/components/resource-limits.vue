@@ -28,13 +28,15 @@
 <script lang="ts">
 import type { Runtime } from '@/api/interface/runtime';
 export function runtimeLimits(
-    data: Runtime.RuntimeResourceLimits & { resource?: string } = {},
+    data?: Runtime.RuntimeResourceLimits & { resource?: string; id?: number },
 ): Runtime.RuntimeResourceLimits {
-    if (data.resource === 'local') return { cpuQuota: undefined, memoryLimit: undefined, memoryUnit: undefined };
+    if (data?.resource === 'local') return { cpuQuota: undefined, memoryLimit: undefined, memoryUnit: undefined };
+    const preserveMissing =
+        data !== undefined && ('id' in data || 'cpuQuota' in data || 'memoryLimit' in data || 'memoryUnit' in data);
     return {
-        cpuQuota: data.cpuQuota ?? 0,
-        memoryLimit: data.memoryLimit ?? 0,
-        memoryUnit: data.memoryUnit === 'G' ? 'G' : 'M',
+        cpuQuota: preserveMissing ? data.cpuQuota : (data?.cpuQuota ?? 0),
+        memoryLimit: preserveMissing ? data.memoryLimit : (data?.memoryLimit ?? 0),
+        memoryUnit: data?.memoryUnit === 'G' ? 'G' : 'M',
     };
 }
 </script>
@@ -53,6 +55,7 @@ const maximum = computed(() => Math.floor((memory.value / 1048576 / scale.value)
 const rule = (isMemory: boolean): FormItemRule => ({
     trigger: 'blur',
     validator: (_, v, done) => {
+        if (v === undefined) return done();
         const max = isMemory ? maximum.value : cpu.value;
         const min = isMemory ? Math.ceil(600 / scale.value) / 100 : 0.01;
         if (!Number.isFinite(v) || Math.round(v * 100) / 100 !== v) {

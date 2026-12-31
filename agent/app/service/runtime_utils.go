@@ -938,110 +938,98 @@ func restartRuntime(runtime *model.Runtime) (err error) {
 	return
 }
 
-func getDockerComposeEnvironments(yml []byte) ([]request.Environment, error) {
-	var project struct {
-		Services yaml.Node `yaml:"services"`
-	}
-	if err := yaml.Unmarshal(yml, &project); err != nil {
+func getDockerComposeEnvironments(yml []byte, containerName string) ([]request.Environment, error) {
+	serviceNode, err := locateRuntimeComposeServiceNode(yml, containerName)
+	if err != nil || serviceNode == nil {
 		return nil, err
 	}
-	services := &project.Services
-	if services.Kind == yaml.AliasNode {
-		services = services.Alias
+	var service struct {
+		Environment yaml.Node `yaml:"environment"`
 	}
-	if services.Kind != 0 && services.Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("unsupported services format")
+	if err := serviceNode.Decode(&service); err != nil {
+		return nil, err
+	}
+	environment := &service.Environment
+	if environment.Kind == yaml.AliasNode {
+		environment = environment.Alias
 	}
 	var res []request.Environment
-	// Keep the file order for both services and environment entries.
-	for i := 1; i < len(services.Content); i += 2 {
-		var service struct {
-			Environment yaml.Node `yaml:"environment"`
+	switch environment.Kind {
+	case yaml.MappingNode:
+		for j := 0; j < len(environment.Content); j += 2 {
+			res = append(res, request.Environment{Key: environment.Content[j].Value, Value: environment.Content[j+1].Value})
 		}
-		if err := services.Content[i].Decode(&service); err != nil {
-			return nil, err
-		}
-		environment := &service.Environment
-		if environment.Kind == yaml.AliasNode {
-			environment = environment.Alias
-		}
-		switch environment.Kind {
-		case yaml.MappingNode:
-			for j := 0; j < len(environment.Content); j += 2 {
-				res = append(res, request.Environment{Key: environment.Content[j].Value, Value: environment.Content[j+1].Value})
+	case yaml.SequenceNode:
+		for _, item := range environment.Content {
+			var entry string
+			if err := item.Decode(&entry); err != nil {
+				return nil, err
 			}
-		case yaml.SequenceNode:
-			for _, item := range environment.Content {
-				var entry string
-				if err := item.Decode(&entry); err != nil {
-					return nil, err
-				}
-				key, value, _ := strings.Cut(entry, "=")
-				res = append(res, request.Environment{Key: key, Value: value})
-			}
-		case 0:
-		default:
-			return nil, fmt.Errorf("unsupported environment format")
+			key, value, _ := strings.Cut(entry, "=")
+			res = append(res, request.Environment{Key: key, Value: value})
 		}
+	case 0:
+	default:
+		return nil, fmt.Errorf("unsupported environment format")
 	}
 	return res, nil
 }
 
-func getDockerComposeVolumes(yml []byte) ([]request.Volume, error) {
-	var (
-		composeProject docker.ComposeProject
-		err            error
-	)
-	err = yaml.Unmarshal(yml, &composeProject)
-	if err != nil {
+func getDockerComposeVolumes(yml []byte, containerName string) ([]request.Volume, error) {
+	serviceNode, err := locateRuntimeComposeServiceNode(yml, containerName)
+	if err != nil || serviceNode == nil {
+		return nil, err
+	}
+	var service struct {
+		Volumes []string `yaml:"volumes"`
+	}
+	if err := serviceNode.Decode(&service); err != nil {
 		return nil, err
 	}
 	var res []request.Volume
-	for _, service := range composeProject.Services {
-		for _, volume := range service.Volumes {
-			envArray := strings.Split(volume, ":")
-			source := envArray[0]
-			target := ""
-			if len(envArray) > 1 {
-				target = envArray[1]
-			}
-			mode := ""
-			if len(envArray) > 2 {
-				mode = envArray[2]
-			}
-			res = append(res, request.Volume{
-				Source: source,
-				Target: target,
-				Mode:   normalizeComposeVolumeMode(mode),
-			})
+	for _, volume := range service.Volumes {
+		envArray := strings.Split(volume, ":")
+		source := envArray[0]
+		target := ""
+		if len(envArray) > 1 {
+			target = envArray[1]
 		}
+		mode := ""
+		if len(envArray) > 2 {
+			mode = envArray[2]
+		}
+		res = append(res, request.Volume{
+			Source: source,
+			Target: target,
+			Mode:   normalizeComposeVolumeMode(mode),
+		})
 	}
 	return res, nil
 }
 
-func getDockerComposeExtraHosts(yml []byte) ([]request.ExtraHost, error) {
-	var (
-		composeProject docker.ComposeProject
-		err            error
-	)
-	err = yaml.Unmarshal(yml, &composeProject)
-	if err != nil {
+func getDockerComposeExtraHosts(yml []byte, containerName string) ([]request.ExtraHost, error) {
+	serviceNode, err := locateRuntimeComposeServiceNode(yml, containerName)
+	if err != nil || serviceNode == nil {
+		return nil, err
+	}
+	var service struct {
+		ExtraHosts []string `yaml:"extra_hosts"`
+	}
+	if err := serviceNode.Decode(&service); err != nil {
 		return nil, err
 	}
 	var res []request.ExtraHost
-	for _, service := range composeProject.Services {
-		for _, extraHosts := range service.ExtraHosts {
-			envArray := strings.Split(extraHosts, ":")
-			source := envArray[0]
-			target := ""
-			if len(envArray) > 1 {
-				target = envArray[1]
-			}
-			res = append(res, request.ExtraHost{
-				Hostname: source,
-				IP:       target,
-			})
+	for _, extraHosts := range service.ExtraHosts {
+		envArray := strings.Split(extraHosts, ":")
+		source := envArray[0]
+		target := ""
+		if len(envArray) > 1 {
+			target = envArray[1]
 		}
+		res = append(res, request.ExtraHost{
+			Hostname: source,
+			IP:       target,
+		})
 	}
 	return res, nil
 }
@@ -1186,16 +1174,17 @@ func handleRuntimeDTO(res *response.RuntimeDTO, runtime model.Runtime) error {
 	if err != nil {
 		return err
 	}
-	res.Environments, err = getDockerComposeEnvironments(composeByte)
+	targetContainer := runtimeTargetContainerName(envs, runtime.ContainerName)
+	res.Environments, err = getDockerComposeEnvironments(composeByte, targetContainer)
 	if err != nil {
 		return err
 	}
-	volumes, err := getDockerComposeVolumes(composeByte)
+	volumes, err := getDockerComposeVolumes(composeByte, targetContainer)
 	if err != nil {
 		return err
 	}
 
-	res.ExtraHosts, err = getDockerComposeExtraHosts(composeByte)
+	res.ExtraHosts, err = getDockerComposeExtraHosts(composeByte, targetContainer)
 	if err != nil {
 		return err
 	}

@@ -760,7 +760,8 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 		if err != nil {
 			return err
 		}
-		req.Environments, err = getDockerComposeEnvironments(composeContent)
+		envs, _ := gotenv.Unmarshal(runtime.Env)
+		req.Environments, err = getDockerComposeEnvironments(composeContent, runtimeTargetContainerName(envs, runtime.ContainerName))
 		if err != nil {
 			return err
 		}
