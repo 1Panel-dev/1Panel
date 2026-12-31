@@ -11,7 +11,14 @@ type RuntimeSearch struct {
 	Status string `json:"status"`
 }
 
+type RuntimeResourceLimits struct {
+	CpuQuota    *float64 `json:"cpuQuota,omitempty"`
+	MemoryLimit *float64 `json:"memoryLimit,omitempty"`
+	MemoryUnit  string   `json:"memoryUnit,omitempty"`
+}
+
 type RuntimeCreate struct {
+	RuntimeResourceLimits
 	AppDetailID uint   `json:"appDetailId"`
 	Name        string `json:"name"`
 	Resource    string `json:"resource"`
@@ -66,6 +73,7 @@ type RuntimeDelete struct {
 }
 
 type RuntimeUpdate struct {
+	RuntimeResourceLimits
 	AppDetailID uint   `json:"appDetailId"`
 	Name        string `json:"name"`
 	ID          uint   `json:"id"`
@@ -142,6 +150,7 @@ type PHPSupervisorProcessFileReq struct {
 }
 
 type PHPContainerConfig struct {
+	RuntimeResourceLimits
 	ID            uint          `json:"id" validate:"required"`
 	ContainerName string        `json:"containerName"`
 	ExposedPorts  []ExposedPort `json:"exposedPorts"`

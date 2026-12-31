@@ -8,6 +8,7 @@ import (
 )
 
 type RuntimeDTO struct {
+	request.RuntimeResourceLimits
 	ID              uint                   `json:"id"`
 	Name            string                 `json:"name"`
 	Resource        string                 `json:"resource"`

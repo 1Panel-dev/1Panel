@@ -40,6 +40,7 @@
 
 <script lang="ts" setup>
 import NodeConfig from '../../components/node-config.vue';
+import { runtimeLimits } from '../../components/resource-limits.vue';
 import AppConfig from '@/views/website/runtime/app/index.vue';
 import DirConfig from '@/views/website/runtime/components/dir/index.vue';
 
@@ -65,6 +66,7 @@ const loading = ref(false);
 const mode = ref('create');
 const editParams = ref<App.InstallParams[]>();
 const initData = (type: string) => ({
+    ...runtimeLimits(),
     name: '',
     appDetailID: undefined,
     image: '',
@@ -169,6 +171,7 @@ const getRuntime = async (id: number) => {
             image: data.image,
             type: data.type,
             resource: data.resource,
+            ...runtimeLimits(data),
             appID: data.appID,
             version: data.version,
             rebuild: true,

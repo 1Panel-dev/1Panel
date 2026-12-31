@@ -126,6 +126,9 @@ func runtimeCreateInitialStatus(create request.RuntimeCreate) string {
 }
 
 func (r *RuntimeService) Create(create request.RuntimeCreate) (*model.Runtime, error) {
+	if err := validateRuntimeLimits(create.RuntimeResourceLimits, create.Resource); err != nil {
+		return nil, err
+	}
 	var (
 		opts []repo.DBOption
 	)
@@ -361,8 +364,9 @@ func (r *RuntimeService) Page(req request.RuntimeSearch) (int64, []response.Runt
 		} else {
 			runtimeDTO.AppID = detail.AppId
 		}
+		runtimeDTO.RuntimeResourceLimits = runtimeLimitsForDisplay(runtime.Name, envs)
 		for k, v := range envs {
-			if !isComposePortEnvKey(k) {
+			if !isComposePortEnvKey(k) && k != constant.CPUS && k != constant.MemoryLimit {
 				runtimeDTO.Params[k] = v
 			}
 		}
@@ -554,6 +558,7 @@ func (r *RuntimeService) Get(id uint) (*response.RuntimeDTO, error) {
 
 	res := response.NewRuntimeDTO(*runtime)
 	if runtime.Resource == constant.ResourceLocal {
+		res.RuntimeResourceLimits = defaultRuntimeLimits()
 		return &res, nil
 	}
 	appDetail, err := appDetailRepo.GetFirst(repo.WithByID(runtime.AppDetailID))
@@ -578,7 +583,11 @@ func (r *RuntimeService) Get(id uint) (*response.RuntimeDTO, error) {
 			res.Source = v
 		}
 		res.Params = make(map[string]interface{})
+		res.RuntimeResourceLimits = runtimeLimitsForDisplay(runtime.Name, envs)
 		for k, v := range envs {
+			if k == constant.CPUS || k == constant.MemoryLimit {
+				continue
+			}
 			if k == "PANEL_APP_PORT_HTTP" {
 				port, err := strconv.Atoi(v)
 				if err != nil {
@@ -659,6 +668,9 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 	if err != nil {
 		return err
 	}
+	if err = validateRuntimeLimits(req.RuntimeResourceLimits, runtime.Resource); err != nil {
+		return err
+	}
 	if runtime.Resource == constant.ResourceLocal {
 		runtime.Version = req.Version
 		return runtimeRepo.Save(runtime)
@@ -713,13 +725,13 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 	}
 	var snapshot *runtimeUpdateSnapshot
 	var restoreFiles func() error
-	if runtime.Type != constant.RuntimePHP {
+	if runtime.Type != constant.RuntimePHP || !versionChanged {
 		snapshot, err = snapshotRuntimeUpdate(&oldRuntime)
 		if err != nil {
 			return err
 		}
 		restoreFiles = snapshot.restoreFiles
-	} else if versionChanged {
+	} else {
 		files, err := createUpgradeFileSnapshot(runtime.GetPath(), []string{"docker-compose.yml", ".env", "data.yml", "build"})
 		if err != nil {
 			return err
@@ -748,7 +760,8 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 		if err != nil {
 			return err
 		}
-		req.Environments, err = getDockerComposeEnvironments(composeContent)
+		envs, _ := gotenv.Unmarshal(runtime.Env)
+		req.Environments, err = getDockerComposeEnvironments(composeContent, runtimeTargetContainerName(envs, runtime.ContainerName))
 		if err != nil {
 			return err
 		}
@@ -756,13 +769,14 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 
 	projectDir := path.Join(global.Dir.RuntimeDir, runtime.Type, runtime.Name)
 	create := request.RuntimeCreate{
-		Image:   req.Image,
-		Type:    runtime.Type,
-		Source:  req.Source,
-		Params:  req.Params,
-		CodeDir: req.CodeDir,
-		Version: req.Version,
-		Remark:  req.Remark,
+		RuntimeResourceLimits: req.RuntimeResourceLimits,
+		Image:                 req.Image,
+		Type:                  runtime.Type,
+		Source:                req.Source,
+		Params:                req.Params,
+		CodeDir:               req.CodeDir,
+		Version:               req.Version,
+		Remark:                req.Remark,
 		NodeConfig: request.NodeConfig{
 			Install:      req.Install,
 			ExposedPorts: req.ExposedPorts,
@@ -1454,9 +1468,15 @@ func (r *RuntimeService) GetFPMConfig(id uint) (*request.FPMConfig, error) {
 	return res, nil
 }
 
-func (r *RuntimeService) UpdatePHPContainer(req request.PHPContainerConfig) error {
+func (r *RuntimeService) UpdatePHPContainer(req request.PHPContainerConfig) (err error) {
 	runtime, err := runtimeRepo.GetFirst(context.Background(), repo.WithByID(req.ID))
 	if err != nil {
+		return err
+	}
+	if runtime.Type != constant.RuntimePHP || runtime.Resource == constant.ResourceLocal {
+		return buserr.New("ErrInvalidParams")
+	}
+	if err = validateRuntimeLimits(req.RuntimeResourceLimits, runtime.Resource); err != nil {
 		return err
 	}
 	var (
@@ -1481,6 +1501,17 @@ func (r *RuntimeService) UpdatePHPContainer(req request.PHPContainerConfig) erro
 		}
 		runtime.ContainerName = req.ContainerName
 	}
+	snapshot, err := snapshotRuntimeUpdate(runtime)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			if restoreErr := snapshot.restoreFiles(); restoreErr != nil {
+				err = fmt.Errorf("%w; restore runtime configuration: %v", err, restoreErr)
+			}
+		}
+	}()
 	fileOp := files.NewFileOp()
 	projectDir := path.Join(global.Dir.RuntimeDir, runtime.Type, runtime.Name)
 	composeContent, err = fileOp.GetContent(path.Join(projectDir, "docker-compose.yml"))
@@ -1501,9 +1532,10 @@ func (r *RuntimeService) UpdatePHPContainer(req request.PHPContainerConfig) erro
 		}
 	}
 	create := request.RuntimeCreate{
-		Image:  runtime.Image,
-		Type:   runtime.Type,
-		Params: make(map[string]interface{}),
+		RuntimeResourceLimits: req.RuntimeResourceLimits,
+		Image:                 runtime.Image,
+		Type:                  runtime.Type,
+		Params:                make(map[string]interface{}),
 		NodeConfig: request.NodeConfig{
 			ExposedPorts: req.ExposedPorts,
 			Environments: req.Environments,
@@ -1530,7 +1562,9 @@ func (r *RuntimeService) UpdatePHPContainer(req request.PHPContainerConfig) erro
 	runtime.Env = string(envContent)
 	runtime.DockerCompose = string(composeContent)
 	runtime.Status = constant.StatusReCreating
-	_ = runtimeRepo.Save(runtime)
+	if err = runtimeRepo.Save(runtime); err != nil {
+		return err
+	}
 	go reCreateRuntime(runtime)
 	return nil
 }
@@ -1545,12 +1579,13 @@ func (r *RuntimeService) GetPHPContainerConfig(id uint) (*request.PHPContainerCo
 		return nil, err
 	}
 	res := &request.PHPContainerConfig{
-		ID:            runtime.ID,
-		ContainerName: runtime.ContainerName,
-		ExposedPorts:  runtimeDTO.ExposedPorts,
-		Environments:  runtimeDTO.Environments,
-		Volumes:       runtimeDTO.Volumes,
-		ExtraHosts:    runtimeDTO.ExtraHosts,
+		RuntimeResourceLimits: runtimeDTO.RuntimeResourceLimits,
+		ID:                    runtime.ID,
+		ContainerName:         runtime.ContainerName,
+		ExposedPorts:          runtimeDTO.ExposedPorts,
+		Environments:          runtimeDTO.Environments,
+		Volumes:               runtimeDTO.Volumes,
+		ExtraHosts:            runtimeDTO.ExtraHosts,
 	}
 	return res, nil
 }

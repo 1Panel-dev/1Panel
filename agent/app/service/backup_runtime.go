@@ -77,39 +77,51 @@ func handleRuntimeRecover(runtime *model.Runtime, recoverFile string, isRollback
 		return errors.New("the current backup file does not match the application")
 	}
 
-	newEnvFile, err := coverEnvJsonToStr(runtime.Env)
-	if err != nil {
-		return err
-	}
 	runtimeDir := runtime.GetPath()
 	backPath := fmt.Sprintf("%s_bak", runtimeDir)
-	_ = fileOp.Rename(runtimeDir, backPath)
-	_ = fileOp.CreateDir(runtimeDir, constant.DirPerm)
+	renameErr := fileOp.Rename(runtimeDir, backPath)
+	if renameErr != nil && !errors.Is(renameErr, os.ErrNotExist) {
+		return renameErr
+	}
+	restore := func(cause error) error {
+		if err := fileOp.DeleteDir(runtimeDir); err != nil {
+			return errors.Join(cause, err)
+		}
+		if renameErr == nil {
+			return errors.Join(cause, fileOp.Rename(backPath, runtimeDir))
+		}
+		return cause
+	}
+	if err := fileOp.CreateDir(runtimeDir, constant.DirPerm); err != nil {
+		return restore(err)
+	}
 
 	if err := fileOp.TarGzExtractPro(tmpPath+"/runtime.tar.gz", fmt.Sprintf("%s/%s", global.Dir.RuntimeDir, runtime.Type), secret); err != nil {
 		global.LOG.Errorf("handle recover from runtime.tar.gz failed, err: %v", err)
-		_ = fileOp.DeleteDir(runtimeDir)
-		_ = fileOp.Rename(backPath, runtimeDir)
-		return err
+		return restore(err)
 	}
-	_ = fileOp.DeleteDir(backPath)
 
-	if len(newEnvFile) != 0 {
-		envPath := fmt.Sprintf("%s/%s/%s/.env", global.Dir.RuntimeDir, runtime.Type, runtime.Name)
-		file, err := os.OpenFile(envPath, os.O_WRONLY|os.O_TRUNC, 0640)
+	if oldRuntime.Resource != constant.ResourceLocal {
+		env, err := os.ReadFile(oldRuntime.GetEnvPath())
 		if err != nil {
-			return err
+			return restore(err)
 		}
-		defer file.Close()
-		_, _ = file.WriteString(newEnvFile)
+		compose, err := os.ReadFile(oldRuntime.GetComposePath())
+		if err != nil {
+			return restore(err)
+		}
+		oldRuntime.Env, oldRuntime.DockerCompose = string(env), string(compose)
 	}
 
 	oldRuntime.ID = runtime.ID
 	oldRuntime.Status = constant.StatusStarting
 	if err := runtimeRepo.Save(&oldRuntime); err != nil {
 		global.LOG.Errorf("save db app install failed, err: %v", err)
-		return err
+		return restore(err)
 	}
-	go startRuntime(runtime)
+	if renameErr == nil {
+		_ = fileOp.DeleteDir(backPath)
+	}
+	go startRuntime(&oldRuntime)
 	return nil
 }
