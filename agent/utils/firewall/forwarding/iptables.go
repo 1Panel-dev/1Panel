@@ -91,20 +91,8 @@ func (systemIptablesBackend) LoadIPv6RulesFromFile(table, chain, fileName string
 	return iptables_helper.LoadIPv6RulesFromFile(table, chain, fileName)
 }
 
-type forwardingSystem interface {
-	ReadFile(name string) ([]byte, error)
-	WriteFile(name string, data []byte, perm os.FileMode) error
-}
-
-type defaultForwardingSystem struct{}
-
-func (defaultForwardingSystem) ReadFile(name string) ([]byte, error) {
-	return os.ReadFile(name)
-}
-
-func (defaultForwardingSystem) WriteFile(name string, data []byte, perm os.FileMode) error {
-	return cmd.WriteFileWithOptionalSudo(name, data, perm)
-}
+type forwardingSystem = firewallutil.SysctlSystem
+type defaultForwardingSystem = firewallutil.LocalSysctl
 
 type Iptables struct {
 	ctx      context.Context
