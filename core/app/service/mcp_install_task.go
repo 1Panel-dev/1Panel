@@ -91,7 +91,7 @@ func (s *MCPRuntimeService) SubmitInstall(ctx context.Context, req dto.MCPRuntim
 			}
 		}()
 		return s.executeInstallTask(ctx, plan, req.Website, t)
-	}, nil, 0, 8*time.Minute)
+	}, nil, 0, mcpruntime.DockerInstallTimeout)
 	accepted = true
 	go func() {
 		defer mcpRuntimeMutation.Unlock()
@@ -117,10 +117,14 @@ func (s *MCPRuntimeService) SubmitInstall(ctx context.Context, req dto.MCPRuntim
 func (s *MCPRuntimeService) executeInstallTask(ctx context.Context, plan mcpRuntimeInstallPlan, website *dto.MCPRuntimeInstallWebsite, t *task.Task) error {
 	report := mcpInstallProgressLogger(t)
 	ctx = mcpruntime.WithProgress(ctx, report)
-	installCtx, cancel := context.WithTimeout(ctx, 6*time.Minute)
-	err := s.install(installCtx, plan)
-	cancel()
-	if err != nil {
+	installCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok && website != nil {
+		// Leave time for website binding and task finalization within the same hour.
+		var cancel context.CancelFunc
+		installCtx, cancel = context.WithDeadline(ctx, deadline.Add(-2*time.Minute))
+		defer cancel()
+	}
+	if err := s.install(installCtx, plan); err != nil {
 		return safeMCPInstallTaskError(err)
 	}
 	if website == nil {

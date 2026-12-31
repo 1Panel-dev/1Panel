@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/containerd/errdefs"
@@ -29,20 +30,24 @@ func (c *Controller) pullImage(ctx context.Context, cli DockerClient, req Reques
 		if err = reportPullProgress(ctx, progress, PullProgress{Status: "pulling"}); err != nil {
 			return err
 		}
-		pullCtx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-		defer cancel()
 		options := image.PullOptions{}
 		if auth, ok := c.registryAuth(req.Image); ok {
 			options.RegistryAuth = auth
 		}
-		reader, pullErr := cli.ImagePull(pullCtx, req.Image, options)
+		reader, pullErr := cli.ImagePull(ctx, req.Image, options)
 		if pullErr != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
 			if errdefs.IsUnauthorized(pullErr) || errdefs.IsPermissionDenied(pullErr) {
 				return errors.New("MCP Docker image registry authentication failed")
 			}
 			return errors.New("MCP Docker image download failed")
 		}
-		defer reader.Close()
+		closeReader := sync.OnceFunc(func() { _ = reader.Close() })
+		defer closeReader()
+		stopClose := context.AfterFunc(ctx, closeReader)
+		defer stopClose()
 		limited := &io.LimitedReader{R: reader, N: (16 << 20) + 1}
 		decoder := json.NewDecoder(limited)
 		for {
@@ -60,6 +65,9 @@ func (c *Controller) pullImage(ctx context.Context, cli DockerClient, req Reques
 				} `json:"errorDetail"`
 			}
 			err = decoder.Decode(&message)
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
 			if limited.N == 0 {
 				return errors.New("MCP Docker image download progress exceeds permitted size")
 			}
@@ -503,7 +511,11 @@ func (c *Controller) rollbackAbsent(ctx context.Context, cli DockerClient, req R
 }
 
 func (c *Controller) waitHealthy(ctx context.Context, cli DockerClient, id string, req Request, meta metadata) error {
-	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	timeout := 15 * time.Second
+	if req.Operation == "install" {
+		timeout = 30 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	for {
 		if ctx.Err() != nil {

@@ -26,6 +26,7 @@ import (
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/api/types/system"
 	"github.com/docker/docker/client"
+	"github.com/google/uuid"
 	ocispec "github.com/opencontainers/image-spec/specs-go/v1"
 )
 
@@ -133,6 +134,7 @@ type Controller struct {
 	registryAuth   func(string) (string, bool)
 	mutation       chan struct{}
 	probes         chan struct{}
+	probeCleanups  chan struct{}
 	cacheMu        sync.Mutex
 	cache          map[string]verifiedImage
 }
@@ -144,7 +146,8 @@ func New() *Controller {
 func newController(factory func() (DockerClient, error)) *Controller {
 	return &Controller{newClient: factory, platform: runtime.GOOS, health: readHealth,
 		checkDirectory: checkSocketDirectory, registryAuth: docker.RegistryAuthForImage,
-		mutation: make(chan struct{}, 1), probes: make(chan struct{}, 8), cache: make(map[string]verifiedImage)}
+		mutation: make(chan struct{}, 1), probes: make(chan struct{}, 8),
+		probeCleanups: make(chan struct{}, 8), cache: make(map[string]verifiedImage)}
 }
 
 func ValidateImage(value string) error {
@@ -189,15 +192,20 @@ func (c *Controller) HandleWithProgress(ctx context.Context, req Request, progre
 	if req.Port < 1024 || req.Port > 65535 {
 		return Response{}, errors.New("MCP listen port must be between 1024 and 65535")
 	}
-	timeout := 60 * time.Second
-	if req.Operation == "catalog" || req.Operation == "apply_catalog" || req.Operation == "candidate_catalog" || req.Operation == "logs" || req.Operation == "prepare" {
+	timeout := time.Minute
+	switch req.Operation {
+	case "catalog", "apply_catalog", "logs", "prepare":
 		timeout = 5 * time.Second
-	}
-	if req.Operation == "status" {
+	case "status":
 		timeout = 8 * time.Second
-	}
-	if req.Operation == "pull" {
-		timeout = 4 * time.Minute
+	case "pull":
+		// Core cancels the request when the install task expires.
+		timeout = time.Hour
+	case "candidate_catalog":
+		// Allow both probes and their cleanup if the image cache is cold.
+		timeout = 3 * time.Minute
+	case "install":
+		timeout = 20 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -418,9 +426,7 @@ func (c *Controller) verify(ctx context.Context, cli DockerClient, id string) (v
 		default:
 			return verifiedImage{}, errors.New("MCP image catalog is busy; retry shortly")
 		}
-		probeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		version, err := c.probe(probeCtx, cli, id, "--version", 4096)
+		version, err := c.probe(ctx, cli, id, "--version", 4096)
 		if err != nil {
 			return verifiedImage{}, fmt.Errorf("MCP image version probe failed: %w", err)
 		}
@@ -430,7 +436,7 @@ func (c *Controller) verify(ctx context.Context, cli DockerClient, id string) (v
 		if !validMetadata(cached.metadata) {
 			return verifiedImage{}, errors.New("MCP image version or contract is incompatible with this panel")
 		}
-		cached.catalog, err = c.probe(probeCtx, cli, id, "--catalog", maxCatalogBytes)
+		cached.catalog, err = c.probe(ctx, cli, id, "--catalog", maxCatalogBytes)
 		if err != nil {
 			return verifiedImage{}, fmt.Errorf("MCP image catalog probe failed: %w", err)
 		}
@@ -468,25 +474,54 @@ func safeConfig(id string, args []string) (*container.Config, *container.HostCon
 }
 
 func (c *Controller) probe(ctx context.Context, cli DockerClient, id, flag string, limit int) (data []byte, err error) {
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	probeID := uuid.NewString()
 	config, host := safeConfig(id, []string{flag})
-	created, err := cli.ContainerCreate(ctx, config, host, nil, nil, "")
+	config.Labels[probeLabel] = probeID
+	created, err := cli.ContainerCreate(ctx, config, host, nil, nil, probePrefix+probeID)
 	if err != nil {
+		if cause := probeContextError(ctx, err); cause != nil {
+			c.retryProbeCleanup(cli, probeID, id, flag)
+			return nil, fmt.Errorf("MCP image probe could not be created: %w", cause)
+		}
+		if client.IsErrConnectionFailed(err) || errdefs.IsUnavailable(err) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			c.retryProbeCleanup(cli, probeID, id, flag)
+			return nil, errors.New("MCP image probe could not be created: Docker connection interrupted")
+		}
+		if errdefs.IsPermissionDenied(err) || errdefs.IsUnauthorized(err) {
+			return nil, errors.New("MCP image probe could not be created: Docker permission denied")
+		}
 		return nil, errors.New("MCP image probe could not be created")
 	}
+	if created.ID == "" {
+		c.retryProbeCleanup(cli, probeID, id, flag)
+		return nil, errors.New("MCP image probe creation returned no container ID")
+	}
 	defer func() {
+		if cause := probeContextError(ctx, err); cause != nil {
+			data, err = nil, cause
+		}
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		cleanupErr := cli.ContainerRemove(cleanupCtx, created.ID, container.RemoveOptions{Force: true})
 		if cleanupErr != nil && !errdefs.IsNotFound(cleanupErr) {
+			c.retryProbeCleanup(cli, probeID, id, flag)
 			err = errors.Join(err, errors.New("MCP image probe cleanup failed"))
 		}
 	}()
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if err = cli.ContainerStart(ctx, created.ID, container.StartOptions{}); err != nil {
 		return nil, errors.New("MCP image probe failed to start")
 	}
 	for {
 		info, inspectErr := cli.ContainerInspect(ctx, created.ID)
-		if inspectErr != nil || info.State == nil {
+		if inspectErr != nil || info.ContainerJSONBase == nil || info.State == nil {
 			return nil, errors.New("MCP image probe state is unavailable")
 		}
 		if info.State.Status == "exited" {
@@ -500,7 +535,7 @@ func (c *Controller) probe(ctx context.Context, cli DockerClient, id, flag strin
 		}
 		select {
 		case <-ctx.Done():
-			return nil, errors.New("MCP image probe timed out")
+			return nil, ctx.Err()
 		case <-time.After(25 * time.Millisecond):
 		}
 	}
