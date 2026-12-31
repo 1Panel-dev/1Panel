@@ -905,27 +905,7 @@ func (a AgentService) GetModelConfig(req dto.AgentIDReq) (*dto.AgentModelConfig,
 		return nil, err
 	}
 	if agent.AgentType == constant.AppHermesAgent {
-		cfg, err := readHermesConfig(agent.ConfigPath)
-		if err != nil {
-			return nil, err
-		}
-		account, err := agentAccountRepo.GetFirst(repo.WithByID(agent.AccountID))
-		if err != nil {
-			return nil, err
-		}
-		accountModels, err := loadAgentAccountModels(account)
-		if err != nil {
-			return nil, err
-		}
-		model, err := resolveHermesConfiguredModelID(account, accountModels, cfg.Model.Default)
-		if err != nil {
-			return nil, err
-		}
-		return &dto.AgentModelConfig{
-			AccountID: agent.AccountID,
-			Model:     model,
-			Fallbacks: []string{},
-		}, nil
+		return getHermesModelConfig(agent)
 	}
 	agent, _, conf, err := a.loadOpenclawAgentConfig(req.AgentID)
 	if err != nil {

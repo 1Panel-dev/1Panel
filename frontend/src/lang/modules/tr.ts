@@ -1016,6 +1016,8 @@ const message = {
             skillsGroupExternal: 'Harici',
             skillsGroupWorkspace: 'Çalışma alanı',
             switchModelSuccess: 'Model başarıyla değiştirildi',
+            hermesModelMismatch:
+                'Mevcut Hermes yapılandırması bağlı model hizmetiyle eşleşmiyor. Model hizmetini ve modeli yeniden seçin.',
             channelsTab: 'Kanallar',
             agentRoleTab: 'Ajanlar',
             agentRoleUnsupported: 'Rol yönetimi şu anda yalnızca OpenClaw için desteklenmektedir.',

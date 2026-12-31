@@ -172,10 +172,16 @@ type AgentModelConfigUpdateReq struct {
 }
 
 type AgentModelConfig struct {
+	Unmatched *AgentUnmatchedModel `json:"unmatched,omitempty"`
 	AccountID uint                 `json:"accountId"`
 	Model     string               `json:"model"`
 	Fallbacks []string             `json:"fallbacks"`
 	Metadata  []AgentModelMetadata `json:"metadata"`
+}
+
+type AgentUnmatchedModel struct {
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
 }
 
 type AgentModelMetadata struct {

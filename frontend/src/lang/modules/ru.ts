@@ -1012,6 +1012,8 @@ const message = {
             skillsGroupExternal: 'Внешние',
             skillsGroupWorkspace: 'Рабочая область',
             switchModelSuccess: 'Модель успешно переключена',
+            hermesModelMismatch:
+                'Текущая конфигурация Hermes не соответствует привязанному сервису моделей. Выберите сервис и модель заново.',
             channelsTab: 'Каналы',
             agentRoleTab: 'Агенты',
             agentRoleUnsupported: 'Управление ролями в настоящее время поддерживается только для OpenClaw.',

@@ -16,6 +16,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/files"
 	"gopkg.in/yaml.v3"
+	"gorm.io/gorm"
 )
 
 const hermesWorkspaceDir = "/opt/data/workspace"
@@ -533,21 +534,96 @@ func resolveHermesModel(sourceProvider, targetProvider, modelName string) string
 	return providercatalog.NormalizeModelID(sourceProvider, target)
 }
 
-func resolveHermesConfiguredModelID(account *model.AgentAccount, accountModels []dto.AgentAccountModel, configuredModel string) (string, error) {
-	if account == nil {
-		return "", buserr.New("ErrAgentModelNotInAccount")
+type hermesYAMLString string
+
+func (s *hermesYAMLString) UnmarshalYAML(node *yaml.Node) error {
+	if node.ShortTag() != "!!str" {
+		return fmt.Errorf("invalid Hermes configuration at line %d: expected a string", node.Line)
 	}
-	configuredModel = strings.TrimSpace(configuredModel)
-	if configuredModel == "" {
-		return "", buserr.New("ErrAgentModelNotInAccount")
+	*s = hermesYAMLString(node.Value)
+	return nil
+}
+
+type hermesProviderEntry struct {
+	ManagedBy hermesYAMLString `yaml:"managed_by"`
+	BaseURL   hermesYAMLString `yaml:"base_url"`
+}
+
+func getHermesModelConfig(agent *model.Agent) (*dto.AgentModelConfig, error) {
+	content, err := files.NewFileOp().GetContent(agent.ConfigPath)
+	if err != nil {
+		return nil, err
 	}
-	provider := resolveHermesProvider(account.Provider, account.APIType)
-	for _, item := range accountModels {
-		if resolveHermesModel(account.Provider, provider, item.ID) == configuredModel {
-			return item.ID, nil
+	var cfg struct {
+		Model struct {
+			Provider hermesYAMLString `yaml:"provider"`
+			Default  hermesYAMLString `yaml:"default"`
+			BaseURL  hermesYAMLString `yaml:"base_url"`
+			APIKey   hermesYAMLString `yaml:"api_key"`
+		} `yaml:"model"`
+		Terminal  hermesTerminalConfig `yaml:"terminal"`
+		Timezone  hermesYAMLString     `yaml:"timezone"`
+		Providers map[string]yaml.Node `yaml:"providers"`
+	}
+	if err := yaml.Unmarshal(content, &cfg); err != nil {
+		return nil, err
+	}
+	current := hermesModelConfig{
+		Provider: strings.TrimSpace(string(cfg.Model.Provider)),
+		Default:  strings.TrimSpace(string(cfg.Model.Default)),
+		BaseURL:  string(cfg.Model.BaseURL),
+	}
+	var custom hermesProviderEntry
+	if name, named := strings.CutPrefix(current.Provider, "custom:"); named && name != "" {
+		if entry, ok := cfg.Providers[name]; ok {
+			if err := entry.Decode(&custom); err != nil {
+				return nil, err
+			}
 		}
 	}
-	return "", buserr.New("ErrAgentModelNotInAccount")
+	result := &dto.AgentModelConfig{Fallbacks: []string{}, Metadata: []dto.AgentModelMetadata{}}
+	if current.Provider != "" || current.Default != "" {
+		result.Unmatched = &dto.AgentUnmatchedModel{Provider: current.Provider, Model: current.Default}
+	}
+	if agent.AccountID == 0 {
+		return result, nil
+	}
+	account, err := agentAccountRepo.GetFirst(repo.WithByID(agent.AccountID))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return result, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	provider := resolveHermesProvider(account.Provider, account.APIType)
+	if !matchesHermesProvider(current, custom, provider, account.BaseURL) {
+		return result, nil
+	}
+	models, err := loadAgentAccountModels(account)
+	if err != nil {
+		return nil, err
+	}
+	result.AccountID = account.ID
+	for _, item := range models {
+		if current.Default != "" && resolveHermesModel(account.Provider, provider, item.ID) == current.Default {
+			result.Model = item.ID
+			result.Unmatched = nil
+			break
+		}
+	}
+	return result, nil
+}
+
+func matchesHermesProvider(current hermesModelConfig, custom hermesProviderEntry, expected, baseURL string) bool {
+	if expected != "custom" {
+		return current.Provider == expected
+	}
+	normalize := func(url string) string { return strings.TrimRight(strings.TrimSpace(url), "/") }
+	if current.Provider == "custom" {
+		return normalize(current.BaseURL) == normalize(baseURL)
+	}
+	url := strings.TrimSpace(string(custom.BaseURL))
+	return custom.ManagedBy == "1panel" && (url == "" || normalize(url) == normalize(baseURL))
 }
 
 func resolveHermesEnvEntries(account *model.AgentAccount) []hermesEnvEntry {

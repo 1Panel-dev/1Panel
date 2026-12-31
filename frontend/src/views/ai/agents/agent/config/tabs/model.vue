@@ -1,5 +1,15 @@
 <template>
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top" v-loading="loading">
+        <el-alert
+            v-if="unmatched"
+            type="warning"
+            :closable="false"
+            show-icon
+            class="mb-4"
+            :title="t('aiTools.agents.hermesModelMismatch')"
+        >
+            {{ [unmatched.provider, unmatched.model].filter(Boolean).join(' / ') }}
+        </el-alert>
         <el-form-item :label="t('aiTools.agents.account')" prop="accountId">
             <el-select v-model="form.accountId" @change="handleAccountChange">
                 <el-option v-for="item in accountOptions" :key="item.id" :label="item.name" :value="item.id" />
@@ -9,7 +19,9 @@
             <el-select v-model="form.model" filterable @change="handleModelChange">
                 <el-option v-for="item in modelOptions" :key="item.id" :label="item.name" :value="item.id" />
             </el-select>
-            <span class="input-help">{{ t('aiTools.agents.accountModelsHelper') }}</span>
+            <span v-if="agentType === 'openclaw'" class="input-help">
+                {{ t('aiTools.agents.accountModelsHelper') }}
+            </span>
         </el-form-item>
         <el-form-item v-if="showFallbacks" :label="t('aiTools.agents.fallbackModels')">
             <div class="fallback-editor">
@@ -96,7 +108,7 @@
             </el-table>
         </template>
         <el-form-item>
-            <el-button v-permission type="primary" :loading="saving" @click="saveModel">
+            <el-button v-permission type="primary" :loading="saving" :disabled="!canSave" @click="saveModel">
                 {{ t('commons.button.save') }}
             </el-button>
         </el-form-item>
@@ -104,7 +116,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, nextTick, reactive, ref } from 'vue';
 import type { FormInstance } from 'element-plus';
 import { ArrowDown, ArrowUp, Delete } from '@element-plus/icons-vue';
 import { useI18n } from 'vue-i18n';
@@ -119,6 +131,9 @@ const { t } = useI18n();
 
 const loading = ref(false);
 const saving = ref(false);
+const canSave = ref(false);
+const unmatched = ref<AI.AgentModelConfig['unmatched']>();
+let loadId = 0;
 const formRef = ref<FormInstance>();
 const { isIntl } = useGlobalStore();
 const blockedProviders = new Set(['ark-coding-plan', 'bailian-coding-plan']);
@@ -241,22 +256,42 @@ const removeFallback = (index: number) => {
     form.fallbacks = form.fallbacks.filter((_, current) => current !== index);
 };
 
+const loadAccounts = async (id: number, hermes: boolean) => {
+    const query = { page: 1, pageSize: 200, provider: '', textOnly: true, name: '' };
+    const { data } = await pageAgentAccounts(query);
+    const items = data.items || [];
+    if (!hermes || data.total <= query.pageSize) return items;
+    const accounts = new Map(items.map((item) => [item.id, item]));
+    for (let page = 2; id === loadId && page <= Math.ceil(data.total / query.pageSize); page++) {
+        const res = await pageAgentAccounts({ ...query, page });
+        for (const item of res.data.items || []) accounts.set(item.id, item);
+    }
+    return [...accounts.values()];
+};
+
 const load = async (params: AgentModelLoadParams) => {
+    const id = ++loadId;
+    const hermes = params.agentType === 'hermes-agent';
     loading.value = true;
+    saving.value = false;
+    canSave.value = false;
+    unmatched.value = undefined;
+    accountOptions.value = [];
+    modelOptions.value = [];
+    form.accountId = undefined as unknown as number;
+    form.model = '';
+    form.fallbacks = [];
+    fallbackCandidate.value = '';
+    metadataRows.value = [];
     try {
         agentId.value = params.agentId;
         agentType.value = params.agentType;
-        const [accountsRes, configRes] = await Promise.all([
-            pageAgentAccounts({
-                page: 1,
-                pageSize: 200,
-                provider: '',
-                textOnly: true,
-                name: '',
-            }),
+        const [accountsRes, configRes] = await Promise.allSettled([
+            loadAccounts(id, hermes),
             getAgentModelConfig({ agentId: params.agentId }),
         ]);
-        const items = accountsRes.data.items || [];
+        if (id !== loadId || accountsRes.status === 'rejected') return;
+        const items = accountsRes.value;
         accountOptions.value = isIntl.value
             ? items.filter(
                   (item) =>
@@ -264,32 +299,42 @@ const load = async (params: AgentModelLoadParams) => {
                       !(['bailian', 'ark'].includes(item.provider) && item.accountType === 'codingPlan'),
               )
             : items;
-        if (accountOptions.value.length === 0) {
-            form.accountId = undefined as unknown as number;
-            form.model = '';
-            form.fallbacks = [];
-            modelOptions.value = [];
-            metadataRows.value = [];
+        if (configRes.status === 'rejected') return;
+        const config = configRes.value.data;
+        canSave.value = accountOptions.value.length > 0;
+        const bound = accountOptions.value.find((item) => item.id === config.accountId);
+        if (hermes) {
+            unmatched.value = config.unmatched;
+            if (!config.accountId || !bound) return;
+            form.accountId = bound.id;
+            setModelOptionsByAccount(bound.id);
+            if (!config.unmatched && modelOptions.value.some((item) => item.id === config.model)) {
+                form.model = config.model;
+            }
             return;
         }
-        const config = configRes.data;
-        const currentAccount =
-            accountOptions.value.find((item) => item.id === config.accountId) || accountOptions.value[0];
+        if (!accountOptions.value.length) return;
+        const currentAccount = bound || accountOptions.value[0];
         form.accountId = currentAccount.id;
         setModelOptionsByAccount(currentAccount.id);
         ensureSelectedModel(config.model);
         syncFallbacks(showFallbacks.value ? config.fallbacks || [] : []);
         syncMetadata(showMetadata.value ? config.metadata || [] : []);
     } finally {
-        loading.value = false;
+        if (id === loadId) {
+            loading.value = false;
+            await nextTick();
+            if (id === loadId) formRef.value?.clearValidate();
+        }
     }
 };
 
 const saveModel = async () => {
-    if (!agentId.value || !formRef.value) {
+    if (!agentId.value || !formRef.value || !canSave.value || saving.value) {
         return;
     }
-    await formRef.value.validate();
+    const id = loadId;
+    if (!(await formRef.value.validate().catch(() => false)) || id !== loadId) return;
     saving.value = true;
     try {
         await updateAgentModelConfig({
@@ -306,10 +351,15 @@ const saveModel = async () => {
                   }))
                 : [],
         });
+        if (id !== loadId) return;
+        unmatched.value = undefined;
         MsgSuccess(t('aiTools.agents.switchModelSuccess'));
         emit('updated');
+        if (agentType.value === 'hermes-agent') {
+            await load({ agentId: agentId.value, agentType: agentType.value });
+        }
     } finally {
-        saving.value = false;
+        if (id === loadId) saving.value = false;
     }
 };
 

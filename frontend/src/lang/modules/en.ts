@@ -1012,6 +1012,8 @@ const message = {
             skillsGroupExternal: 'External',
             skillsGroupWorkspace: 'Workspace',
             switchModelSuccess: 'Model switched successfully',
+            hermesModelMismatch:
+                'The current Hermes configuration does not match the linked model service. Select a model service and model again.',
             channelsTab: 'Channels',
             agentRoleTab: 'Agents',
             agentRoleUnsupported: 'Role management is currently supported only for OpenClaw.',
