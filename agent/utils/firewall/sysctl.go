@@ -28,6 +28,10 @@ type SysctlSystem interface {
 	WriteFile(name string, data []byte, perm os.FileMode) error
 }
 
+type sysctlRemover interface {
+	Remove(name string) error
+}
+
 type LocalSysctl struct{}
 
 func (LocalSysctl) ReadFile(name string) ([]byte, error) {
@@ -93,6 +97,15 @@ func (LocalSysctl) WriteFile(name string, data []byte, perm os.FileMode) error {
 	return os.Rename(tmp, name)
 }
 
+func (LocalSysctl) Remove(name string) error {
+	if err := os.Remove(name); err == nil || errors.Is(err, os.ErrNotExist) {
+		return nil
+	} else if !errors.Is(err, os.ErrPermission) {
+		return err
+	}
+	return cmd.NewCommandMgr().RunWithOptionalSudo("rm", "-f", name)
+}
+
 func EnableIPForwarding(system SysctlSystem, ipv6 bool) error {
 	key := "net.ipv4.ip_forward"
 	if ipv6 {
@@ -106,46 +119,109 @@ func updateSysctls(system SysctlSystem, value string, keys ...string) error {
 	sysctlMu.Lock()
 	defer sysctlMu.Unlock()
 
-	data, err := system.ReadFile(panelSysctlPath)
+	panelData, err := system.ReadFile(panelSysctlPath)
+	panelExisted := err == nil
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("read %s: %w", panelSysctlPath, err)
 	}
-	content := string(data)
+	legacyData, err := system.ReadFile(legacySysctlPath)
+	legacyExisted := err == nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("read %s: %w", legacySysctlPath, err)
+	}
+
+	type sysctlChange struct {
+		key      string
+		path     string
+		optional bool
+		prev     string
+		hasPrev  bool
+	}
+	panelContent := string(panelData)
+	changes := make([]sysctlChange, 0, len(keys))
+	persistedKeys := make([]string, 0, len(keys))
 	for _, key := range keys {
 		path := "/proc/sys/" + strings.ReplaceAll(key, ".", "/")
 		optional := key == ipv6PingKey
-		if optional {
-			if _, err := system.ReadFile(path); err != nil {
-				content = setSysctl(content, key, value, false)
+		prevData, err := system.ReadFile(path)
+		if optional && err != nil {
+			var persisted bool
+			panelContent, persisted = setSysctl(panelContent, key, value, false)
+			if persisted {
+				persistedKeys = append(persistedKeys, key)
+			}
+			continue
+		}
+		changes = append(changes, sysctlChange{
+			key:      key,
+			path:     path,
+			optional: optional,
+			prev:     strings.TrimSpace(string(prevData)),
+			hasPrev:  err == nil,
+		})
+		panelContent, _ = setSysctl(panelContent, key, value, true)
+		persistedKeys = append(persistedKeys, key)
+	}
+
+	legacyContent := string(legacyData)
+	nextLegacy := legacyContent
+	if legacyExisted && len(persistedKeys) > 0 {
+		nextLegacy = removeSysctls(legacyContent, persistedKeys)
+	}
+
+	applied := make([]sysctlChange, 0, len(changes))
+	panelWritten := false
+	rollback := func(cause error) error {
+		errs := []error{cause}
+		if panelWritten {
+			if panelExisted {
+				if err := system.WriteFile(panelSysctlPath, panelData, constant.FilePerm); err != nil {
+					errs = append(errs, fmt.Errorf("rollback %s: %w", panelSysctlPath, err))
+				}
+			} else if remover, ok := system.(sysctlRemover); ok {
+				if err := remover.Remove(panelSysctlPath); err != nil {
+					errs = append(errs, fmt.Errorf("rollback %s: %w", panelSysctlPath, err))
+				}
+			}
+		}
+		for i := len(applied) - 1; i >= 0; i-- {
+			item := applied[i]
+			if !item.hasPrev || item.prev == "" || item.prev == value {
 				continue
 			}
-		}
-		if err := system.WriteFile(path, []byte(value), constant.FilePerm); err != nil {
-			if !optional {
-				return fmt.Errorf("apply %s: %w", key, err)
+			if err := system.WriteFile(item.path, []byte(item.prev), constant.FilePerm); err != nil {
+				errs = append(errs, fmt.Errorf("rollback %s: %w", item.key, err))
 			}
-			global.LOG.Warnf("failed to apply %s: %v", key, err)
 		}
-		content = setSysctl(content, key, value, true)
+		return errors.Join(errs...)
 	}
-	if content != string(data) {
-		if err := system.WriteFile(panelSysctlPath, []byte(content), constant.FilePerm); err != nil {
-			return fmt.Errorf("write %s: %w", panelSysctlPath, err)
+
+	for _, item := range changes {
+		if err := system.WriteFile(item.path, []byte(value), constant.FilePerm); err != nil {
+			if !item.optional {
+				return rollback(fmt.Errorf("apply %s: %w", item.key, err))
+			}
+			global.LOG.Warnf("failed to apply %s: %v", item.key, err)
+			continue
 		}
+		applied = append(applied, item)
+	}
+	if panelContent != string(panelData) {
+		if err := system.WriteFile(panelSysctlPath, []byte(panelContent), constant.FilePerm); err != nil {
+			return rollback(fmt.Errorf("write %s: %w", panelSysctlPath, err))
+		}
+		panelWritten = true
 	}
 	// sysctl --system reads the legacy file after the drop-ins.
-	return clearLegacySysctls(system, keys)
+	if nextLegacy != legacyContent {
+		if err := system.WriteFile(legacySysctlPath, []byte(nextLegacy), constant.FilePerm); err != nil {
+			return rollback(fmt.Errorf("write %s: %w", legacySysctlPath, err))
+		}
+	}
+	return nil
 }
 
-func clearLegacySysctls(system SysctlSystem, keys []string) error {
-	data, err := system.ReadFile(legacySysctlPath)
-	if errors.Is(err, os.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("read %s: %w", legacySysctlPath, err)
-	}
-	content := string(data)
+func removeSysctls(content string, keys []string) string {
 	var out strings.Builder
 	for line := range strings.SplitAfterSeq(content, "\n") {
 		lhs, rhs, ok := strings.Cut(line, "=")
@@ -157,19 +233,14 @@ func clearLegacySysctls(system SysctlSystem, keys []string) error {
 			out.WriteString(rhs[i:])
 		}
 	}
-	if out.String() != content {
-		if err := system.WriteFile(legacySysctlPath, []byte(out.String()), constant.FilePerm); err != nil {
-			return fmt.Errorf("write %s: %w", legacySysctlPath, err)
-		}
-	}
-	return nil
+	return out.String()
 }
 
 func sysctlKey(lhs string) string {
 	return strings.ReplaceAll(strings.TrimPrefix(strings.TrimSpace(lhs), "-"), "/", ".")
 }
 
-func setSysctl(content, key, value string, appendMissing bool) string {
+func setSysctl(content, key, value string, appendMissing bool) (string, bool) {
 	eol := "\n"
 	if strings.Contains(content, "\r\n") {
 		eol = "\r\n"
@@ -191,11 +262,11 @@ func setSysctl(content, key, value string, appendMissing bool) string {
 		}
 	}
 	if found || !appendMissing {
-		return out.String()
+		return out.String(), found
 	}
 	if content != "" && !strings.HasSuffix(content, "\n") {
 		out.WriteString(eol)
 	}
 	out.WriteString(key + " = " + value + eol)
-	return out.String()
+	return out.String(), true
 }
