@@ -815,18 +815,21 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 			}
 			reCreateRuntime(runtime)
 			if runtime.Status == constant.StatusRunning {
-				if err := syncRuntimeUpstreams(oldRuntime, req.ExposedPorts); err != nil {
+				warning, err := reconcileRuntimeUpstreams(oldRuntime, req.ExposedPorts)
+				if err != nil {
 					global.LOG.Errorf("sync websites for runtime [%s]: %v", runtime.Name, err)
-					appendRuntimeSyncWarning(runtime.GetLogPath(), err)
+				} else if warning != "" {
+					global.LOG.Warnf("sync websites for runtime [%s]: %s", runtime.Name, warning)
 				}
+				appendRuntimeSyncWarning(runtime.GetLogPath(), warning)
 			}
 		}()
 	}
 	return nil
 }
 
-func appendRuntimeSyncWarning(logPath string, syncErr error) {
-	if logPath == "" || syncErr == nil {
+func appendRuntimeSyncWarning(logPath, warning string) {
+	if logPath == "" || warning == "" {
 		return
 	}
 	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, constant.FilePerm)
@@ -834,17 +837,22 @@ func appendRuntimeSyncWarning(logPath string, syncErr error) {
 		return
 	}
 	defer file.Close()
-	_, _ = fmt.Fprintf(file, "[WARNING] failed to sync linked website upstreams (re-save runtime to retry): %v\n", syncErr)
+	_, _ = fmt.Fprintf(file, "[WARNING] %s\n", warning)
 }
 
 func syncRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) error {
+	_, err := reconcileRuntimeUpstreams(old, ports)
+	return err
+}
+
+func reconcileRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) (string, error) {
 	env, err := gotenv.Unmarshal(old.Env)
 	if err != nil {
-		return err
+		return "", err
 	}
 	previous, err := loadComposeExposedPortsFromEnv(env, "", true)
 	if err != nil {
-		return err
+		return "", err
 	}
 	// Runtime.Port is an unordered list; only follow unambiguous TCP bindings.
 	bindings := func(list []request.ExposedPort) map[int]int {
@@ -883,21 +891,37 @@ func syncRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) error 
 			}
 		}
 	}
-	if len(changes) == 0 && soleTarget == "" {
-		return nil
-	}
 	sites, err := websiteRepo.GetBy(websiteRepo.WithRuntimeID(old.ID), websiteRepo.WithType(constant.Runtime))
-	if err != nil {
-		return err
+	if err != nil || len(sites) == 0 {
+		return "", err
 	}
+	var syncErr error
+	var unmatched []string
 	for _, site := range sites {
 		if next, ok := changes[site.Proxy]; ok {
-			err = errors.Join(err, syncWebsiteUpstream(site, next))
+			if e := syncWebsiteUpstream(site, next); e != nil {
+				syncErr = errors.Join(syncErr, fmt.Errorf("website [%s] (%s -> %s): %w", site.Alias, site.Proxy, next, e))
+			}
 		} else if soleTarget != "" && !active[site.Proxy] && site.Proxy != soleTarget {
-			err = errors.Join(err, syncWebsiteUpstream(site, soleTarget))
+			if e := syncWebsiteUpstream(site, soleTarget); e != nil {
+				syncErr = errors.Join(syncErr, fmt.Errorf("website [%s] (%s -> %s): %w", site.Alias, site.Proxy, soleTarget, e))
+			}
+		} else if site.Proxy != "" && !active[site.Proxy] {
+			unmatched = append(unmatched, fmt.Sprintf("%s (%s)", site.Alias, site.Proxy))
 		}
 	}
-	return err
+	var warnings []string
+	if syncErr != nil {
+		if soleTarget != "" {
+			warnings = append(warnings, fmt.Sprintf("failed to sync linked website upstreams (re-save runtime to retry): %v", syncErr))
+		} else {
+			warnings = append(warnings, fmt.Sprintf("failed to sync linked website upstreams; please verify the affected website upstream configs manually: %v", syncErr))
+		}
+	}
+	if len(unmatched) > 0 {
+		warnings = append(warnings, fmt.Sprintf("unable to determine port mapping for linked websites [%s]; please verify their upstream configs manually", strings.Join(unmatched, ", ")))
+	}
+	return strings.Join(warnings, "; "), syncErr
 }
 
 func (r *RuntimeService) GetNodePackageRunScript(req request.NodePackageReq) ([]response.PackageScripts, error) {
