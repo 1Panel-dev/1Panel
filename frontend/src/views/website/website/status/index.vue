@@ -3,6 +3,7 @@
         <el-card>
             <div>
                 <el-select
+                    ref="websiteSelect"
                     class="website-select"
                     :model-value="props.id"
                     :aria-label="$t('menu.website')"
@@ -11,7 +12,7 @@
                     remote-show-suffix
                     :remote-method="search"
                     :loading="loading && page === 0"
-                    @end-reached="loadMore"
+                    @popup-scroll="loadMore"
                     @change="(id) => emit('select', id)"
                 >
                     <template #label>{{ props.primaryDomain }}</template>
@@ -35,6 +36,7 @@
 </template>
 <script lang="ts" setup>
 import { ref } from 'vue';
+import type { SelectInstance } from 'element-plus';
 import { searchWebsites } from '@/api/modules/website';
 import type { Website } from '@/api/interface/website';
 import Status from '@/components/status/index.vue';
@@ -56,6 +58,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits<{ select: [id: number] }>();
+const websiteSelect = ref<SelectInstance>();
 const options = ref<Website.WebsiteRes[]>([]);
 const loading = ref(false);
 const page = ref(0);
@@ -95,8 +98,11 @@ const search = (name: string) => {
     return fetchPage();
 };
 
-const loadMore = (direction: string) => {
-    if (direction === 'bottom' && !loading.value && options.value.length < total) return fetchPage();
+const loadMore = ({ scrollTop }: { scrollTop: number }) => {
+    if (loading.value || options.value.length >= total) return;
+    const wrap = websiteSelect.value?.scrollbarRef?.wrapRef;
+    // Browser zoom can leave a fractional gap at the bottom of the dropdown.
+    if (wrap && scrollTop > 0 && wrap.scrollHeight - wrap.clientHeight - scrollTop <= 2) return fetchPage();
 };
 
 const isEver = (time: string) => {
