@@ -5053,6 +5053,10 @@ const message = {
         dnsRecordUseIP: 'Usar IP',
         dnsRecordUseIPMismatch: 'O endereço do sistema "{0}" não é um IP válido para este tipo de registro.',
         dnsRecordUseIPEmpty: 'O IP do servidor não está definido. Defina-o primeiro nas configurações do painel.',
+        dnsRecordUseIPTip:
+            'Usa o endereço de host exibido em "Informações do sistema" na página inicial; pode diferir do IP real.',
+        dnsRecordUseIPPrivate:
+            'O endereço "{0}" é privado ou reservado e não é acessível pela internet. Verifique o Endereço de acesso padrão nas configurações do painel.',
         dnsRecordValueHelper: 'Para o {0}, coloque vários valores em linhas separadas',
         dnsRecordLine: 'Linha DNS',
         dnsRecordSetId: 'Identificador do conjunto',

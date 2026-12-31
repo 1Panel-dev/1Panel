@@ -17,6 +17,7 @@ func (s *SettingRouter) InitRouter(Router *gin.RouterGroup) {
 		settingRouter.POST("/file-history/search", baseApi.GetFileHistorySettingInfo)
 		settingRouter.GET("/website/dir", baseApi.LoadWebsiteDir)
 		settingRouter.GET("/search/available", baseApi.GetSystemAvailable)
+		settingRouter.GET("/systemip/detected", baseApi.LoadDetectedSystemIP)
 		settingRouter.POST("/update", baseApi.UpdateSetting)
 		settingRouter.POST("/terminal/ai/update", baseApi.UpdateTerminalAISetting)
 		settingRouter.POST("/files/ai/update", baseApi.UpdateFileManageAISetting)

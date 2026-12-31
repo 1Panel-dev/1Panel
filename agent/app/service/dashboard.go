@@ -722,10 +722,16 @@ func loadDashboardHostAddress() string {
 	if err == nil && address != "" && !strings.ContainsAny(address, "\r\n") {
 		return address
 	}
+	if outbound := loadOutboundAddress(); outbound != "" {
+		return outbound
+	}
+	return "IPNotFound"
+}
 
+func loadOutboundAddress() string {
 	conn, err := network.Dial("udp", "8.8.8.8:80")
 	if err != nil {
-		return "IPNotFound"
+		return ""
 	}
 	defer conn.Close()
 

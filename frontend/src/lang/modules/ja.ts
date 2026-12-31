@@ -4935,6 +4935,10 @@ const message = {
         dnsRecordUseIP: 'IPを使用',
         dnsRecordUseIPMismatch: 'システムアドレス「{0}」はこのレコードタイプの有効なIPではありません。',
         dnsRecordUseIPEmpty: 'サーバーIPが設定されていません。先にパネル設定で設定してください。',
+        dnsRecordUseIPTip:
+            'ホームの「システム情報」に表示されるホストアドレスを使用します。実際の IP と異なる場合があります。',
+        dnsRecordUseIPPrivate:
+            'アドレス「{0}」はプライベートまたは予約アドレスのため、インターネットからアクセスできません。パネル設定のデフォルトアクセスアドレスを確認してください。',
         dnsRecordValueHelper: '{0} では複数の値を別々の行に入力してください',
         dnsRecordLine: 'DNS 回線',
         dnsRecordSetId: 'レコードセット識別子',

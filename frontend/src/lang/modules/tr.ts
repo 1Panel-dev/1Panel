@@ -5033,6 +5033,10 @@ const message = {
         dnsRecordUseIP: 'IP kullan',
         dnsRecordUseIPMismatch: 'Sistem adresi "{0}" bu kayıt türü için geçerli bir IP değil.',
         dnsRecordUseIPEmpty: 'Sunucu IP adresi ayarlanmamış. Önce Panel Ayarları bölümünden ayarlayın.',
+        dnsRecordUseIPTip:
+            'Ana sayfadaki "Sistem bilgisi" bölümünde gösterilen ana makine adresini kullanır; gerçek IP adresinden farklı olabilir.',
+        dnsRecordUseIPPrivate:
+            '"{0}" adresi özel veya ayrılmış bir adrestir ve internetten erişilemez. Panel Ayarlarındaki Sistem adresini kontrol edin.',
         dnsRecordValueHelper: '{0} için birden fazla değeri ayrı satırlara yazın',
         dnsRecordLine: 'DNS hattı',
         dnsRecordSetId: 'Kayıt kümesi kimliği',

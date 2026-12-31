@@ -15,3 +15,30 @@ export function validMultiValueMX(value = ''): boolean {
         })
     );
 }
+
+export function isPrivateIPAddress(value = ''): boolean {
+    let addr = value.trim().toLowerCase();
+    if (!addr) {
+        return false;
+    }
+    if (addr.startsWith('::ffff:') && addr.includes('.')) {
+        addr = addr.slice('::ffff:'.length);
+    }
+    if (addr.includes(':')) {
+        return addr === '::1' || /^(f[cd]|fe[89ab])/.test(addr);
+    }
+    const parts = addr.split('.').map(Number);
+    if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+        return false;
+    }
+    const [a, b] = parts;
+    return (
+        a === 0 ||
+        a === 10 ||
+        a === 127 ||
+        (a === 100 && b >= 64 && b <= 127) ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168)
+    );
+}

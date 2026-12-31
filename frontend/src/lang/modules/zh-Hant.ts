@@ -4594,6 +4594,8 @@ const message = {
         dnsRecordUseIP: '使用 IP',
         dnsRecordUseIPMismatch: '系統位址「{0}」不是此記錄類型的有效 IP。',
         dnsRecordUseIPEmpty: '未設定伺服器 IP，請先在面板設定中設定。',
+        dnsRecordUseIPTip: '使用首頁「系統資訊」中顯示的主機位址，可能和真實 IP 有差異。',
+        dnsRecordUseIPPrivate: '位址「{0}」是內網或保留位址，公網無法存取，請檢查面板設定中的「預設存取地址」。',
         dnsRecordValueHelper: '{0} 的多個值請分行填寫',
         dnsRecordLine: '解析線路',
         dnsRecordSetId: '記錄集識別碼',

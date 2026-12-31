@@ -4852,6 +4852,9 @@ const message = {
         dnsRecordUseIP: 'IP 사용',
         dnsRecordUseIPMismatch: '시스템 주소 "{0}"은(는) 이 레코드 유형에 유효한 IP가 아닙니다.',
         dnsRecordUseIPEmpty: '서버 IP가 설정되지 않았습니다. 먼저 패널 설정에서 설정하세요.',
+        dnsRecordUseIPTip: '홈의 "시스템 정보"에 표시되는 호스트 주소를 사용합니다. 실제 IP와 다를 수 있습니다.',
+        dnsRecordUseIPPrivate:
+            '주소 "{0}"은(는) 사설 또는 예약 주소이므로 인터넷에서 접근할 수 없습니다. 패널 설정의 기본 접근 주소를 확인하세요.',
         dnsRecordValueHelper: '{0}의 경우 여러 값을 줄을 나누어 입력하세요',
         dnsRecordLine: 'DNS 회선',
         dnsRecordSetId: '레코드 세트 식별자',

@@ -50,6 +50,16 @@ func (b *BaseApi) GetSystemAvailable(c *gin.Context) {
 }
 
 // @Tags System Setting
+// @Summary Load detected system IP
+// @Success 200 {string} address
+// @Security ApiKeyAuth
+// @Security Timestamp
+// @Router /settings/systemip/detected [get]
+func (b *BaseApi) LoadDetectedSystemIP(c *gin.Context) {
+	helper.SuccessWithData(c, settingService.GetDetectedSystemIP())
+}
+
+// @Tags System Setting
 // @Summary Update system setting
 // @Accept json
 // @Param request body dto.AgentSettingUpdate true "request"
