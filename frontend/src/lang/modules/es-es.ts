@@ -2872,6 +2872,9 @@ const message = {
             'El contenedor proviene de la tienda de aplicaciones, y al actualizar podría hacer que el servicio no esté disponible.',
         resource: 'Recurso',
         input: 'Introducir manualmente',
+        composeRebuildImage: 'Reconstruir imágenes',
+        composeRebuildImageHelper:
+            'Reconstruye las imágenes de los servicios con build e inicia el proyecto. Puede usar la caché. Si también se fuerza la descarga, solo se descargan imágenes de servicios sin build.',
         forcePull: 'Siempre descargar imagen',
         forcePullHelper:
             'Esto ignorará las imágenes existentes en el servidor y descargará la más reciente desde el repositorio.',

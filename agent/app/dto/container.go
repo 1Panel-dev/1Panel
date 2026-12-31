@@ -355,6 +355,7 @@ type ComposeCreate struct {
 	ForcePull bool   `json:"forcePull"`
 }
 type ComposeOperation struct {
+	Build     bool   `json:"build"`
 	TaskID    string `json:"taskID"`
 	ForcePull bool   `json:"forcePull"`
 	Name      string `json:"name" validate:"required"`

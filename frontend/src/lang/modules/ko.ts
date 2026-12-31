@@ -2771,6 +2771,9 @@ const message = {
         imageUpdateTagEmpty: '업데이트 가능한 이미지 태그를 찾지 못했습니다.',
         appHelper: '이 컨테이너는 앱 스토어에서 왔으며 업그레이드 시 서비스가 중단될 수 있습니다.',
         input: '수동 입력',
+        composeRebuildImage: '이미지 다시 빌드',
+        composeRebuildImageHelper:
+            'build가 설정된 서비스의 이미지를 다시 빌드하고 프로젝트를 시작합니다. 캐시가 사용될 수 있습니다. 강제 가져오기도 선택하면 build가 없는 서비스의 이미지만 가져옵니다.',
         forcePull: '이미지 강제 풀',
         forcePullHelper: '이 작업은 서버에 있는 기존 이미지를 무시하고 레지스트리에서 최신 이미지를 강제로 가져옵니다.',
         imageUpdateHelper: '레지스트리의 동일 태그를 확인하고, 변경이 있으면 가져와 로컬 이미지를 업데이트합니다.',

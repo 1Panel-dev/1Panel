@@ -2853,6 +2853,9 @@ const message = {
         appHelper: 'Konteyner uygulama mağazasından geliyor ve yükseltme hizmeti kullanılamaz hale getirebilir.',
         resource: 'Kaynak',
         input: 'Manuel giriş',
+        composeRebuildImage: 'İmajları yeniden derle',
+        composeRebuildImageHelper:
+            'build tanımlı servislerin imajlarını yeniden derler ve projeyi başlatır. Önbellek kullanılabilir. Zorla çekme de seçilirse yalnızca build tanımı olmayan servislerin imajları çekilir.',
         forcePull: 'Her zaman imajı çek ',
         forcePullHelper: 'Bu, sunucudaki mevcut imajları yok sayacak ve kayıt defterinden en son imajı çekecektir.',
         imageUpdateHelper: 'Kayıt deposundaki aynı etiketi kontrol et, güncelleme varsa çekip yerel imajı güncelle.',

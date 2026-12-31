@@ -2826,6 +2826,9 @@ const message = {
         appHelper: 'The container comes from the app store, and upgrading may make the service unavailable.',
         resource: 'Resource',
         input: 'Manually input',
+        composeRebuildImage: 'Rebuild images',
+        composeRebuildImageHelper:
+            'Rebuild images for services with build and start the project. Builds may use the cache. If forced pulling is also enabled, only images for services without build are pulled.',
         forcePull: 'Always pull image ',
         forcePullHelper: 'This will ignore existing images on the server and pull the latest image from the registry.',
         imageUpdateHelper: 'Check the same tag in registry, and pull to update local image only if changed.',
