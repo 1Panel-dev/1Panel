@@ -1455,7 +1455,7 @@ func opWebsiteContext(ctx context.Context, website *model.Website, operate strin
 			if _, err := singlePathAuthServer(config); err != nil {
 				return pathAuthConfigError(err)
 			}
-			authChanges, _, err = prepareWebsitePathAuth(*website, server)
+			authChanges, _, err = prepareWebsitePathAuthBackfill(*website, server)
 			if err != nil {
 				return pathAuthConfigError(err)
 			}

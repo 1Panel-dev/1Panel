@@ -814,14 +814,27 @@ func (r *RuntimeService) Update(req request.RuntimeUpdate) (err error) {
 				return
 			}
 			reCreateRuntime(runtime)
-			if runtime.Status == constant.StatusRunning && oldRuntime.Env != runtime.Env {
+			if runtime.Status == constant.StatusRunning {
 				if err := syncRuntimeUpstreams(oldRuntime, req.ExposedPorts); err != nil {
 					global.LOG.Errorf("sync websites for runtime [%s]: %v", runtime.Name, err)
+					appendRuntimeSyncWarning(runtime.GetLogPath(), err)
 				}
 			}
 		}()
 	}
 	return nil
+}
+
+func appendRuntimeSyncWarning(logPath string, syncErr error) {
+	if logPath == "" || syncErr == nil {
+		return
+	}
+	file, err := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, constant.FilePerm)
+	if err != nil {
+		return
+	}
+	defer file.Close()
+	_, _ = fmt.Fprintf(file, "[WARNING] failed to sync linked website upstreams (re-save runtime to retry): %v\n", syncErr)
 }
 
 func syncRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) error {
@@ -848,14 +861,29 @@ func syncRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) error 
 		}
 		return out
 	}
+	prevBindings := bindings(previous)
 	current := bindings(ports)
+	active := make(map[string]bool, len(current))
+	for _, hostPort := range current {
+		if hostPort > 0 {
+			active[fmt.Sprintf("127.0.0.1:%d", hostPort)] = true
+		}
+	}
 	changes := map[string]string{}
-	for container, from := range bindings(previous) {
+	for container, from := range prevBindings {
 		if to := current[container]; from > 0 && to > 0 && from != to {
 			changes[fmt.Sprintf("127.0.0.1:%d", from)] = fmt.Sprintf("127.0.0.1:%d", to)
 		}
 	}
-	if len(changes) == 0 {
+	soleTarget := ""
+	if len(ports) == 1 && len(previous) <= 1 {
+		for _, hostPort := range current {
+			if hostPort > 0 {
+				soleTarget = fmt.Sprintf("127.0.0.1:%d", hostPort)
+			}
+		}
+	}
+	if len(changes) == 0 && soleTarget == "" {
 		return nil
 	}
 	sites, err := websiteRepo.GetBy(websiteRepo.WithRuntimeID(old.ID), websiteRepo.WithType(constant.Runtime))
@@ -865,6 +893,8 @@ func syncRuntimeUpstreams(old model.Runtime, ports []request.ExposedPort) error 
 	for _, site := range sites {
 		if next, ok := changes[site.Proxy]; ok {
 			err = errors.Join(err, syncWebsiteUpstream(site, next))
+		} else if soleTarget != "" && !active[site.Proxy] && site.Proxy != soleTarget {
+			err = errors.Join(err, syncWebsiteUpstream(site, soleTarget))
 		}
 	}
 	return err

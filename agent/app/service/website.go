@@ -1641,13 +1641,15 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 			}
 		}
 		phpEnabled := req.RuntimeID > 0 && (site.Status != constant.WebStopped || server.HasStopPage())
-		hasAuthRules := false
+		var authLocations []*components.Location
 		if hasPathAuthInclude(server, site.Alias) {
-			authConfigs, originals, err := collectSyncedPathAuthConfigs(fileOp, GetSitePath(*site, SitePathAuthBasicDir), phpEnabled, site.Proxy, server, owner)
+			authConfigs, originals, locations, err := collectPathAuthConfigs(fileOp, GetSitePath(*site, SitePathAuthBasicDir), phpEnabled, site.Proxy, server, owner, false)
 			if err != nil {
 				return pathAuthConfigError(err)
 			}
-			hasAuthRules = len(originals) > 0
+			for _, loc := range locations {
+				authLocations = append(authLocations, loc)
+			}
 			for _, c := range authConfigs {
 				changes = append(changes, pathAuthFileChange{path: c.FilePath, before: originals[c.FilePath], after: []byte(nginx.DumpConfig(c, nginx.IndentedStyle))})
 			}
@@ -1661,8 +1663,8 @@ func (w WebsiteService) ChangePHPVersion(req request.WebsitePHPVersionReq) (err 
 		} else {
 			server.RemoveDirective("location", []string{"~", "[^/]\\.php(/|$)"})
 		}
-		if hasAuthRules {
-			if _, err := ensurePathAuthInclude(server, site.Alias); err != nil {
+		if len(authLocations) > 0 {
+			if _, err := ensurePathAuthInclude(server, site.Alias, authLocations...); err != nil {
 				return pathAuthConfigError(err)
 			}
 		}

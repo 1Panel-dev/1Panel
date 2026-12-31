@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/1Panel-dev/1Panel/agent/utils/nginx/components"
@@ -71,6 +70,15 @@ func pathAuthProxyDirectives(block components.IBlock) ([]components.IDirective, 
 	return proxy, nil
 }
 
+func proxyPassTarget(dirs []components.IDirective) string {
+	for _, d := range dirs {
+		if d.GetName() == "proxy_pass" {
+			return pathAuthUpstream(d)
+		}
+	}
+	return ""
+}
+
 func managedPathAuthProxy(dirs []components.IDirective, server *components.Server) bool {
 	if len(dirs) == 0 {
 		return true
@@ -80,26 +88,18 @@ func managedPathAuthProxy(dirs []components.IDirective, server *components.Serve
 		return false
 	}
 	current, err := pathAuthProxyDirectives(root)
-	if err == nil && slices.EqualFunc(dirs, current, func(a, b components.IDirective) bool {
-		if a.GetName() == "proxy_pass" && b.GetName() == "proxy_pass" {
-			old, e := url.Parse(pathAuthUpstream(a))
-			next, _ := url.Parse(pathAuthUpstream(b))
-			return e == nil && old.Hostname() == next.Hostname() && old.Scheme == next.Scheme
-		}
-		return samePathAuthDirective(a, b)
-	}) {
+	if err != nil {
+		return false
+	}
+	if slices.EqualFunc(dirs, current, samePathAuthDirective) {
 		return true
 	}
-	// A port switch can replace the root before its old copies are reconciled.
-	pass := dirs[len(dirs)-1]
-	target := pathAuthUpstream(pass)
-	if pass.GetName() != "proxy_pass" || target == "" {
+	target := proxyPassTarget(dirs)
+	if target == "" || target != proxyPassTarget(current) {
 		return false
 	}
 	if len(dirs) == 1 {
-		u, _ := url.Parse(target)
-		port, err := strconv.ParseUint(u.Port(), 10, 16)
-		return u.Hostname() == "127.0.0.1" && err == nil && port != 0
+		return true
 	}
 	if slices.EqualFunc(dirs, getRootProxyDirectives(target), samePathAuthDirective) {
 		return true
