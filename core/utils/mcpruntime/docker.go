@@ -21,6 +21,7 @@ const (
 	DockerImageRepository = "1panel/mcp-server"
 	DefaultDockerImage    = DockerImageRepository + ":v2.0.0"
 	DockerContainerName   = "1panel-mcp"
+	DockerInstallTimeout  = time.Hour
 	dockerAgentEndpoint   = "http://agent/internal/mcp/docker"
 )
 
@@ -124,16 +125,17 @@ func (m *DockerManager) send(ctx context.Context, request dockerRequest) (docker
 	if m.port < 1024 || m.port > 65535 {
 		return dockerResponse{}, errors.New("MCP listen port must be between 1024 and 65535")
 	}
-	operation := request.Operation
 	timeout := 65 * time.Second
-	if operation == "catalog" || operation == "apply_catalog" || operation == "candidate_catalog" || operation == "logs" || operation == "prepare" {
+	switch request.Operation {
+	case "catalog", "apply_catalog", "logs", "prepare":
 		timeout = 5 * time.Second
-	}
-	if operation == "status" {
+	case "status":
 		timeout = 8 * time.Second
-	}
-	if operation == "pull" {
-		timeout = 4*time.Minute + 5*time.Second
+	case "candidate_catalog":
+		// A cold Agent may need to run both image probes again.
+		timeout = 3*time.Minute + 5*time.Second
+	case "install":
+		timeout = 20*time.Minute + 5*time.Second
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -149,11 +151,17 @@ func (m *DockerManager) send(ctx context.Context, request dockerRequest) (docker
 	response, err := m.client.Do(req)
 	defer m.client.CloseIdleConnections()
 	if err != nil {
+		if ctx.Err() != nil {
+			return dockerResponse{}, ctx.Err()
+		}
 		return dockerResponse{}, errors.New("MCP Docker runtime agent is unavailable or timed out")
 	}
 	defer response.Body.Close()
 	limit := maxCatalogBytes + 64<<10
 	body, err := io.ReadAll(io.LimitReader(response.Body, int64(limit+1)))
+	if ctx.Err() != nil {
+		return dockerResponse{}, ctx.Err()
+	}
 	if err != nil || len(body) > limit {
 		return dockerResponse{}, errors.New("MCP Docker agent response is incomplete or too large")
 	}
@@ -230,6 +238,12 @@ func (m *DockerManager) Apply(ctx context.Context, enabled, restart bool) error 
 }
 
 func (m *DockerManager) InstallImage(ctx context.Context, enabled bool) error {
+	// Direct callers without a task still need a deadline for the whole install.
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, DockerInstallTimeout)
+		defer cancel()
+	}
 	m.installMu.Lock()
 	m.installImageID = ""
 	m.installCleanup = nil

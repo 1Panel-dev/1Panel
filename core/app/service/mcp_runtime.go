@@ -70,7 +70,9 @@ func (e *mcpRuntimeRecoveryError) Unwrap() error { return e.cause }
 
 func (s *MCPRuntimeService) snapshot(ctx context.Context, settings dto.MCPRuntimeSettings) (mcpRuntimeSnapshot, error) {
 	snapshot := mcpRuntimeSnapshot{settings: settings}
-	state := s.manager(settings).Status(ctx, settings.Enabled)
+	// Rollback needs the owned container's image ID and version label, not
+	// readiness probes on the old image within the short status RPC.
+	state := s.manager(settings).Status(ctx, false)
 	switch state.Status {
 	case "not_installed", "stopped", "running", "unhealthy":
 	default:
@@ -434,6 +436,9 @@ func (s *MCPRuntimeService) install(ctx context.Context, plan mcpRuntimeInstallP
 		return operationErr
 	}
 	if err := installMCPRuntimeImage(ctx, manager, next.Enabled); err != nil {
+		return recoverFailure(err)
+	}
+	if err := ctx.Err(); err != nil {
 		return recoverFailure(err)
 	}
 	mcpruntime.ReportProgress(ctx, mcpruntime.Progress{Status: "saving"})

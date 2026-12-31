@@ -9,7 +9,6 @@ import (
 	"io"
 	"net/http"
 	"regexp"
-	"time"
 
 	contract "github.com/1Panel-dev/1Panel/core/utils/mcp"
 )
@@ -23,8 +22,6 @@ func (m *DockerManager) pull(ctx context.Context) error {
 	if m.port < 1024 || m.port > 65535 {
 		return errors.New("MCP listen port must be between 1024 and 65535")
 	}
-	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute+5*time.Second)
-	defer cancel()
 	data, err := json.Marshal(dockerRequest{Operation: "pull", Image: m.image, Port: m.port, StreamProgress: true})
 	if err != nil {
 		return err
@@ -37,6 +34,9 @@ func (m *DockerManager) pull(ctx context.Context) error {
 	response, err := m.client.Do(req)
 	defer m.client.CloseIdleConnections()
 	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		return operationError("MCP Docker runtime agent is unavailable or timed out")
 	}
 	defer response.Body.Close()
@@ -79,6 +79,9 @@ func (m *DockerManager) pull(ctx context.Context) error {
 		default:
 			return operationError("MCP Docker image progress response is invalid")
 		}
+	}
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
 	if reader.Err() != nil || !completed {
 		return operationError("MCP Docker image download was interrupted")
