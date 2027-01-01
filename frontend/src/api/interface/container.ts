@@ -378,6 +378,7 @@ export namespace Container {
     export interface ComposeOperation {
         taskID?: string;
         forcePull?: boolean;
+        build?: boolean;
         name: string;
         operation: string;
         path: string;

@@ -28,6 +28,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/re"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
+	"github.com/docker/docker/client"
 	"gopkg.in/yaml.v3"
 	"gorm.io/gorm"
 )
@@ -568,6 +569,57 @@ func rebuildComposeWithPull(req dto.ComposeOperation) error {
 	return nil
 }
 
+func rebuildComposeWithBuild(req dto.ComposeOperation) error {
+	item, err := task.NewTaskWithOps(req.Name, task.TaskRestart, task.TaskScopeCompose, req.TaskID, 1)
+	if err != nil {
+		return err
+	}
+	var cli *client.Client
+	if req.ForcePull {
+		cli, err = docker.NewDockerClient()
+		if err != nil {
+			item.Close()
+			return err
+		}
+		item.AddSubTaskWithOps(i18n.GetMsgByKey("PullImage"), func(t *task.Task) error {
+			images, err := compose.RebuildPullImages(t.TaskCtx, req.Path, req.Name)
+			if err != nil {
+				return err
+			}
+			ctx, cancel := context.WithTimeout(t.TaskCtx, containerUpgradePullTimeout)
+			defer cancel()
+			for _, image := range images {
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				if err := pullImagesContext(ctx, t, cli, image); err != nil {
+					if ctx.Err() != nil {
+						return ctx.Err()
+					}
+					return fmt.Errorf("pull image %s failed: %w", image, err)
+				}
+			}
+			return ctx.Err()
+		}, nil, 0, 0)
+	}
+	// Keep the task log open until the command and its output writers have stopped.
+	item.AddSubTaskWithOps(i18n.GetMsgByKey("ImageBuild"), func(t *task.Task) error {
+		ctx, cancel := context.WithTimeout(t.TaskCtx, 120*time.Minute)
+		defer cancel()
+		return compose.UpWithBuild(ctx, req.Path, req.Name, t.Log)
+	}, nil, 0, 0)
+	finish := func(error) {
+		if cli != nil {
+			_ = cli.Close()
+		}
+	}
+	if err := item.ExecuteAsync(finish); err != nil {
+		finish(err)
+		return err
+	}
+	return nil
+}
+
 func (u *ContainerService) ComposeOperation(req dto.ComposeOperation) error {
 	if cmd.CheckIllegal(req.Path, req.Operation) {
 		return buserr.New("ErrCmdIllegal")
@@ -599,6 +651,9 @@ func (u *ContainerService) ComposeOperation(req dto.ComposeOperation) error {
 			return fmt.Errorf("docker-compose up failed, std: %s, err: %v", stdout, err)
 		}
 	} else if req.Operation == "rebuild" {
+		if req.Build {
+			return rebuildComposeWithBuild(req)
+		}
 		if req.ForcePull {
 			return rebuildComposeWithPull(req)
 		}

@@ -2645,6 +2645,9 @@ const message = {
 
         resource: '资源',
         input: '手动输入',
+        composeRebuildImage: '重新构建镜像',
+        composeRebuildImageHelper:
+            '重新构建配置了 build 的服务镜像并启动编排，构建时可能使用缓存。若同时勾选强制拉取，仅拉取非构建服务的镜像。',
         forcePull: '强制拉取镜像',
         forcePullHelper: '忽略服务器已存在的镜像，重新拉取一次',
         imageUpdateHelper: '将检查镜像仓库中的同名标签，若有更新则拉取并更新本地镜像。',

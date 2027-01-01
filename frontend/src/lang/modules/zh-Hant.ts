@@ -2635,6 +2635,9 @@ const message = {
         appHelper: '該容器來源於應用商店，升級可能導致該服務不可用',
         resource: '資源',
         input: '手動輸入',
+        composeRebuildImage: '重新建置映像',
+        composeRebuildImageHelper:
+            '重新建置設定了 build 的服務映像並啟動編排，建置時可能使用快取。若同時勾選強制拉取，僅拉取非建置服務的映像。',
         forcePull: '強制拉取映像',
         forcePullHelper: '忽略伺服器已存在的映像，重新拉取一次',
         imageUpdateHelper: '將檢查映像倉庫中的同名標籤，若有更新則拉取並更新本地映像。',

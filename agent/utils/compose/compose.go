@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/1Panel-dev/1Panel/agent/utils/cmd"
 	"github.com/1Panel-dev/1Panel/agent/utils/common"
 	"github.com/1Panel-dev/1Panel/agent/utils/docker"
+	"gopkg.in/yaml.v3"
 )
 
 func checkCmd() error {
@@ -368,6 +371,124 @@ func (writer *lifecycleTaskOutput) flush() {
 	}
 	writer.line = writer.line[:0]
 	writer.discard = false
+}
+
+var unsupportedConfigFlag = regexp.MustCompile(`(?im)^\s*(?:error:\s*)?(?:unknown flag|no such option|unrecognized (?:option|arguments?)|flag provided but not defined):?\s+['"]?--?(?:format|no-normalize)(?:['"\s:]|$)`)
+
+func RebuildPullImages(parent context.Context, filePath, projectName string) ([]string, error) {
+	if err := checkCmd(); err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(parent, 5*time.Minute)
+	defer cancel()
+	base, args := getComposeBaseCmd()
+	args = appendProjectName(args, []string{projectName})
+	args = append(args, loadFiles(filePath)...)
+	args = append(args, "config")
+	var stdout, stderr bytes.Buffer
+	run := func(flags ...string) error {
+		stdout.Reset()
+		stderr.Reset()
+		return cmd.NewCommandMgr(cmd.WithContext(ctx)).RunWithWriters(&stdout, &stderr, base, append(args, flags...)...)
+	}
+	decode := json.Unmarshal
+	err := run("--format", "json", "--no-normalize")
+	if err != nil && ctx.Err() == nil && unsupportedConfigFlag.Match(stderr.Bytes()) {
+		decode = yaml.Unmarshal
+		err = run()
+	}
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	if err != nil {
+		return nil, fmt.Errorf("compose config failed: %w", err)
+	}
+	var config struct {
+		Services map[string]struct {
+			Image string `json:"image" yaml:"image"`
+			Build any    `json:"build" yaml:"build"`
+		} `json:"services" yaml:"services"`
+	}
+	if err := decode(stdout.Bytes(), &config); err != nil || config.Services == nil {
+		return nil, errors.New("invalid compose config output")
+	}
+	// A service without build can share another service's locally built image.
+	skip := map[string]bool{"": true}
+	for _, service := range config.Services {
+		if service.Build != nil {
+			skip[strings.TrimSpace(service.Image)] = true
+		}
+	}
+	var images []string
+	for _, service := range config.Services {
+		image := strings.TrimSpace(service.Image)
+		if !skip[image] {
+			images = append(images, image)
+			skip[image] = true
+		}
+	}
+	slices.Sort(images)
+	return images, nil
+}
+
+func UpWithBuild(ctx context.Context, filePath, projectName string, log func(string)) error {
+	if err := checkCmd(); err != nil {
+		return err
+	}
+	base, args := getComposeBaseCmd()
+	args = appendProjectName(args, []string{projectName})
+	args = append(args, upArgs(filePath, false)...)
+	args = append(args, "--build")
+	stdout, stderr := buildOutput{log: log}, buildOutput{log: log}
+	err := cmd.NewCommandMgr(cmd.WithContext(ctx)).RunWithWriters(&stdout, &stderr, base, args...)
+	stdout.flush()
+	stderr.flush()
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if err != nil {
+		return fmt.Errorf("compose up --build failed: %w: %s", err, strings.TrimSpace(stdout.tail.String()+stderr.tail.String()))
+	}
+	return nil
+}
+
+const buildTailSize = 16 << 10
+
+type buildOutput struct {
+	log  func(string)
+	line []byte
+	tail bytes.Buffer
+}
+
+func (w *buildOutput) Write(p []byte) (int, error) {
+	size := len(p)
+	w.tail.Write(p[max(0, size-buildTailSize):])
+	if excess := w.tail.Len() - buildTailSize; excess > 0 {
+		w.tail.Next(excess)
+	}
+	for len(p) > 0 {
+		part, rest, newline := bytes.Cut(p, []byte{'\n'})
+		for len(part) > 0 {
+			n := min(len(part), buildTailSize-len(w.line))
+			w.line = append(w.line, part[:n]...)
+			part = part[n:]
+			if len(w.line) == buildTailSize {
+				w.flush()
+			}
+		}
+		if newline {
+			w.flush()
+		}
+		p = rest
+	}
+	return size, nil
+}
+
+func (w *buildOutput) flush() {
+	if len(w.line) > 0 {
+		w.log(string(w.line))
+		w.line = w.line[:0]
+	}
 }
 
 func DownAndUp(filePath string, projectName ...string) (string, error) {

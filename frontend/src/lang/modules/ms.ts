@@ -2850,6 +2850,9 @@ const message = {
         appHelper:
             'Kontena berasal dari gedung aplikasi, dan peningkatan boleh menyebabkan perkhidmatan tidak tersedia.',
         input: 'Input manual',
+        composeRebuildImage: 'Bina semula imej',
+        composeRebuildImageHelper:
+            'Bina semula imej perkhidmatan dengan build dan mulakan projek. Cache mungkin digunakan. Jika tarikan paksa turut dipilih, hanya imej perkhidmatan tanpa build ditarik.',
         forcePull: 'Tarik imej sentiasa ',
         forcePullHelper: 'Ini akan mengabaikan imej sedia ada di pelayan dan menarik imej terkini dari pendaftaran.',
         imageUpdateHelper:

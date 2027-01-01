@@ -2863,6 +2863,9 @@ const message = {
         imageUpdateTagEmpty: 'Nenhuma tag de imagem atualizável foi detectada',
         appHelper: 'O contêiner vem da loja de aplicativos, e o upgrade pode tornar o serviço indisponível.',
         input: 'Entrada manual',
+        composeRebuildImage: 'Reconstruir imagens',
+        composeRebuildImageHelper:
+            'Reconstrói as imagens dos serviços com build e inicia o projeto. O cache pode ser usado. Se também forçar o download, apenas as imagens dos serviços sem build serão baixadas.',
         forcePull: 'Sempre puxar imagem',
         forcePullHelper:
             'Isso ignorará as imagens existentes no servidor e puxará a imagem mais recente do repositório.',

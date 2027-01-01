@@ -604,11 +604,22 @@
                 </el-checkbox>
                 <span class="input-help">{{ $t('container.forcePullHelper') }}</span>
             </div>
+            <div class="mt-4">
+                <el-checkbox v-model="operateBuild" :disabled="operateLoading">
+                    {{ $t('container.composeRebuildImage') }}
+                </el-checkbox>
+                <span class="input-help">{{ $t('container.composeRebuildImageHelper') }}</span>
+            </div>
             <template #footer>
                 <el-button :disabled="operateLoading" @click="operateDialogVisible = false">
                     {{ $t('commons.button.cancel') }}
                 </el-button>
-                <el-button type="primary" :loading="operateLoading" @click="submitComposeOperate">
+                <el-button
+                    type="primary"
+                    :disabled="operateLoading"
+                    :loading="operateLoading"
+                    @click="submitComposeOperate"
+                >
                     {{ $t('commons.button.confirm') }}
                 </el-button>
             </template>
@@ -907,6 +918,7 @@ const reloadGroups = async () => {
     await search();
 };
 watch(currentNode, () => {
+    operateDialogVisible.value = false;
     groupID.value = 0;
     groups.value = [];
     reloadGroups();
@@ -1182,6 +1194,14 @@ const operateLoading = ref(false);
 const pendingOperation = ref<'up' | 'stop' | 'restart' | 'rebuild'>('rebuild');
 const operateTarget = ref({ name: '', path: '' });
 const operateForcePull = ref(false);
+const operateBuild = ref(false);
+const resetRebuildOptions = () => {
+    operateForcePull.value = false;
+    operateBuild.value = false;
+};
+watch(operateDialogVisible, (visible) => {
+    if (!visible) resetRebuildOptions();
+});
 
 const onContainerOperate = (operation: string, row: Container.ComposeContainer) => {
     containerOpRef.value.acceptParams(
@@ -1193,7 +1213,7 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
     if (operateLoading.value) return;
     pendingOperation.value = operation;
     operateTarget.value = { name: row.name, path: row.path };
-    operateForcePull.value = false;
+    resetRebuildOptions();
     if (operation === 'rebuild') {
         operateDialogVisible.value = true;
         return;
@@ -1214,7 +1234,9 @@ const handleComposeOperate = (operation: 'up' | 'stop' | 'restart' | 'rebuild', 
 const submitComposeOperate = async () => {
     if (operateLoading.value) return;
     operateLoading.value = true;
-    const taskID = pendingOperation.value === 'rebuild' && operateForcePull.value ? newUUID() : undefined;
+    const isRebuild = pendingOperation.value === 'rebuild';
+    const node = currentNode.value;
+    const taskID = isRebuild && (operateForcePull.value || operateBuild.value) ? newUUID() : undefined;
     try {
         await composeOperate({
             taskID,
@@ -1223,8 +1245,10 @@ const submitComposeOperate = async () => {
             operation: pendingOperation.value,
             withFile: false,
             force: false,
-            forcePull: pendingOperation.value === 'rebuild' && operateForcePull.value,
+            forcePull: isRebuild && operateForcePull.value,
+            build: isRebuild && operateBuild.value,
         });
+        if (node !== currentNode.value) return;
         operateDialogVisible.value = false;
         if (taskID) {
             openTaskLog(taskID);
