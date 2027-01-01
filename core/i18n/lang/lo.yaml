@@ -298,6 +298,7 @@ SyncAgentBaseInfo: "ຊິງຂໍ້ມູນພື້ນຖານຂອງໂ
 GenerateSSLInfo: "ສ້າງຂໍ້ມູນ SSL ຂອງໂນດ"
 ConnInfoNotMatch: "ຂໍ້ມູນການເຊື່ອມຕໍ່ບໍ່ກົງກັນ"
 MakeAgentPackage: "ສ້າງແພັກເກດຕິດຕັ້ງໂນດ"
+DownloadNodePackage: "ດາວໂຫຼດ ແລະ ກວດສອບແພັກເກດຢູ່ໂນດລູກ"
 PrepareNodePackage: "ກະກຽມແພັກເກດທີ່ມີຢູ່ໃນໂນດລູກ"
 PrepareNodePackageDetail: "ໃຊ້ແພັກເກດທີ່ມີຢູ່ໃນໂນດລູກ: {{ .name }}"
 SyncNodeConfig: "ຊິງຂໍ້ມູນການຕັ້ງຄ່າໂນດ"

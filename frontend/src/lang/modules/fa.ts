@@ -7957,6 +7957,9 @@ const message = {
             nodeUpgradePackageClean: 'پاک‌سازی',
             packageSource: 'منبع بسته',
             packageFromMaster: 'گره اصلی',
+            packageDownload: 'دانلود در گره فرعی',
+            packageDownloadHelper:
+                'گره فرعی همان نسخهٔ گره اصلی را دانلود می‌کند. مطمئن شوید که به سرور رسمی دانلود دسترسی دارد.',
             packageFromNode: 'بسته موجود',
             packagePath: 'مسیر بسته در گره فرزند',
             packagePathHelper:

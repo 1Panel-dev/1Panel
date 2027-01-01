@@ -7738,6 +7738,9 @@ const message = {
             nodeUpgradePackageClean: 'ລ້າງຂໍ້ມູນ',
             packageSource: 'ແຫຼ່ງທີ່ມາຂອງແພັກເກດ',
             packageFromMaster: 'ໂນດຫຼັກ',
+            packageDownload: 'ດາວໂຫຼດທີ່ໂນດລູກ',
+            packageDownloadHelper:
+                'ໂນດລູກຈະດາວໂຫຼດແພັກເກດລຸ້ນດຽວກັບໂນດຫຼັກໂດຍກົງ. ກະລຸນາກວດສອບວ່າໂນດລູກເຂົ້າເຖິງເຊີບເວີດາວໂຫຼດທາງການໄດ້.',
             packageFromNode: 'ແພັກເກດທີ່ມີຢູ່',
             packagePath: 'ເສັ້ນທາງແພັກເກດໃນໂນດລູກ',
             packagePathHelper:

@@ -8133,6 +8133,9 @@ const message = {
             nodeUpgradePackageClean: 'Temizle',
             packageSource: 'Paket kaynağı',
             packageFromMaster: 'Ana düğüm',
+            packageDownload: 'Alt düğümde indir',
+            packageDownloadHelper:
+                'Alt düğüm, ana düğümle aynı sürümü doğrudan indirir. Alt düğümün resmi indirme sunucusuna erişebildiğinden emin olun.',
             packageFromNode: 'Mevcut paket',
             packagePath: 'Alt düğümdeki paket yolu',
             packagePathHelper:

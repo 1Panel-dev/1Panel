@@ -8138,6 +8138,9 @@ const message = {
             nodeUpgradePackageClean: 'Очистить',
             packageSource: 'Источник пакета',
             packageFromMaster: 'Главный узел',
+            packageDownload: 'Скачать на узле',
+            packageDownloadHelper:
+                'Дочерний узел скачает пакет той же версии, что и на главном узле. Убедитесь, что дочерний узел имеет доступ к официальному серверу загрузки.',
             packageFromNode: 'Готовый пакет',
             packagePath: 'Путь к пакету на дочернем узле',
             packagePathHelper:

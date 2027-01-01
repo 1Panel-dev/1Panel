@@ -8159,6 +8159,9 @@ const message = {
             nodeUpgradePackageClean: 'Limpiar',
             packageSource: 'Origen del paquete',
             packageFromMaster: 'Nodo principal',
+            packageDownload: 'Descargar en el nodo',
+            packageDownloadHelper:
+                'El nodo secundario descargará la misma versión que el nodo principal. Compruebe que tenga acceso al servidor oficial de descargas.',
             packageFromNode: 'Paquete existente',
             packagePath: 'Ruta del paquete en el nodo secundario',
             packagePathHelper:

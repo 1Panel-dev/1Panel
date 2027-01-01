@@ -8175,6 +8175,9 @@ const message = {
             nodeUpgradePackageClean: 'Limpar',
             packageSource: 'Origem do pacote',
             packageFromMaster: 'Nó principal',
+            packageDownload: 'Baixar no nó',
+            packageDownloadHelper:
+                'O nó secundário baixará a mesma versão do nó principal. Verifique se ele tem acesso ao servidor oficial de downloads.',
             packageFromNode: 'Pacote existente',
             packagePath: 'Caminho do pacote no nó secundário',
             packagePathHelper:

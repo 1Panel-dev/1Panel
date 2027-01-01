@@ -7826,6 +7826,9 @@ const message = {
             nodeUpgradePackageClean: '정리',
             packageSource: '패키지 소스',
             packageFromMaster: '주 노드',
+            packageDownload: '하위 노드에서 다운로드',
+            packageDownloadHelper:
+                '하위 노드에서 주 노드와 동일한 버전의 패키지를 직접 다운로드합니다. 하위 노드가 공식 다운로드 서버에 연결할 수 있는지 확인하세요.',
             packageFromNode: '기존 패키지',
             packagePath: '하위 노드의 패키지 경로',
             packagePathHelper:
