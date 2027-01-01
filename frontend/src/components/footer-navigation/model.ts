@@ -25,7 +25,7 @@ export interface FooterNavigationSettingEditor {
 export const createDefaultFooterNavigationLinks = (isIntl: boolean, docsUrl: string): FooterNavigationLinks => ({
     learnMore: {
         visible: true,
-        url: isIntl ? 'https://1panel.pro/pricing' : 'https://1panel.cn/versions.html',
+        url: isIntl ? 'https://1panel.pro/pro-edition' : 'https://1panel.cn/versions.html',
     },
     forum: {
         visible: true,
@@ -44,6 +44,13 @@ export const createDefaultFooterNavigationLinks = (isIntl: boolean, docsUrl: str
 const controlCharacterPattern = /[\u0000-\u001f\u007f-\u009f]/u;
 const schemeAuthorityPattern = /^[a-z][a-z\d+.-]*:\/\/([^/?#]*)/i;
 const percentBytePattern = /^[\da-f]{2}$/i;
+// Replace old pricing URLs when they were saved in customized footer settings.
+const retiredProPricingUrls = new Set([
+    'https://1panel.pro/pricing',
+    'https://1panel.pro/pricing/',
+    'https://1panel.hk/pricing',
+    'https://1panel.hk/pricing/',
+]);
 
 const containsControlCharacter = (value: string) => controlCharacterPattern.test(value);
 
@@ -119,9 +126,10 @@ export const mergeFooterNavigationLinks = (
 
     return footerNavigationKeys.reduce((links, key) => {
         const customized = setting.links[key];
+        const url = isSafeExternalUrl(customized?.url) ? customized.url : defaults[key].url;
         links[key] = {
             visible: typeof customized?.visible === 'boolean' ? customized.visible : defaults[key].visible,
-            url: isSafeExternalUrl(customized?.url) ? customized.url : defaults[key].url,
+            url: key === 'learnMore' && retiredProPricingUrls.has(url) ? defaults[key].url : url,
         };
         return links;
     }, {} as FooterNavigationLinks);

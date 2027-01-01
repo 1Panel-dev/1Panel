@@ -34,42 +34,56 @@
 
 ------------------------------
 
-1Panel, Linux sunucu yönetimi için modern, açık kaynaklı bir web tabanlı kontrol panelidir.
+## 1Panel nedir?
 
-- **Verimli Yönetim**: Kullanıcı dostu bir web grafik arayüzü aracılığıyla, 1Panel kullanıcıların Linux sunucularını zahmetsizce yönetmelerini sağlar. Ana özellikler arasında ana bilgisayar izleme, dosya yönetimi, veritabanı yönetimi ve konteyner yönetimi yer alır.
-- **Hızlı Web Sitesi Dağıtımı**: Popüler açık kaynaklı web sitesi oluşturma yazılımı WordPress ile derin entegrasyon sayesinde, 1Panel alan adı bağlama ve SSL sertifikası yapılandırma işlemlerini basitleştirir, hepsi sadece bir tıkla yapılabilir.
-- **Uygulama Mağazası**: 1Panel, yüksek kaliteli açık kaynaklı araçlar ve uygulamalar sunar, kullanıcıların kolayca kurulum yapmalarını ve güncellemelerini sağlar.
-- **Güvenlik ve Güvenilirlik**: Konteynerleştirme ve güvenli uygulama dağıtımı yöntemlerini kullanarak 1Panel, güvenlik açıklarını en aza indirir. Ayrıca, entegre güvenlik duvarı yönetimi ve günlük denetleme özellikleri ile güvenliği artırır.
-- **Tek Tıkla Yedekleme ve Geri Yükleme**: 1Panel’in tek tıkla yedekleme ve geri yükleme işlevi, veri korumasını basitleştirir ve çeşitli bulut depolama çözümleriyle veri bütünlüğü ve erişilebilirliğini sağlar.
+1Panel, Linux sunucuları için modern ve açık kaynaklı bir yönetim paneli olmasının yanı sıra hafif bir yapay zekâ yönetim platformudur. Web arayüzü, temel sunucu yönetimi görevlerini tek yerde toplar. 1Panel, hizmetlerini kendi sunucularında barındıran 2,5 milyondan fazla kullanıcıdan oluşan küresel bir topluluk tarafından beğeniliyor.
 
-## Hızlı Başlangıç
+- **Yapay zekâ yönetimi**: Donanımdan yapay zekâ ajanlarına kadar birleşik yönetim sunar. AI Gateway ve Skills Hub içerir; ajanlar ile modeller merkezi olarak yönetilebilir.
+- **Verimli görsel yönetim**: Linux sunucularını web arayüzünden yönetin; izleme, dosyalar, veritabanları ve kapsayıcıları tek yerden kullanın.
+- **Hızlı web sitesi dağıtımı**: WordPress ve Halo ile bütünleşir; alan adı ve SSL sertifikası yapılandırmasını kolaylaştırır.
+- **Seçilmiş uygulama mağazası**: 211+ açık kaynaklı uygulama tek tıklamayla kurulabilir ve güncellenebilir.
+- **Kurumsal düzeyde güvenlik**: Kapsayıcı tabanlı dağıtım güvenlik açığına maruz kalma alanını azaltır; WAF ve denetim günlükleri sunucunun korunmasına yardımcı olur.
+- **Tek tıkla yedekleme**: Verileri yedekleyip geri yükleyin ve farklı bulut depolama hizmetlerini bağlayın.
 
-**Tek Tuşlu Yükleme**
+## Neden 1Panel?
 
-Aşağıdaki komutu çalıştırın ve 1Panel’i kurmak için yönergeleri takip edin:
+| | 1Panel | cPanel / Plesk | aaPanel | Webmin |
+|--|--------|----------------|---------|--------|
+| Ücretsiz ve açık kaynaklı | ✅ | ❌ | Kısmen | ✅ |
+| Yapay zekâ yönetimi | ✅ | ❌ | ❌ | ❌ |
+| Tek tıkla uygulama mağazası | ✅ 211+ uygulama | ❌ | ✅ | ❌ |
+| Modern arayüz (2020 sonrası) | ✅ | ❌ | Kısmen | ❌ |
+| Docker / kapsayıcı yönetimi | ✅ | ❌ | ❌ | ❌ |
+| Aktif geliştirme | ✅ | ✅ | ✅ | Yavaş |
 
-```sh
-curl -sSL https://resource.1panel.pro/quick_start.sh -o quick_start.sh && bash quick_start.sh
+## Hızlı başlangıç
+
+Bir Linux sunucusu hazırlayın ve şu betiği çalıştırın:
+
+```bash
+bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"
 ```
 
-Daha fazla detay için [dokümantasyonumuza](https://docs.1panel.pro/quick_start/) göz atın.
+Kurulumdan sonra tarayıcıda `http://<sunucu-IP>:<port>/<güvenlik-yolu>` adresini açın. Erişim bilgilerini görmek için SSH üzerinden `1pctl user-info` komutunu çalıştırın.
 
-## Ekran Görüntüsü
+## Ekran görüntüsü
 
-![UI Display](https://resource.1panel.pro/img/1panel.png)
+![1Panel arayüzü](https://resource.1panel.pro/img/overview_en_v2.png)
 
 ## Yıldız Geçmişi
 
 [![Star History Chart](https://api.star-history.com/svg?repos=1Panel-dev/1Panel&type=Date)](https://star-history.com/#1Panel-dev/1Panel&Date)
 
-## Güvenlik Bilgileri
+## Topluluk ve destek
 
-Herhangi bir güvenlik sorunu keşfettiğinizde, lütfen bizimle şu adres üzerinden iletişime geçin: wanghe@fit2cloud.com.
+- **Discord** — Yardım almak, özellik önermek ve paylaşım yapmak için [topluluğa katılın](https://discord.gg/bUpUqWqdRr)
+- **Belgeler** — [1Panel belgeleri](https://1panel.pro/docs/v2/)
+- **Sorunlar** — Hata bildirmek için [GitHub Issues](https://github.com/1Panel-dev/1Panel/issues)
+
+## Güvenlik
+
+Bir güvenlik açığı mı buldunuz? Bildirmeden önce [SECURITY.md](/SECURITY.md) dosyasını okuyun.
 
 ## Lisans
 
-Bu yazılım, GNU Genel Kamu Lisansı sürüm 3 (GPLv3) ile lisanslanmıştır (bu "Lisans" olarak anılacaktır); bu dosyayı yalnızca Lisans ile uyumlu olarak kullanabilirsiniz. Lisansı şu adresten edinebilirsiniz:
-
-<https://www.gnu.org/licenses/gpl-3.0.html>
-
-Uygulanan yasalar gereği veya yazılı olarak kabul edilmedikçe, Lisans altında dağıtılan yazılım, HERHANGİ BİR GARANTİ VEYA ŞART olmaksızın "OLDUĞU GİBİ" sunulmaktadır. Lisans, izinler ve sınırlamalar ile ilgili özel dil için Lisans’a bakın.
+[GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html) kapsamında lisanslanmıştır.

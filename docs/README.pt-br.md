@@ -34,40 +34,56 @@
 
 ------------------------------
 
-1Panel é um painel de controle open-source, moderno e baseado na web para gerenciamento de servidores Linux.
+## O que é o 1Panel?
 
-- **Gerenciamento Eficiente**: Por meio de uma interface gráfica web amigável, o 1Panel permite que os usuários gerenciem seus servidores Linux com facilidade. As principais funcionalidades incluem monitoramento de hosts, gerenciamento de arquivos, administração de bancos de dados e gerenciamento de containers.
-- **Implantação Rápida de Sites**: Com integração profunda com o popular software open-source WordPress, o 1Panel simplifica o processo de vinculação de domínios e configuração de certificados SSL, tudo realizável com um único clique.
-- **Loja de Aplicativos**: O 1Panel seleciona uma ampla gama de ferramentas e aplicativos open-source de alta qualidade, facilitando a instalação e atualização para seus usuários.
-- **Segurança e Confiabilidade**: Ao utilizar práticas de containerização e implantação segura de aplicativos, o 1Panel minimiza a exposição a vulnerabilidades. A segurança é ainda aprimorada por meio da gestão integrada de firewall e auditoria de logs.
-- **Backup e Restauração com um Clique**: A proteção de dados é simplificada com a funcionalidade de backup e restauração com um clique do 1Panel, que suporta várias soluções de armazenamento em nuvem para garantir a integridade e disponibilidade dos dados.
+O 1Panel é um painel moderno e de código aberto para administrar servidores Linux e também uma plataforma leve de gerenciamento de IA. Sua interface web reúne as principais tarefas de administração do servidor. É apreciado por uma comunidade global com mais de 2,5 milhões de usuários que hospedam seus próprios serviços.
 
-## Início Rápido
+- **Gerenciamento de IA**: Plataforma unificada do hardware aos agentes de IA, com AI Gateway e Skills Hub e gerenciamento centralizado de agentes e modelos.
+- **Operação visual eficiente**: Gerencie monitoramento, arquivos, bancos de dados e contêineres de servidores Linux pela interface web.
+- **Implantação rápida de sites**: Integra WordPress e Halo e facilita a configuração de domínios e certificados SSL.
+- **Loja de aplicativos selecionados**: 211+ aplicativos de código aberto podem ser instalados e atualizados com um clique.
+- **Segurança empresarial**: A implantação baseada em contêineres reduz a superfície de exposição a vulnerabilidades; WAF e logs de auditoria ajudam a proteger o servidor.
+- **Backup com um clique**: Faça backup e restaure dados e conecte diferentes serviços de armazenamento em nuvem.
 
-Execute o script abaixo e siga as instruções para instalar o 1Panel:
+## Por que escolher o 1Panel?
+
+| | 1Panel | cPanel / Plesk | aaPanel | Webmin |
+|--|--------|----------------|---------|--------|
+| Gratuito e de código aberto | ✅ | ❌ | Parcial | ✅ |
+| Gerenciamento de IA | ✅ | ❌ | ❌ | ❌ |
+| Loja de aplicativos com um clique | ✅ 211+ apps | ❌ | ✅ | ❌ |
+| Interface moderna (após 2020) | ✅ | ❌ | Parcial | ❌ |
+| Gerenciamento de Docker / contêineres | ✅ | ❌ | ❌ | ❌ |
+| Desenvolvimento ativo | ✅ | ✅ | ✅ | Lento |
+
+## Início rápido
+
+Prepare um servidor Linux e execute este script:
 
 ```bash
-curl -sSL https://resource.1panel.pro/quick_start.sh -o quick_start.sh && bash quick_start.sh
+bash -c "$(curl -sSL https://resource.1panel.pro/v2/quick_start.sh)"
 ```
 
-Por favor, consulte nossa [documentação](https://docs.1panel.pro/quick_start/) para mais detalhes.
+Após a instalação, abra `http://<IP-do-servidor>:<porta>/<caminho-de-segurança>` no navegador. Execute `1pctl user-info` por SSH para consultar as credenciais de acesso.
 
-## Captura de Tela
+## Captura de tela
 
-![Exibição da UI](https://resource.1panel.pro/img/1panel.png)
+![Interface do 1Panel](https://resource.1panel.pro/img/overview_en_v2.png)
 
-## Histórico de Estrelas
+## Histórico de estrelas
 
 [![Gráfico de Histórico de Estrelas](https://api.star-history.com/svg?repos=1Panel-dev/1Panel&type=Date)](https://star-history.com/#1Panel-dev/1Panel&Date)
 
-## Informações de Segurança
+## Comunidade e suporte
 
-Se você descobrir algum problema de segurança, por favor, entre em contato conosco através do e-mail: wanghe@fit2cloud.com.
+- **Discord** — [Participe da comunidade](https://discord.gg/bUpUqWqdRr) para pedir ajuda, sugerir recursos e trocar experiências
+- **Documentação** — [Documentação do 1Panel](https://1panel.pro/docs/v2/)
+- **Issues** — [GitHub Issues](https://github.com/1Panel-dev/1Panel/issues) para relatar bugs
+
+## Segurança
+
+Encontrou uma vulnerabilidade? Leia [SECURITY.md](/SECURITY.md) antes de divulgá-la.
 
 ## Licença
 
-Licenciado sob a Licença Pública Geral GNU versão 3 (GPLv3) (a "Licença"); você não pode usar este arquivo exceto em conformidade com a Licença. Você pode obter uma cópia da Licença em
-
-<https://www.gnu.org/licenses/gpl-3.0.html>
-
-Exceto quando exigido por lei aplicável ou acordado por escrito, o software distribuído sob a Licença é distribuído "COMO ESTÁ", SEM GARANTIAS OU CONDIÇÕES DE QUALQUER TIPO, expressas ou implícitas. Consulte a Licença para ver as permissões e limitações específicas sob a Licença.
+Licenciado sob a [GNU General Public License v3.0](https://www.gnu.org/licenses/gpl-3.0.html).

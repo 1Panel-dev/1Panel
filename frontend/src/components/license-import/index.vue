@@ -123,7 +123,7 @@ const toEdition = () => {
     if (!isIntl.value) {
         window.open('https://1panel.cn/versions.html' + '', '_blank', 'noopener,noreferrer');
     } else {
-        window.open('https://1panel.pro/pricing' + '', '_blank', 'noopener,noreferrer');
+        window.open('https://1panel.pro/pro-edition', '_blank', 'noopener,noreferrer');
     }
 };
 
