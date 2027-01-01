@@ -7,6 +7,7 @@ import (
 type LuaBlock struct {
 	Directives []IDirective
 	Name       string
+	Parameters []string
 	Comment    string
 	LuaCode    string
 	Line       int
@@ -17,6 +18,7 @@ func NewLuaBlock(directive IDirective) (*LuaBlock, error) {
 		lb := &LuaBlock{
 			Directives: []IDirective{},
 			Name:       directive.GetName(),
+			Parameters: directive.GetParameters(),
 			LuaCode:    block.GetCodeBlock(),
 		}
 
@@ -31,7 +33,7 @@ func (lb *LuaBlock) GetName() string {
 }
 
 func (lb *LuaBlock) GetParameters() []string {
-	return []string{}
+	return lb.Parameters
 }
 
 func (lb *LuaBlock) GetDirectives() []IDirective {
