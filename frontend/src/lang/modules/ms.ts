@@ -1022,6 +1022,8 @@ const message = {
             skillsGroupExternal: 'Luaran',
             skillsGroupWorkspace: 'Ruang kerja',
             switchModelSuccess: 'Model berjaya ditukar',
+            hermesModelMismatch:
+                'Konfigurasi Hermes semasa tidak sepadan dengan perkhidmatan model yang dipautkan. Pilih semula perkhidmatan model dan model.',
             channelsTab: 'Saluran',
             agentRoleTab: 'Ejen',
             agentRoleUnsupported: 'Pengurusan peranan kini hanya disokong untuk OpenClaw.',

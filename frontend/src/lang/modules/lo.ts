@@ -992,6 +992,8 @@ const message = {
             skillsGroupExternal: 'ພາຍນອກ',
             skillsGroupWorkspace: 'ພື້ນທີ່ເຮັດວຽກ',
             switchModelSuccess: 'ປ່ຽນໂມເດວສຳເລັດແລ້ວ',
+            hermesModelMismatch:
+                'ການຕັ້ງຄ່າ Hermes ປັດຈຸບັນບໍ່ກົງກັບບໍລິການໂມເດວທີ່ເຊື່ອມຕໍ່. ກະລຸນາເລືອກບໍລິການໂມເດວ ແລະ ໂມເດວອີກຄັ້ງ.',
             channelsTab: 'ຊ່ອງທາງ',
             agentRoleTab: 'ຕົວແທນ',
             agentRoleUnsupported: 'ການຈັດການບົດບາດຮອງຮັບສະເພາະ OpenClaw ໃນເວລານີ້.',

@@ -1000,6 +1000,8 @@ const message = {
             skillsGroupExternal: '외부',
             skillsGroupWorkspace: '워크스페이스',
             switchModelSuccess: '모델이 성공적으로 전환되었습니다',
+            hermesModelMismatch:
+                '현재 Hermes 설정이 연결된 모델 서비스와 일치하지 않습니다. 모델 서비스와 모델을 다시 선택하세요.',
             channelsTab: '채널',
             agentRoleTab: '에이전트',
             agentRoleUnsupported: '역할 관리는 현재 OpenClaw 에서만 지원됩니다.',

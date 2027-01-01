@@ -1008,6 +1008,8 @@ const message = {
             skillsGroupExternal: '外部',
             skillsGroupWorkspace: 'ワークスペース',
             switchModelSuccess: 'モデルの切り替えに成功しました',
+            hermesModelMismatch:
+                '現在の Hermes の設定が連携済みのモデルサービスと一致しません。モデルサービスとモデルを選択し直してください。',
             channelsTab: 'チャンネル',
             agentRoleTab: 'エージェント',
             agentRoleUnsupported: 'ロール管理は現在 OpenClaw のみ対応しています。',

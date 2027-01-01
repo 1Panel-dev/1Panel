@@ -547,6 +547,7 @@ export namespace AI {
     export interface AgentModelConfig {
         accountId: number;
         model: string;
+        unmatched?: { provider: string; model: string };
         fallbacks: string[];
         metadata: AgentModelMetadata[];
     }

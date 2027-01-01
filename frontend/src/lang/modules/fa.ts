@@ -1007,6 +1007,8 @@ const message = {
             skillsGroupExternal: 'خارجی',
             skillsGroupWorkspace: 'فضای کار',
             switchModelSuccess: 'مدل با موفقیت تغییر کرد',
+            hermesModelMismatch:
+                'پیکربندی فعلی Hermes با سرویس مدل متصل مطابقت ندارد. سرویس مدل و مدل را دوباره انتخاب کنید.',
             channelsTab: 'کانال‌ها',
             agentRoleTab: 'عامل‌ها',
             agentRoleUnsupported: 'مدیریت نقش در حال حاضر فقط برای OpenClaw پشتیبانی می‌شود.',

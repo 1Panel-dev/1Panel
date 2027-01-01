@@ -975,6 +975,7 @@ const message = {
             skillsGroupExternal: '外部',
             skillsGroupWorkspace: '工作区',
             switchModelSuccess: '模型切换成功',
+            hermesModelMismatch: 'Hermes 当前配置与已绑定的模型服务不匹配，请重新选择模型服务和模型。',
             channelsTab: '频道',
             agentRoleTab: '角色',
             agentRoleUnsupported: '当前仅 OpenClaw 支持角色管理。',
