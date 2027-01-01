@@ -1,7 +1,6 @@
 package components
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 
@@ -103,7 +102,7 @@ func NewLocation(directive IDirective) *Location {
 			if location.Replaces == nil {
 				location.Replaces = make(map[string]string, 0)
 			}
-			location.Replaces[strings.Trim(params[0], "\"")] = strings.Trim(params[1], "\"")
+			location.Replaces[unquoteParam(params[0])] = unquoteParam(params[1])
 		case "add_header":
 			if params[0] == "Access-Control-Allow-Origin" {
 				location.Cors = true
@@ -334,11 +333,40 @@ func (l *Location) AddSubFilter(subFilters map[string]string) {
 	l.RemoveDirective("sub_filter", []string{})
 	l.Replaces = subFilters
 	for k, v := range subFilters {
-		l.UpdateDirective("sub_filter", []string{fmt.Sprintf(`"%s"`, k), fmt.Sprintf(`"%s"`, v)})
+		l.UpdateDirective("sub_filter", []string{quoteParam(k), quoteParam(v)})
 	}
 	l.UpdateDirective("proxy_set_header", []string{"Accept-Encoding", `""`})
 	l.UpdateDirective("sub_filter_once", []string{"off"})
 	l.UpdateDirective("sub_filter_types", []string{"*"})
+}
+
+// quoteParam puts a parameter in double quotes. Quotes that are already escaped
+// stay as they are.
+func quoteParam(param string) string {
+	var b strings.Builder
+	b.WriteByte('"')
+	for i := 0; i < len(param); i++ {
+		switch {
+		case param[i] == '\\' && i+1 < len(param):
+			b.WriteByte(param[i])
+			i++
+		case param[i] == '"':
+			b.WriteByte('\\')
+		}
+		b.WriteByte(param[i])
+	}
+	b.WriteByte('"')
+	return b.String()
+}
+
+// unquoteParam removes the quotes around a parameter and the backslashes that
+// escape the same quote in it.
+func unquoteParam(param string) string {
+	if len(param) < 2 || (param[0] != '"' && param[0] != '\'') || param[len(param)-1] != param[0] {
+		return param
+	}
+	quote := param[:1]
+	return strings.ReplaceAll(param[1:len(param)-1], `\`+quote, quote)
 }
 
 func (l *Location) RemoveSubFilter() {
