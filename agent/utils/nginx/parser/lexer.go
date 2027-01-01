@@ -15,7 +15,9 @@ type lexer struct {
 	line       int
 	column     int
 	inLuaBlock bool
-	Latest     flag.Flag
+	// luaDirective is set while the parameters of a *_by_lua_block directive are read
+	luaDirective bool
+	Latest       flag.Flag
 }
 
 func lex(content string) *lexer {
@@ -31,6 +33,12 @@ func newLexer(r io.Reader) *lexer {
 
 func (s *lexer) scan() flag.Flag {
 	s.Latest = s.getNextFlag()
+	switch s.Latest.Type {
+	case flag.Semicolon, flag.BlockStart, flag.BlockEnd:
+		s.luaDirective = false
+	default:
+		s.luaDirective = s.luaDirective || isLuaBlock(s.Latest)
+	}
 	return s.Latest
 }
 
@@ -51,9 +59,7 @@ retoFlag:
 	case ch == ';':
 		return s.NewToken(flag.Semicolon).Lit(string(s.read()))
 	case ch == '{':
-		if isLuaBlock(s.Latest) {
-			s.inLuaBlock = true
-		}
+		s.inLuaBlock = s.luaDirective
 		return s.NewToken(flag.BlockStart).Lit(string(s.read()))
 	case ch == '}':
 		return s.NewToken(flag.BlockEnd).Lit(string(s.read()))
@@ -70,31 +76,79 @@ retoFlag:
 
 func (s *lexer) scanLuaCode() flag.Flag {
 	ret := s.NewToken(flag.LuaCode)
-	stack := make([]rune, 0, 50)
+	depth := 0
 	code := strings.Builder{}
 
 	for {
 		ch := s.read()
-		if ch == rune(flag.EOF) {
-			panic("unexpected end of file while scanning a string, maybe an unclosed lua code?")
+		if isEOF(ch) {
+			panic("unexpected end of file while scanning lua code, maybe an unclosed block?")
 		}
-		if ch == '#' {
-			code.WriteRune(ch)
-			code.WriteString(s.readUntil(isEndOfLine))
-			continue
-		} else if ch == '}' {
-			if len(stack) == 0 {
-				_ = s.reader.UnreadRune()
-				return ret.Lit(strings.TrimRight(strings.Trim(code.String(), "\n"), "\n  "))
-			}
-			if stack[len(stack)-1] == '{' {
-				stack = stack[0 : len(stack)-1]
-			}
-		} else if ch == '{' {
-			stack = append(stack, ch)
+		if ch == '}' && depth == 0 {
+			_ = s.reader.UnreadRune()
+			return ret.Lit(strings.TrimRight(strings.Trim(code.String(), "\n"), "\n  "))
 		}
 		code.WriteRune(ch)
+
+		// braces in lua strings and comments don't belong to the block
+		switch {
+		case ch == '{':
+			depth++
+		case ch == '}':
+			depth--
+		case ch == '"' || ch == '\'':
+			s.scanLuaString(&code, ch)
+		case ch == '[':
+			s.scanLuaLongBracket(&code)
+		case ch == '-' && s.peek() == '-':
+			code.WriteRune(s.read())
+			if s.peek() == '[' {
+				code.WriteRune(s.read())
+				if s.scanLuaLongBracket(&code) {
+					continue
+				}
+			}
+			for ch := s.peek(); !isEndOfLine(ch) && !isEOF(ch); ch = s.peek() {
+				code.WriteRune(s.read())
+			}
+		}
 	}
+}
+
+// scanLuaString copies a quoted lua string after its opening quote.
+func (s *lexer) scanLuaString(code *strings.Builder, quote rune) {
+	for !isEOF(s.peek()) {
+		ch := s.read()
+		code.WriteRune(ch)
+		if ch == '\\' && !isEOF(s.peek()) {
+			code.WriteRune(s.read())
+			continue
+		}
+		if ch == quote || ch == '\n' {
+			return
+		}
+	}
+}
+
+// scanLuaLongBracket copies a [[...]] or [==[...]==] text after its first
+// bracket. It returns false when no long bracket starts here.
+func (s *lexer) scanLuaLongBracket(code *strings.Builder) bool {
+	end := "]"
+	for s.peek() == '=' {
+		code.WriteRune(s.read())
+		end += "="
+	}
+	if s.peek() != '[' {
+		return false
+	}
+	end += "]"
+
+	var text strings.Builder
+	for !isEOF(s.peek()) && !strings.HasSuffix(text.String(), end) {
+		text.WriteRune(s.read())
+	}
+	code.WriteString(text.String())
+	return true
 }
 
 func (s *lexer) peek() rune {
