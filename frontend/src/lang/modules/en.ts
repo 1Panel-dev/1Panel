@@ -8002,6 +8002,9 @@ const message = {
             nodeUpgradePackageClean: 'Clean',
             packageSource: 'Package source',
             packageFromMaster: 'Main node',
+            packageDownload: 'Download on node',
+            packageDownloadHelper:
+                'The child node downloads the same version as the main node. Make sure it can reach the official download server.',
             packageFromNode: 'Existing package',
             packagePath: 'Package path on child node',
             packagePathHelper:

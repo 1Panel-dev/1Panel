@@ -7378,6 +7378,8 @@ const message = {
             nodeUpgradePackageClean: '清理',
             packageSource: '安裝包來源',
             packageFromMaster: '主節點分發',
+            packageDownload: '子節點下載',
+            packageDownloadHelper: '子節點將直接下載與主節點版本一致的安裝包，請確保子節點可存取官方下載來源。',
             packageFromNode: '使用現有包',
             packagePath: '子節點安裝包路徑',
             packagePathHelper:

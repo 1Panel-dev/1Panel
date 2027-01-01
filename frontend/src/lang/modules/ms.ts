@@ -8124,6 +8124,9 @@ const message = {
             nodeUpgradePackageClean: 'Bersihkan',
             packageSource: 'Sumber pakej',
             packageFromMaster: 'Nod utama',
+            packageDownload: 'Muat turun pada nod',
+            packageDownloadHelper:
+                'Nod anak akan memuat turun versi yang sama dengan nod utama. Pastikan nod anak boleh mengakses pelayan muat turun rasmi.',
             packageFromNode: 'Pakej sedia ada',
             packagePath: 'Laluan pakej pada nod anak',
             packagePathHelper:

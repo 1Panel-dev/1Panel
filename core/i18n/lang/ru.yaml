@@ -298,6 +298,7 @@ SyncAgentBaseInfo: "Синхронизировать базовую информ
 GenerateSSLInfo: "Сгенерировать SSL информацию узла"
 ConnInfoNotMatch: "Информация о соединении не совпадает"
 MakeAgentPackage: "Сгенерировать установочный пакет узла"
+DownloadNodePackage: "Скачать и проверить пакет на дочернем узле"
 PrepareNodePackage: "Подготовка готового пакета на дочернем узле"
 PrepareNodePackageDetail: "Использование готового пакета на дочернем узле: {{ .name }}"
 SyncNodeConfig: "Синхронизация конфигурации узла"

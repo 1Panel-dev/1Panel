@@ -7992,6 +7992,9 @@ const message = {
             nodeUpgradePackageClean: 'クリーンアップ',
             packageSource: 'パッケージの取得元',
             packageFromMaster: 'メインノード',
+            packageDownload: '子ノードで取得',
+            packageDownloadHelper:
+                '子ノードがメインノードと同じバージョンのパッケージを直接ダウンロードします。子ノードから公式ダウンロードサーバーに接続できることを確認してください。',
             packageFromNode: '既存パッケージ',
             packagePath: '子ノード上のパッケージパス',
             packagePathHelper:

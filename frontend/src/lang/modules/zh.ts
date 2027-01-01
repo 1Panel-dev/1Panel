@@ -6282,6 +6282,8 @@ const message = {
             nodeUpgradePackageClean: '清理',
             packageSource: '安装包来源',
             packageFromMaster: '主节点分发',
+            packageDownload: '子节点下载',
+            packageDownloadHelper: '子节点将直接下载与主节点版本一致的安装包，请确保子节点可访问官方下载源。',
             packageFromNode: '使用已有包',
             packagePath: '子节点安装包路径',
             packagePathHelper:
