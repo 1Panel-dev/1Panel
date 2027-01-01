@@ -219,15 +219,29 @@ func (r *Local) isDatabaseInUse(name string, timeout uint) (bool, error) {
 	return false, nil
 }
 
+func (r *Local) sqlArgs(database, command string) []string {
+	args := make([]string, 0, len(r.PrefixCommand)+3)
+	args = append(args, r.PrefixCommand...)
+	if n := len(args); database != "" && n > 0 && args[n-1] == "-c" {
+		args = append(args[:n-1], "-d", databaseConnectionString(database), "-c")
+	}
+	return append(args, command)
+}
+
 func (r *Local) ExecSQL(command string, timeout uint) error {
-	itemCommand := r.PrefixCommand[:]
-	itemCommand = append(itemCommand, command)
+	return r.ExecSQLInDatabase("", command, timeout)
+}
+
+func (r *Local) ExecSQLInDatabase(database, command string, timeout uint) error {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "docker", itemCommand...)
+	cmd := exec.CommandContext(ctx, "docker", r.sqlArgs(database, command)...)
 	stdout, err := cmd.CombinedOutput()
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return buserr.New("ErrExecTimeOut")
+	}
+	if err != nil && len(stdout) == 0 {
+		return err
 	}
 	if err != nil || strings.HasPrefix(string(stdout), "ERROR ") {
 		return errors.New(string(stdout))
@@ -236,11 +250,13 @@ func (r *Local) ExecSQL(command string, timeout uint) error {
 }
 
 func (r *Local) ExecSQLForRows(command string, timeout uint) ([]string, error) {
-	itemCommand := r.PrefixCommand[:]
-	itemCommand = append(itemCommand, command)
+	return r.ExecSQLForRowsInDatabase("", command, timeout)
+}
+
+func (r *Local) ExecSQLForRowsInDatabase(database, command string, timeout uint) ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(timeout)*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "docker", itemCommand...)
+	cmd := exec.CommandContext(ctx, "docker", r.sqlArgs(database, command)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	stdout, err := cmd.Output()
@@ -248,6 +264,9 @@ func (r *Local) ExecSQLForRows(command string, timeout uint) ([]string, error) {
 		return nil, buserr.New("ErrExecTimeOut")
 	}
 	if err != nil {
+		if stderr.Len() == 0 {
+			return nil, err
+		}
 		return nil, fmt.Errorf("%w: %s", err, strings.TrimSpace(stderr.String()))
 	}
 	if strings.HasPrefix(string(stdout), "ERROR ") {
