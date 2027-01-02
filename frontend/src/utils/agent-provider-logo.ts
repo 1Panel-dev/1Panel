@@ -184,6 +184,14 @@ const providerLogos: Record<string, AgentProviderLogo> = {
         borderColor: '#dcdfe6',
         source: 'https://moonshotai.github.io/Branding-Guide/',
     },
+    'aiapi-network': {
+        src: asset('aiapi-network.svg'),
+        mark: 'AA',
+        background: '#ffffff',
+        color: '#2050ff',
+        borderColor: '#dcdfe6',
+        source: 'https://aiapi.network/brand/icon.svg',
+    },
 };
 
 const fallbackLogo: AgentProviderLogo = {

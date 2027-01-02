@@ -619,6 +619,21 @@ var catalog = map[string]Meta{
 			},
 		},
 	},
+	"aiapi-network": {
+		Key:            "aiapi-network",
+		DisplayName:    "AI API (aiapi.network)",
+		Sort:           270,
+		DefaultAPIType: "openai-completions",
+		EnvKey:         "AIAPI_NETWORK_API_KEY",
+		AccountTypes: []AccountTypePreset{
+			{
+				Key: "default",
+				APIConfigs: []APIConfig{
+					{APIType: "openai-completions", Purpose: "text", BaseURL: "https://api.aiapi.network/v1", Route: "/v1", Discovery: "DiscoveryOpenAIModels", DiscoveryRoute: "/v1", DiscoveryAuthMode: "bearer", DiscoverModels: true, DefaultAuthMode: "bearer", AuthModes: []string{"bearer"}},
+				},
+			},
+		},
+	},
 }
 
 func Get(key string) (Meta, bool) {
